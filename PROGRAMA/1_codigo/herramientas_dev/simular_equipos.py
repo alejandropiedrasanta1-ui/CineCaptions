@@ -4361,7 +4361,9 @@ def premiere_trae_la_secuencia_abierta():
             pathlib.Path(p['salida']).write_bytes(b'RIFF' + b'0' * 2000)
             (cola / 'resultado.json').write_text(json.dumps({'ok': True, 'id': p['id'], 'ruta': p['salida'], 'secuencia': 'Mi: edición?',
                 'id_secuencia': 'abc-1', 'ancho': 1080, 'alto': 1920, 'fps': 29.97002997, 'duracion': 12.5}), encoding='utf-8')
-        with parches((render_sin_resolve, 'carpeta_videos', lambda: tmp / 'Videos'), (premiere, 'panel_vivo', lambda *a, **k: True)):
+        respaldo = tmp / 'Videos' / 'CineCaptions'               # (v6.04: premiere pide la carpeta ya hecha a carpeta_de_respaldo)
+        respaldo.mkdir(parents=True, exist_ok=True)
+        with parches((render_sin_resolve, 'carpeta_de_respaldo', lambda: respaldo), (premiere, 'panel_vivo', lambda *a, **k: True)):
             h = threading.Thread(target=panel, daemon=True)
             h.start()
             r = premiere.traer_secuencia(espera_s=10)

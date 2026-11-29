@@ -21,6 +21,15 @@ import actualizaciones      # noqa: E402
 import firma_ed25519        # noqa: E402
 
 CARPETA = Path.home() / 'CineCaptions_claves'
+# 2026-11-29: la copia que sobrevive a un formateo de Windows (disco E:, junto a los instaladores; fuera de Git por .gitignore). Si la
+# carpeta del usuario no está (Windows recién instalado), se firma con la copia y se devuelve a su sitio.
+RESPALDO = RAIZ.parent / 'INSTALADORES' / 'RESPALDO_CLAVES'
+
+
+def _copiar_al_respaldo(ruta):
+    if RESPALDO.parent.is_dir():
+        RESPALDO.mkdir(exist_ok=True)
+        (RESPALDO / ruta.name).write_bytes(ruta.read_bytes())
 
 
 def id_clave(publica):
@@ -31,21 +40,25 @@ def claves_nuevas():
     CARPETA.mkdir(exist_ok=True)
     for nombre in ('principal', 'reserva'):
         ruta = CARPETA / f'actualizaciones_{nombre}.key'
+        if not ruta.exists() and (RESPALDO / ruta.name).is_file():
+            ruta.write_bytes((RESPALDO / ruta.name).read_bytes())      # (la del respaldo antes que inventar otra: una nueva rompe las actualizaciones)
         if ruta.exists():
             privada = bytes.fromhex(ruta.read_text(encoding='ascii').strip())
         else:
             privada = firma_ed25519.nueva_privada()
             ruta.write_text(privada.hex() + '\n', encoding='ascii')
+        _copiar_al_respaldo(ruta)
         publica = firma_ed25519.publica(privada)
         print(f"    '{id_clave(publica)}': '{publica.hex()}',   # {nombre}")
 
 
 def leer_privada():
     propia = os.environ.get('CINECAPTIONS_CLAVE_FIRMA')
-    for ruta in ([Path(propia)] if propia else [CARPETA / 'actualizaciones_principal.key', CARPETA / 'actualizaciones_reserva.key']):
+    nombres = ('actualizaciones_principal.key', 'actualizaciones_reserva.key')
+    for ruta in ([Path(propia)] if propia else [c / n for c in (CARPETA, RESPALDO) for n in nombres]):
         if ruta.is_file():
             return bytes.fromhex(ruta.read_text(encoding='ascii').strip()), ruta
-    raise SystemExit(f'No encuentro la clave privada de firma en {CARPETA} (ni en CINECAPTIONS_CLAVE_FIRMA): sin ella no se publica.')
+    raise SystemExit(f'No encuentro la clave privada de firma en {CARPETA} ni en {RESPALDO} (ni en CINECAPTIONS_CLAVE_FIRMA): sin ella no se publica.')
 
 
 def firmar(ruta_json):

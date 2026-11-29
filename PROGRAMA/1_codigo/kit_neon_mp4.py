@@ -223,9 +223,7 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
     destino = Path(salida) if salida else RSR.ruta_de_salida(video)
     if not RSR._carpeta_escribible(destino):
         import sys
-        casa = RSR.carpeta_videos()                      # (v5.88: la Videos real, también con OneDrive)
-        destino = RSR.ruta_de_salida(casa / 'CineCaptions' / video.name)
-        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino = RSR.ruta_de_salida(RSR.carpeta_de_respaldo() / video.name)   # (v6.04: Videos › CineCaptions o, si Windows la protege, Descargas)
     temporal = destino.with_name(f'.~{destino.stem}.{int(time.time())}.mp4')
     entrada = av.open(str(base_ruta))
     out = None

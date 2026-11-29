@@ -17,6 +17,10 @@ PROGRAMA/2_recursos/edicion_pro/remotion/runtime/
 # v5.5.7: datos del certificado de firma (no van al repositorio)
 PROGRAMA/3_compilar/firma.json
 *.pfx
+# 2026-11-29 (pedido del usuario): copia de las claves PRIVADAS de firma y sus comprobantes junto a los instaladores, en el disco E:,
+# para que un formateo de Windows no se las lleve. NUNCA a Git ni a GitHub (Actualizar_Mac.ps1 hace «git add -A»).
+INSTALADORES/RESPALDO_CLAVES/
+*.key
 # el video crudo de referencia de la skill (309 MB): GitHub no admite mas de 100 MB por archivo
 skill videos/3 things from beginner to pro.mp4
 

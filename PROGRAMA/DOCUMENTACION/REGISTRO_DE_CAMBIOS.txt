@@ -12,6 +12,18 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-11-29 12:35  ·  v6.03  ·  cambio explicado
+    Informe de un cliente (6.03, Windows 11): GO sin Resolve fallaba 4 veces con FileNotFoundError [WinError 2] al crear Videos\CineCaptions. Es la Proteccion contra ransomware de Windows (acceso controlado a carpetas): Videos, Documentos y Escritorio rechazan al programa y el mkdir da ese error. Nuevo archivos_seguros.carpeta_de_respaldo(): Videos > CineCaptions y, si no se deja crear o escribir, Descargas > CineCaptions, la carpeta del usuario, DaVinciSubtitles o la temporal. La usan render_sin_resolve (renderizar y renderizar_capa), kit_neon_mp4, premiere y premiere_textos.
+    modificados (8):
+      ~ 1_codigo/archivos_seguros.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/kit_neon_mp4.py
+      ~ 1_codigo/premiere.py
+      ~ 1_codigo/premiere_textos.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 1_codigo/render_sin_resolve.py
+      ~ 3_compilar/firmar_manifiesto.py
+
 2026-11-25 22:11  ·  v6.03  ·  cambio explicado
     6.03: claves de firma de actualizaciones NUEVAS (984324e2 principal, abcfab8f reserva). Las privadas anteriores se perdieron al reinstalar Windows el 2026-11-25 (vivian solo en ~/CineCaptions_claves, sin copia). Consecuencia: los programas hasta la 6.01 no aceptan el manifiesto nuevo y hay que instalar la 6.03 a mano una vez. Guardar la de reserva FUERA del PC (USB o nube).
     modificados (1):

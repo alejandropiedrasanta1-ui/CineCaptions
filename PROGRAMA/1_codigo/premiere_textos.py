@@ -788,7 +788,7 @@ def preparar(video, cues, carpeta=None, emoji_arriba=True, estilo=None, cancelad
         (destino / '.prueba').write_bytes(b'')
         (destino / '.prueba').unlink()
     except OSError:
-        casa = RSR.carpeta_videos() / 'CineCaptions'     # (v5.88: la Videos real, también con OneDrive)
+        casa = RSR.carpeta_de_respaldo()                 # (v6.04: Videos › CineCaptions o, si Windows la protege, Descargas)
         destino = casa / (RSR.nombre_que_cabe(casa, video.stem, hueco) + CARPETA_SUFIJO)
         destino.mkdir(parents=True, exist_ok=True)
     capas = RSR.preparar(cues, ancho, alto, emoji_arriba=emoji_arriba, estilo=estilo)

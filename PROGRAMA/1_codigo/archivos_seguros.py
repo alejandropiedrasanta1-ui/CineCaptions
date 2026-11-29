@@ -58,6 +58,26 @@ def carpeta_videos():
     return Path.home() / 'Movies'
 
 
+def carpeta_de_respaldo():
+    """Dónde va lo que no se puede escribir junto al archivo del usuario: Videos › CineCaptions y, si Windows tampoco deja crearla,
+    la primera que SÍ se deje. v6.04 (informe de un cliente, 4 GO seguidos: «FileNotFoundError [WinError 2] ~\\Videos\\CineCaptions» en el
+    mkdir): con la «Protección contra ransomware» de Windows (acceso controlado a carpetas) Videos, Documentos y Escritorio rechazan a
+    los programas que no están en su lista, y lo dicen con ese error raro en vez de «acceso denegado». Descargas no está protegida."""
+    import tempfile
+    casa = Path.home()
+    for base in (carpeta_videos(), casa / 'Downloads', casa, casa / 'DaVinciSubtitles', Path(tempfile.gettempdir())):
+        carpeta = base / 'CineCaptions'
+        try:
+            carpeta.mkdir(parents=True, exist_ok=True)
+            prueba = carpeta / f'.cinecaptions_prueba_{os.getpid()}'
+            prueba.write_bytes(b'')
+            prueba.unlink()
+            return carpeta
+        except OSError:
+            continue
+    return carpeta_videos() / 'CineCaptions'             # (ninguna: que el fallo salga con la carpeta que el usuario conoce)
+
+
 def nombre_que_cabe(carpeta, base, resto):
     """`base` recortada con «…» para que `carpeta`/`base``resto` (y su temporal) quepa en 260 caracteres si Windows no admite rutas
     largas; si las admite (o es una Mac), `base` tal cual."""

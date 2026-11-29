@@ -226,7 +226,7 @@ _REGLAS = [
      'No se pudo grabar el video MP4',
      'GO sin Resolve graba los subtítulos en una copia MP4 de tu archivo (sin usar DaVinci Resolve) y algo falló al leer tu archivo o al escribir el MP4.',
      ['Comprueba que tu archivo se reproduce bien en la computadora (video o audio).',
-      'Si el disco está casi lleno, libera espacio: el MP4 se guarda junto a tu archivo (o en Videos › CineCaptions).',
+      'Si el disco está casi lleno, libera espacio: el MP4 se guarda junto a tu archivo (o en Videos › CineCaptions; si Windows protege esa carpeta, en Descargas › CineCaptions).',
       'Vuelve a pulsar GO.',
       'Si se repite, pulsa «Enviar informe» en el Registro.'], 'bloquea'),
     (r'(?<!render_)sin_resolve|resolve.*(no está abierto|no responde|cerrado|no se (pudo|puede) conectar)|no (pude|se pudo) (abrir|conectar).*resolve|scripting.*(desactiv|disabled)',

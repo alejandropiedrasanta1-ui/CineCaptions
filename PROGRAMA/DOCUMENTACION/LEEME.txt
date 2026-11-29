@@ -2,7 +2,7 @@
  CINECAPTIONS 6.03  ·  By Cinema Productions  —  LEEME
  Subtítulos automáticos y virales para DaVinci Resolve
  Python 3.15.2 + PySide6 (Qt) · motor auxiliar 3.14.10 · Windows 10/11
- Documentación al día el 2026-11-25 (la rehace 3_compilar\documentar.py)
+ Documentación al día el 2026-11-29 (la rehace 3_compilar\documentar.py)
 ================================================================================
 
 LEEME.txt es para PERSONAS (~30 KB). Un asistente NO debe leerlo entero: DOCUMENTACION/RESUMEN.md + mapa()/simbolo() del MCP.

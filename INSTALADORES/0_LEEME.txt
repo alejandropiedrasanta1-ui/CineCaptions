@@ -12,6 +12,9 @@ siempre con la versión en el nombre. Los de versiones anteriores se borran solo
                CineCaptions_Mac_Intel_<versión>.dmg
                (cada .dmg trae «Instalar CineCaptions.pkg» + «Desinstalar.command», en una ventana con los dos pasos)
 
+    RESPALDO_CLAVES\   NO SE ENTREGA NI SE COMPARTE: copia de las llaves privadas que firman las versiones
+               y sus comprobantes, para que formatear Windows no las borre (su 0_LEEME.txt lo explica; no va a Git)
+
 CÓMO SE ACTUALIZAN (después de CUALQUIER mejora del programa; salen del mismo código):
 
     powershell -ExecutionPolicy Bypass -File Actualizar_Windows.ps1            Windows (sube la versión si el código cambió)

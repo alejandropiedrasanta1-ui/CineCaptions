@@ -713,8 +713,7 @@ def traer_secuencia(cancelado=None, espera_s=ESPERA_AUDIO_S):
         return {'ok': False, 'causa': 'reiniciar',
                 'error': 'Cierra Premiere Pro y vuelve a abrirlo una vez (carga el panel nuevo de CineCaptions), o arrastra un video a CineCaptions.'}
     import render_sin_resolve
-    carpeta = render_sin_resolve.carpeta_videos() / 'CineCaptions'
-    carpeta.mkdir(parents=True, exist_ok=True)
+    carpeta = render_sin_resolve.carpeta_de_respaldo()   # (v6.04: Videos › CineCaptions o, si Windows la protege, Descargas)
     salida = carpeta / f'Premiere {time.strftime("%Y-%m-%d %H%M%S")}.wav'
     id_pedido = enviar({'id': uuid.uuid4().hex, 'tipo': 'audio', 'creado': time.time(), 'salida': str(salida)})
     limite = time.time() + espera_s
