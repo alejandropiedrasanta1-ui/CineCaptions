@@ -44,3 +44,6 @@ MEDIOS/
 # 2026-11-12: el proyecto de la web (web, app de Ventas, respaldos del servidor) vive aquí pero tiene su propio Git: nunca en el de CineCaptions
 # (Actualizar_Mac.ps1 hace «git add -A» y lo subiría entero)
 WEB CINECAPTIONS/
+
+# 2026-11-29: instrucciones internas de la IA: solo en este PC, nunca al repositorio publico
+CLAUDE.md
