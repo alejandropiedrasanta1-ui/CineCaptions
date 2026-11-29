@@ -32,7 +32,7 @@ jobs:
           node-version: '26.13.0'
       - name: Versión publicada (la «nueva» de la prueba)
         run: |
-          NUEVA=$(curl -fsSL https://github.com/AlejandroPiedrasanta/CineCaptions-releases/releases/latest/download/version.json | python3 -c "import json,sys; v=json.load(sys.stdin)['estable']['version'].split('.'); print('.'.join(v[:2]))")
+          NUEVA=$(curl -fsSL https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/latest/download/version.json | python3 -c "import json,sys; v=json.load(sys.stdin)['estable']['version'].split('.'); print('.'.join(v[:2]))")
           echo "NUEVA=$NUEVA" >> "$GITHUB_ENV"; echo "publicada: $NUEVA"
       - name: Compilar con la versión bajada a 5.80
         env:

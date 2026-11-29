@@ -492,7 +492,7 @@ jobs:
         run: |
           sudo mkdir -p "$SERV"
           echo "{\"fallo_ts\": $(date +%s)}" | sudo tee "$SERV/estado.json" >/dev/null      # (que su primera pasada sola espere)
-          curl -fsSL -o ~/act/v590.dmg "https://github.com/AlejandroPiedrasanta/CineCaptions-releases/releases/download/v5.90/CineCaptions_Mac_${ARQ}_5.90.dmg"
+          curl -fsSL -o ~/act/v590.dmg "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v5.90/CineCaptions_Mac_${ARQ}_5.90.dmg"
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/cc590 ~/act/v590.dmg >/dev/null
           sudo installer -pkg "$(ls -d /tmp/cc590/*.pkg | head -1)" -target / | tail -1
           hdiutil detach /tmp/cc590 -quiet

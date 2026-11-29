@@ -48,7 +48,7 @@ import firma_ed25519
 # Donde se publican las versiones: el «latest/download» de GitHub siempre apunta al version.json de la última publicación del repositorio
 # de instaladores (público, solo trae los instaladores; el código sigue en el repositorio privado). Se puede cambiar sin recompilar con la
 # variable CINECAPTIONS_URL_ACTUALIZACIONES o la preferencia «url_actualizaciones».
-URL_MANIFIESTO = 'https://github.com/AlejandroPiedrasanta/CineCaptions-releases/releases/latest/download/version.json'
+URL_MANIFIESTO = 'https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/latest/download/version.json'
 # v5.52: claves PÚBLICAS que pueden firmar el manifiesto (id → hex). Las privadas NUNCA van al repositorio: ~/CineCaptions_claves
 # (la de reserva, copiada aparte por si se pierde la principal). Perder las dos = los programas instalados ya no aceptan actualizaciones.
 # v6.03: claves NUEVAS. Las privadas de las anteriores (7a4e413e y de5653c3) se perdieron al reinstalar Windows el 2026-11-25 sin copia;

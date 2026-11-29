@@ -5,17 +5,17 @@
     "fecha": "2026-11-25",
     "archivos": {
       "windows": {
-        "url": "https://github.com/AlejandroPiedrasanta/CineCaptions-releases/releases/download/v6.03/Instalar_CineCaptions_6.03.exe",
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.03/Instalar_CineCaptions_6.03.exe",
         "sha256": "05d3d3624a8ec846b84bc98a557a2355006b09748b7c9d22a591debaabb11973",
         "tam": 771575831
       },
       "mac_arm64": {
-        "url": "https://github.com/AlejandroPiedrasanta/CineCaptions-releases/releases/download/v6.03/CineCaptions_Mac_AppleSilicon_6.03.dmg",
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.03/CineCaptions_Mac_AppleSilicon_6.03.dmg",
         "sha256": "334edf2a0eca4c9fc10569b217d8bb4332015745ff544187ad91b5988f3e68fc",
         "tam": 751541871
       },
       "mac_x86_64": {
-        "url": "https://github.com/AlejandroPiedrasanta/CineCaptions-releases/releases/download/v6.03/CineCaptions_Mac_Intel_6.03.dmg",
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.03/CineCaptions_Mac_Intel_6.03.dmg",
         "sha256": "6321b49ace06e81db6b916580c0c70d7c92b32cc976c0ba359cd1e649097b24e",
         "tam": 774743953
       }
@@ -24,6 +24,6 @@
   "firma": {
     "alg": "ed25519",
     "clave": "984324e2",
-    "valor": "lZOukv06X52vQR3Cr6Hsjw6EThYR4zjDKVEyh6eg7oDaIcajc7I5Bdhet7H3CAH+lCdP9uzJh9XhmcM9bmHOCA=="
+    "valor": "h+TLGmlTT3waJEkUmamjqzeAsQ+iub2+flfzZ1PmUrXpGJVyTT5r1swLFmIu4+EMmJA2CsmsJMKH5lSi6GZZDQ=="
   }
 }

@@ -16,7 +16,7 @@
 # ============================================================================
 param(
     [string]$Notas = '',          # vacío = las mejoras de esta versión tal como están en ajustes_ui.NOTAS_VERSION (una por línea): es lo que enseña el aviso de actualización
-    [string]$Repo = 'AlejandroPiedrasanta/CineCaptions-releases',
+    [string]$Repo = 'alejandropiedrasanta1-ui/CineCaptions-releases',
     [ValidateSet('estable', 'beta')][string]$Canal = 'estable',
     [switch]$SinSubir,
     [switch]$CrearRepo,

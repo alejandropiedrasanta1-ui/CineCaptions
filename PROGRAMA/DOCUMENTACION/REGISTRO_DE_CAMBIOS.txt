@@ -12,6 +12,12 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-11-29 17:00  ·  v6.03  ·  cambio explicado
+    Cuenta de GitHub nueva: las actualizaciones (manifiesto, version.json, Publicar_Version, espejo de Mac y workflows) apuntan a alejandropiedrasanta1-ui. Los repositorios se transfirieron desde AlejandroPiedrasanta (GitHub redirige los enlaces viejos). version.json re-firmado.
+    modificados (2):
+      ~ 1_codigo/actualizaciones.py
+      ~ 1_codigo/fuentes_web.py
+
 2026-11-29 12:35  ·  v6.03  ·  cambio explicado
     Informe de un cliente (6.03, Windows 11): GO sin Resolve fallaba 4 veces con FileNotFoundError [WinError 2] al crear Videos\CineCaptions. Es la Proteccion contra ransomware de Windows (acceso controlado a carpetas): Videos, Documentos y Escritorio rechazan al programa y el mkdir da ese error. Nuevo archivos_seguros.carpeta_de_respaldo(): Videos > CineCaptions y, si no se deja crear o escribir, Descargas > CineCaptions, la carpeta del usuario, DaVinciSubtitles o la temporal. La usan render_sin_resolve (renderizar y renderizar_capa), kit_neon_mp4, premiere y premiere_textos.
     modificados (8):

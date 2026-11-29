@@ -5,7 +5,7 @@
 #   powershell -ExecutionPolicy Bypass -File Actualizar_Mac.ps1 -SoloDescargar  solo baja los .dmg de la ultima compilacion buena
 # Deja en INSTALADORES\Mac: CineCaptions_Mac_AppleSilicon_<version>.dmg y CineCaptions_Mac_Intel_<version>.dmg (los viejos se borran).
 # Requiere: git y gh (GitHub CLI) con sesion iniciada.
-# v5.4.14: la compilacion corre en un repositorio APARTE (AlejandroPiedrasanta/CineCaptions-mac-build), un ESPEJO del codigo necesario para compilar (1_codigo, 2_recursos,
+# v5.4.14: la compilacion corre en un repositorio APARTE (alejandropiedrasanta1-ui/CineCaptions-mac-build), un ESPEJO del codigo necesario para compilar (1_codigo, 2_recursos,
 # 3_compilar, 7_mac, .github): sin DOCUMENTACION, notas internas, licencias ni historial. El repositorio privado sigue siendo la copia de seguridad del codigo.
 # v5.52 (seguridad): el espejo es PRIVADO (siendo publico, cualquiera leia todo el codigo). Los minutos de macOS de un repositorio privado cuentan x10 contra el cupo
 # gratis (2000/mes: unas 14 compilaciones de ~14 min); pasado el cupo GitHub no arranca la compilacion ("spending limit") hasta el mes siguiente o hasta poner un pago.
@@ -18,7 +18,7 @@ Set-Location (Split-Path -Parent $MyInvocation.MyCommand.Path)
 function Paso($t) { Write-Host ''; Write-Host "== $t" -ForegroundColor Cyan }
 function Nativo($bloque) { & $bloque; if ($LASTEXITCODE -ne 0) { throw "Fallo: $bloque" } }
 $flujo = 'mac.yml'
-$repoMac = 'AlejandroPiedrasanta/CineCaptions-mac-build'                 # PRIVADO desde la 5.52; espejo del codigo necesario para compilar
+$repoMac = 'alejandropiedrasanta1-ui/CineCaptions-mac-build'                 # PRIVADO desde la 5.52; espejo del codigo necesario para compilar
 $espejo = Join-Path $env:USERPROFILE 'CineCaptions-mac-espejo'
 $raiz = (Get-Location).Path
 # 2026-11-16 (el usuario: «deja 2 carpetas: el programa y los instaladores»): el programa vive en PROGRAMA\ y los instaladores en
@@ -66,7 +66,7 @@ if (-not $SoloDescargar) {
     # (las reglas de la raíz llevan «PROGRAMA/» delante; el espejo tiene 1_codigo… en su raíz)
     $reglas = @(Get-Content (Join-Path $repo '.gitignore') -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.StartsWith('#') } | ForEach-Object { $_ -replace '^(!?)PROGRAMA/', '$1' })
     Set-Content -Path (Join-Path $espejo '.gitignore') -Value ((@('__pycache__/', '*.pyc', '*.exe', '*.dmg', '*.pkg', '6_compilacion_mac/', '*.pfx', '*.p12', '*.pem', '*.key', 'firma.json', '.env', '.env.*') + $reglas) -join "`n") -Encoding ASCII
-    Set-Content -Path (Join-Path $espejo 'LEEME.md') -Encoding UTF8 -Value "# CineCaptions - compilacion de Mac`n`nEste repositorio solo compila los instaladores de macOS de CineCaptions (By Cinema Productions) en GitHub Actions. Los instaladores se publican en https://github.com/AlejandroPiedrasanta/CineCaptions-releases"
+    Set-Content -Path (Join-Path $espejo 'LEEME.md') -Encoding UTF8 -Value "# CineCaptions - compilacion de Mac`n`nEste repositorio solo compila los instaladores de macOS de CineCaptions (By Cinema Productions) en GitHub Actions. Los instaladores se publican en https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases"
     New-Item -ItemType Directory -Force -Path (Join-Path $espejo 'INSTALADORES\Mac') | Out-Null
     Set-Content -Path (Join-Path $espejo 'INSTALADORES\Mac\.gitkeep') -Value '' -Encoding ASCII
     git -C $espejo rm -r -q --cached . | Out-Null          # lo que ya estaba subido y ahora se ignora (desktop.ini) sale del espejo

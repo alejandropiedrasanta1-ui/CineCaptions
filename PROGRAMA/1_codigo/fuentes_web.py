@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-AGENTE = 'CineCaptions/5.5 (+https://github.com/AlejandroPiedrasanta/CineCaptions-releases)'
+AGENTE = 'CineCaptions/5.5 (+https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases)'
 CACHE = Path.home() / 'DaVinciSubtitles' / 'broll_cache' / 'fotos'
 CREDITOS = Path.home() / 'DaVinciSubtitles' / 'creditos_broll.txt'
 LADO_MIN = 900                     # la foto tapa la pantalla: más pequeña se vería borrosa
