@@ -1,29 +1,29 @@
 {
   "estable": {
-    "version": "6.03.0",
-    "notas": "• Menos descarga: la instalación ya no baja la IA de texto Qwen3.5-4B (9 GB menos); Gemma 4 E4B sigue siendo la principal.\r\n• Instalar o actualizar borra del disco las IA que el programa ya no usa.\r\n• Al cerrar el programa, los motores de voz y de IA se apagan al instante y dejan libre la tarjeta gráfica.",
-    "fecha": "2026-11-25",
+    "version": "6.04.0",
+    "notas": "• Resolve arma más rápido en todos los estilos: menos pedidos a Resolve por cada subtítulo, emoji y sonido.\r\n• Los sonidos entran a Resolve de una sola vez y el Puente de Resolve Free responde antes.\r\n• Librerías de voz, IA y efectos al día.",
+    "fecha": "2026-11-30",
     "archivos": {
       "windows": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.03/Instalar_CineCaptions_6.03.exe",
-        "sha256": "05d3d3624a8ec846b84bc98a557a2355006b09748b7c9d22a591debaabb11973",
-        "tam": 771575831
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.04/Instalar_CineCaptions_6.04.exe",
+        "sha256": "6cb6cda4251e88e40a4f78f55a263166826ccf0f5865abea167d068f34f2f0aa",
+        "tam": 772122746
       },
       "mac_arm64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.03/CineCaptions_Mac_AppleSilicon_6.03.dmg",
-        "sha256": "334edf2a0eca4c9fc10569b217d8bb4332015745ff544187ad91b5988f3e68fc",
-        "tam": 751541871
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.04/CineCaptions_Mac_AppleSilicon_6.04.dmg",
+        "sha256": "2ae874d88831edcd10320e062c60252fbd4b8d340519303bbda14f2912787568",
+        "tam": 751899879
       },
       "mac_x86_64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.03/CineCaptions_Mac_Intel_6.03.dmg",
-        "sha256": "6321b49ace06e81db6b916580c0c70d7c92b32cc976c0ba359cd1e649097b24e",
-        "tam": 774743953
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.04/CineCaptions_Mac_Intel_6.04.dmg",
+        "sha256": "fdb6d6539ee8f0bdc51ff8e0515279ca287599a44be3e6f05ae9535f37658ca4",
+        "tam": 775159656
       }
     }
   },
   "firma": {
     "alg": "ed25519",
     "clave": "984324e2",
-    "valor": "h+TLGmlTT3waJEkUmamjqzeAsQ+iub2+flfzZ1PmUrXpGJVyTT5r1swLFmIu4+EMmJA2CsmsJMKH5lSi6GZZDQ=="
+    "valor": "C8Ppv0pyJn8DVazqmk/rFINZqSeKQ4RNlHVGGHuNsr7EQoRVspCT7nV76SJkMYBhS6SXmYmqjCAyeMfnZ6iTAQ=="
   }
 }
