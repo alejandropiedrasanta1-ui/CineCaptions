@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[5805],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[5805],{
 
 /***/ 5805
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -141,7 +141,7 @@ class EventDispatcher {
 }
 
 
-
+;
 
 ;// ./node_modules/three/src/math/MathUtils.js
 /* unused harmony import specifier */ var warn;
@@ -1729,7 +1729,7 @@ class Vector2 {
 
 }
 
-
+;
 
 // EXTERNAL MODULE: ./node_modules/three/src/utils.js
 var utils = __webpack_require__(8108);
@@ -2641,7 +2641,7 @@ class Quaternion {
 
 }
 
-
+;
 
 ;// ./node_modules/three/src/math/Vector3.js
 
@@ -4878,7 +4878,7 @@ class ImageUtils {
 
 }
 
-
+;
 
 ;// ./node_modules/three/src/textures/TextureSource.js
 
@@ -5141,7 +5141,7 @@ class Source extends TextureSource {
 
 }
 
-
+;
 
 ;// ./node_modules/three/src/textures/Texture.js
 

@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[3161],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[3161],{
 
 /***/ 3161
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -4351,7 +4351,7 @@ fatal) {
         });
     return ZodAny.create();
 }
-
+;
 const late = {
     object: ZodObject.lazycreate,
 };

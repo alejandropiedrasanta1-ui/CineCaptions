@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[702],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[702],{
 
 /***/ 702
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -135,7 +135,7 @@ class VideoTexture extends _Texture_js__WEBPACK_IMPORTED_MODULE_1__/* .Texture *
 
 }
 
-
+;
 
 
 /***/ }

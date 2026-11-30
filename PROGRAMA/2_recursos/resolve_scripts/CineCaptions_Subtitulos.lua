@@ -31,18 +31,26 @@ directa de lo que ya funciona ahi.
 
 -- v5.4: Resolve 21 deja VACIA la propiedad "Frames" de los clips de audio (solo da "Duration", HH:MM:SS:FF): sin esto
 -- todo sonido se cortaba a 0,5 s (riser, boom, recortes).
+-- v6.04 (gemelo de _FRAMES_AUDIO de CineCaptions.py): el mismo sonido sale en muchos bloques (un clip del Media Pool por archivo): su
+-- duracion se pregunta UNA vez (eran dos GetClipProperty por efecto colocado). Global: no gasta un local del chunk.
+FRAMES_AUDIO = setmetatable({}, { __mode = "k" })
 function frames_de_audio(item, fps)
+    local ya = FRAMES_AUDIO[item]
+    if ya and ya.fps == fps then return ya.n end
     local n = math.floor(tonumber(item:GetClipProperty("Frames")) or 0)
-    if n >= 1 then return n end
-    local tc = tostring(item:GetClipProperty("Duration") or "")
-    local h, m, s, f = tc:match("^(%d+)[:;](%d+)[:;](%d+)[:;](%d+)$")
-    if h then
-        return (tonumber(h) * 3600 + tonumber(m) * 60 + tonumber(s)) * math.floor(fps + 0.5) + tonumber(f)
+    if n < 1 then
+        n = 0
+        local tc = tostring(item:GetClipProperty("Duration") or "")
+        local h, m, s, f = tc:match("^(%d+)[:;](%d+)[:;](%d+)[:;](%d+)$")
+        if h then
+            n = (tonumber(h) * 3600 + tonumber(m) * 60 + tonumber(s)) * math.floor(fps + 0.5) + tonumber(f)
+        end
     end
-    return 0
+    if n >= 1 then FRAMES_AUDIO[item] = { fps = fps, n = n } end
+    return n
 end
 
-local VERSION = "6.03 (subtitulos)"
+local VERSION = "6.04 (subtitulos)"
 
 -- La ENTREGA del Puente (v1.0.43): el resolve validado llega como
 -- argumento del chunk, porque las globales del Puente NO cruzan el
@@ -1075,20 +1083,43 @@ end
 -- ---------------------------------------------------------------------
 -- Helpers de Fusion / Text+
 -- ---------------------------------------------------------------------
-local function get_text_plus(item)
+-- v6.04 (gemelo de comp_de / olvidar_comp de CineCaptions.py): GetFusionCompByIndex cuesta 15-45 ms (medido, v5.54) y cada clip lo pedia 2-4 veces
+-- (texto, agrandar, barrido, cargar el .setting, fundidos). Se recuerda el comp (y su Text+) del ULTIMO clip: los clips se trabajan de uno en uno y
+-- el mismo `item` viaja por todas esas funciones. Otro clip lo pide otra vez; ImportFusionComp lo olvida. En NOMBRES (limite de 200 locales del chunk).
+NOMBRES.COMP = { item = nil, comp = nil, con_tool = false, tool = nil }
+NOMBRES.comp_de = function(item)
+    if item == nil then return nil end
+    local c = NOMBRES.COMP
+    if c.comp and rawequal(c.item, item) then return c.comp end
     local comp = item:GetFusionCompByIndex(1)
+    c.item, c.comp, c.con_tool, c.tool = item, comp, false, nil
+    return comp
+end
+NOMBRES.olvidar_comp = function()
+    local c = NOMBRES.COMP
+    c.item, c.comp, c.con_tool, c.tool = nil, nil, false, nil
+end
+
+local function get_text_plus(item)
+    local comp = NOMBRES.comp_de(item)
     if not comp then return nil end
+    local c = NOMBRES.COMP
+    if c.con_tool and rawequal(c.item, item) then return c.tool end
+    local encontrado = nil
     -- los packs viralized llevan varios Text+ de apoyo: el que recibe el texto se llama «Template»
     local plantilla = comp:FindTool("Template")
     if plantilla then
         local ok, id = pcall(function() return plantilla.ID end)
-        if ok and id == "TextPlus" then return plantilla end
+        if ok and id == "TextPlus" then encontrado = plantilla end
     end
-    for _, tool in ipairs(lista_api(comp:GetToolList())) do
-        local ok, id = pcall(function() return tool.ID end)
-        if ok and id == "TextPlus" then return tool end
+    if not encontrado then
+        for _, tool in ipairs(lista_api(comp:GetToolList())) do
+            local ok, id = pcall(function() return tool.ID end)
+            if ok and id == "TextPlus" then encontrado = tool; break end
+        end
     end
-    return nil
+    if rawequal(c.item, item) then c.con_tool, c.tool = true, encontrado end
+    return encontrado
 end
 
 local function set_input(tool, nombre, valor)
@@ -1106,7 +1137,7 @@ local BARRIDO = { K = 2.17, BASE = 0.193 }
 local function ajustar_barrido(item, visible_s, salto_s, ancho_rel)
     local hecho = false
     pcall(function()
-        local comp = item:GetFusionCompByIndex(1)
+        local comp = NOMBRES.comp_de(item)
         if not comp then return end
         local macro = comp:FindTool("LuxeShine")
         if not macro then
@@ -1139,7 +1170,7 @@ BARRIDO.LUXE = { { "sizeCtrl", { "StartSize", "EndSize" } }, { "glow1", { "GlowS
 BARRIDO.agrandar = function(item, z)
     local hecho = false
     pcall(function()
-        local comp = item:GetFusionCompByIndex(1)
+        local comp = NOMBRES.comp_de(item)
         local tam = comp and comp:FindTool("sizeCtrl") or nil
         if not tam then return end
         local antes = tonumber(tam:GetInput("RestingSize"))
@@ -1529,7 +1560,7 @@ local function cargar_setting(item, tool, ruta, estilo)
     -- prueba: 1080x1920 y GlobalOut 149); si se quedaran puestos, el texto se
     -- cortaria a mitad del clip o saldria con el tamano de otra resolucion.
     local comp = nil
-    pcall(function() comp = item:GetFusionCompByIndex(1) end)
+    pcall(function() comp = NOMBRES.comp_de(item) end)
     if comp then
         pcall(function()
             local attrs = comp:GetAttrs() or {}
@@ -1882,7 +1913,7 @@ local function aplicar_fades(item, entrada_frames, salida_frames)
     -- tiempo: la respuesta no cambia dentro de la misma sesion.
     if FADE_VIA == false then return false, false end
 
-    local comp = item:GetFusionCompByIndex(1)
+    local comp = NOMBRES.comp_de(item)
     if not comp then return false, false end
     local tool = get_text_plus(item)
     if not tool then return false, false end
@@ -6267,6 +6298,35 @@ local EMOJI_MARGEN = { v = 0.065, h = 0.10 }
 -- (v5.55: en UNA tabla, limite de 200 locales del chunk principal.)
 local EMOJI_LINEA = { factor = 1.15, hueco = 0.3 }
 
+-- v6.04 (gemelo de _rutas_del_pool / _anotar_en_pool de CineCaptions.py): cada emoji DISTINTO recorria el Media Pool ENTERO preguntando la ruta de
+-- cada clip. Ahora se recorre UNA vez por colocacion de emojis (colocar_emojis lo vacia al empezar), en el mismo orden y con el mismo «gana el primero
+-- que case»; lo importado se anota. En NOMBRES (limite de 200 locales del chunk).
+NOMBRES.POOL = { indice = nil }
+NOMBRES.rutas_del_pool = function(media_pool, comparable)
+    if NOMBRES.POOL.indice then return NOMBRES.POOL.indice end
+    local indice = {}
+    local function recorrer(carpeta)
+        for _, clip in ipairs(lista_api(carpeta:GetClipList())) do
+            local ok, r = pcall(function() return clip:GetClipProperty("File Path") end)
+            if ok and type(r) == "string" and r ~= "" then
+                local c = comparable(r)
+                if indice[c] == nil then indice[c] = clip end
+            end
+        end
+        for _, sub in ipairs(lista_api(carpeta:GetSubFolderList())) do
+            recorrer(sub)
+        end
+    end
+    local ok = pcall(function() recorrer(media_pool:GetRootFolder()) end)
+    if ok then NOMBRES.POOL.indice = indice end      -- (a medias no se guarda: la proxima vez se recorre otra vez)
+    return indice
+end
+NOMBRES.anotar_en_pool = function(buscada, clip)
+    local indice = NOMBRES.POOL.indice
+    if clip and indice and indice[buscada] == nil then indice[buscada] = clip end
+    return clip
+end
+
 local function importar_emoji(media_pool, ruta)
     -- La MISMA ruta se reusa; otro clip con el mismo nombre no (la leccion
     -- de los SFX desconectados de esta misma version).
@@ -6276,24 +6336,8 @@ local function importar_emoji(media_pool, ruta)
         return c
     end
     local buscada = comparable(ruta)
-    local function buscar(carpeta)
-        for _, clip in ipairs(lista_api(carpeta:GetClipList())) do
-            local ok, r = pcall(function()
-                return clip:GetClipProperty("File Path")
-            end)
-            if ok and type(r) == "string" and r ~= ""
-                    and comparable(r) == buscada then
-                return clip
-            end
-        end
-        for _, sub in ipairs(lista_api(carpeta:GetSubFolderList())) do
-            local x = buscar(sub)
-            if x then return x end
-        end
-        return nil
-    end
-    local ok_b, ya = pcall(function() return buscar(media_pool:GetRootFolder()) end)
-    if ok_b and ya then return ya end
+    local ya = NOMBRES.rutas_del_pool(media_pool, comparable)[buscada]
+    if ya then return ya end
     -- A la RAIZ y se devuelve el current como estaba (leccion v1.0.33).
     local previa = nil
     pcall(function()
@@ -6302,7 +6346,7 @@ local function importar_emoji(media_pool, ruta)
     end)
     local ok, nuevos = pcall(function() return media_pool:ImportMedia({ ruta }) end)
     if previa then pcall(function() media_pool:SetCurrentFolder(previa) end) end
-    if ok and nuevos and nuevos[1] then return nuevos[1] end
+    if ok and nuevos and nuevos[1] then return NOMBRES.anotar_en_pool(buscada, nuevos[1]) end
     return nil
 end
 
@@ -6319,21 +6363,8 @@ local function importar_secuencia(media_pool, datos)
         return c
     end
     local buscada = comparable((patron:gsub("%%04d", string.format("[0001-%04d]", n))))
-    local function buscar(carpeta)
-        for _, clip in ipairs(lista_api(carpeta:GetClipList())) do
-            local ok, r = pcall(function() return clip:GetClipProperty("File Path") end)
-            if ok and type(r) == "string" and r ~= "" and comparable(r) == buscada then
-                return clip
-            end
-        end
-        for _, sub in ipairs(lista_api(carpeta:GetSubFolderList())) do
-            local x = buscar(sub)
-            if x then return x end
-        end
-        return nil
-    end
-    local ok_b, ya = pcall(function() return buscar(media_pool:GetRootFolder()) end)
-    if ok_b and ya then return ya end
+    local ya = NOMBRES.rutas_del_pool(media_pool, comparable)[buscada]
+    if ya then return ya end
     local previa = nil
     pcall(function()
         previa = media_pool:GetCurrentFolder()
@@ -6343,7 +6374,7 @@ local function importar_secuencia(media_pool, datos)
         return media_pool:ImportMedia({ { FilePath = patron, StartIndex = 1, EndIndex = n } })
     end)
     if previa then pcall(function() media_pool:SetCurrentFolder(previa) end) end
-    if ok and nuevos and nuevos[1] then return nuevos[1] end
+    if ok and nuevos and nuevos[1] then return NOMBRES.anotar_en_pool(buscada, nuevos[1]) end
     return nil
 end
 
@@ -6376,6 +6407,7 @@ local function props_puestas(item, props)
 end
 
 local function animar_emoji(colocado, largo, entrada, salida, comps)
+    NOMBRES.olvidar_comp()                -- v6.04: su comp cambia
     if not entrada and not salida then return false end
     if io == nil then
         -- v5.4.36 — Free no tiene `io`: las comps las deja escritas la app (emojis.comps_animacion) en comps.carpeta; comps.ids lista las que hay
@@ -6422,6 +6454,7 @@ function colocar_emojis(timeline, media_pool, track, planes, fps)
         for _, p in ipairs(planes or {}) do MEZCLA_ACUM.planes[#MEZCLA_ACUM.planes + 1] = p end
         return 0
     end
+    NOMBRES.POOL.indice = nil                 -- v6.04: el Media Pool se lee de nuevo en cada colocacion de emojis
     local L = string.upper(tostring(track.language or "??"))
     local rutas = (type(track.emojis) == "table") and track.emojis or {}
     local secuencias = (type(track.emojis_secuencias) == "table") and track.emojis_secuencias or {}
@@ -6459,6 +6492,7 @@ function colocar_emojis(timeline, media_pool, track, planes, fps)
     local ajustar = 2
     pcall(function() ajustar = resolve.SCALE_FIT or 2 end)
     local items, puestos, sin_poner, sin_mover = {}, 0, 0, 0
+    local ruta_sec = {}
     local junto, encima, en_slot = 0, 0, 0
     for _, p in ipairs(con) do
         local item = items[p.emoji]
@@ -6484,10 +6518,14 @@ function colocar_emojis(timeline, media_pool, track, planes, fps)
         if item then
             local largo_plan = p.fin - p.ini
             local sec = secuencias[p.emoji]
-            local es_secuencia = false
-            if type(sec) == "table" then
-                local ok_p, ruta_p = pcall(function() return item:GetClipProperty("File Path") end)
-                es_secuencia = ok_p and type(ruta_p) == "string" and ruta_p:find("[", 1, true) ~= nil
+            local es_secuencia = ruta_sec[p.emoji]          -- v6.04: una pregunta por emoji, no por cada vez que se coloca
+            if es_secuencia == nil then
+                es_secuencia = false
+                if type(sec) == "table" then
+                    local ok_p, ruta_p = pcall(function() return item:GetClipProperty("File Path") end)
+                    es_secuencia = ok_p and type(ruta_p) == "string" and ruta_p:find("[", 1, true) ~= nil
+                end
+                ruta_sec[p.emoji] = es_secuencia
             end
             if es_secuencia then
                 -- secuencia animada: se repite (en bucle) hasta cubrir el bloque; la entrada va en el 1.o y la salida en el ultimo
@@ -6853,6 +6891,57 @@ function place_sfx(timeline, media_pool, cues, track, fps, start_frame)
                 orden = orden_de_variantes(cuantos, #archivos, 20260811),
                 siguiente = 1,
             }
+        end
+    end
+
+    -- v6.04 (gemelo de _importar_sfx_en_tanda de CineCaptions.py): los archivos que va a usar el bucle de abajo (el MISMO recorrido y los
+    -- mismos turnos, sin gastarlos) se importan en UNA llamada a ImportMedia; antes, una por archivo. Lo que no llegue lo importa item_de.
+    do
+        local claves, vistas, siguiente = {}, {}, {}
+        local function apuntar(r)
+            if importados[r] == nil and not vistas[r] then vistas[r] = true; claves[#claves + 1] = r end
+        end
+        for c, t in pairs(turnos) do siguiente[c] = t.siguiente end
+        for _, cue in ipairs(con_efecto) do
+            local con_ev = type(cue.sfx_eventos) == "table" and #cue.sfx_eventos > 0
+            if con_ev then
+                for _, ev in ipairs(cue.sfx_eventos) do
+                    local r = ev.sfx_archivo
+                    if type(r) == "string" and r ~= "" and archivo_existe(r) then apuntar(r) end
+                end
+            else
+                local directo = cue.sfx_archivo
+                if type(directo) == "string" and directo ~= "" and archivo_existe(directo) then
+                    apuntar(directo)
+                elseif turnos[cue.sfx] then
+                    local t = turnos[cue.sfx]
+                    apuntar(t.archivos[t.orden[siguiente[cue.sfx]]])
+                    siguiente[cue.sfx] = siguiente[cue.sfx] + 1
+                end
+            end
+        end
+        if #claves >= 2 then
+            local function comparable(r)
+                local c = tostring(r or ""):gsub("\\", "/")
+                if es_windows() then c = c:lower() end
+                return c
+            end
+            local por_ruta = {}
+            for _, k in ipairs(claves) do por_ruta[comparable(k)] = k end
+            local previa = nil
+            pcall(function()
+                previa = media_pool:GetCurrentFolder()
+                media_pool:SetCurrentFolder(media_pool:GetRootFolder())
+            end)
+            local ok, nuevos = pcall(function() return media_pool:ImportMedia(claves) end)
+            if previa then pcall(function() media_pool:SetCurrentFolder(previa) end) end
+            if ok and type(nuevos) == "table" then
+                for _, clip in ipairs(nuevos) do
+                    local okp, r = pcall(function() return clip:GetClipProperty("File Path") end)
+                    local k = okp and por_ruta[comparable(r)] or nil
+                    if k and importados[k] == nil then importados[k] = clip end
+                end
+            end
         end
     end
 

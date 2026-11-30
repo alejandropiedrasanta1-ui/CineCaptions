@@ -2629,7 +2629,8 @@ var getLottieMetadata = (animationData) => {
   const width = animationData.w;
   const height = animationData.h;
   const framerate = animationData.fr;
-  const durationInFrames = animationData.op;
+  const inPoint = typeof animationData.ip === "number" ? animationData.ip : 0;
+  const durationInFrames = animationData.op - inPoint;
   if (![width, height, framerate, durationInFrames].every(Boolean)) {
     return null;
   }
@@ -2655,7 +2656,7 @@ var getLottieFrame = ({
 }) => {
   const nextFrame = loop ? currentFrame % totalFrames : Math.min(currentFrame, totalFrames - 1);
   if (direction === "backward") {
-    return totalFrames - nextFrame;
+    return totalFrames - 1 - nextFrame;
   }
   return nextFrame;
 };
@@ -68310,7 +68311,7 @@ if ( typeof window !== 'undefined' ) {
 
 }
 
-
+;
 
 ;// ./node_modules/three/build/three.module.js
 /**
@@ -87849,7 +87850,7 @@ class WebGLRenderer {
 
 }
 
-
+;
 
 ;// ./node_modules/use-sync-external-store/shim/with-selector.js
 with_selector_namespaceFn();
@@ -88176,7 +88177,7 @@ function N() {
     t.connected = !1, t.sync(!0);
   }), [t]), t.Bridge;
 }
-
+;
 //# sourceMappingURL=index.js.map
 
 // EXTERNAL MODULE: ./node_modules/scheduler/index.js
@@ -97269,7 +97270,7 @@ function createPointerEvents(store) {
   };
 }
 
-
+;
 
 ;// ./node_modules/react-use-measure/dist/index.js
 function dist_g(n,t){let o;return(...i)=>{window.clearTimeout(o),o=window.setTimeout(()=>n(...i),t)}}function j({debounce:n,scroll:t,polyfill:o,offsetSize:i}={debounce:0,scroll:!1,offsetSize:!1}){const a=o||(typeof window=="undefined"?class{}:window.ResizeObserver);if(!a)throw new Error("This browser does not support ResizeObserver out of the box. See: https://github.com/react-spring/react-use-measure/#resize-observer-polyfills");const[c,h]=(0,react_namespaceFn().useState)({left:0,top:0,width:0,height:0,bottom:0,right:0,x:0,y:0}),e=(0,react_namespaceFn().useRef)({element:null,scrollContainers:null,resizeObserver:null,lastBounds:c,orientationHandler:null}),d=n?typeof n=="number"?n:n.scroll:null,f=n?typeof n=="number"?n:n.resize:null,w=(0,react_namespaceFn().useRef)(!1);(0,react_namespaceFn().useEffect)(()=>(w.current=!0,()=>void(w.current=!1)));const[z,m,s]=(0,react_namespaceFn().useMemo)(()=>{const r=()=>{if(!e.current.element)return;const{left:y,top:C,width:H,height:O,bottom:S,right:x,x:B,y:R}=e.current.element.getBoundingClientRect(),l={left:y,top:C,width:H,height:O,bottom:S,right:x,x:B,y:R};e.current.element instanceof HTMLElement&&i&&(l.height=e.current.element.offsetHeight,l.width=e.current.element.offsetWidth),Object.freeze(l),w.current&&!D(e.current.lastBounds,l)&&h(e.current.lastBounds=l)};return[r,f?dist_g(r,f):r,d?dist_g(r,d):r]},[h,i,d,f]);function v(){e.current.scrollContainers&&(e.current.scrollContainers.forEach(r=>r.removeEventListener("scroll",s,!0)),e.current.scrollContainers=null),e.current.resizeObserver&&(e.current.resizeObserver.disconnect(),e.current.resizeObserver=null),e.current.orientationHandler&&("orientation"in screen&&"removeEventListener"in screen.orientation?screen.orientation.removeEventListener("change",e.current.orientationHandler):"onorientationchange"in window&&window.removeEventListener("orientationchange",e.current.orientationHandler))}function b(){e.current.element&&(e.current.resizeObserver=new a(s),e.current.resizeObserver.observe(e.current.element),t&&e.current.scrollContainers&&e.current.scrollContainers.forEach(r=>r.addEventListener("scroll",s,{capture:!0,passive:!0})),e.current.orientationHandler=()=>{s()},"orientation"in screen&&"addEventListener"in screen.orientation?screen.orientation.addEventListener("change",e.current.orientationHandler):"onorientationchange"in window&&window.addEventListener("orientationchange",e.current.orientationHandler))}const L=r=>{!r||r===e.current.element||(v(),e.current.element=r,e.current.scrollContainers=dist_E(r),b())};return X(s,!!t),W(m),(0,react_namespaceFn().useEffect)(()=>{v(),b()},[t,s,m]),(0,react_namespaceFn().useEffect)(()=>v,[]),[L,c,z]}function W(n){;(0,react_namespaceFn().useEffect)(()=>{const t=n;return window.addEventListener("resize",t),()=>void window.removeEventListener("resize",t)},[n])}function X(n,t){;(0,react_namespaceFn().useEffect)(()=>{if(t){const o=n;return window.addEventListener("scroll",o,{capture:!0,passive:!0}),()=>void window.removeEventListener("scroll",o,!0)}},[n,t])}function dist_E(n){const t=[];if(!n||n===document.body)return t;const{overflow:o,overflowX:i,overflowY:a}=window.getComputedStyle(n);return[o,i,a].some(c=>c==="auto"||c==="scroll")&&t.push(n),[...t,...dist_E(n.parentElement)]}const k=["x","y","top","bottom","left","right","width","height"],D=(n,t)=>k.every(o=>n[o]===t[o]);
@@ -97475,7 +97476,7 @@ function Canvas(props) {
   });
 }
 
-
+;
 
 // EXTERNAL MODULE: ./node_modules/remotion/dist/esm/no-react.mjs
 var no_react = __webpack_require__(9382);
@@ -98096,7 +98097,7 @@ function createAreaLightMaterial( intensity ) {
 
 }
 
-
+;
 
 ;// ./src/Pictos3D.tsx
 
@@ -103316,9 +103317,9 @@ let react__WEBPACK_IMPORTED_MODULE_0___namespace_cache;
 
 
 if (typeof globalThis === 'undefined') {
-	window.React = /*#__PURE__*/ (react__WEBPACK_IMPORTED_MODULE_0___namespace_cache || (react__WEBPACK_IMPORTED_MODULE_0___namespace_cache = __webpack_require__.t(react__WEBPACK_IMPORTED_MODULE_0__, 2)));
+	window.React =  /*#__PURE__*/ (react__WEBPACK_IMPORTED_MODULE_0___namespace_cache || (react__WEBPACK_IMPORTED_MODULE_0___namespace_cache = __webpack_require__.t(react__WEBPACK_IMPORTED_MODULE_0__, 2)));
 } else {
-	globalThis.React = /*#__PURE__*/ (react__WEBPACK_IMPORTED_MODULE_0___namespace_cache || (react__WEBPACK_IMPORTED_MODULE_0___namespace_cache = __webpack_require__.t(react__WEBPACK_IMPORTED_MODULE_0__, 2)));
+	globalThis.React =  /*#__PURE__*/ (react__WEBPACK_IMPORTED_MODULE_0___namespace_cache || (react__WEBPACK_IMPORTED_MODULE_0___namespace_cache = __webpack_require__.t(react__WEBPACK_IMPORTED_MODULE_0__, 2)));
 }
 
 
@@ -141079,6 +141080,7 @@ var renderContent = (Root) => {
     renderToDOM(markup);
   }
   if (bundleMode.type === "evaluation") {
+    (0,remotion__WEBPACK_IMPORTED_MODULE_4__/* .getInputProps */ .ti)();
     const markup = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.CompositionManagerProvider, {
       initialCanvasContent: null,
       onlyRenderComposition: null,
@@ -141182,7 +141184,8 @@ if (typeof window !== "undefined") {
         signal: new AbortController().signal,
         inputProps: originalProps,
         defaultProps: c.defaultProps ?? {},
-        compositionId: c.id
+        compositionId: c.id,
+        schema: c.schema ?? null
       });
       const resolved = await Promise.resolve(comp);
       (0,remotion__WEBPACK_IMPORTED_MODULE_4__/* .continueRender */ ._8)(handle);
@@ -141227,7 +141230,8 @@ if (typeof window !== "undefined") {
       inputProps: originalProps,
       signal: abortController.signal,
       defaultProps: selectedComp.defaultProps ?? {},
-      compositionId: selectedComp.id
+      compositionId: selectedComp.id,
+      schema: selectedComp.schema ?? null
     }));
     (0,remotion__WEBPACK_IMPORTED_MODULE_4__/* .continueRender */ ._8)(handle);
     const { props, defaultProps, ...data } = prom;
@@ -141247,413 +141251,86 @@ if (typeof window !== "undefined") {
   };
   window.remotion_setBundleMode = setBundleModeAndUpdate;
 }
-
+;
 
 
 /***/ },
 
-/***/ 3947
-(__webpack_module__, __webpack_exports__, __webpack_require__) {
+/***/ 9811
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   BO: () => (/* binding */ Composition),
-/* harmony export */   Bk: () => (/* binding */ useVideoConfig),
-/* harmony export */   Dm: () => (/* binding */ isHtmlInCanvasSupported),
-/* harmony export */   E9: () => (/* binding */ Img),
-/* harmony export */   FZ: () => (/* binding */ Loop),
-/* harmony export */   Fx: () => (/* binding */ useBufferState),
-/* harmony export */   GS: () => (/* binding */ Easing),
-/* harmony export */   GW: () => (/* binding */ interpolate),
-/* harmony export */   H1: () => (/* binding */ AbsoluteFill),
-/* harmony export */   HG: () => (/* binding */ Interactive),
-/* harmony export */   IH: () => (/* binding */ delayRender),
-/* harmony export */   Internals: () => (/* binding */ Internals),
-/* harmony export */   K_: () => (/* binding */ watchStaticFile),
-/* harmony export */   Kl: () => (/* binding */ Freeze),
-/* harmony export */   OK: () => (/* binding */ useRemotionEnvironment),
-/* harmony export */   P1: () => (/* binding */ getRemotionEnvironment),
-/* harmony export */   UC: () => (/* binding */ useCurrentFrame),
-/* harmony export */   Y7: () => (/* binding */ interpolateColors),
-/* harmony export */   _8: () => (/* binding */ continueRender),
-/* harmony export */   dB: () => (/* binding */ useDelayRender),
-/* harmony export */   dQ: () => (/* binding */ staticFile),
-/* harmony export */   eU: () => (/* binding */ registerRoot),
-/* harmony export */   fP: () => (/* binding */ Audio),
-/* harmony export */   gd: () => (/* binding */ Sequence),
-/* harmony export */   jC: () => (/* binding */ HtmlInCanvas),
-/* harmony export */   kY: () => (/* binding */ Html5Video),
-/* harmony export */   oz: () => (/* binding */ spring),
-/* harmony export */   pe: () => (/* binding */ OffthreadVideo),
-/* harmony export */   ti: () => (/* binding */ getInputProps),
-/* harmony export */   uk: () => (/* binding */ MediaPlaybackError),
-/* harmony export */   xN: () => (/* binding */ Html5Audio),
-/* harmony export */   xv: () => (/* binding */ VERSION),
-/* harmony export */   yT: () => (/* binding */ random),
-/* harmony export */   zo: () => (/* binding */ cancelRender)
+/* harmony export */   $0: () => (/* binding */ trimAfterField),
+/* harmony export */   $7: () => (/* binding */ sequenceSchemaWithoutFrom),
+/* harmony export */   $t: () => (/* binding */ getRemotionEnvironment2),
+/* harmony export */   C6: () => (/* binding */ getAbsoluteSrc),
+/* harmony export */   CE: () => (/* binding */ getMediaTime),
+/* harmony export */   Cu: () => (/* binding */ getExpectedMediaFrameUncorrected),
+/* harmony export */   D0: () => (/* binding */ validateDefaultAndInputProps),
+/* harmony export */   DA: () => (/* binding */ evaluateSourceNumericValue),
+/* harmony export */   Ex: () => (/* binding */ borderSchema),
+/* harmony export */   FC: () => (/* binding */ captionsSchema),
+/* harmony export */   FU: () => (/* binding */ FILE_TOKEN),
+/* harmony export */   Fp: () => (/* binding */ validateCodec),
+/* harmony export */   Gj: () => (/* binding */ getOffthreadVideoSource),
+/* harmony export */   Gu: () => (/* binding */ ENABLE_V5_BREAKING_CHANGES),
+/* harmony export */   IO: () => (/* binding */ baseSchemaWithoutPlaybackRate),
+/* harmony export */   Iu: () => (/* binding */ backgroundSchema),
+/* harmony export */   Jo: () => (/* binding */ sequenceTimingSchema),
+/* harmony export */   Jt: () => (/* binding */ fromField),
+/* harmony export */   KC: () => (/* binding */ extendSchemaWithSequenceName),
+/* harmony export */   Ks: () => (/* binding */ evaluateSourcePropStatuses),
+/* harmony export */   Nc: () => (/* binding */ NoReactInternals2),
+/* harmony export */   QE: () => (/* binding */ spring2),
+/* harmony export */   SL: () => (/* binding */ DELAY_RENDER_RETRY_TOKEN),
+/* harmony export */   Sd: () => (/* binding */ sequenceVisualStyleSchema),
+/* harmony export */   Sk: () => (/* binding */ resolveFileTokenToUrl),
+/* harmony export */   Tj: () => (/* binding */ sequenceCropSchema),
+/* harmony export */   UI: () => (/* binding */ sequenceStyleSchema),
+/* harmony export */   W0: () => (/* binding */ svgPaintSchema),
+/* harmony export */   Wy: () => (/* binding */ random2),
+/* harmony export */   XK: () => (/* binding */ sequenceSchema),
+/* harmony export */   Z1: () => (/* binding */ validatePreferredEffectBackend),
+/* harmony export */   Z4: () => (/* binding */ sequencePremountSchema),
+/* harmony export */   Zu: () => (/* binding */ textSchema),
+/* harmony export */   _6: () => (/* binding */ DELAY_RENDER_RETRIES_LEFT),
+/* harmony export */   _Q: () => (/* binding */ sequenceSchemaDefaultLayoutNone),
+/* harmony export */   _x: () => (/* binding */ interpolateColors2),
+/* harmony export */   a7: () => (/* binding */ bezier),
+/* harmony export */   bF: () => (/* binding */ validateRenderAsset),
+/* harmony export */   c_: () => (/* binding */ deserializeJSONWithSpecialTypes),
+/* harmony export */   cq: () => (/* binding */ interpolate2),
+/* harmony export */   fJ: () => (/* binding */ validateDimension),
+/* harmony export */   iF: () => (/* binding */ DEFAULT_SEQUENCE_ACTIVITY_LIMIT),
+/* harmony export */   ib: () => (/* binding */ svgStrokeSchema),
+/* harmony export */   k7: () => (/* binding */ DELAY_RENDER_CALLSTACK_TOKEN),
+/* harmony export */   ky: () => (/* binding */ Easing2),
+/* harmony export */   lL: () => (/* binding */ hiddenField),
+/* harmony export */   lY: () => (/* binding */ DELAY_RENDER_CLEAR_TOKEN),
+/* harmony export */   oN: () => (/* binding */ premountSchema),
+/* harmony export */   oP: () => (/* binding */ transformSchema),
+/* harmony export */   oU: () => (/* binding */ freezeField),
+/* harmony export */   p$: () => (/* binding */ DEFAULT_PREMOUNT_IN_SECONDS),
+/* harmony export */   pp: () => (/* binding */ resolveV5Default),
+/* harmony export */   qd: () => (/* binding */ borderRadiusSchema),
+/* harmony export */   qm: () => (/* binding */ cropSchema),
+/* harmony export */   rU: () => (/* binding */ prepareNumericInterpolation),
+/* harmony export */   rv: () => (/* binding */ loopField),
+/* harmony export */   s1: () => (/* binding */ durationInFramesField),
+/* harmony export */   sz: () => (/* binding */ serializeThenDeserializeInStudio),
+/* harmony export */   t5: () => (/* binding */ baseSchema),
+/* harmony export */   vN: () => (/* binding */ truthy),
+/* harmony export */   wI: () => (/* binding */ validateDurationInFrames),
+/* harmony export */   wq: () => (/* binding */ validateFps),
+/* harmony export */   yJ: () => (/* binding */ findPropsToDelete),
+/* harmony export */   zT: () => (/* binding */ childrenSchema)
 /* harmony export */ });
-/* unused harmony exports AnimatedImage, Artifact, CanvasImage, Config, Experimental, Folder, FolderContext, HTML_IN_CANVAS_UNSUPPORTED_MESSAGE, IFrame, Series, Solid, Still, Track, Video, absoluteFillSchema, assertValidInterpolateEasingOption, assertValidInterpolatePosterizeOption, createEffect, createEffectImplementation, getHtmlInCanvasUnsupportedMessage, getStaticFiles, measureSpring, prefetch, useCurrentScale, useIsInsideNonPremountFreeze, usePixelDensity */
-/* unused harmony import specifier */ var useContext51;
-/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6540);
-/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(961);
-/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4848);
-var __defProp = Object.defineProperty;
-var __returnValue = (v) => v;
-function __exportSetter(name, newValue) {
-  this[name] = __returnValue.bind(null, newValue);
-}
-var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, {
-      get: all[name],
-      enumerable: true,
-      configurable: true,
-      set: __exportSetter.bind(all, name)
-    });
-};
-
-// src/timeline-position-state.ts
-var exports_timeline_position_state = {};
-__export(exports_timeline_position_state, {
-  clampFrameToCompositionRange: () => clampFrameToCompositionRange,
-  getFrameForComposition: () => getFrameForComposition,
-  getInitialFrameState: () => getInitialFrameState,
-  persistCurrentFrame: () => persistCurrentFrame,
-  useAbsoluteTimelinePosition: () => useAbsoluteTimelinePosition,
-  useBuffering: () => useBuffering,
-  useIsInsideFreeze: () => useIsInsideFreeze,
-  usePlaybackRate: () => usePlaybackRate,
-  usePlaying: () => usePlaying,
-  useTimelineContext: () => useTimelineContext,
-  useTimelinePosition: () => useTimelinePosition,
-  useTimelinePositionWithOptionalSubscription: () => useTimelinePositionWithOptionalSubscription,
-  useTimelineSeekFrame: () => useTimelineSeekFrame,
-  useTimelineSetFrameWithoutSeek: () => useTimelineSetFrameWithoutSeek
-});
-
-// src/default-css.ts
-var exports_default_css = {};
-__export(exports_default_css, {
-  OBJECTFIT_CONTAIN_CLASS_NAME: () => OBJECTFIT_CONTAIN_CLASS_NAME,
-  injectCSS: () => injectCSS,
-  makeDefaultPreviewCSS: () => makeDefaultPreviewCSS
-});
-
-// src/_check-rsc.ts
-
-if (typeof react__WEBPACK_IMPORTED_MODULE_0__.createContext !== "function") {
-  const err = [
-    'Remotion requires React.createContext, but it is "undefined".',
-    'If you are in a React Server Component, turn it into a client component by adding "use client" at the top of the file.',
-    "",
-    "Before:",
-    '  import {useCurrentFrame} from "remotion";',
-    "",
-    "After:",
-    '  "use client";',
-    '  import {useCurrentFrame} from "remotion";'
-  ];
-  throw new Error(err.join(`
-`));
-}
-
-// src/Clipper.tsx
-var Clipper = () => {
-  throw new Error("<Clipper> has been removed as of Remotion v4.0.228. The native clipping APIs were experimental and subject to removal at any time. We removed them because they were sparingly used and made rendering often slower rather than faster.");
-};
-
-// src/Composition.tsx
-
-
-
-// src/CanUseRemotionHooks.tsx
-
-
-var CanUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
-var CanUseRemotionHooksProvider = ({ children }) => {
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CanUseRemotionHooks.Provider, {
-    value: true,
-    children
-  });
-};
-
-// src/committed-metadata.ts
-
-var COMMITTED_METADATA_PROP = "_remotionCommitMetadata";
-var COMMIT_ORDER_EVENT = "remotion:commit-order";
-var COMMIT_REGISTRATION_ERROR_EVENT = "remotion:commit-registration-error";
-var COMMIT_OBSERVER_INSTALLATION_MARKER = Symbol.for("remotion.commit-order-observer-installed");
-var COMMIT_OBSERVER_FAILURE_MARKER = Symbol.for("remotion.commit-registration-observer-failed");
-var isCommitRegistrationObserverInstalled = () => {
-  if (typeof window === "undefined") {
-    return false;
-  }
-  const hook = Reflect.get(window, "__REACT_DEVTOOLS_GLOBAL_HOOK__");
-  return typeof hook === "object" && hook !== null && Reflect.get(hook, "isDisabled") !== true && Reflect.get(hook, COMMIT_OBSERVER_INSTALLATION_MARKER) === true && Reflect.get(hook, COMMIT_OBSERVER_FAILURE_MARKER) !== true;
-};
-var getCompositionAndFolderOrderKey = (item) => `${item.type}:${item.id}`;
-var getFolderOrderId = ({
-  name,
-  parent
-}) => [parent, name].filter(Boolean).join("/");
-var withCommittedMetadata = (provider) => provider;
-var CommittedMetadataProvider = withCommittedMetadata((0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null).Provider);
-var CommittedMetadataInternals = {
-  metadataProp: COMMITTED_METADATA_PROP,
-  eventName: COMMIT_ORDER_EVENT,
-  installationMarker: COMMIT_OBSERVER_INSTALLATION_MARKER,
-  failureMarker: COMMIT_OBSERVER_FAILURE_MARKER,
-  registrationErrorEventName: COMMIT_REGISTRATION_ERROR_EVENT
-};
-
-// src/component-identity.ts
-
-
-// src/series/is-inside-series.tsx
-
-
-var IsInsideSeriesContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
-var IsInsideSeriesContainer = ({ children }) => {
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(IsInsideSeriesContext.Provider, {
-    value: true,
-    children
-  });
-};
-var IsNotInsideSeriesProvider = ({ children }) => {
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(IsInsideSeriesContext.Provider, {
-    value: false,
-    children
-  });
-};
-var useRequireToBeInsideSeries = () => {
-  const isInsideSeries = react__WEBPACK_IMPORTED_MODULE_0__.useContext(IsInsideSeriesContext);
-  if (!isInsideSeries) {
-    throw new Error("This component must be inside a <Series /> component.");
-  }
-};
-
-// src/component-identity.ts
-var componentIdentityResolver = null;
-var setComponentIdentityResolver = (resolver) => {
-  componentIdentityResolver = resolver;
-};
-var resolveComponentIdentity = (component) => {
-  return componentIdentityResolver?.(component) ?? component;
-};
-var getSingleChildElement = (children) => {
-  const mountedChildren = react__WEBPACK_IMPORTED_MODULE_0__.Children.toArray(children);
-  if (mountedChildren.length !== 1) {
-    return null;
-  }
-  const child = mountedChildren[0];
-  if (!react__WEBPACK_IMPORTED_MODULE_0__.isValidElement(child)) {
-    return null;
-  }
-  if (child.type === IsNotInsideSeriesProvider) {
-    return getSingleChildElement(child.props.children);
-  }
-  if (typeof child.type !== "function" && typeof child.type !== "object") {
-    return null;
-  }
-  return child;
-};
-var getSingleChildComponent = (children) => {
-  const child = getSingleChildElement(children);
-  return child === null ? null : resolveComponentIdentity(child.type);
-};
-var getSingleChildProps = (children) => {
-  return getSingleChildElement(children)?.props ?? null;
-};
-
-// src/composition-registry-fallback.ts
-
-var CompositionRegistryFallbackContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var useIsomorphicLayoutEffect = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_0__.useEffect : react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
-var createEntryCleanup = (registry, identity) => {
-  if (registry === null) {
-    return;
-  }
-  return () => {
-    registry.entries.delete(identity);
-    registry.notifyCommit();
-  };
-};
-var useCommittedCompositionEntry = (entry) => {
-  const registry = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CompositionRegistryFallbackContext);
-  const key = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)({});
-  useIsomorphicLayoutEffect(() => {
-    if (registry === null) {
-      return;
-    }
-    if (entry === null) {
-      registry.entries.delete(key.current);
-    } else {
-      registry.entries.set(key.current, entry);
-    }
-    registry.notifyCommit();
-  }, [entry, registry]);
-  useIsomorphicLayoutEffect(createEntryCleanup.bind(null, registry, key.current), [registry]);
-};
-
-// src/composition-render-error-context.ts
-
-var CompositionRenderErrorContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
-  setError: () => {},
-  clearError: () => {}
-});
-
-// src/CompositionErrorBoundary.tsx
-
-var getHot = () => {
-  try {
-    if (false) // removed by dead control flow
-{}
-    return __webpack_module__.hot ?? null;
-  } catch {
-    return null;
-  }
-};
-
-class CompositionErrorBoundary extends react__WEBPACK_IMPORTED_MODULE_0__.Component {
-  state = { hasError: false };
-  hmrStatusHandler = null;
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  componentDidCatch(error) {
-    this.props.onError(error);
-    this.subscribeToHmrReset();
-  }
-  componentDidMount() {
-    if (!this.state.hasError) {
-      this.props.onClear();
-    }
-  }
-  componentDidUpdate(_prevProps, prevState) {
-    if (prevState.hasError && !this.state.hasError) {
-      this.props.onClear();
-    }
-  }
-  componentWillUnmount() {
-    this.unsubscribeFromHmrReset();
-  }
-  subscribeToHmrReset() {
-    if (this.hmrStatusHandler) {
-      return;
-    }
-    const hot = getHot();
-    if (!hot) {
-      return;
-    }
-    const handler = (status) => {
-      if (status !== "idle") {
-        return;
-      }
-      this.unsubscribeFromHmrReset();
-      this.setState({ hasError: false });
-    };
-    this.hmrStatusHandler = handler;
-    hot.addStatusHandler(handler);
-  }
-  unsubscribeFromHmrReset() {
-    const handler = this.hmrStatusHandler;
-    if (!handler) {
-      return;
-    }
-    this.hmrStatusHandler = null;
-    const hot = getHot();
-    if (!hot) {
-      return;
-    }
-    hot.removeStatusHandler(handler);
-  }
-  render() {
-    if (this.state.hasError) {
-      return null;
-    }
-    return this.props.children;
-  }
-}
-
-// src/CompositionManagerContext.tsx
-;
-var getAssetPreviewCompositionId = (asset) => `asset:${asset}`;
-var defaultCompositionManagerContext = {
-  compositions: [],
-  folders: [],
-  currentCompositionMetadata: null,
-  currentAssetMetadata: null,
-  canvasContent: null
-};
-var CompositionManager = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(defaultCompositionManagerContext);
-var CompositionManagerRefContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({ current: defaultCompositionManagerContext });
-var CompositionSetters = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
-  setCanvasContent: () => {
-    return;
-  },
-  setCurrentAssetMetadata: () => {
-    return;
-  },
-  onlyRenderComposition: null
-});
-
-// src/Folder.tsx
-
-
+/* unused harmony exports assertValidInterpolateEasingOption2, assertValidInterpolatePosterizeOption2, measureSpring2 */
 // src/truthy.ts
 function truthy(value) {
   return Boolean(value);
 }
-
-// src/validation/validate-folder-name.ts
-var getRegex = () => /^([a-zA-Z0-9-\u4E00-\u9FFF])+$/g;
-var isFolderNameValid = (name) => name.match(getRegex());
-var validateFolderName = (name) => {
-  if (name === undefined || name === null) {
-    throw new TypeError("You must pass a name to a <Folder />.");
-  }
-  if (typeof name !== "string") {
-    throw new TypeError(`The "name" you pass into <Folder /> must be a string. Got: ${typeof name}`);
-  }
-  if (!isFolderNameValid(name)) {
-    throw new Error(`Folder name can only contain a-z, A-Z, 0-9 and -. You passed ${name}`);
-  }
-};
-var invalidFolderNameErrorMessage = `Folder name must match ${String(getRegex())}`;
-
-// src/Folder.tsx
-
-var FolderContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
-  folderName: null,
-  parentName: null
-});
-var FolderContextProvider = withCommittedMetadata(FolderContext.Provider);
-var Folder = (props) => {
-  const { name, children } = props;
-  const parent = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(FolderContext);
-  const stack = props._remotionInternalStack ?? null;
-  validateFolderName(name);
-  const parentNameArr = [parent.parentName, parent.folderName].filter(truthy);
-  const parentName = parentNameArr.length === 0 ? null : parentNameArr.join("/");
-  const value = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      folderName: name,
-      parentName
-    };
-  }, [name, parentName]);
-  const registration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ name, parent: parentName, order: null, stack }), [name, parentName, stack]);
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
-    type: "folder",
-    id: getFolderOrderId({ name, parent: parentName }),
-    value: registration
-  }), [name, parentName, registration]);
-  useCommittedCompositionEntry(metadata);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(FolderContextProvider, {
-    value,
-    _remotionCommitMetadata: metadata,
-    children
-  });
-};
 
 // src/get-remotion-environment.ts
 function getNodeEnvString() {
@@ -141662,7 +141339,7 @@ function getNodeEnvString() {
 var getEnvString = () => {
   return ["e", "nv"].join("");
 };
-var getRemotionEnvironment = () => {
+var getRemotionEnvironment2 = () => {
   const isPlayer = typeof window !== "undefined" && window.remotion_isPlayer;
   const isRendering = typeof window !== "undefined" && typeof window.process !== "undefined" && typeof window.process.env !== "undefined" && (window.process[getEnvString()][getNodeEnvString()] === "test" || window.process[getEnvString()][getNodeEnvString()] === "production" && typeof window !== "undefined" && typeof window.remotion_puppeteerTimeout !== "undefined");
   const isStudio = typeof window !== "undefined" && window.remotion_isStudio;
@@ -141745,290 +141422,23 @@ var serializeThenDeserialize = (props) => {
   }).serializedString);
 };
 var serializeThenDeserializeInStudio = (props) => {
-  if (getRemotionEnvironment().isStudio) {
+  if (getRemotionEnvironment2().isStudio) {
     return serializeThenDeserialize(props);
   }
   return props;
 };
 
-// src/is-player.tsx
-
-
-var IsPlayerContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
-var IsPlayerContextProvider = ({
-  children
-}) => {
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(IsPlayerContext.Provider, {
-    value: true,
-    children
-  });
-};
-var useIsPlayer = () => {
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(IsPlayerContext);
-};
-
-// src/AbsoluteFillElement.tsx
-
-
-var hasTailwindClassName = ({
-  className,
-  classPrefix,
-  type
-}) => {
-  if (!className) {
-    return false;
-  }
-  if (type === "exact") {
-    const split = className.split(" ");
-    return classPrefix.some((token) => {
-      return split.some((part) => {
-        return part.trim() === token || part.trim().endsWith(`:${token}`) || part.trim().endsWith(`!${token}`);
-      });
-    });
-  }
-  return classPrefix.some((prefix) => {
-    return className.startsWith(prefix) || className.includes(` ${prefix}`) || className.includes(`!${prefix}`) || className.includes(`:${prefix}`);
-  });
-};
-var AbsoluteFillElementRefForwarding = (props, ref) => {
-  const { style, ...other } = props;
-  const defaultStyle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      position: "absolute",
-      top: hasTailwindClassName({
-        className: other.className,
-        classPrefix: ["top-", "inset-"],
-        type: "prefix"
-      }) ? undefined : 0,
-      left: hasTailwindClassName({
-        className: other.className,
-        classPrefix: ["left-", "inset-"],
-        type: "prefix"
-      }) ? undefined : 0,
-      right: hasTailwindClassName({
-        className: other.className,
-        classPrefix: ["right-", "inset-"],
-        type: "prefix"
-      }) ? undefined : 0,
-      bottom: hasTailwindClassName({
-        className: other.className,
-        classPrefix: ["bottom-", "inset-"],
-        type: "prefix"
-      }) ? undefined : 0,
-      width: hasTailwindClassName({
-        className: other.className,
-        classPrefix: ["w-"],
-        type: "prefix"
-      }) ? undefined : "100%",
-      height: hasTailwindClassName({
-        className: other.className,
-        classPrefix: ["h-"],
-        type: "prefix"
-      }) ? undefined : "100%",
-      display: hasTailwindClassName({
-        className: other.className,
-        classPrefix: [
-          "block",
-          "inline-block",
-          "inline",
-          "flex",
-          "inline-flex",
-          "flow-root",
-          "grid",
-          "inline-grid",
-          "contents",
-          "list-item",
-          "hidden"
-        ],
-        type: "exact"
-      }) ? undefined : "flex",
-      flexDirection: hasTailwindClassName({
-        className: other.className,
-        classPrefix: [
-          "flex-row",
-          "flex-col",
-          "flex-row-reverse",
-          "flex-col-reverse"
-        ],
-        type: "exact"
-      }) ? undefined : "column"
-    };
-  }, [other.className]);
-  const actualStyle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      ...defaultStyle,
-      ...style
-    };
-  }, [defaultStyle, style]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
-    ref,
-    style: actualStyle,
-    ...other
-  });
-};
-var AbsoluteFillElement = react__WEBPACK_IMPORTED_MODULE_0__.memo((0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(AbsoluteFillElementRefForwarding));
-
-// src/use-current-scale.ts
-
-
-// src/portal-node.ts
-var _portalNode = null;
-var portalNodeCurrentScale = 1;
-var portalNodeCurrentScaleListeners = [];
-var getPortalNodeCurrentScale = () => portalNodeCurrentScale;
-var subscribeToPortalNodeCurrentScale = (listener) => {
-  portalNodeCurrentScaleListeners.push(listener);
-  return () => {
-    portalNodeCurrentScaleListeners = portalNodeCurrentScaleListeners.filter((currentListener) => currentListener !== listener);
-  };
-};
-var setPortalNodeCurrentScale = (scale) => {
-  if (portalNodeCurrentScale === scale) {
+// src/validation/validate-default-props.ts
+var validateDefaultAndInputProps = (defaultProps, name, compositionId) => {
+  if (defaultProps === undefined || defaultProps === null) {
     return;
   }
-  portalNodeCurrentScale = scale;
-  for (const listener of portalNodeCurrentScaleListeners) {
-    listener();
+  if (typeof defaultProps !== "object") {
+    throw new Error(`"${name}" must be an object, but you passed a value of type ${typeof defaultProps}`);
   }
-};
-var portalNode = () => {
-  if (!_portalNode) {
-    if (typeof document === "undefined") {
-      throw new Error("Tried to call an API that only works in the browser from outside the browser");
-    }
-    _portalNode = document.createElement("div");
-    _portalNode.style.position = "absolute";
-    _portalNode.style.top = "0px";
-    _portalNode.style.left = "0px";
-    _portalNode.style.right = "0px";
-    _portalNode.style.bottom = "0px";
-    _portalNode.style.width = "100%";
-    _portalNode.style.height = "100%";
-    _portalNode.style.display = "flex";
-    _portalNode.style.flexDirection = "column";
-    const containerNode = document.createElement("div");
-    containerNode.style.position = "fixed";
-    containerNode.style.top = -999999 + "px";
-    containerNode.appendChild(_portalNode);
-    document.body.appendChild(containerNode);
+  if (Array.isArray(defaultProps)) {
+    throw new Error(`"${name}" must be an object, an array was passed ${compositionId ? `for composition "${compositionId}"` : ""}`);
   }
-  return _portalNode;
-};
-
-// src/use-remotion-environment.ts
-
-
-// src/remotion-environment-context.ts
-
-var RemotionEnvironmentContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
-
-// src/use-remotion-environment.ts
-var useRemotionEnvironment = () => {
-  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(RemotionEnvironmentContext);
-  const [env] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => getRemotionEnvironment());
-  return context ?? env;
-};
-
-// src/use-unsafe-video-config.ts
-
-
-// src/SequenceContext.tsx
-
-var SequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-
-// src/use-video.tsx
-
-
-// src/ResolveCompositionConfig.tsx
-
-
-// src/input-props-override.ts
-var getKey = () => {
-  return `remotion_inputPropsOverride` + window.location.origin;
-};
-var getInputPropsOverride = () => {
-  if (typeof localStorage === "undefined")
-    return null;
-  const override = localStorage.getItem(getKey());
-  if (!override)
-    return null;
-  return JSON.parse(override);
-};
-var setInputPropsOverride = (override) => {
-  if (typeof localStorage === "undefined")
-    return;
-  if (override === null) {
-    localStorage.removeItem(getKey());
-    return;
-  }
-  localStorage.setItem(getKey(), JSON.stringify(override));
-};
-
-// src/config/input-props.ts
-var didWarnSSRImport = false;
-var warnOnceSSRImport = () => {
-  if (didWarnSSRImport) {
-    return;
-  }
-  didWarnSSRImport = true;
-  console.warn("Called `getInputProps()` on the server. This function is not available server-side and has returned an empty object.");
-  console.warn("To hide this warning, don't call this function on the server:");
-  console.warn("  typeof window === 'undefined' ? {} : getInputProps()");
-};
-var getInputProps = () => {
-  if (typeof window === "undefined") {
-    warnOnceSSRImport();
-    return {};
-  }
-  if (getRemotionEnvironment().isPlayer) {
-    throw new Error("You cannot call `getInputProps()` from a <Player>. Instead, the props are available as React props from component that you passed as `component` prop.");
-  }
-  const override = getInputPropsOverride();
-  if (override) {
-    return override;
-  }
-  if (typeof window === "undefined" || typeof window.remotion_inputProps === "undefined") {
-    throw new Error("Cannot call `getInputProps()` - window.remotion_inputProps is not set. This API is only available if you are in the Studio, or while you are rendering server-side.");
-  }
-  const param = window.remotion_inputProps;
-  if (!param) {
-    return {};
-  }
-  const parsed = deserializeJSONWithSpecialTypes(param);
-  return parsed;
-};
-
-// src/EditorProps.tsx
-
-
-var EditorPropsContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
-  props: {},
-  updateProps: () => {
-    throw new Error("Not implemented");
-  }
-});
-var timeValueRef = react__WEBPACK_IMPORTED_MODULE_0__.createRef();
-var EditorPropsProvider = ({ children }) => {
-  const [props, setProps] = react__WEBPACK_IMPORTED_MODULE_0__.useState({});
-  const updateProps = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(({
-    defaultProps,
-    id,
-    newProps
-  }) => {
-    setProps((prev) => {
-      return {
-        ...prev,
-        [id]: typeof newProps === "function" ? newProps(prev[id] ?? defaultProps) : newProps
-      };
-    });
-  }, []);
-  const ctx = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return { props, updateProps };
-  }, [props, updateProps]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(EditorPropsContext.Provider, {
-    value: ctx,
-    children
-  });
 };
 
 // src/validation/validate-dimensions.ts
@@ -142089,1007 +141499,11 @@ function validateFps(fps, location, isGif) {
   }
 }
 
-// src/ResolveCompositionConfig.tsx
-var ResolveCompositionContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var resolveCompositionsRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.createRef)();
-var needsResolution = (composition) => {
-  return Boolean(composition.calculateMetadata);
-};
-var useResolvedVideoConfig = (preferredCompositionId) => {
-  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(ResolveCompositionContext);
-  const { props: allEditorProps } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(EditorPropsContext);
-  const {
-    compositions,
-    canvasContent,
-    currentCompositionMetadata,
-    currentAssetMetadata
-  } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CompositionManager);
-  const currentComposition = canvasContent?.type === "composition" ? canvasContent.compositionId : null;
-  const compositionId = preferredCompositionId ?? currentComposition;
-  const composition = compositions.find((c) => c.id === compositionId);
-  const selectedEditorProps = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return composition ? allEditorProps[composition.id] ?? {} : {};
-  }, [allEditorProps, composition]);
-  const env = useRemotionEnvironment();
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    if (preferredCompositionId === null && canvasContent?.type === "asset" && currentAssetMetadata?.asset === canvasContent.asset) {
-      return {
-        type: "success",
-        metadataSource: null,
-        result: {
-          ...currentAssetMetadata,
-          id: getAssetPreviewCompositionId(canvasContent.asset),
-          defaultProps: {}
-        }
-      };
-    }
-    if (!composition) {
-      return null;
-    }
-    if (currentCompositionMetadata) {
-      return {
-        type: "success",
-        metadataSource: null,
-        result: {
-          ...currentCompositionMetadata,
-          id: composition.id,
-          defaultProps: composition.defaultProps ?? {}
-        }
-      };
-    }
-    if (!needsResolution(composition)) {
-      validateDurationInFrames(composition.durationInFrames, {
-        allowFloats: false,
-        component: `in <Composition id="${composition.id}">`
-      });
-      validateFps(composition.fps, `in <Composition id="${composition.id}">`, false);
-      validateDimension(composition.width, "width", `in <Composition id="${composition.id}">`);
-      validateDimension(composition.height, "height", `in <Composition id="${composition.id}">`);
-      return {
-        type: "success",
-        metadataSource: null,
-        result: {
-          width: composition.width,
-          height: composition.height,
-          fps: composition.fps,
-          id: composition.id,
-          durationInFrames: composition.durationInFrames,
-          defaultProps: composition.defaultProps ?? {},
-          props: {
-            ...composition.defaultProps ?? {},
-            ...selectedEditorProps ?? {},
-            ...typeof window === "undefined" || env.isPlayer || !window.remotion_inputProps ? {} : getInputProps() ?? {}
-          },
-          defaultCodec: null,
-          defaultOutName: null,
-          defaultVideoImageFormat: null,
-          defaultPixelFormat: null,
-          defaultProResProfile: null,
-          defaultSampleRate: null
-        }
-      };
-    }
-    if (!context) {
-      return null;
-    }
-    if (!context[composition.id]) {
-      return null;
-    }
-    return context[composition.id];
-  }, [
-    composition,
-    canvasContent,
-    context,
-    currentAssetMetadata,
-    currentCompositionMetadata,
-    preferredCompositionId,
-    selectedEditorProps,
-    env.isPlayer
-  ]);
-};
-
-// src/use-video.tsx
-
-var AssetPreviewComposition = () => null;
-var VideoContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var VideoProvider = ({ children }) => {
-  const {
-    canvasContent,
-    compositions,
-    currentCompositionMetadata,
-    currentAssetMetadata
-  } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CompositionManager);
-  const selected = compositions.find((c) => {
-    return canvasContent?.type === "composition" && c.id === canvasContent.compositionId;
-  });
-  const resolved = useResolvedVideoConfig(selected?.id ?? null);
-  const video = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    if (canvasContent?.type === "asset" && currentAssetMetadata?.asset === canvasContent.asset) {
-      return {
-        ...currentAssetMetadata,
-        id: getAssetPreviewCompositionId(canvasContent.asset),
-        defaultProps: {},
-        component: AssetPreviewComposition
-      };
-    }
-    if (!resolved) {
-      return null;
-    }
-    if (resolved.type === "error") {
-      return null;
-    }
-    if (resolved.type === "loading") {
-      return null;
-    }
-    if (!selected) {
-      return null;
-    }
-    return {
-      ...resolved.result,
-      defaultProps: selected.defaultProps ?? {},
-      id: selected.id,
-      ...currentCompositionMetadata ?? {},
-      component: selected.component
-    };
-  }, [
-    canvasContent,
-    currentAssetMetadata,
-    currentCompositionMetadata,
-    resolved,
-    selected
-  ]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VideoContext.Provider, {
-    value: video,
-    children
-  });
-};
-var useVideo = () => {
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(VideoContext);
-};
-
-// src/use-unsafe-video-config.ts
-var useUnsafeVideoConfig = () => {
-  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const ctxWidth = context?.width ?? null;
-  const ctxHeight = context?.height ?? null;
-  const ctxDuration = context?.durationInFrames ?? null;
-  const video = useVideo();
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    if (!video) {
-      return null;
-    }
-    const {
-      id,
-      durationInFrames,
-      fps,
-      height,
-      width,
-      defaultProps,
-      props,
-      defaultCodec,
-      defaultOutName,
-      defaultVideoImageFormat,
-      defaultPixelFormat,
-      defaultProResProfile,
-      defaultSampleRate
-    } = video;
-    return {
-      id,
-      width: ctxWidth ?? width,
-      height: ctxHeight ?? height,
-      fps,
-      durationInFrames: ctxDuration ?? durationInFrames,
-      defaultProps,
-      props,
-      defaultCodec,
-      defaultOutName,
-      defaultVideoImageFormat,
-      defaultPixelFormat,
-      defaultProResProfile,
-      defaultSampleRate
-    };
-  }, [ctxDuration, ctxHeight, ctxWidth, video]);
-};
-
-// src/use-current-scale.ts
-var CurrentScaleContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
-var PreviewSizeContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
-  setSize: () => {
-    return;
-  },
-  size: { size: "auto", translation: { x: 0, y: 0 } }
-});
-var calculateScale = ({
-  canvasSize,
-  compositionHeight,
-  compositionWidth,
-  previewSize
-}) => {
-  const heightRatio = canvasSize.height / compositionHeight;
-  const widthRatio = canvasSize.width / compositionWidth;
-  const ratio = Math.min(heightRatio, widthRatio);
-  if (previewSize === "auto") {
-    if (ratio === 0) {
-      return 1;
-    }
-    return ratio;
-  }
-  return Number(previewSize);
-};
-var useCurrentScale = (options) => {
-  const hasContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(CurrentScaleContext);
-  const zoomContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(PreviewSizeContext);
-  const config = useUnsafeVideoConfig();
-  const env = useRemotionEnvironment();
-  const [portalScale, setPortalScale] = react__WEBPACK_IMPORTED_MODULE_0__.useState(getPortalNodeCurrentScale);
-  react__WEBPACK_IMPORTED_MODULE_0__.useEffect(() => {
-    const update = () => setPortalScale(getPortalNodeCurrentScale());
-    update();
-    return subscribeToPortalNodeCurrentScale(update);
-  }, []);
-  if (hasContext === null || config === null || zoomContext === null) {
-    if (options?.dontThrowIfOutsideOfRemotion) {
-      return 1;
-    }
-    if (env.isRendering) {
-      return 1;
-    }
-    throw new Error([
-      "useCurrentScale() was called outside of a Remotion context.",
-      "This hook can only be called in a component that is being rendered by Remotion.",
-      "If you want to this hook to return 1 outside of Remotion, pass {dontThrowIfOutsideOfRemotion: true} as an option.",
-      "If you think you called this hook in a Remotion component, make sure all versions of Remotion are aligned."
-    ].join(`
-`));
-  }
-  if (hasContext.type === "scale") {
-    return hasContext.scale;
-  }
-  return portalScale;
-};
-
-// src/loading-indicator.tsx
-
-var rotate = {
-  transform: `rotate(90deg)`
-};
-var ICON_SIZE = 40;
-var LABEL_SIZE = 14;
-var label = {
-  color: "rgba(255, 255, 255, 0.8)",
-  fontFamily: "sans-serif"
-};
-var container = {
-  justifyContent: "center",
-  alignItems: "center",
-  backgroundColor: "#1f2428"
-};
-var content = {
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  animation: "anim 2s",
-  animationFillMode: "forwards"
-};
-var Loading = () => {
-  const scale = useCurrentScale({ dontThrowIfOutsideOfRemotion: true });
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)(AbsoluteFillElement, {
-    style: container,
-    id: "remotion-comp-loading",
-    children: [
-      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("style", {
-        type: "text/css",
-        children: `
-				@keyframes anim {
-					from {
-						opacity: 0
-					}
-					to {
-						opacity: 1
-					}
-				}
-			`
-      }),
-      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
-        id: "remotion-comp-loading-content",
-        style: content,
-        children: [
-          /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("svg", {
-            width: ICON_SIZE / scale,
-            height: ICON_SIZE / scale,
-            viewBox: "-100 -100 400 400",
-            style: rotate,
-            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("path", {
-              fill: "#555",
-              stroke: "#555",
-              strokeWidth: "100",
-              strokeLinejoin: "round",
-              d: "M 2 172 a 196 100 0 0 0 195 5 A 196 240 0 0 0 100 2.259 A 196 240 0 0 0 2 172 z"
-            })
-          }),
-          /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("p", {
-            style: { ...label, fontSize: LABEL_SIZE / scale },
-            children: [
-              "Resolving ",
-              "<Suspense>",
-              "..."
-            ]
-          })
-        ]
-      })
-    ]
-  });
-};
-
-// src/use-delay-render.tsx
-
-
-// src/cancel-render.ts
-var getErrorStackWithMessage = (error) => {
-  const stack = error.stack ?? "";
-  return stack.startsWith("Error:") ? stack : `${error.message}
-${stack}`;
-};
-var isErrorLike = (err) => {
-  if (err instanceof Error) {
-    return true;
-  }
-  if (err === null) {
-    return false;
-  }
-  if (typeof err !== "object") {
-    return false;
-  }
-  if (!("stack" in err)) {
-    return false;
-  }
-  if (typeof err.stack !== "string") {
-    return false;
-  }
-  if (!("message" in err)) {
-    return false;
-  }
-  if (typeof err.message !== "string") {
-    return false;
-  }
-  return true;
-};
-function cancelRenderInternal(scope, err) {
-  let error;
-  if (isErrorLike(err)) {
-    error = err;
-    if (!error.stack) {
-      error.stack = new Error(error.message).stack;
-    }
-  } else if (typeof err === "string") {
-    error = Error(err);
-  } else {
-    error = Error("Rendering was cancelled");
-  }
-  if (scope) {
-    scope.remotion_cancelledErrorObject = error;
-    scope.remotion_cancelledError = getErrorStackWithMessage(error);
-  }
-  throw error;
-}
-function cancelRender(err) {
-  return cancelRenderInternal(typeof window !== "undefined" ? window : undefined, err);
-}
-
 // src/delay-render-constants.ts
 var DELAY_RENDER_CALLSTACK_TOKEN = "The delayRender was called:";
 var DELAY_RENDER_RETRIES_LEFT = "Retries left: ";
 var DELAY_RENDER_RETRY_TOKEN = "- Rendering the frame will be retried.";
 var DELAY_RENDER_CLEAR_TOKEN = "handle was cleared after";
-
-// src/log.ts
-var logLevels = ["trace", "verbose", "info", "warn", "error"];
-var getNumberForLogLevel = (level) => {
-  return logLevels.indexOf(level);
-};
-var isEqualOrBelowLogLevel = (currentLevel, level) => {
-  return getNumberForLogLevel(currentLevel) <= getNumberForLogLevel(level);
-};
-var transformArgs = ({
-  args,
-  logLevel,
-  tag
-}) => {
-  const arr = [...args];
-  if (getRemotionEnvironment().isRendering && !getRemotionEnvironment().isClientSideRendering) {
-    arr.unshift(Symbol.for(`__remotion_level_${logLevel}`));
-  }
-  if (tag && getRemotionEnvironment().isRendering && !getRemotionEnvironment().isClientSideRendering) {
-    arr.unshift(Symbol.for(`__remotion_tag_${tag}`));
-  }
-  return arr;
-};
-var verbose = (options, ...args) => {
-  if (isEqualOrBelowLogLevel(options.logLevel, "verbose")) {
-    return console.debug(...transformArgs({ args, logLevel: "verbose", tag: options.tag }));
-  }
-};
-var trace = (options, ...args) => {
-  if (isEqualOrBelowLogLevel(options.logLevel, "trace")) {
-    return console.debug(...transformArgs({ args, logLevel: "trace", tag: options.tag }));
-  }
-};
-var info = (options, ...args) => {
-  if (isEqualOrBelowLogLevel(options.logLevel, "info")) {
-    return console.log(...transformArgs({ args, logLevel: "info", tag: options.tag }));
-  }
-};
-var warn = (options, ...args) => {
-  if (isEqualOrBelowLogLevel(options.logLevel, "warn")) {
-    return console.warn(...transformArgs({ args, logLevel: "warn", tag: options.tag }));
-  }
-};
-var error = (options, ...args) => {
-  return console.error(...transformArgs({ args, logLevel: "error", tag: options.tag }));
-};
-var Log = {
-  trace,
-  verbose,
-  info,
-  warn,
-  error
-};
-
-// src/delay-render.ts
-if (typeof window !== "undefined") {
-  window.remotion_renderReady = false;
-  if (!window.remotion_delayRenderTimeouts) {
-    window.remotion_delayRenderTimeouts = {};
-  }
-  window.remotion_delayRenderHandles = [];
-}
-var defaultTimeout = 30000;
-var delayRenderInternal = ({
-  scope,
-  environment,
-  label,
-  options
-}) => {
-  if (typeof label !== "string" && label !== null) {
-    throw new Error("The label parameter of delayRender() must be a string or undefined, got: " + JSON.stringify(label));
-  }
-  const handle = Math.random();
-  scope.remotion_delayRenderHandles.push(handle);
-  const called = Error().stack?.replace(/^Error/g, "") ?? "";
-  if (environment.isRendering) {
-    const timeoutToUse = Math.max(0, (options?.timeoutInMilliseconds ?? scope.remotion_puppeteerTimeout ?? defaultTimeout) - 2000);
-    const retriesLeft = (options?.retries ?? 0) - (scope.remotion_attempt - 1);
-    scope.remotion_delayRenderTimeouts[handle] = {
-      label: label ?? null,
-      startTime: Date.now(),
-      timeout: setTimeout(() => {
-        const message = [
-          `A delayRender()`,
-          label ? `"${label}"` : null,
-          `was called but not cleared after ${timeoutToUse}ms. See https://remotion.dev/docs/timeout for help.`,
-          retriesLeft > 0 ? DELAY_RENDER_RETRIES_LEFT + retriesLeft : null,
-          retriesLeft > 0 ? DELAY_RENDER_RETRY_TOKEN : null,
-          DELAY_RENDER_CALLSTACK_TOKEN,
-          called
-        ].filter(truthy).join(" ");
-        if (environment.isClientSideRendering) {
-          const error = Error(message);
-          scope.remotion_cancelledErrorObject = error;
-          scope.remotion_cancelledError = getErrorStackWithMessage(error);
-        } else {
-          cancelRenderInternal(scope, Error(message));
-        }
-      }, timeoutToUse)
-    };
-  }
-  scope.remotion_renderReady = false;
-  return handle;
-};
-var delayRender = (label, options) => {
-  if (typeof window === "undefined") {
-    return Math.random();
-  }
-  return delayRenderInternal({
-    scope: window,
-    environment: getRemotionEnvironment(),
-    label: label ?? null,
-    options: options ?? {}
-  });
-};
-var continueRenderInternal = ({
-  scope,
-  handle,
-  environment,
-  logLevel
-}) => {
-  if (typeof handle === "undefined") {
-    throw new TypeError("The continueRender() method must be called with a parameter that is the return value of delayRender(). No value was passed.");
-  }
-  if (typeof handle !== "number") {
-    throw new TypeError("The parameter passed into continueRender() must be the return value of delayRender() which is a number. Got: " + JSON.stringify(handle));
-  }
-  const handleExists = scope.remotion_delayRenderHandles.includes(handle);
-  const timeoutEntry = scope.remotion_delayRenderTimeouts[handle];
-  if (handleExists && environment.isRendering && timeoutEntry) {
-    const { label, startTime, timeout } = timeoutEntry;
-    clearTimeout(timeout);
-    const message = [
-      label ? `"${label}"` : "A handle",
-      DELAY_RENDER_CLEAR_TOKEN,
-      `${Date.now() - startTime}ms`
-    ].filter(truthy).join(" ");
-    Log.verbose({ logLevel, tag: "delayRender()" }, message);
-    delete scope.remotion_delayRenderTimeouts[handle];
-  }
-  scope.remotion_delayRenderHandles = scope.remotion_delayRenderHandles.filter((h) => h !== handle);
-  if (scope.remotion_delayRenderHandles.length === 0) {
-    scope.remotion_renderReady = true;
-  }
-};
-var continueRender = (handle) => {
-  if (typeof window === "undefined") {
-    return;
-  }
-  continueRenderInternal({
-    scope: window,
-    handle,
-    environment: getRemotionEnvironment(),
-    logLevel: window.remotion_logLevel ?? "info"
-  });
-};
-
-// src/log-level-context.tsx
-
-
-var LogLevelContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
-  logLevel: "info",
-  mountTime: 0
-});
-var useLogLevel = () => {
-  const { logLevel } = react__WEBPACK_IMPORTED_MODULE_0__.useContext(LogLevelContext);
-  if (logLevel === null) {
-    throw new Error("useLogLevel must be used within a LogLevelProvider");
-  }
-  return logLevel;
-};
-var useMountTime = () => {
-  const { mountTime } = react__WEBPACK_IMPORTED_MODULE_0__.useContext(LogLevelContext);
-  if (mountTime === null) {
-    throw new Error("useMountTime must be used within a LogLevelProvider");
-  }
-  return mountTime;
-};
-
-// src/use-delay-render.tsx
-var DelayRenderContextType = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var useDelayRender = () => {
-  const environment = useRemotionEnvironment();
-  const scope = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(DelayRenderContextType) ?? (typeof window !== "undefined" ? window : undefined);
-  const logLevel = useLogLevel();
-  const delayRender = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((label, options) => {
-    if (!scope) {
-      return Math.random();
-    }
-    return delayRenderInternal({
-      scope,
-      environment,
-      label: label ?? null,
-      options: options ?? {}
-    });
-  }, [environment, scope]);
-  const continueRender = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((handle) => {
-    if (!scope) {
-      return;
-    }
-    continueRenderInternal({
-      scope,
-      handle,
-      environment,
-      logLevel
-    });
-  }, [environment, logLevel, scope]);
-  const cancelRender = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((err) => {
-    return cancelRenderInternal(scope ?? (typeof window !== "undefined" ? window : undefined), err);
-  }, [scope]);
-  return { delayRender, continueRender, cancelRender };
-};
-
-// src/use-lazy-component.ts
-
-
-// src/registry-store.ts
-var areRegistryEntriesEqual = (previous, next) => {
-  const keys = Object.keys(previous);
-  return keys.length === Object.keys(next).length && keys.every((key) => Object.prototype.hasOwnProperty.call(next, key) && Object.is(Reflect.get(previous, key), Reflect.get(next, key)));
-};
-var reconcileRegistryEntries = ({
-  current,
-  entries,
-  previousDescriptors,
-  previousKeys,
-  nextKeys,
-  getKey,
-  order,
-  orderProperty
-}) => {
-  const previousByKey = new Map(current.map((entry) => [getKey(entry), entry]));
-  const next = entries.map((entry) => {
-    const key = getKey(entry);
-    const previous = previousByKey.get(key);
-    const nextOrder = order.get(key) ?? null;
-    if (previous && previousDescriptors.get(key) === entry && previous[orderProperty] === nextOrder) {
-      return previous;
-    }
-    const registered = { ...entry, [orderProperty]: nextOrder };
-    return previous && areRegistryEntriesEqual(previous, registered) ? previous : registered;
-  });
-  for (const entry of current) {
-    const key = getKey(entry);
-    if (!previousKeys.has(key) && !nextKeys.has(key)) {
-      const nextOrder = order.get(key) ?? entry[orderProperty];
-      next.push(entry[orderProperty] === nextOrder ? entry : { ...entry, [orderProperty]: nextOrder });
-    }
-  }
-  return next.length === current.length && next.every((entry, index) => entry === current[index]) ? current : next;
-};
-var createRegistryStore = (initialSnapshot) => {
-  let snapshot = initialSnapshot;
-  const listeners = new Set;
-  return {
-    getSnapshot: () => snapshot,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    setSnapshot: (update) => {
-      const next = update(snapshot);
-      if (next === snapshot) {
-        return;
-      }
-      snapshot = next;
-      for (const listener of [...listeners]) {
-        listener();
-      }
-    }
-  };
-};
-
-// src/use-sync-external-store.ts
-
-var objectIs = typeof Object.is === "function" ? Object.is : (first, second) => first === second && (first !== 0 || 1 / first === 1 / second) || Number.isNaN(first) && Number.isNaN(second);
-var checkIfSnapshotChanged = (instance) => {
-  try {
-    return !objectIs(instance.value, instance.getSnapshot());
-  } catch {
-    return true;
-  }
-};
-var useSyncExternalStoreShimClient = (subscribe, getSnapshot) => {
-  const value = getSnapshot();
-  if (false) // removed by dead control flow
-{}
-  const [{ instance }, forceUpdate] = react__WEBPACK_IMPORTED_MODULE_0__.useState({
-    instance: { value, getSnapshot }
-  });
-  react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect(() => {
-    instance.value = value;
-    instance.getSnapshot = getSnapshot;
-    if (checkIfSnapshotChanged(instance)) {
-      forceUpdate({ instance });
-    }
-  }, [getSnapshot, instance, subscribe, value]);
-  react__WEBPACK_IMPORTED_MODULE_0__.useEffect(() => {
-    if (checkIfSnapshotChanged(instance)) {
-      forceUpdate({ instance });
-    }
-    return subscribe(() => {
-      if (checkIfSnapshotChanged(instance)) {
-        forceUpdate({ instance });
-      }
-    });
-  }, [instance, subscribe]);
-  react__WEBPACK_IMPORTED_MODULE_0__.useDebugValue(value);
-  return value;
-};
-var useSyncExternalStoreShimServer = (_subscribe, getSnapshot) => getSnapshot();
-var shim = typeof window === "undefined" || typeof window.document === "undefined" || typeof window.document.createElement === "undefined" ? useSyncExternalStoreShimServer : useSyncExternalStoreShimClient;
-var useSyncExternalStore2 = react__WEBPACK_IMPORTED_MODULE_0__.useSyncExternalStore ?? shim;
-
-// src/use-lazy-component.ts
-var useIsomorphicLayoutEffect2 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_0__.useEffect : react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
-var createComponentWrapper = (componentStore) => {
-  const Wrapper = (props) => {
-    const Comp = useSyncExternalStore2(componentStore.subscribe, componentStore.getSnapshot, componentStore.getSnapshot);
-    return react__WEBPACK_IMPORTED_MODULE_0__.createElement(Comp, props);
-  };
-  return Wrapper;
-};
-var useLazyComponent = ({
-  compProps,
-  componentName,
-  noSuspense
-}) => {
-  const componentFromProps = "component" in compProps ? compProps.component : null;
-  if (componentFromProps === undefined && typeof document !== "undefined" && !noSuspense) {
-    throw new Error(`A value of \`undefined\` was passed to the \`component\` prop. Check the value you are passing to the <${componentName}/> component.`);
-  }
-  const lazyComponentFromProps = "lazyComponent" in compProps ? compProps.lazyComponent : null;
-  const componentStore = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => createRegistryStore(componentFromProps ?? null), [lazyComponentFromProps]);
-  useIsomorphicLayoutEffect2(() => {
-    if (componentFromProps !== null && componentFromProps !== undefined) {
-      componentStore.setSnapshot(() => componentFromProps);
-    }
-  }, [componentFromProps, componentStore]);
-  const createWrapper = createComponentWrapper;
-  const Wrapper = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(createWrapper.bind(null, componentStore), [
-    componentStore
-  ]);
-  const lazy = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    if ("component" in compProps) {
-      return Wrapper;
-    }
-    if ("lazyComponent" in compProps && typeof compProps.lazyComponent !== "undefined") {
-      if (typeof compProps.lazyComponent === "undefined") {
-        throw new Error(`A value of \`undefined\` was passed to the \`lazyComponent\` prop. Check the value you are passing to the <${componentName}/> component.`);
-      }
-      return react__WEBPACK_IMPORTED_MODULE_0__.lazy(compProps.lazyComponent);
-    }
-    throw new Error("You must pass either 'component' or 'lazyComponent'");
-  }, [lazyComponentFromProps, componentStore, Wrapper]);
-  if ("component" in compProps && (typeof document === "undefined" || noSuspense)) {
-    return compProps.component;
-  }
-  return lazy;
-};
-
-// src/validation/validate-composition-id.ts
-var getRegex2 = () => /^([a-zA-Z0-9-\u4E00-\u9FFF])+$/g;
-var isCompositionIdValid = (id) => id.match(getRegex2());
-var validateCompositionId = (id) => {
-  if (!isCompositionIdValid(id)) {
-    throw new Error(`Composition id can only contain a-z, A-Z, 0-9, CJK characters and -. You passed ${id}`);
-  }
-};
-var invalidCompositionErrorMessage = `Composition ID must match ${String(getRegex2())}`;
-
-// src/validation/validate-default-props.ts
-var validateDefaultAndInputProps = (defaultProps, name, compositionId) => {
-  if (!defaultProps) {
-    return;
-  }
-  if (typeof defaultProps !== "object") {
-    throw new Error(`"${name}" must be an object, but you passed a value of type ${typeof defaultProps}`);
-  }
-  if (Array.isArray(defaultProps)) {
-    throw new Error(`"${name}" must be an object, an array was passed ${compositionId ? `for composition "${compositionId}"` : ""}`);
-  }
-};
-
-// src/Composition.tsx
-
-var Fallback = () => {
-  const { continueRender, delayRender } = useDelayRender();
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
-    const fallback = delayRender("Waiting for Root component to unsuspend");
-    return () => continueRender(fallback);
-  }, [continueRender, delayRender]);
-  return null;
-};
-var InnerComposition = ({
-  width,
-  height,
-  fps,
-  durationInFrames,
-  id,
-  defaultProps,
-  schema,
-  ...compProps
-}) => {
-  const video = useVideo();
-  const lazy = useLazyComponent({
-    compProps,
-    componentName: "Composition",
-    noSuspense: false
-  });
-  const isPlayer = useIsPlayer();
-  const environment = useRemotionEnvironment();
-  const canUseComposition = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CanUseRemotionHooks);
-  if (typeof window !== "undefined") {
-    window.remotion_seenCompositionIds = Array.from(new Set([...window.remotion_seenCompositionIds ?? [], id]));
-  }
-  if (canUseComposition) {
-    if (isPlayer) {
-      throw new Error("<Composition> was mounted inside the `component` that was passed to the <Player>. See https://remotion.dev/docs/wrong-composition-mount for help.");
-    }
-    throw new Error("<Composition> mounted inside another composition. See https://remotion.dev/docs/wrong-composition-mount for help.");
-  }
-  const { folderName, parentName } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(FolderContext);
-  const stack = compProps._remotionInternalStack ?? null;
-  const componentFromProps = "component" in compProps ? resolveComponentIdentity(compProps.component) : null;
-  const registration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    if (!id) {
-      throw new Error("No id for composition passed.");
-    }
-    validateCompositionId(id);
-    validateDefaultAndInputProps(defaultProps, "defaultProps", id);
-    return {
-      durationInFrames: durationInFrames ?? undefined,
-      fps: fps ?? undefined,
-      height: height ?? undefined,
-      width: width ?? undefined,
-      id,
-      folderName,
-      component: lazy,
-      defaultProps: serializeThenDeserializeInStudio(defaultProps ?? {}),
-      order: null,
-      parentFolderName: parentName,
-      componentFromProps,
-      schema: schema ?? null,
-      calculateMetadata: compProps.calculateMetadata ?? null,
-      stack
-    };
-  }, [
-    durationInFrames,
-    fps,
-    height,
-    lazy,
-    id,
-    folderName,
-    defaultProps,
-    width,
-    parentName,
-    componentFromProps,
-    schema,
-    compProps.calculateMetadata,
-    stack
-  ]);
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ type: "composition", id, value: registration }), [id, registration]);
-  useCommittedCompositionEntry(metadata);
-  const resolved = useResolvedVideoConfig(id);
-  const { setError: onError, clearError: onClear } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CompositionRenderErrorContext);
-  const wrapRegistration = (content) => /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CommittedMetadataProvider, {
-    value: null,
-    _remotionCommitMetadata: metadata,
-    children: content
-  });
-  if (environment.isStudio && video && video.component === lazy && video.id === id) {
-    const Comp = lazy;
-    if (resolved === null || resolved.type !== "success" && resolved.type !== "success-and-refreshing") {
-      return wrapRegistration(null);
-    }
-    return wrapRegistration((0,react_dom__WEBPACK_IMPORTED_MODULE_1__.createPortal)(/* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CanUseRemotionHooksProvider, {
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CompositionErrorBoundary, {
-        onError,
-        onClear,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(react__WEBPACK_IMPORTED_MODULE_0__.Suspense, {
-          fallback: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Loading, {}),
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Comp, {
-            ...resolved.result.props ?? {}
-          })
-        })
-      })
-    }), portalNode()));
-  }
-  if (environment.isRendering && video && video.component === lazy && video.id === id) {
-    const Comp = lazy;
-    if (resolved === null || resolved.type !== "success" && resolved.type !== "success-and-refreshing") {
-      return wrapRegistration(null);
-    }
-    return wrapRegistration((0,react_dom__WEBPACK_IMPORTED_MODULE_1__.createPortal)(/* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CanUseRemotionHooksProvider, {
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(react__WEBPACK_IMPORTED_MODULE_0__.Suspense, {
-        fallback: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Fallback, {}),
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Comp, {
-          ...resolved.result.props ?? {}
-        })
-      })
-    }), portalNode()));
-  }
-  return wrapRegistration(null);
-};
-var Composition = (props) => {
-  const { onlyRenderComposition } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CompositionSetters);
-  if (onlyRenderComposition && onlyRenderComposition !== props.id) {
-    return null;
-  }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(InnerComposition, {
-    ...props
-  });
-};
-
-// src/enable-sequence-stack-traces.ts
-var componentsToAddStacksTo = [];
-var sequenceComponent = null;
-var setSequenceComponent = (component) => {
-  sequenceComponent = component;
-};
-var getSequenceComponent = () => sequenceComponent;
-var stacksByControls = new WeakMap;
-var REMOTION_INTERNAL_STACK_PROP = "_remotionInternalStack";
-var ORIGINAL_SOURCE_STACK_PREFIX = "studio-original://";
-var originalSourceStackPattern = /\(studio-original:\/\/([^\r\n]+):(\d+):(\d+)\)/;
-var makeOriginalSourceStack = ({
-  fileName,
-  lineNumber,
-  columnNumber
-}, compiledSourceHash = null) => {
-  const location = `Error
-    at remotionOriginalSource (${ORIGINAL_SOURCE_STACK_PREFIX}${encodeURIComponent(fileName)}:${lineNumber}:${columnNumber})`;
-  return compiledSourceHash === null ? location : `${location}
-    at remotionCompiledSource (remotion-source-sha256:${compiledSourceHash})`;
-};
-var parseOriginalSourceStack = (stack) => {
-  if (!stack) {
-    return null;
-  }
-  const match = stack.match(originalSourceStackPattern);
-  if (!match) {
-    return null;
-  }
-  return {
-    fileName: decodeURIComponent(match[1]),
-    line: Number(match[2]),
-    column: Number(match[3])
-  };
-};
-var getComponentsToAddStacksTo = () => componentsToAddStacksTo;
-var addSequenceStackTraces = (component) => {
-  componentsToAddStacksTo.push(component);
-};
-var setStackForControls = (controls, stack) => {
-  if (stack === undefined) {
-    stacksByControls.delete(controls);
-    return;
-  }
-  stacksByControls.set(controls, stack);
-};
-var getStackForControls = (controls) => {
-  return stacksByControls.get(controls) ?? null;
-};
-
-// src/version.ts
-var VERSION = "4.0.542";
-
-// src/multiple-versions-warning.ts
-var checkMultipleRemotionVersions = () => {
-  if (typeof globalThis === "undefined") {
-    return;
-  }
-  const set = () => {
-    globalThis.remotion_imported = VERSION;
-    if (typeof window !== "undefined") {
-      window.remotion_imported = VERSION;
-    }
-  };
-  const alreadyImported = globalThis.remotion_imported || typeof window !== "undefined" && window.remotion_imported;
-  if (alreadyImported) {
-    if (alreadyImported === VERSION) {
-      return;
-    }
-    if (typeof alreadyImported === "string" && alreadyImported.includes("webcodecs")) {
-      set();
-      return;
-    }
-    throw new TypeError(`\uD83D\uDEA8 Multiple versions of Remotion detected: ${[
-      VERSION,
-      typeof alreadyImported === "string" ? alreadyImported : "an older version"
-    ].filter(truthy).join(" and ")}. This will cause things to break in an unexpected way.
-Check that all your Remotion packages are on the same version. If your dependencies depend on Remotion, make them peer dependencies. You can also run \`npx remotion versions\` from your terminal to see which versions are mismatching.`);
-  }
-  set();
-};
-
-// src/Null.tsx
-var Null = () => {
-  throw new Error("<Null> has been removed as of Remotion v4.0.228. The native clipping APIs were experimental and subject to removal at any time. We removed them because they were sparingly used and made rendering often slower rather than faster.");
-};
-
-// src/Sequence.tsx
-
-
-// src/DefaultPremountContext.ts
-
 
 // src/v5-flag.ts
 var ENABLE_V5_BREAKING_CHANGES = false;
@@ -143099,444 +141513,15 @@ var resolveV5Default = (value) => {
 
 // src/default-premount-in-seconds.ts
 var DEFAULT_PREMOUNT_IN_SECONDS = ENABLE_V5_BREAKING_CHANGES ? 2 : 0;
-
-// src/DefaultPremountContext.ts
-var DefaultPremountContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(DEFAULT_PREMOUNT_IN_SECONDS);
-
-// src/freeze.tsx
-
-
-// src/sequence-activity-context.ts
-
+var DEFAULT_STUDIO_PREMOUNT_IN_SECONDS = 2;
+var validateDefaultPremountInSeconds = (value) => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new TypeError(`defaultPremountInSeconds must be a finite, non-negative number, but got ${String(value)}.`);
+  }
+};
 
 // src/sequence-activity-defaults.ts
 var DEFAULT_SEQUENCE_ACTIVITY_LIMIT = Infinity;
-
-// src/sequence-activity-context.ts
-var SequenceActivityContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
-var SequenceActivityDormantContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
-var SequenceActivitySuspensionContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
-var SequenceActivitySettingsContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var SequenceActivityTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var SequenceActivityAbsoluteTimeContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var SequenceContent = ({ children }) => {
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext) ? null : children;
-};
-
-// src/timeline-position-state.ts
-
-
-// src/TimelineContext.tsx
-
-
-// src/runtime-value-store.ts
-var createRuntimeValueStore = (initialSnapshot) => {
-  let snapshot = initialSnapshot;
-  const listeners = new Set;
-  const store = {
-    getSnapshot: () => snapshot,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    }
-  };
-  return {
-    store,
-    setSnapshot: (newSnapshot) => {
-      if (snapshot === newSnapshot) {
-        return;
-      }
-      snapshot = newSnapshot;
-      for (const listener of listeners) {
-        listener(snapshot);
-      }
-    }
-  };
-};
-
-// src/use-timeline-seek.ts
-
-var useTimelineSeek = (setFrame) => {
-  const revision = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(0);
-  const listeners = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Set);
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
-    revision,
-    seekFrame: (frame) => {
-      revision.current++;
-      for (const listener of listeners.current) {
-        listener();
-      }
-      setFrame(frame);
-    },
-    subscribe: (listener) => {
-      listeners.current.add(listener);
-      return () => {
-        listeners.current.delete(listener);
-      };
-    }
-  }), [setFrame]);
-};
-
-// src/TimelineContext.tsx
-
-var missingSetTimelineContext = () => {
-  throw new Error("SetTimelineContext is missing. This is likely caused by a Remotion version mismatch.");
-};
-var SetTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
-  seek: null,
-  setFrameWithoutSeek: missingSetTimelineContext,
-  setPlaying: missingSetTimelineContext,
-  setBuffering: missingSetTimelineContext,
-  subscribePlaying: () => () => {
-    return;
-  },
-  subscribeBuffering: () => () => {
-    return;
-  },
-  isPlaying: () => false,
-  isBuffering: missingSetTimelineContext,
-  frameRef: { current: {} },
-  audioAndVideoTags: { current: [] }
-});
-var TimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var PlaybackRateContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var AbsoluteTimeContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var TimelineContextProvider = ({ children, frameState }) => {
-  const playingStore = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => createRuntimeValueStore({ playing: false }), []);
-  const bufferingStore = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => createRuntimeValueStore({ buffering: false }), []);
-  const [playbackRate, setPlaybackRate] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(1);
-  const audioAndVideoTags = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)([]);
-  const [_frame, setFrame] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => getInitialFrameState());
-  const timelineSeek = useTimelineSeek(setFrame);
-  const { isStudio } = useRemotionEnvironment();
-  const seek = isStudio ? timelineSeek : null;
-  const frame = frameState ?? _frame;
-  const frameRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(frame);
-  frameRef.current = frame;
-  const readIsPlaying = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => playingStore.store.getSnapshot().playing, [playingStore]);
-  const readIsBuffering = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => bufferingStore.store.getSnapshot().buffering, [bufferingStore]);
-  const { delayRender, continueRender } = useDelayRender();
-  if (typeof window !== "undefined") {
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
-      window.remotion_setFrame = (f, composition, attempt) => {
-        window.remotion_attempt = attempt;
-        const id = delayRender(`Setting the current frame to ${f}`);
-        let asyncUpdate = true;
-        setFrame((s) => {
-          const currentFrame = s[composition] ?? window.remotion_initialFrame;
-          if (currentFrame === f) {
-            asyncUpdate = false;
-            return s;
-          }
-          return {
-            ...s,
-            [composition]: f
-          };
-        });
-        if (asyncUpdate) {
-          requestAnimationFrame(() => continueRender(id));
-        } else {
-          continueRender(id);
-        }
-      };
-      window.remotion_isPlayer = false;
-    }, [continueRender, delayRender]);
-  }
-  const timelineContextValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      frame,
-      isPlaying: readIsPlaying,
-      isInsideFreeze: false,
-      audioAndVideoTags
-    };
-  }, [frame, readIsPlaying]);
-  const playbackRateContextValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      playbackRate,
-      setPlaybackRate
-    };
-  }, [playbackRate]);
-  const setTimelineContextValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      setFrameWithoutSeek: setFrame,
-      seek,
-      setPlaying: (updater) => {
-        const current = playingStore.store.getSnapshot().playing;
-        const next = typeof updater === "function" ? updater(current) : updater;
-        if (current !== next) {
-          playingStore.setSnapshot({ playing: next });
-        }
-      },
-      setBuffering: (buffering) => {
-        if (readIsBuffering() !== buffering) {
-          bufferingStore.setSnapshot({ buffering });
-        }
-      },
-      subscribePlaying: playingStore.store.subscribe,
-      subscribeBuffering: bufferingStore.store.subscribe,
-      isPlaying: readIsPlaying,
-      isBuffering: readIsBuffering,
-      frameRef,
-      audioAndVideoTags
-    };
-  }, [bufferingStore, playingStore, readIsBuffering, readIsPlaying, seek]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AbsoluteTimeContext.Provider, {
-    value: timelineContextValue,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(PlaybackRateContext.Provider, {
-      value: playbackRateContextValue,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TimelineContext.Provider, {
-        value: timelineContextValue,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SetTimelineContext.Provider, {
-          value: setTimelineContextValue,
-          children
-        })
-      })
-    })
-  });
-};
-
-// src/use-playing.ts
-
-var usePlaying = () => {
-  const { isPlaying } = useTimelineContext();
-  const { subscribePlaying } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetTimelineContext);
-  return useSyncExternalStore2(subscribePlaying, isPlaying, isPlaying);
-};
-// src/use-buffering.ts
-
-var useBuffering = () => {
-  const { isBuffering, subscribeBuffering } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetTimelineContext);
-  return useSyncExternalStore2(subscribeBuffering, isBuffering, isBuffering);
-};
-
-// src/timeline-position-state.ts
-var UnsubscribedTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var makeKey = () => {
-  return `remotion.time-all`;
-};
-var persistCurrentFrame = (time) => {
-  localStorage.setItem(makeKey(), JSON.stringify(time));
-};
-var getInitialFrameState = () => {
-  const item = localStorage.getItem(makeKey()) ?? "{}";
-  const obj = JSON.parse(item);
-  return obj;
-};
-var getFrameForComposition = (composition) => {
-  const item = localStorage.getItem(makeKey()) ?? "{}";
-  const obj = JSON.parse(item);
-  if (obj[composition] !== undefined) {
-    return Number(obj[composition]);
-  }
-  if (typeof window === "undefined") {
-    return 0;
-  }
-  return window.remotion_initialFrame ?? 0;
-};
-var clampFrameToCompositionRange = (frame, durationInFrames) => {
-  return Math.max(0, Math.min(Math.max(0, durationInFrames - 1), frame));
-};
-var useTimelinePositionFromContext = (state) => {
-  const videoConfig = useVideo();
-  const env = useRemotionEnvironment();
-  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  if (state === null) {
-    return 0;
-  }
-  if (!videoConfig) {
-    return typeof window === "undefined" ? 0 : window.remotion_initialFrame ?? 0;
-  }
-  const unclamped = state.frame[videoConfig.id] ?? (env.isPlayer ? 0 : getFrameForComposition(videoConfig.id));
-  return dormant ? unclamped : clampFrameToCompositionRange(unclamped, videoConfig.durationInFrames);
-};
-var useTimelineContext = () => {
-  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  const state = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(dormant ? SequenceActivityTimelineContext : TimelineContext);
-  if (state === null) {
-    throw new Error("TimelineContext is not available. This hook must be used inside a <Player> or the Remotion Studio.");
-  }
-  return state;
-};
-var usePlaybackRate = () => {
-  const state = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(PlaybackRateContext);
-  if (state === null) {
-    throw new Error("PlaybackRateContext is not available. This hook must be used inside a <Player> or the Remotion Studio.");
-  }
-  return state;
-};
-var useTimelinePosition = () => {
-  const state = useTimelineContext();
-  return useTimelinePositionFromContext(state);
-};
-var useTimelinePositionWithOptionalSubscription = (subscribe) => {
-  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  const state = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(subscribe ? dormant ? SequenceActivityTimelineContext : TimelineContext : UnsubscribedTimelineContext);
-  const frame = useTimelinePositionFromContext(state);
-  if (subscribe && state === null) {
-    throw new Error("TimelineContext is not available. This hook must be used inside a <Player> or the Remotion Studio.");
-  }
-  return frame;
-};
-var useIsInsideFreeze = () => {
-  return useTimelineContext().isInsideFreeze;
-};
-var useAbsoluteTimelinePosition = () => {
-  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  const state = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(dormant ? SequenceActivityAbsoluteTimeContext : AbsoluteTimeContext);
-  if (state === null) {
-    throw new Error("AbsoluteTimeContext is not available. This hook must be used inside a <Player> or the Remotion Studio.");
-  }
-  return useTimelinePositionFromContext(state);
-};
-var useTimelineSetFrameWithoutSeek = () => {
-  const { setFrameWithoutSeek } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetTimelineContext);
-  return setFrameWithoutSeek;
-};
-var useTimelineSeekFrame = () => {
-  const { seek, setFrameWithoutSeek } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetTimelineContext);
-  return seek?.seekFrame ?? setFrameWithoutSeek;
-};
-
-// src/use-current-frame.ts
-
-var useCurrentFrameWithOptionalSubscription = (subscribe) => {
-  const canUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CanUseRemotionHooks);
-  const env = useRemotionEnvironment();
-  if (!canUseRemotionHooks) {
-    if (env.isPlayer) {
-      throw new Error(`useCurrentFrame can only be called inside a component that was passed to <Player>. See: https://www.remotion.dev/docs/player/examples`);
-    }
-    throw new Error(`useCurrentFrame() can only be called inside a component that was registered as a composition. See https://www.remotion.dev/docs/the-fundamentals#defining-compositions`);
-  }
-  const frame = useTimelinePositionWithOptionalSubscription(subscribe);
-  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  if (!subscribe) {
-    return 0;
-  }
-  const contextOffset = context ? context.cumulatedFrom + context.relativeFrom : 0;
-  return (frame - contextOffset) * (context?.playbackRate ?? 1);
-};
-var useCurrentFrame = () => {
-  return useCurrentFrameWithOptionalSubscription(true);
-};
-
-// src/use-video-config.ts
-
-var useVideoConfig = () => {
-  const videoConfig = useUnsafeVideoConfig();
-  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CanUseRemotionHooks);
-  const isPlayer = useIsPlayer();
-  if (!videoConfig) {
-    if (typeof window !== "undefined" && window.remotion_isPlayer || isPlayer) {
-      throw new Error([
-        "No video config found. Likely reasons:",
-        "- You are probably calling useVideoConfig() from outside the component passed to <Player />. See https://www.remotion.dev/docs/player/examples for how to set up the Player correctly.",
-        "- You have multiple versions of Remotion installed which causes the React context to get lost."
-      ].join("-"));
-    }
-    throw new Error("No video config found. You are probably calling useVideoConfig() from a component which has not been registered as a <Composition />. See https://www.remotion.dev/docs/the-fundamentals#defining-compositions for more information.");
-  }
-  if (!context) {
-    throw new Error("Called useVideoConfig() outside a Remotion composition.");
-  }
-  return videoConfig;
-};
-
-// src/freeze.tsx
-
-var NonPremountFreezeContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
-var useIsInsideNonPremountFreeze = () => (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(NonPremountFreezeContext);
-var Freeze = ({
-  frame: frameToFreeze,
-  children,
-  active = true,
-  _remotionInternalIsPremounting = false
-}) => {
-  const frame = useCurrentFrame();
-  const videoConfig = useVideoConfig();
-  if (typeof frameToFreeze === "undefined") {
-    throw new Error(`The <Freeze /> component requires a 'frame' prop, but none was passed.`);
-  }
-  if (typeof frameToFreeze !== "number") {
-    throw new Error(`The 'frame' prop of <Freeze /> must be a number, but is of type ${typeof frameToFreeze}`);
-  }
-  if (Number.isNaN(frameToFreeze)) {
-    throw new Error(`The 'frame' prop of <Freeze /> must be a real number, but it is NaN.`);
-  }
-  if (!Number.isFinite(frameToFreeze)) {
-    throw new Error(`The 'frame' prop of <Freeze /> must be a finite number, but it is ${frameToFreeze}.`);
-  }
-  const isActive = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    if (typeof active === "boolean") {
-      return active;
-    }
-    if (typeof active === "function") {
-      return active(frame);
-    }
-  }, [active, frame]);
-  const timelineContext = useTimelineContext();
-  const activityDormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const isInsideNonPremountFreeze = useIsInsideNonPremountFreeze();
-  const relativeFrom = sequenceContext?.relativeFrom ?? 0;
-  const playbackRate = sequenceContext?.playbackRate ?? 1;
-  const { audioAndVideoTags } = timelineContext;
-  const frozenTimelineValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      audioAndVideoTags,
-      isPlaying: () => false,
-      isInsideFreeze: true,
-      frame: {
-        [videoConfig.id]: frameToFreeze / playbackRate + relativeFrom
-      }
-    };
-  }, [
-    audioAndVideoTags,
-    videoConfig.id,
-    frameToFreeze,
-    relativeFrom,
-    playbackRate
-  ]);
-  const newSequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    if (!sequenceContext) {
-      return null;
-    }
-    if (!isActive) {
-      return sequenceContext;
-    }
-    return {
-      ...sequenceContext,
-      cumulatedFrom: 0
-    };
-  }, [sequenceContext, isActive]);
-  const providedTimeline = isActive ? frozenTimelineValue : timelineContext;
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(NonPremountFreezeContext.Provider, {
-    value: isInsideNonPremountFreeze || Boolean(isActive) && !_remotionInternalIsPremounting,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TimelineContext.Provider, {
-      value: providedTimeline,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityTimelineContext.Provider, {
-        value: activityDormant ? providedTimeline : null,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContext.Provider, {
-          value: newSequenceContext,
-          children
-        })
-      })
-    })
-  });
-};
-
-// src/get-sequence-boundary-tolerance.ts
-var getSequenceBoundaryTolerance = ({
-  absoluteFrame,
-  cumulatedFrom,
-  from,
-  parentPlaybackRate,
-  durationInFrames
-}) => {
-  return Math.min(durationInFrames / 2, Number.EPSILON * Math.max(Math.abs(absoluteFrame * parentPlaybackRate), Math.abs(cumulatedFrom * parentPlaybackRate), Math.abs(from)) * 4);
-};
 
 // src/interactivity-schema.ts
 var captionsSchema = {
@@ -143978,1535 +141963,6 @@ var sequenceSchemaDefaultLayoutNone = {
     default: "none"
   }
 };
-
-// src/loop/loop-context.ts
-
-var LoopContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-
-// src/resolve-sequence-duration.ts
-var resolveSequenceContentDuration = ({
-  durationInFrames
-}) => {
-  return durationInFrames ?? Infinity;
-};
-var resolveSequenceDuration = ({
-  durationInFrames,
-  playbackRate,
-  loop
-}) => {
-  if (loop) {
-    return Infinity;
-  }
-  return resolveSequenceContentDuration({
-    durationInFrames
-  }) / (playbackRate ?? 1);
-};
-
-// src/sequence-crop.ts
-var clampCrop = (value) => {
-  return Math.min(1, Math.max(0, value ?? 0));
-};
-var resolveAxis = (start, end) => {
-  const resolvedStart = clampCrop(start);
-  const resolvedEnd = clampCrop(end);
-  if (resolvedStart + resolvedEnd > 1) {
-    return [0.5, 0.5];
-  }
-  return [resolvedStart, resolvedEnd];
-};
-var resolveSequenceCrop = ({
-  cropLeft,
-  cropRight,
-  cropTop,
-  cropBottom
-}) => {
-  const [left, right] = resolveAxis(cropLeft, cropRight);
-  const [top, bottom] = resolveAxis(cropTop, cropBottom);
-  return { left, right, top, bottom };
-};
-var getSequenceCropClipPath = ({
-  left,
-  right,
-  top,
-  bottom,
-  style
-}) => {
-  if (left === 0 && right === 0 && top === 0 && bottom === 0) {
-    return null;
-  }
-  const serializeRadius = (radius) => typeof radius === "number" ? `${radius}px` : radius;
-  const shorthand = serializeRadius(style?.borderRadius);
-  const longhands = [
-    style?.borderTopLeftRadius,
-    style?.borderTopRightRadius,
-    style?.borderBottomRightRadius,
-    style?.borderBottomLeftRadius
-  ];
-  const serializedBorderRadius = shorthand || (longhands.some((radius) => radius !== undefined) ? longhands.map((radius) => serializeRadius(radius) ?? "0px").join(" ") : undefined);
-  const rounded = serializedBorderRadius ? ` round ${serializedBorderRadius}` : "";
-  return `inset(${top * 100}% ${right * 100}% ${bottom * 100}% ${left * 100}%${rounded})`;
-};
-var validateSequenceCrop = (crop, componentName = "<Sequence />") => {
-  for (const [name, value] of Object.entries(crop)) {
-    if (value === undefined) {
-      continue;
-    }
-    if (typeof value !== "number" || !Number.isFinite(value)) {
-      throw new TypeError(`The "${name}" prop of ${componentName} must be a finite number, but got ${String(value)}.`);
-    }
-    if (value > 100) {
-      throw new RangeError(`The "${name}" prop of ${componentName} must be between 0 and 1, but got ${value}. The crop range is 0 to 1, not 0 to 100.`);
-    }
-  }
-};
-
-// src/sequence-outline.ts
-
-var SequenceOutlineContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(false);
-var nodesByRef = new WeakMap;
-var SequenceOutlineInternals = {
-  createRef: () => {
-    const ref = { current: null };
-    nodesByRef.set(ref, []);
-    return ref;
-  },
-  getNodes: (ref) => {
-    return nodesByRef.get(ref) ?? null;
-  },
-  setNodes: (ref, nodes) => {
-    const previous = nodesByRef.get(ref);
-    if (previous?.length === nodes.length && previous.every((node, index) => node === nodes[index])) {
-      return;
-    }
-    ref.current = nodes.length === 1 && nodes[0].nodeType === 1 ? nodes[0] : null;
-    nodesByRef.set(ref, nodes);
-  }
-};
-
-// src/SequenceActivityBoundary.tsx
-
-
-var suspendedActivity = { then: () => {
-  return;
-} };
-var SuspendSequenceActivity = ({ children, dormant }) => {
-  const suspended = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivitySuspensionContext);
-  if (dormant && suspended) {
-    throw suspendedActivity;
-  }
-  return children;
-};
-var areActivityChildrenEqual = (previous, next) => {
-  if (Object.is(previous, next)) {
-    return true;
-  }
-  if (Array.isArray(previous) && Array.isArray(next)) {
-    return previous.length === next.length && previous.every((child, index) => areActivityChildrenEqual(child, next[index]));
-  }
-  if (!react__WEBPACK_IMPORTED_MODULE_0__.isValidElement(previous) || !react__WEBPACK_IMPORTED_MODULE_0__.isValidElement(next) || previous.type !== next.type || previous.key !== next.key) {
-    return false;
-  }
-  const keys = Object.keys(previous.props);
-  return keys.length === Object.keys(next.props).length && keys.every((key) => Object.prototype.hasOwnProperty.call(next.props, key) && (key === "children" ? areActivityChildrenEqual(previous.props.children, next.props.children) : Object.is(previous.props[key], next.props[key])));
-};
-var SequenceActivityContent = react__WEBPACK_IMPORTED_MODULE_0__.memo(({ children }) => children, (previous, next) => previous.dormant && next.dormant && areActivityChildrenEqual(previous.children, next.children));
-var SequenceActivityBoundary = ({ children, dormant, frame }) => {
-  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  const timeline = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(parentDormant ? SequenceActivityTimelineContext : TimelineContext);
-  const absoluteTime = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(parentDormant ? SequenceActivityAbsoluteTimeContext : AbsoluteTimeContext);
-  const { id } = useVideoConfig();
-  if (timeline === null) {
-    throw new Error("TimelineContext is missing");
-  }
-  const { audioAndVideoTags } = timeline;
-  const dormantTimeline = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
-    frame: { [id]: frame },
-    isPlaying: () => false,
-    isInsideFreeze: true,
-    audioAndVideoTags
-  }), [audioAndVideoTags, frame, id]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityDormantContext.Provider, {
-    value: dormant,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityTimelineContext.Provider, {
-      value: dormant ? dormantTimeline : null,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityAbsoluteTimeContext.Provider, {
-        value: dormant ? dormantTimeline : null,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TimelineContext.Provider, {
-          value: dormant ? dormantTimeline : timeline,
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AbsoluteTimeContext.Provider, {
-            value: dormant ? dormantTimeline : absoluteTime,
-            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(react__WEBPACK_IMPORTED_MODULE_0__.Activity, {
-              mode: dormant && !parentDormant ? "hidden" : "visible",
-              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SuspendSequenceActivity, {
-                dormant,
-                children
-              })
-            })
-          })
-        })
-      })
-    })
-  });
-};
-
-// src/SequenceActivityBudget.tsx
-
-
-var useCommitEffect = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
-var createActivityBudget = () => {
-  const registry = createRegistryStore(new Set);
-  const candidates = new Map;
-  let frame = {};
-  let limit = DEFAULT_SEQUENCE_ACTIVITY_LIMIT;
-  let scheduled = false;
-  let suspended = false;
-  const schedule = () => {
-    if (scheduled || suspended) {
-      return;
-    }
-    scheduled = true;
-    queueMicrotask(() => {
-      scheduled = false;
-      if (suspended) {
-        return;
-      }
-      const ranked = [...candidates.values()].filter((candidate) => candidate.end > candidate.from).map((candidate) => {
-        const currentFrame = frame[candidate.compositionId] ?? 0;
-        return {
-          candidate,
-          distance: Math.max(0, candidate.from - currentFrame, currentFrame - candidate.end)
-        };
-      }).sort((a, b) => a.distance - b.distance);
-      const selected = new Set;
-      for (const { candidate } of ranked) {
-        const ancestors = [];
-        let ancestor = candidate;
-        while (ancestor && !selected.has(ancestor.id)) {
-          ancestors.push(ancestor.id);
-          if (selected.size + ancestors.length > limit) {
-            break;
-          }
-          ancestor = ancestor.parent === null ? undefined : candidates.get(ancestor.parent);
-        }
-        if (selected.size + ancestors.length > limit) {
-          continue;
-        }
-        for (const id of ancestors) {
-          selected.add(id);
-        }
-        if (selected.size === limit) {
-          break;
-        }
-      }
-      registry.setSnapshot((previous) => previous.size === selected.size && [...previous].every((id) => selected.has(id)) ? previous : selected);
-    });
-  };
-  return {
-    ...registry,
-    setSuspended: (next) => {
-      if (suspended !== next) {
-        suspended = next;
-        schedule();
-      }
-    },
-    setLimit: (next) => {
-      if (limit !== next) {
-        limit = next;
-        schedule();
-      }
-    },
-    setFrame: (next) => {
-      frame = next;
-      schedule();
-    },
-    register: (candidate) => {
-      candidates.set(candidate.id, candidate);
-      schedule();
-      return () => {
-        candidates.delete(candidate.id);
-        schedule();
-      };
-    }
-  };
-};
-var ActivityBudgetContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var InactiveTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var emptySelection = new Set;
-var ActivitySelectionContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(emptySelection);
-var SequenceActivityBudgetProvider = ({ children }) => {
-  const enabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityContext);
-  const settings = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivitySettingsContext);
-  const suspended = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivitySuspensionContext);
-  const limit = settings?.limit ?? DEFAULT_SEQUENCE_ACTIVITY_LIMIT;
-  const admitting = enabled && limit > 0 && limit !== Infinity;
-  const [budget] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(createActivityBudget);
-  const timeline = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(admitting && !suspended ? TimelineContext : InactiveTimelineContext);
-  const selected = useSyncExternalStore2(budget.subscribe, budget.getSnapshot, budget.getSnapshot);
-  const admitted = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => !admitting ? emptySelection : selected.size > limit ? new Set([...selected].slice(0, limit)) : selected, [admitting, limit, selected]);
-  useCommitEffect(() => {
-    budget.setSuspended(suspended);
-    budget.setLimit(admitting ? limit : 0);
-    if (admitting && timeline !== null) {
-      budget.setFrame(timeline.frame);
-    }
-  }, [admitting, budget, limit, suspended, timeline]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(ActivityBudgetContext.Provider, {
-    value: admitting ? budget : null,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(ActivitySelectionContext.Provider, {
-      value: admitted,
-      children
-    })
-  });
-};
-var useSequenceActivityAdmission = (candidate) => {
-  const budget = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(ActivityBudgetContext);
-  const enabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityContext);
-  const settings = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivitySettingsContext);
-  const unlimited = enabled && (settings?.limit ?? DEFAULT_SEQUENCE_ACTIVITY_LIMIT) === Infinity;
-  const selected = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(ActivitySelectionContext);
-  const id = candidate?.id ?? null;
-  const parent = candidate?.parent ?? null;
-  const compositionId = candidate?.compositionId ?? null;
-  const from = candidate?.from ?? null;
-  const end = candidate?.end ?? null;
-  const committedCandidate = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => id !== null && compositionId !== null && from !== null && end !== null ? { id, parent, compositionId, from, end } : null, [id, parent, compositionId, from, end]);
-  useCommitEffect(() => {
-    if (budget !== null && committedCandidate !== null) {
-      return budget.register(committedCandidate);
-    }
-  }, [budget, committedCandidate]);
-  return id !== null && (unlimited || selected.has(id));
-};
-
-// src/SequenceManager.tsx
-
-
-// src/sequence-registry-context.tsx
-
-var defaultSequenceManagerActions = {
-  registerSequence: () => {
-    throw new Error("SequenceManagerActionsContext not initialized");
-  },
-  updateSequence: () => {
-    throw new Error("SequenceManagerActionsContext not initialized");
-  },
-  unregisterSequence: () => {
-    throw new Error("SequenceManagerActionsContext not initialized");
-  }
-};
-var SequenceManagerActionsContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(defaultSequenceManagerActions);
-var SequenceRegistryContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
-var subscribeToNoRegistry = () => () => {
-  return;
-};
-var emptySequences = [];
-var getEmptySequences = () => emptySequences;
-var SequenceCommitRegistrationContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(false);
-var SequenceRegistryScopeContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
-var useSequenceManagerSequences = () => {
-  const registry = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceRegistryContext);
-  return useSyncExternalStore2(registry?.subscribe ?? subscribeToNoRegistry, registry?.getSnapshot ?? getEmptySequences, registry?.getSnapshot ?? getEmptySequences);
-};
-var SequenceManagerRefContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext({
-  current: []
-});
-var SequenceRegistrationContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(false);
-var DisableSequenceRegistrationContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(false);
-var DisableSequenceRegistrationProvider = ({ children }) => {
-  return react__WEBPACK_IMPORTED_MODULE_0__.createElement(DisableSequenceRegistrationContext.Provider, { value: true }, children);
-};
-// src/effects/effect-preview.tsx
-
-
-var EffectPreviewContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext({
-  setPreview: () => {
-    return;
-  },
-  subscribe: () => () => {
-    return;
-  },
-  getSnapshot: () => null
-});
-var EffectPreviewProvider = ({ children }) => {
-  const [store] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => {
-    let preview = null;
-    const listeners = new Map;
-    return {
-      setPreview: (next) => {
-        if (preview?.runtimeValues === next?.runtimeValues && preview?.effect === next?.effect) {
-          return;
-        }
-        const previousTarget = preview?.runtimeValues;
-        preview = next;
-        const targets = new Set([previousTarget, next?.runtimeValues]);
-        for (const target of targets) {
-          if (target === undefined) {
-            continue;
-          }
-          for (const listener of listeners.get(target) ?? []) {
-            listener();
-          }
-        }
-      },
-      subscribe: (runtimeValues, listener) => {
-        if (runtimeValues === null) {
-          return () => {
-            return;
-          };
-        }
-        let targetListeners = listeners.get(runtimeValues);
-        if (targetListeners === undefined) {
-          targetListeners = new Set;
-          listeners.set(runtimeValues, targetListeners);
-        }
-        targetListeners.add(listener);
-        return () => {
-          targetListeners.delete(listener);
-          if (targetListeners.size === 0) {
-            listeners.delete(runtimeValues);
-          }
-        };
-      },
-      getSnapshot: (runtimeValues) => preview?.runtimeValues === runtimeValues ? preview.effect : null
-    };
-  });
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(EffectPreviewContext.Provider, {
-    value: store,
-    children
-  });
-};
-var useEffectPreview = (runtimeValues) => {
-  const store = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(EffectPreviewContext);
-  const subscribe = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((listener) => store.subscribe(runtimeValues, listener), [runtimeValues, store]);
-  const getSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => store.getSnapshot(runtimeValues), [runtimeValues, store]);
-  return useSyncExternalStore2(subscribe, getSnapshot, getSnapshot);
-};
-
-// src/SequenceActivitySuspensionProvider.tsx
-
-
-var SequenceActivitySuspensionProvider = ({ children }) => {
-  const enabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityContext);
-  const { isPlaying, subscribePlaying, seek } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetTimelineContext);
-  const [suspended, setSuspended] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
-    if (!enabled) {
-      setSuspended(false);
-      return;
-    }
-    let timeout = null;
-    const update = () => {
-      setSuspended(isPlaying() || timeout !== null);
-    };
-    const unsubscribePlaying = subscribePlaying(update);
-    const unsubscribeSeek = seek?.subscribe(() => {
-      setSuspended(true);
-      if (timeout !== null) {
-        clearTimeout(timeout);
-      }
-      timeout = setTimeout(() => {
-        timeout = null;
-        update();
-      }, 150);
-    });
-    update();
-    return () => {
-      unsubscribePlaying();
-      unsubscribeSeek?.();
-      if (timeout !== null) {
-        clearTimeout(timeout);
-      }
-    };
-  }, [enabled, isPlaying, seek, subscribePlaying]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivitySuspensionContext.Provider, {
-    value: suspended,
-    children
-  });
-};
-
-// src/SequenceRegistryProvider.tsx
-
-
-var useIsomorphicLayoutEffect3 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_0__.useEffect : react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
-var SequenceManagerRefProvider = withCommittedMetadata(SequenceManagerRefContext.Provider);
-var SequenceRegistryProvider = ({ children }) => {
-  const { isStudio } = useRemotionEnvironment();
-  const logLevel = useLogLevel();
-  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceRegistrationContext);
-  const shouldObserveCommits = isStudio || sequenceRegistrationEnabled;
-  const [sequenceManagerId] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => String(Math.random()));
-  const [commitRegistrationEnabled, setCommitRegistrationEnabled] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => shouldObserveCommits && isCommitRegistrationObserverInstalled());
-  const observedCommitRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const rootObservationFailedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const committedRegistrationIdsRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Set);
-  const committedDescriptorsRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Map);
-  const pendingCommittedSequencesRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Map);
-  const committedScopesRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Map([
-    [sequenceManagerId, { sequences: [], sequenceIds: [] }]
-  ]));
-  const registrationObserverFailedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const registrationUnmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const committedOrderRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const committedOrderIdsRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const [registry] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => createRegistryStore([]));
-  const setSequences = registry.setSnapshot;
-  const sequencesRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
-    get current() {
-      return registry.getSnapshot();
-    }
-  }), [registry]);
-  const onCommitSequences = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((scopeId, snapshot, sequenceIds) => {
-    if (registrationObserverFailedRef.current || registrationUnmountedRef.current) {
-      return;
-    }
-    const previousSnapshot = pendingCommittedSequencesRef.current.get(scopeId) ?? committedScopesRef.current.get(scopeId);
-    if (previousSnapshot?.sequences === snapshot && previousSnapshot.sequenceIds === sequenceIds) {
-      return;
-    }
-    const alreadyPending = pendingCommittedSequencesRef.current.size > 0;
-    pendingCommittedSequencesRef.current.set(scopeId, {
-      sequences: snapshot,
-      sequenceIds
-    });
-    if (alreadyPending) {
-      return;
-    }
-    queueMicrotask(() => {
-      const pending = pendingCommittedSequencesRef.current;
-      pendingCommittedSequencesRef.current = new Map;
-      if (pending.size === 0 || registrationObserverFailedRef.current || registrationUnmountedRef.current) {
-        return;
-      }
-      const previousIds = committedRegistrationIdsRef.current;
-      const previousDescriptors = committedDescriptorsRef.current;
-      for (const [id, scope] of pending) {
-        if (id !== sequenceManagerId && scope.sequenceIds.length === 0) {
-          committedScopesRef.current.delete(id);
-        } else {
-          committedScopesRef.current.set(id, scope);
-        }
-      }
-      const scopes = [...committedScopesRef.current.values()];
-      const sequences = scopes.flatMap((scope) => scope.sequences);
-      const ids = scopes.flatMap((scope) => scope.sequenceIds);
-      committedDescriptorsRef.current = new Map(sequences.map((sequence) => [sequence.id, sequence]));
-      const nextIds = new Set(sequences.map((sequence) => sequence.id));
-      const order = new Map(ids.map((id, index) => [id, index]));
-      committedOrderIdsRef.current = ids;
-      committedOrderRef.current = order;
-      committedRegistrationIdsRef.current = nextIds;
-      if (isStudio && logLevel === "trace") {
-        for (const sequence of sequences) {
-          if (!previousIds.has(sequence.id)) {
-            Log.trace({ logLevel, tag: null }, `[Sequence registration] Registered "${sequence.displayName}" (${sequence.id}) after commit`, sequence);
-          }
-        }
-      }
-      setSequences((current) => reconcileRegistryEntries({
-        current,
-        entries: sequences,
-        previousDescriptors,
-        previousKeys: previousIds,
-        nextKeys: nextIds,
-        getKey: (sequence) => sequence.id,
-        order,
-        orderProperty: "timelineOrder"
-      }));
-    });
-  }, [isStudio, logLevel, sequenceManagerId, setSequences]);
-  const onCommitRootSequences = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((sequences, sequenceIds) => {
-    if (!rootObservationFailedRef.current) {
-      observedCommitRef.current = true;
-      onCommitSequences(sequenceManagerId, sequences, sequenceIds);
-    }
-  }, [onCommitSequences, sequenceManagerId]);
-  const registryScope = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
-    onCommitSequences,
-    commitRegistrationRequested: shouldObserveCommits
-  }), [onCommitSequences, shouldObserveCommits]);
-  useIsomorphicLayoutEffect3(() => {
-    if (!shouldObserveCommits) {
-      return;
-    }
-    let unmounted = false;
-    registrationUnmountedRef.current = false;
-    const onRegistrationError = () => {
-      if (registrationObserverFailedRef.current) {
-        return;
-      }
-      registrationObserverFailedRef.current = true;
-      pendingCommittedSequencesRef.current.clear();
-      queueMicrotask(() => {
-        if (registrationUnmountedRef.current) {
-          return;
-        }
-        const previousIds = committedRegistrationIdsRef.current;
-        committedRegistrationIdsRef.current = new Set;
-        committedScopesRef.current.clear();
-        setSequences((current) => current.filter((sequence) => !previousIds.has(sequence.id)));
-        setCommitRegistrationEnabled(false);
-      });
-    };
-    const onCommitOrder = (event) => {
-      const { detail } = event;
-      const managerOrder = detail.sequenceManagers.find((item) => item.managerId === sequenceManagerId);
-      if (!managerOrder) {
-        return;
-      }
-      if (commitRegistrationEnabled) {
-        return;
-      }
-      const previousOrder = committedOrderIdsRef.current;
-      if (previousOrder === managerOrder.sequenceIds || previousOrder !== null && previousOrder.length === managerOrder.sequenceIds.length && previousOrder.every((sequenceId, index) => sequenceId === managerOrder.sequenceIds[index])) {
-        return;
-      }
-      const order = new Map(managerOrder.sequenceIds.map((sequenceId, index) => [
-        sequenceId,
-        index
-      ]));
-      committedOrderIdsRef.current = managerOrder.sequenceIds;
-      committedOrderRef.current = order;
-      queueMicrotask(() => {
-        if (unmounted) {
-          return;
-        }
-        setSequences((currentSequences) => {
-          let changed = false;
-          const nextSequences = currentSequences.map((sequence) => {
-            const timelineOrder = order.get(sequence.id) ?? null;
-            if (sequence.timelineOrder === timelineOrder) {
-              return sequence;
-            }
-            changed = true;
-            return { ...sequence, timelineOrder };
-          });
-          return changed ? nextSequences : currentSequences;
-        });
-      });
-    };
-    window.addEventListener(COMMIT_ORDER_EVENT, onCommitOrder);
-    window.addEventListener(COMMIT_REGISTRATION_ERROR_EVENT, onRegistrationError);
-    if (commitRegistrationEnabled) {
-      queueMicrotask(() => {
-        if (unmounted || observedCommitRef.current || registrationObserverFailedRef.current) {
-          return;
-        }
-        rootObservationFailedRef.current = true;
-        onCommitSequences(sequenceManagerId, [], []);
-        setCommitRegistrationEnabled(false);
-      });
-    }
-    return () => {
-      unmounted = true;
-      registrationUnmountedRef.current = true;
-      window.removeEventListener(COMMIT_ORDER_EVENT, onCommitOrder);
-      window.removeEventListener(COMMIT_REGISTRATION_ERROR_EVENT, onRegistrationError);
-    };
-  }, [
-    shouldObserveCommits,
-    sequenceManagerId,
-    setSequences,
-    commitRegistrationEnabled,
-    onCommitSequences
-  ]);
-  const registerSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((seq) => {
-    if (isStudio) {
-      Log.trace({ logLevel, tag: null }, `[Sequence registration] Registered "${seq.displayName}" (${seq.id}) after commit`, seq);
-    }
-    setSequences((seqs) => {
-      return [
-        ...seqs,
-        {
-          ...seq,
-          timelineOrder: committedOrderRef.current?.get(seq.id) ?? null
-        }
-      ];
-    });
-  }, [isStudio, logLevel, setSequences]);
-  const updateSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((seq) => {
-    setSequences((seqs) => {
-      const index = seqs.findIndex((item) => item.id === seq.id);
-      if (index === -1) {
-        return seqs;
-      }
-      const updatedSequence = {
-        ...seq,
-        timelineOrder: committedOrderRef.current?.get(seq.id) ?? null
-      };
-      if (areRegistryEntriesEqual(seqs[index], updatedSequence)) {
-        return seqs;
-      }
-      const next = [...seqs];
-      next[index] = updatedSequence;
-      return next;
-    });
-  }, [setSequences]);
-  const unregisterSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((seq) => {
-    setSequences((seqs) => seqs.filter((s) => s.id !== seq));
-  }, [setSequences]);
-  const actions = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      registerSequence,
-      updateSequence,
-      unregisterSequence
-    };
-  }, [registerSequence, unregisterSequence, updateSequence]);
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => shouldObserveCommits ? {
-    type: "sequence-manager",
-    id: sequenceManagerId,
-    onCommit: commitRegistrationEnabled ? onCommitRootSequences : null
-  } : null, [
-    commitRegistrationEnabled,
-    onCommitRootSequences,
-    sequenceManagerId,
-    shouldObserveCommits
-  ]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceManagerRefProvider, {
-    value: sequencesRef,
-    _remotionCommitMetadata: metadata,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceRegistryScopeContext.Provider, {
-      value: registryScope,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceManagerActionsContext.Provider, {
-        value: actions,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceRegistryContext.Provider, {
-          value: registry,
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceCommitRegistrationContext.Provider, {
-            value: commitRegistrationEnabled,
-            children
-          })
-        })
-      })
-    })
-  });
-};
-
-// src/SequenceManager.tsx
-
-var useIsomorphicLayoutEffect4 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_0__.useEffect : react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
-var useCommitEffect2 = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? useIsomorphicLayoutEffect4;
-var VisualModeDragOverridesSubscriptionContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
-var ActiveFromDragOverrideKeysContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
-var SequenceManagerScopeProviders = ({ children, dragOverridesSubscription, fromKeys }) => {
-  const { isStudio } = useRemotionEnvironment();
-  const activitySettings = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivitySettingsContext);
-  const commitRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceCommitRegistrationContext);
-  const manager = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceManagerActionsContext);
-  const scopedDragOverridesSubscription = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ ...dragOverridesSubscription, manager }), [dragOverridesSubscription, manager]);
-  const activeFromDragOverrideKeys = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ manager, keys: fromKeys }), [fromKeys, manager]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(ActiveFromDragOverrideKeysContext.Provider, {
-    value: activeFromDragOverrideKeys,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModeDragOverridesSubscriptionContext.Provider, {
-      value: scopedDragOverridesSubscription,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityContext.Provider, {
-        value: (activitySettings?.limit ?? DEFAULT_SEQUENCE_ACTIVITY_LIMIT) > 0 && isStudio && commitRegistrationEnabled && typeof react__WEBPACK_IMPORTED_MODULE_0__.Activity !== "undefined",
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivitySuspensionProvider, {
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityBudgetProvider, {
-            children
-          })
-        })
-      })
-    })
-  });
-};
-var emptyDragOverrides = {};
-var emptyFromOverrideKeys = new Set;
-var emptyEffectDragOverrides = {};
-var makeSequencePropsSubscriptionKey = (key) => {
-  return `${key.absolutePath}\x00${key.nodePath.join(".")}\x00${key.sequenceKeys.join(".")}\x00${key.effectKeys.map((keys) => keys.join(".")).join(".")}`;
-};
-var VisualModePropStatusesContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext({
-  propStatuses: {}
-});
-var VisualModePropStatusesRefContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext({
-  current: {}
-});
-var VisualModePropStatusesSubscriptionContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext({
-  subscribe: () => () => {
-    return;
-  },
-  getSnapshot: () => null
-});
-var defaultVisualModeDragOverrides = {
-  getDragOverrides: () => {
-    throw new Error("VisualModeDragOverridesContext not initialized");
-  },
-  getEffectDragOverrides: () => {
-    throw new Error("VisualModeDragOverridesContext not initialized");
-  }
-};
-var VisualModeDragOverridesContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(defaultVisualModeDragOverrides);
-var VisualModeDragOverridesRefContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext({ current: defaultVisualModeDragOverrides });
-var useVisualModeSnapshot = (subscribe, getSnapshot) => {
-  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  const [, forceUpdate] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(0);
-  const snapshot = useSyncExternalStore2(subscribe, getSnapshot, getSnapshot);
-  useCommitEffect2(() => {
-    if (!dormant) {
-      return;
-    }
-    return subscribe(() => forceUpdate((current) => current + 1));
-  }, [dormant, subscribe]);
-  return snapshot;
-};
-var useDragOverridesForNodePath = (nodePath) => {
-  const subscription = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(VisualModeDragOverridesSubscriptionContext);
-  const manager = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceManagerActionsContext);
-  const scopedSubscription = subscription?.manager === manager ? subscription : null;
-  const key = nodePath === null ? null : makeSequencePropsSubscriptionKey(nodePath);
-  const subscribe = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((listener) => scopedSubscription?.subscribe(key, listener) ?? (() => {
-    return;
-  }), [key, scopedSubscription]);
-  const getSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => scopedSubscription?.getSnapshot(key) ?? emptyDragOverrides, [key, scopedSubscription]);
-  return useVisualModeSnapshot(subscribe, getSnapshot);
-};
-var usePropStatusForNodePath = (nodePath) => {
-  const subscription = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(VisualModePropStatusesSubscriptionContext);
-  const key = nodePath === null ? null : makeSequencePropsSubscriptionKey(nodePath);
-  const subscribe = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((listener) => subscription.subscribe(key, listener), [key, subscription]);
-  const getSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => subscription.getSnapshot(key), [key, subscription]);
-  return useVisualModeSnapshot(subscribe, getSnapshot);
-};
-var useActiveFromDragOverrideKeys = () => {
-  const snapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(ActiveFromDragOverrideKeysContext);
-  const manager = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceManagerActionsContext);
-  return snapshot?.manager === manager ? snapshot.keys : emptyFromOverrideKeys;
-};
-var useEffectDragOverridesForNodePath = (nodePath) => {
-  const subscription = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(VisualModeDragOverridesSubscriptionContext);
-  const manager = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceManagerActionsContext);
-  const scopedSubscription = subscription?.manager === manager ? subscription : null;
-  const key = nodePath === null ? null : makeSequencePropsSubscriptionKey(nodePath);
-  const subscribe = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((listener) => scopedSubscription?.subscribeEffects(key, listener) ?? (() => {
-    return;
-  }), [key, scopedSubscription]);
-  const getSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => scopedSubscription?.getEffectSnapshot(key) ?? emptyEffectDragOverrides, [key, scopedSubscription]);
-  return useVisualModeSnapshot(subscribe, getSnapshot);
-};
-var VisualModeSettersContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext({
-  setDragOverrides: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  updateDragOverrides: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  updateDragOverridesBatch: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  remapDragOverrideFields: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  clearDragOverrides: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  setEffectDragOverrides: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  updateEffectDragOverridesBatch: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  remapEffectDragOverrideFields: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  clearEffectDragOverrides: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  setPropStatuses: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  setPropStatusesBatch: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  },
-  remapPropStatuses: () => {
-    throw new Error("VisualModeSettersContext not initialized");
-  }
-});
-var VisualModeBatchSettersContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
-var effectDragOverridesKey = (nodePath, effectIndex) => `${makeSequencePropsSubscriptionKey(nodePath)}.effects.${effectIndex}`;
-var SequenceManagerProvider = ({ children }) => {
-  const [dragOverrideState, setDragOverrideState] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => ({
-    overrides: {},
-    fromKeys: new Set
-  }));
-  const dragOverrides = dragOverrideState.overrides;
-  const dragOverridesStore = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)({
-    snapshot: dragOverrides,
-    listeners: new Map
-  });
-  const [effectDragOverridesState, setEffectDragOverridesState] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)({});
-  const effectDragOverridesStore = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)({
-    snapshot: effectDragOverridesState,
-    byNode: new Map,
-    listeners: new Map
-  });
-  const [propStatuses, setPropStatusesMapState] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)({});
-  const propStatusesRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(propStatuses);
-  const requestedPropStatusesRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(propStatuses);
-  const propStatusListeners = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Map);
-  useIsomorphicLayoutEffect4(() => {
-    const previous = propStatusesRef.current;
-    propStatusesRef.current = propStatuses;
-    for (const [key, listeners] of propStatusListeners.current) {
-      if (previous[key] !== propStatuses[key]) {
-        for (const listener of listeners) {
-          listener();
-        }
-      }
-    }
-  }, [propStatuses]);
-  const setDragOverridesBatch = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((overrides) => {
-    setDragOverrideState((prevState) => {
-      const prev = prevState.overrides;
-      let next = null;
-      let nextFromKeys = prevState.fromKeys;
-      for (const { nodePath, key, value } of overrides) {
-        const mapKey = makeSequencePropsSubscriptionKey(nodePath);
-        const existing = (next ?? prev)[mapKey]?.[key];
-        if (existing === value || existing?.type === "static" && value.type === "static" && Object.is(existing.value, value.value)) {
-          continue;
-        }
-        if (next === null) {
-          next = { ...prev };
-        }
-        if (next[mapKey] === prev[mapKey]) {
-          next[mapKey] = { ...prev[mapKey] };
-        }
-        next[mapKey][key] = value;
-        if (key === "from" && !nextFromKeys.has(mapKey)) {
-          nextFromKeys = new Set(nextFromKeys);
-          nextFromKeys.add(mapKey);
-        }
-      }
-      return next === null ? prevState : { overrides: next, fromKeys: nextFromKeys };
-    });
-  }, []);
-  const setDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((nodePath, key, value) => setDragOverridesBatch([{ nodePath, key, value }]), [setDragOverridesBatch]);
-  const updateDragOverridesBatch = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((updates) => {
-    if (updates.length === 0)
-      return;
-    setDragOverrideState((previous) => {
-      let { overrides, fromKeys } = previous;
-      for (const { nodePath, update } of updates) {
-        const key = makeSequencePropsSubscriptionKey(nodePath);
-        const current = overrides[key] ?? emptyDragOverrides;
-        const updated = update(current);
-        if (updated === current)
-          continue;
-        const hasOverrides = Object.keys(updated).length > 0;
-        if (!hasOverrides && overrides[key] === undefined)
-          continue;
-        if (overrides === previous.overrides)
-          overrides = { ...overrides };
-        if (hasOverrides) {
-          overrides[key] = updated;
-        } else {
-          delete overrides[key];
-        }
-        const hasFrom = updated.from !== undefined;
-        if (fromKeys.has(key) !== hasFrom) {
-          if (fromKeys === previous.fromKeys)
-            fromKeys = new Set(fromKeys);
-          if (hasFrom) {
-            fromKeys.add(key);
-          } else {
-            fromKeys.delete(key);
-          }
-        }
-      }
-      return overrides === previous.overrides ? previous : { overrides, fromKeys };
-    });
-  }, []);
-  const updateDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((nodePath, update) => updateDragOverridesBatch([{ nodePath, update }]), [updateDragOverridesBatch]);
-  const remapDragOverrideFields = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((remappings) => {
-    setDragOverrideState((previous) => {
-      const moves = remappings.flatMap((remapping) => {
-        const previousKey = makeSequencePropsSubscriptionKey(remapping.previousNodePath);
-        const key = remapping.nodePath ? makeSequencePropsSubscriptionKey(remapping.nodePath) : null;
-        if (previousKey === key) {
-          return [];
-        }
-        const fields = Object.entries(remapping.fields).filter(([field, expected]) => previous.overrides[previousKey]?.[field] === expected);
-        return fields.length > 0 ? [{ previousKey, key, fields }] : [];
-      });
-      if (moves.length === 0) {
-        return previous;
-      }
-      const overrides = { ...previous.overrides };
-      const changedKeys = new Set;
-      const getMutableFields = (key) => {
-        if (!changedKeys.has(key)) {
-          changedKeys.add(key);
-          overrides[key] = { ...overrides[key] };
-        }
-        return overrides[key];
-      };
-      for (const { previousKey, fields } of moves) {
-        const source = getMutableFields(previousKey);
-        for (const [field] of fields) {
-          delete source[field];
-        }
-      }
-      for (const { key, fields } of moves) {
-        if (key === null) {
-          continue;
-        }
-        for (const [field, value] of fields) {
-          if (overrides[key]?.[field] !== undefined) {
-            continue;
-          }
-          getMutableFields(key)[field] = value;
-        }
-      }
-      let { fromKeys } = previous;
-      for (const key of changedKeys) {
-        const hasFrom = overrides[key].from !== undefined;
-        if (Object.keys(overrides[key]).length === 0) {
-          delete overrides[key];
-        }
-        if (fromKeys.has(key) === hasFrom) {
-          continue;
-        }
-        if (fromKeys === previous.fromKeys) {
-          fromKeys = new Set(fromKeys);
-        }
-        if (hasFrom) {
-          fromKeys.add(key);
-        } else {
-          fromKeys.delete(key);
-        }
-      }
-      return { overrides, fromKeys };
-    });
-  }, []);
-  const subscribeDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((key, listener) => {
-    if (key === null) {
-      return () => {
-        return;
-      };
-    }
-    let listeners = dragOverridesStore.current.listeners.get(key);
-    if (!listeners) {
-      listeners = new Set;
-      dragOverridesStore.current.listeners.set(key, listeners);
-    }
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-      if (listeners.size === 0) {
-        dragOverridesStore.current.listeners.delete(key);
-      }
-    };
-  }, []);
-  const getDragOverridesSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((key) => {
-    return key === null ? emptyDragOverrides : dragOverridesStore.current.snapshot[key] ?? emptyDragOverrides;
-  }, []);
-  useIsomorphicLayoutEffect4(() => {
-    const previous = dragOverridesStore.current.snapshot;
-    dragOverridesStore.current.snapshot = dragOverrides;
-    for (const key of new Set([
-      ...Object.keys(previous),
-      ...Object.keys(dragOverrides)
-    ])) {
-      if (previous[key] !== dragOverrides[key]) {
-        for (const listener of dragOverridesStore.current.listeners.get(key) ?? []) {
-          listener();
-        }
-      }
-    }
-  }, [dragOverrides]);
-  const subscribeEffectDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((key, listener) => {
-    if (key === null) {
-      return () => {
-        return;
-      };
-    }
-    let listeners = effectDragOverridesStore.current.listeners.get(key);
-    if (!listeners) {
-      listeners = new Set;
-      effectDragOverridesStore.current.listeners.set(key, listeners);
-    }
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-      if (listeners.size === 0) {
-        effectDragOverridesStore.current.listeners.delete(key);
-      }
-    };
-  }, []);
-  const getEffectDragOverridesSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((key) => {
-    return key === null ? emptyEffectDragOverrides : effectDragOverridesStore.current.byNode.get(key) ?? emptyEffectDragOverrides;
-  }, []);
-  useIsomorphicLayoutEffect4(() => {
-    const previous = effectDragOverridesStore.current.snapshot;
-    const byNode = new Map(effectDragOverridesStore.current.byNode);
-    const changedNodes = new Set;
-    for (const flatKey of new Set([
-      ...Object.keys(previous),
-      ...Object.keys(effectDragOverridesState)
-    ])) {
-      if (previous[flatKey] === effectDragOverridesState[flatKey]) {
-        continue;
-      }
-      const separator = flatKey.lastIndexOf(".effects.");
-      if (separator === -1) {
-        throw new Error("Invalid effect drag override key");
-      }
-      const nodeKey = flatKey.slice(0, separator);
-      const effectIndex = flatKey.slice(separator + ".effects.".length);
-      if (!changedNodes.has(nodeKey)) {
-        byNode.set(nodeKey, { ...byNode.get(nodeKey) });
-        changedNodes.add(nodeKey);
-      }
-      const next = byNode.get(nodeKey);
-      if (effectDragOverridesState[flatKey] === undefined) {
-        delete next[effectIndex];
-      } else {
-        next[effectIndex] = effectDragOverridesState[flatKey];
-      }
-    }
-    for (const nodeKey of changedNodes) {
-      if (Object.keys(byNode.get(nodeKey)).length === 0) {
-        byNode.delete(nodeKey);
-      }
-    }
-    effectDragOverridesStore.current.snapshot = effectDragOverridesState;
-    effectDragOverridesStore.current.byNode = byNode;
-    for (const nodeKey of changedNodes) {
-      for (const listener of effectDragOverridesStore.current.listeners.get(nodeKey) ?? []) {
-        listener();
-      }
-    }
-  }, [effectDragOverridesState]);
-  const clearDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((nodePath) => {
-    setDragOverrideState((prevState) => {
-      const prev = prevState.overrides;
-      const key = makeSequencePropsSubscriptionKey(nodePath);
-      if (!prev[key]) {
-        return prevState;
-      }
-      const next = { ...prev };
-      delete next[key];
-      const nextFromKeys = prevState.fromKeys.has(key) ? new Set(prevState.fromKeys) : prevState.fromKeys;
-      nextFromKeys.delete(key);
-      return { overrides: next, fromKeys: nextFromKeys };
-    });
-  }, []);
-  const setEffectDragOverridesBatch = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((overrides) => {
-    setEffectDragOverridesState((prev) => {
-      let next = null;
-      for (const { nodePath, effectIndex, key, value } of overrides) {
-        const mapKey = effectDragOverridesKey(nodePath, effectIndex);
-        const existing = (next ?? prev)[mapKey]?.[key];
-        if (existing === value || existing?.type === "static" && value.type === "static" && Object.is(existing.value, value.value)) {
-          continue;
-        }
-        if (next === null) {
-          next = { ...prev };
-        }
-        if (next[mapKey] === prev[mapKey]) {
-          next[mapKey] = { ...prev[mapKey] };
-        }
-        next[mapKey][key] = value;
-      }
-      return next ?? prev;
-    });
-  }, []);
-  const setEffectDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((nodePath, effectIndex, key, value) => setEffectDragOverridesBatch([{ nodePath, effectIndex, key, value }]), [setEffectDragOverridesBatch]);
-  const updateEffectDragOverridesBatch = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((updates) => {
-    if (updates.length === 0)
-      return;
-    setEffectDragOverridesState((previous) => {
-      let next = previous;
-      for (const { nodePath, effectIndex, update } of updates) {
-        const key = effectDragOverridesKey(nodePath, effectIndex);
-        const current = next[key] ?? emptyDragOverrides;
-        const updated = update(current);
-        if (updated === current)
-          continue;
-        const hasOverrides = Object.keys(updated).length > 0;
-        if (!hasOverrides && next[key] === undefined)
-          continue;
-        if (next === previous)
-          next = { ...previous };
-        if (hasOverrides)
-          next[key] = updated;
-        else
-          delete next[key];
-      }
-      return next;
-    });
-  }, []);
-  const remapEffectDragOverrideFields = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((remappings) => {
-    setEffectDragOverridesState((previous) => {
-      const moves = remappings.flatMap((remapping) => {
-        const previousKey = effectDragOverridesKey(remapping.previousNodePath, remapping.effectIndex);
-        const key = remapping.nodePath ? effectDragOverridesKey(remapping.nodePath, remapping.effectIndex) : null;
-        if (previousKey === key)
-          return [];
-        const fields = Object.entries(remapping.fields).filter(([field, expected]) => previous[previousKey]?.[field] === expected);
-        return fields.length > 0 ? [{ previousKey, key, fields }] : [];
-      });
-      if (moves.length === 0)
-        return previous;
-      const next = { ...previous };
-      const changedKeys = new Set;
-      const getMutableFields = (key) => {
-        if (!changedKeys.has(key)) {
-          changedKeys.add(key);
-          next[key] = { ...next[key] };
-        }
-        return next[key];
-      };
-      for (const { previousKey, fields } of moves) {
-        const source = getMutableFields(previousKey);
-        for (const [field] of fields)
-          delete source[field];
-      }
-      for (const { key, fields } of moves) {
-        if (key === null)
-          continue;
-        for (const [field, value] of fields) {
-          if (next[key]?.[field] !== undefined)
-            continue;
-          getMutableFields(key)[field] = value;
-        }
-      }
-      for (const key of changedKeys) {
-        if (Object.keys(next[key]).length === 0)
-          delete next[key];
-      }
-      return next;
-    });
-  }, []);
-  const clearEffectDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((nodePath, effectIndex) => {
-    setEffectDragOverridesState((prev) => {
-      const mapKey = effectDragOverridesKey(nodePath, effectIndex);
-      if (!prev[mapKey]) {
-        return prev;
-      }
-      const next = { ...prev };
-      delete next[mapKey];
-      return next;
-    });
-  }, []);
-  const updatePropStatuses = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((update) => {
-    const previous = requestedPropStatusesRef.current;
-    const next = update(previous);
-    if (next === previous) {
-      return;
-    }
-    requestedPropStatusesRef.current = next;
-    setPropStatusesMapState(next);
-  }, []);
-  const setPropStatusesBatch = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((updates) => {
-    if (updates.length === 0)
-      return;
-    updatePropStatuses((previous) => {
-      let next = previous;
-      for (const { nodePath, update } of updates) {
-        const key = makeSequencePropsSubscriptionKey(nodePath);
-        const current = next[key];
-        const updated = update(current);
-        if (updated === current)
-          continue;
-        if (next === previous)
-          next = { ...previous };
-        next[key] = updated;
-      }
-      return next;
-    });
-  }, [updatePropStatuses]);
-  const setPropStatuses = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((nodePath, update) => setPropStatusesBatch([{ nodePath, update }]), [setPropStatusesBatch]);
-  const remapPropStatuses = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((remappings) => {
-    updatePropStatuses((prev) => {
-      const next = { ...prev };
-      for (const remapping of remappings) {
-        delete next[makeSequencePropsSubscriptionKey(remapping.previousNodePath)];
-      }
-      for (const remapping of remappings) {
-        if (remapping.nodePath !== null && remapping.result !== null) {
-          next[makeSequencePropsSubscriptionKey(remapping.nodePath)] = remapping.result;
-        }
-      }
-      return next;
-    });
-  }, [updatePropStatuses]);
-  const dragOverridesSubscription = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
-    subscribe: subscribeDragOverrides,
-    getSnapshot: getDragOverridesSnapshot,
-    subscribeEffects: subscribeEffectDragOverrides,
-    getEffectSnapshot: getEffectDragOverridesSnapshot
-  }), [
-    getDragOverridesSnapshot,
-    getEffectDragOverridesSnapshot,
-    subscribeDragOverrides,
-    subscribeEffectDragOverrides
-  ]);
-  const getDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((nodePath) => {
-    return dragOverrides[makeSequencePropsSubscriptionKey(nodePath)] ?? {};
-  }, [dragOverrides]);
-  const getEffectDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((nodePath, effectIndex) => {
-    return effectDragOverridesState[effectDragOverridesKey(nodePath, effectIndex)] ?? {};
-  }, [effectDragOverridesState]);
-  const propStatusesContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      propStatuses
-    };
-  }, [propStatuses]);
-  const propStatusesSubscription = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
-    subscribe: (key, listener) => {
-      if (key === null) {
-        return () => {
-          return;
-        };
-      }
-      let listeners = propStatusListeners.current.get(key);
-      if (!listeners) {
-        listeners = new Set;
-        propStatusListeners.current.set(key, listeners);
-      }
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0) {
-          propStatusListeners.current.delete(key);
-        }
-      };
-    },
-    getSnapshot: (key) => key === null ? null : requestedPropStatusesRef.current[key] ?? null
-  }), []);
-  const dragOverridesContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      getDragOverrides,
-      getEffectDragOverrides
-    };
-  }, [getDragOverrides, getEffectDragOverrides]);
-  const dragOverridesRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(dragOverridesContext);
-  useIsomorphicLayoutEffect4(() => {
-    dragOverridesRef.current = dragOverridesContext;
-  }, [dragOverridesContext]);
-  const settersContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return {
-      setDragOverrides,
-      updateDragOverrides,
-      updateDragOverridesBatch,
-      remapDragOverrideFields,
-      clearDragOverrides,
-      setEffectDragOverrides,
-      updateEffectDragOverridesBatch,
-      remapEffectDragOverrideFields,
-      clearEffectDragOverrides,
-      setPropStatuses,
-      setPropStatusesBatch,
-      remapPropStatuses
-    };
-  }, [
-    setDragOverrides,
-    updateDragOverrides,
-    updateDragOverridesBatch,
-    remapDragOverrideFields,
-    clearDragOverrides,
-    setEffectDragOverrides,
-    updateEffectDragOverridesBatch,
-    remapEffectDragOverrideFields,
-    clearEffectDragOverrides,
-    setPropStatuses,
-    setPropStatusesBatch,
-    remapPropStatuses
-  ]);
-  const batchSettersContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ setDragOverridesBatch, setEffectDragOverridesBatch }), [setDragOverridesBatch, setEffectDragOverridesBatch]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceRegistryProvider, {
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(EffectPreviewProvider, {
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModePropStatusesRefContext.Provider, {
-        value: propStatusesRef,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModePropStatusesSubscriptionContext.Provider, {
-          value: propStatusesSubscription,
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModePropStatusesContext.Provider, {
-            value: propStatusesContext,
-            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceManagerScopeProviders, {
-              dragOverridesSubscription,
-              fromKeys: dragOverrideState.fromKeys,
-              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModeDragOverridesContext.Provider, {
-                value: dragOverridesContext,
-                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModeDragOverridesRefContext.Provider, {
-                  value: dragOverridesRef,
-                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModeSettersContext.Provider, {
-                    value: settersContext,
-                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModeBatchSettersContext.Provider, {
-                      value: batchSettersContext,
-                      children
-                    })
-                  })
-                })
-              })
-            })
-          })
-        })
-      })
-    })
-  });
-};
-
-// src/timeline-track-context.ts
-
-var TimelineTrackContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-
-// src/use-premounting.ts
-
-
-// src/PremountContext.tsx
-
-var PremountContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
-  premountFramesRemaining: 0
-});
-
-// src/use-premounting.ts
-var usePremounting = ({
-  from,
-  durationInFrames,
-  premountFor,
-  postmountFor,
-  style,
-  styleWhilePremounted,
-  styleWhilePostmounted,
-  hideWhilePremounted
-}) => {
-  const parentPremountContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(PremountContext);
-  const environment = useRemotionEnvironment();
-  const { fps } = useVideoConfig();
-  const defaultPremountInSeconds = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(DefaultPremountContext);
-  const effectivePremountFor = premountFor ?? Math.round(defaultPremountInSeconds * fps);
-  const effectivePostmountFor = postmountFor ?? 0;
-  const needsFrame = !environment.isRendering && (effectivePremountFor !== 0 || effectivePostmountFor !== 0);
-  const frame = useCurrentFrameWithOptionalSubscription(needsFrame) - parentPremountContext.premountFramesRemaining;
-  const endExclusive = from + durationInFrames;
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const boundaryTolerance = getSequenceBoundaryTolerance({
-    absoluteFrame: useTimelinePositionWithOptionalSubscription(needsFrame),
-    cumulatedFrom: sequenceContext ? sequenceContext.cumulatedFrom + sequenceContext.relativeFrom : 0,
-    from,
-    parentPlaybackRate: sequenceContext?.playbackRate ?? 1,
-    durationInFrames
-  });
-  const premountingActive = !environment.isRendering && frame - from < -boundaryTolerance && frame - (from - effectivePremountFor) >= -boundaryTolerance;
-  const postmountingActive = !environment.isRendering && frame - endExclusive >= -boundaryTolerance && frame - (endExclusive + effectivePostmountFor) < -boundaryTolerance;
-  const isPremountingOrPostmounting = premountingActive || postmountingActive;
-  const freezeFrame = premountingActive ? from : postmountingActive ? from + durationInFrames - 1 : 0;
-  const premountingStyle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    if (!isPremountingOrPostmounting) {
-      return style;
-    }
-    return {
-      ...style,
-      ...hideWhilePremounted === "opacity" ? { opacity: 0 } : { display: "none" },
-      pointerEvents: "none",
-      ...premountingActive ? styleWhilePremounted : {},
-      ...postmountingActive ? styleWhilePostmounted : {}
-    };
-  }, [
-    isPremountingOrPostmounting,
-    hideWhilePremounted,
-    postmountingActive,
-    premountingActive,
-    style,
-    styleWhilePostmounted,
-    styleWhilePremounted
-  ]);
-  return {
-    effectivePremountFor,
-    effectivePostmountFor,
-    premountingActive,
-    postmountingActive,
-    isPremountingOrPostmounting,
-    freezeFrame,
-    premountingStyle
-  };
-};
-
-// src/use-sequence-registration.ts
-
-var useIsomorphicLayoutEffect5 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_0__.useEffect : react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
-var useSequenceRegistration = ({
-  getSequence,
-  id
-}) => {
-  const { registerSequence, unregisterSequence, updateSequence } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceManagerActionsContext);
-  const registrationDisabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(DisableSequenceRegistrationContext);
-  const commitRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceCommitRegistrationContext);
-  const getSequenceRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(getSequence);
-  useIsomorphicLayoutEffect5(() => {
-    getSequenceRef.current = getSequence;
-  }, [getSequence]);
-  const lastRegisteredGetterRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const registrationEnabled = getSequence !== null && !registrationDisabled && !commitRegistrationEnabled;
-  const registration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => commitRegistrationEnabled && !registrationDisabled && getSequence !== null ? getSequence() : null, [commitRegistrationEnabled, getSequence, registrationDisabled]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
-    if (!registrationEnabled) {
-      return;
-    }
-    const currentGetter = getSequenceRef.current;
-    if (currentGetter === null) {
-      throw new Error("Expected a sequence registration getter");
-    }
-    registerSequence(currentGetter());
-    lastRegisteredGetterRef.current = currentGetter;
-    return () => {
-      lastRegisteredGetterRef.current = null;
-      unregisterSequence(id);
-    };
-  }, [id, registerSequence, registrationEnabled, unregisterSequence]);
-  useIsomorphicLayoutEffect5(() => {
-    if (commitRegistrationEnabled || registrationDisabled || getSequence === null || lastRegisteredGetterRef.current === null || lastRegisteredGetterRef.current === getSequence) {
-      return;
-    }
-    updateSequence(getSequence());
-    lastRegisteredGetterRef.current = getSequence;
-  }, [
-    commitRegistrationEnabled,
-    getSequence,
-    registrationDisabled,
-    updateSequence
-  ]);
-  return registration;
-};
-
-// src/with-interactivity-schema.ts
-
-
-// src/delete-nested-key.ts
-var deleteNestedKey = (obj, keysToRemove) => {
-  for (const key of keysToRemove) {
-    const parts = key.split(".");
-    const parents = [obj];
-    let current = obj;
-    for (let i = 0;i < parts.length - 1; i++) {
-      const part = parts[i];
-      const next = current[part];
-      if (next === undefined || next === null) {
-        current = null;
-        break;
-      }
-      current = next;
-      parents.push(current);
-    }
-    if (current === null) {
-      continue;
-    }
-    delete current[parts[parts.length - 1]];
-    for (let i = parents.length - 1;i > 0; i--) {
-      const parent = parents[i];
-      if (Object.keys(parent).length === 0) {
-        const parentKey = parts[i - 1];
-        delete parents[i - 1][parentKey];
-      } else {
-        break;
-      }
-    }
-  }
-  return obj;
-};
-
-// src/effects/use-memoized-effects.ts
-
 
 // src/evaluate-source-expressions.ts
 var evaluateSourceNumericValue = (expression, config) => {
@@ -146325,7 +142781,7 @@ var interpolateDiscreteValue = ({
     if (resolveEasingForSegment({
       easing: options?.easing,
       segmentIndex
-    }) !== Easing.step1) {
+    }) !== Easing2.step1) {
       throw new TypeError(typeof outputRange[0] === "boolean" ? "Booleans can only be interpolated using Easing.step1" : "Non-numeric strings can only be interpolated using Easing.step1");
     }
   }
@@ -146405,7 +142861,7 @@ function checkInfiniteRange(name, arr) {
     }
   }
 }
-function assertValidInterpolateEasingOption(easing, inputRangeLength) {
+function assertValidInterpolateEasingOption2(easing, inputRangeLength) {
   if (easing === undefined) {
     return;
   }
@@ -146422,7 +142878,7 @@ function assertValidInterpolateEasingOption(easing, inputRangeLength) {
     }
   }
 }
-function assertValidInterpolatePosterizeOption(posterize) {
+function assertValidInterpolatePosterizeOption2(posterize) {
   if (posterize === undefined) {
     return;
   }
@@ -146442,7 +142898,7 @@ function assertValidInterpolateOutputType(outputType) {
   }
   throw new Error(`outputType must be "font-weight", "scale", "translate", "rotate", or "transform-origin", but got ${String(outputType)}`);
 }
-function interpolate(input, inputRange, outputRange, options) {
+function interpolate2(input, inputRange, outputRange, options) {
   if (typeof input === "undefined") {
     throw new Error("input can not be undefined");
   }
@@ -146457,8 +142913,8 @@ function interpolate(input, inputRange, outputRange, options) {
   }
   checkInfiniteRange("inputRange", inputRange);
   checkValidInputRange(inputRange);
-  assertValidInterpolateEasingOption(options?.easing, inputRange.length);
-  assertValidInterpolatePosterizeOption(options?.posterize);
+  assertValidInterpolateEasingOption2(options?.easing, inputRange.length);
+  assertValidInterpolatePosterizeOption2(options?.posterize);
   assertValidInterpolateOutputOption(options?.output);
   assertValidInterpolateOutputType(options?.outputType);
   if (typeof input !== "number") {
@@ -146546,7 +143002,7 @@ var prepareNumericInterpolation = ({
   outputRange,
   options
 }) => {
-  interpolate(inputRange[0], inputRange, outputRange, options);
+  interpolate2(inputRange[0], inputRange, outputRange, options);
   return (input) => interpolateNumber({ input, inputRange, outputRange, options });
 };
 
@@ -146712,7 +143168,7 @@ function springCalculation({
 
 // src/spring/measure-spring.ts
 var cache = new Map;
-function measureSpring({
+function measureSpring2({
   fps,
   config = {},
   threshold = 0.005
@@ -146781,7 +143237,7 @@ function measureSpring({
 }
 
 // src/spring/index.ts
-function spring({
+function spring2({
   frame: passedFrame,
   fps,
   config = {},
@@ -146800,7 +143256,7 @@ function spring({
   });
   validateFps(fps, "to spring()", false);
   const needsToCalculateNaturalDuration = reverse || typeof passedDurationInFrames !== "undefined";
-  const naturalDuration = needsToCalculateNaturalDuration ? measureSpring({
+  const naturalDuration = needsToCalculateNaturalDuration ? measureSpring2({
     fps,
     config,
     threshold: durationRestThreshold
@@ -146824,7 +143280,7 @@ function spring({
     config
   });
   const inner = config.overshootClamping ? Math.min(spr.current, 1) : spr.current;
-  const interpolated = from === 0 && to === 1 ? inner : interpolate(inner, [0, 1], [from, to]);
+  const interpolated = from === 0 && to === 1 ? inner : interpolate2(inner, [0, 1], [from, to]);
   return interpolated;
 }
 
@@ -146833,7 +143289,7 @@ var clampUnit = (t) => Math.min(1, Math.max(0, t));
 var springEasingDurationInFrames = 30;
 var easeBezier = null;
 
-class Easing {
+class Easing2 {
   static step0(n) {
     return n > 0 ? 1 : 0;
   }
@@ -146844,7 +143300,7 @@ class Easing {
     return t;
   }
   static ease(t) {
-    easeBezier ??= Easing.bezier(0.42, 0, 1, 1);
+    easeBezier ??= Easing2.bezier(0.42, 0, 1, 1);
     return easeBezier(t);
   }
   static quad(t) {
@@ -146886,9 +143342,9 @@ class Easing {
         return 1;
       }
       if (allowTail) {
-        return spring({
+        return spring2({
           fps: springEasingDurationInFrames,
-          frame: t * measureSpring({
+          frame: t * measureSpring2({
             fps: springEasingDurationInFrames,
             config,
             threshold: durationRestThreshold
@@ -146896,7 +143352,7 @@ class Easing {
           config
         });
       }
-      return spring({
+      return spring2({
         fps: springEasingDurationInFrames,
         frame: t * springEasingDurationInFrames,
         config,
@@ -147412,7 +143868,7 @@ function processColor(color) {
 }
 var interpolateColorsRGB = (value, inputRange, colors, options) => {
   const [r, g, b, a] = [red, green, blue, opacity].map((f) => {
-    const unrounded = interpolate(value, inputRange, colors.map((c) => f(c)), {
+    const unrounded = interpolate2(value, inputRange, colors.map((c) => f(c)), {
       easing: options?.easing,
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
@@ -147425,7 +143881,7 @@ var interpolateColorsRGB = (value, inputRange, colors, options) => {
   });
   return rgbaColor(r, g, b, a);
 };
-var interpolateColors = (input, inputRange, outputRange, options) => {
+var interpolateColors2 = (input, inputRange, outputRange, options) => {
   if (typeof input === "undefined") {
     throw new TypeError("input can not be undefined");
   }
@@ -147442,6 +143898,4070 @@ var interpolateColors = (input, inputRange, outputRange, options) => {
   return interpolateColorsRGB(input, inputRange, processedOutputRange, options);
 };
 
+// src/find-props-to-delete.ts
+var findPropsToDelete = ({
+  schema,
+  key,
+  value
+}) => {
+  const fieldSchema = schema[key];
+  if (!fieldSchema) {
+    throw new Error("Key " + JSON.stringify(key) + " not found in schema");
+  }
+  if (typeof value !== "string") {
+    throw new Error("Value must be a string, but is " + JSON.stringify(value));
+  }
+  if (fieldSchema.type !== "enum") {
+    throw new Error("Key " + JSON.stringify(key) + " is not an enum");
+  }
+  const currentVariant = fieldSchema.variants[value];
+  if (!currentVariant) {
+    throw new Error("Value for " + JSON.stringify(key) + " must be one of " + Object.keys(fieldSchema.variants).map((v) => JSON.stringify(v)).join(", ") + ", got " + JSON.stringify(value));
+  }
+  const otherVariants = Object.keys(fieldSchema.variants).filter((v) => v !== value);
+  const otherKeys = new Set;
+  for (const variant of otherVariants) {
+    const otherVariant = fieldSchema.variants[variant];
+    const keys = Object.keys(otherVariant);
+    for (const k of keys) {
+      otherKeys.add(k);
+    }
+  }
+  return [...otherKeys];
+};
+
+// src/effects/validate-preferred-effect-backend.ts
+var validatePreferredEffectBackend = (value) => {
+  if (value !== "auto" && value !== "webgpu" && value !== "webgl2" && value !== "2d") {
+    throw new TypeError(`preferredEffectBackend must be "auto", "webgpu", "webgl2" or "2d", got ${String(value)}`);
+  }
+  return value;
+};
+
+// src/validation/validate-artifact.ts
+var validateArtifactFilename = (filename) => {
+  if (typeof filename !== "string") {
+    throw new TypeError(`The "filename" must be a string, but you passed a value of type ${typeof filename}`);
+  }
+  if (filename.trim() === "") {
+    throw new Error("The `filename` must not be empty");
+  }
+  if (!filename.match(/^([0-9a-zA-Z-!_.*'()/:&$@=;+,?]+)$/)) {
+    throw new Error('The `filename` must match "/^([0-9a-zA-Z-!_.*\'()/:&$@=;+,?]+)$/". Use forward slashes only, even on Windows.');
+  }
+  if (filename.startsWith("/") || /^[a-z]:/i.test(filename) || filename.split("/").includes("..")) {
+    throw new Error("The `filename` must be a relative path without `..` segments.");
+  }
+};
+var validateContent = (content) => {
+  if (typeof content !== "string" && !(content instanceof Uint8Array)) {
+    throw new TypeError(`The "content" must be a string or Uint8Array, but you passed a value of type ${typeof content}`);
+  }
+  if (typeof content === "string" && content.trim() === "") {
+    throw new Error("The `content` must not be empty");
+  }
+};
+var validateRenderAsset = (artifact) => {
+  if (artifact.type !== "artifact") {
+    return;
+  }
+  validateArtifactFilename(artifact.filename);
+  if (artifact.contentType === "thumbnail") {
+    return;
+  }
+  validateContent(artifact.content);
+};
+
+// src/absolute-src.ts
+var getAbsoluteSrc = (relativeSrc) => {
+  if (typeof window === "undefined") {
+    return relativeSrc;
+  }
+  if (relativeSrc.startsWith("http://") || relativeSrc.startsWith("https://") || relativeSrc.startsWith("file://") || relativeSrc.startsWith("blob:") || relativeSrc.startsWith("data:")) {
+    return relativeSrc;
+  }
+  return new URL(relativeSrc, document.baseURI).href;
+};
+
+// src/video/get-current-time.ts
+var getExpectedMediaFrameUncorrected = ({
+  frame,
+  playbackRate,
+  startFrom
+}) => {
+  return interpolate2(frame, [-1, startFrom, startFrom + 1], [-1, startFrom, startFrom + playbackRate]);
+};
+var getMediaTime = ({
+  fps,
+  frame,
+  playbackRate,
+  startFrom
+}) => {
+  const expectedFrame = getExpectedMediaFrameUncorrected({
+    frame,
+    playbackRate,
+    startFrom
+  });
+  const msPerFrame = 1000 / fps;
+  return expectedFrame * msPerFrame / 1000;
+};
+
+// src/random.ts
+function mulberry32(a) {
+  let t = a + 1831565813;
+  t = Math.imul(t ^ t >>> 15, t | 1);
+  t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+function hashCode(str) {
+  let i = 0;
+  let chr = 0;
+  let hash = 0;
+  for (i = 0;i < str.length; i++) {
+    chr = str.charCodeAt(i);
+    hash = (hash << 5) - hash + chr;
+    hash |= 0;
+  }
+  return hash;
+}
+var random2 = (seed, dummy) => {
+  if (dummy !== undefined) {
+    throw new TypeError("random() takes only one argument");
+  }
+  if (seed === null) {
+    return Math.random();
+  }
+  if (typeof seed === "string") {
+    return mulberry32(hashCode(seed));
+  }
+  if (typeof seed === "number") {
+    return mulberry32(seed * 10000000000);
+  }
+  throw new Error("random() argument must be a number or a string");
+};
+
+// src/codec.ts
+var validCodecs = [
+  "h264",
+  "h265",
+  "vp8",
+  "vp9",
+  "av1",
+  "mp3",
+  "aac",
+  "wav",
+  "prores",
+  "h264-mkv",
+  "h264-ts",
+  "gif"
+];
+
+// src/validation/validate-default-codec.ts
+function validateCodec(defaultCodec, location, name) {
+  if (typeof defaultCodec === "undefined") {
+    return;
+  }
+  if (typeof defaultCodec !== "string") {
+    throw new TypeError(`The "${name}" prop ${location} must be a string, but you passed a value of type ${typeof defaultCodec}.`);
+  }
+  if (!validCodecs.includes(defaultCodec)) {
+    throw new Error(`The "${name}" prop ${location} must be one of ${validCodecs.join(", ")}, but you passed ${defaultCodec}.`);
+  }
+}
+
+// src/video/offthread-video-source.ts
+var getOffthreadVideoSource = ({
+  src,
+  transparent,
+  currentTime,
+  toneMapped
+}) => {
+  return `http://localhost:${window.remotion_proxyPort}/proxy?src=${encodeURIComponent(getAbsoluteSrc(src))}&time=${encodeURIComponent(Math.max(0, currentTime))}&transparent=${String(transparent)}&toneMapped=${String(toneMapped)}`;
+};
+// src/font-face-registry.ts
+var registeredFontFaces = [];
+var fontDataByUrl = new Map;
+var fetchFontData = (fontUrl) => {
+  const cached = fontDataByUrl.get(fontUrl);
+  if (cached) {
+    return cached;
+  }
+  const promise = fetch(fontUrl).then((response) => {
+    if (!response.ok) {
+      throw new Error(`Failed to load font ${JSON.stringify(fontUrl)}: ${response.status} ${response.statusText}`);
+    }
+    return response.arrayBuffer();
+  }).catch((error) => {
+    fontDataByUrl.delete(fontUrl);
+    throw error;
+  });
+  fontDataByUrl.set(fontUrl, promise);
+  return promise;
+};
+var registerFontFace = (fontFace) => {
+  if (registeredFontFaces.some((registered) => registered.ascentOverride === fontFace.ascentOverride && registered.descentOverride === fontFace.descentOverride && registered.display === fontFace.display && registered.featureSettings === fontFace.featureSettings && registered.fontFamily === fontFace.fontFamily && registered.fontUrl === fontFace.fontUrl && registered.format === fontFace.format && registered.lineGapOverride === fontFace.lineGapOverride && registered.style === fontFace.style && registered.weight === fontFace.weight && registered.stretch === fontFace.stretch && registered.unicodeRange === fontFace.unicodeRange && registered.variant === fontFace.variant)) {
+    return;
+  }
+  registeredFontFaces.push(fontFace);
+};
+var getRegisteredFontFaces = () => {
+  return registeredFontFaces.slice();
+};
+var pendingFontLoads = new Set;
+var startFontLoad = () => {
+  let resolve;
+  let reject;
+  const load = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  load.catch(() => {
+    return;
+  });
+  pendingFontLoads.add(load);
+  return {
+    finish: () => {
+      pendingFontLoads.delete(load);
+      resolve();
+    },
+    fail: (error) => {
+      pendingFontLoads.delete(load);
+      reject(error);
+    }
+  };
+};
+var getPendingFontLoads = () => {
+  return [...pendingFontLoads];
+};
+
+// src/prores-profile.ts
+var proResProfileOptions = [
+  "4444-xq",
+  "4444",
+  "hq",
+  "standard",
+  "light",
+  "proxy"
+];
+
+// src/scale-value.ts
+var defaultScaleValue = [1, 1, 1];
+var parseScaleString = (value) => {
+  const parts = value.trim().split(/\s+/);
+  if (parts.length < 1 || parts.length > 3 || parts[0] === "") {
+    return null;
+  }
+  const parsed = parts.map((part) => Number(part));
+  if (!parsed.every((part) => Number.isFinite(part))) {
+    return null;
+  }
+  const x = parsed[0];
+  const y = parsed[1] ?? x;
+  const z = parsed[2] ?? 1;
+  return [x, y, z];
+};
+var parseValidScaleValue = (value) => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? [value, value, 1] : null;
+  }
+  if (typeof value === "string") {
+    return parseScaleString(value);
+  }
+  return null;
+};
+var parseScaleValue = (value) => {
+  return parseValidScaleValue(value) ?? defaultScaleValue;
+};
+var serializeScaleValue = ([x, y, z]) => {
+  const normalizedX = normalizeNumber(x);
+  const normalizedY = normalizeNumber(y);
+  const normalizedZ = normalizeNumber(z);
+  if (normalizedX === normalizedY && normalizedZ === 1) {
+    return normalizedX;
+  }
+  if (normalizedZ === 1) {
+    return `${normalizedX} ${normalizedY}`;
+  }
+  return `${normalizedX} ${normalizedY} ${normalizedZ}`;
+};
+
+// src/validate-selected-frames.ts
+var validateSelectedFrames = ({
+  frames,
+  durationInFrames
+}) => {
+  if (!Array.isArray(frames)) {
+    throw new TypeError("The `frames` option must be an array of frame numbers.");
+  }
+  if (frames.length === 0) {
+    throw new TypeError("The `frames` option must contain at least one frame.");
+  }
+  for (const frame of frames) {
+    if (typeof frame !== "number") {
+      throw new TypeError(`The \`frames\` option must contain only numbers, but got ${typeof frame}.`);
+    }
+    if (!Number.isFinite(frame)) {
+      throw new TypeError(`The \`frames\` option must contain only finite numbers, but got ${frame}.`);
+    }
+    if (!Number.isInteger(frame)) {
+      throw new TypeError(`The \`frames\` option must contain only integers, but got ${frame}.`);
+    }
+    if (frame < 0) {
+      throw new TypeError(`The \`frames\` option must contain only non-negative numbers, but got ${frame}.`);
+    }
+    if (durationInFrames !== null && frame >= durationInFrames) {
+      throw new RangeError(`Frame ${frame} is out of range, must be between 0 and ${durationInFrames - 1}.`);
+    }
+  }
+  const uniqueFrames = new Set(frames);
+  if (uniqueFrames.size !== frames.length) {
+    throw new TypeError("The `frames` option must not contain duplicate frames.");
+  }
+  return [...frames].sort((a, b) => a - b);
+};
+
+// src/no-react.ts
+var NoReactInternals2 = {
+  validatePreferredEffectBackend,
+  DEFAULT_PREMOUNT_IN_SECONDS,
+  DEFAULT_STUDIO_PREMOUNT_IN_SECONDS,
+  DEFAULT_SEQUENCE_ACTIVITY_LIMIT,
+  validateDefaultPremountInSeconds,
+  evaluateSourceNumericValue,
+  evaluateSourcePropStatuses,
+  processColor,
+  truthy,
+  validateFps,
+  validateDimension,
+  validateDurationInFrames,
+  validateDefaultAndInputProps,
+  validateFrame,
+  validateSelectedFrames,
+  validateArtifactFilename,
+  serializeJSONWithSpecialTypes,
+  bundleName: "bundle.js",
+  bundleMapName: "bundle.js.map",
+  deserializeJSONWithSpecialTypes,
+  DELAY_RENDER_CALLSTACK_TOKEN,
+  DELAY_RENDER_RETRY_TOKEN,
+  DELAY_RENDER_CLEAR_TOKEN,
+  DELAY_RENDER_ATTEMPT_TOKEN: DELAY_RENDER_RETRIES_LEFT,
+  getOffthreadVideoSource,
+  getExpectedMediaFrameUncorrected,
+  ENABLE_V5_BREAKING_CHANGES,
+  MIN_NODE_VERSION: ENABLE_V5_BREAKING_CHANGES ? 22 : 16,
+  MIN_BUN_VERSION: ENABLE_V5_BREAKING_CHANGES ? "1.1.3" : "1.0.3",
+  MIN_ESLINT_VERSION: ENABLE_V5_BREAKING_CHANGES ? "8.57.0" : "7.15.0",
+  colorNames,
+  DATE_TOKEN,
+  FILE_TOKEN,
+  validateCodec,
+  proResProfileOptions,
+  findPropsToDelete,
+  sequenceSchema,
+  parseScaleValue,
+  serializeScaleValue,
+  getRegisteredFontFaces,
+  registerFontFace,
+  fetchFontData,
+  startFontLoad,
+  getPendingFontLoads
+};
+
+
+
+
+/***/ },
+
+/***/ 3947
+(__webpack_module__, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   BO: () => (/* binding */ Composition),
+/* harmony export */   Bk: () => (/* binding */ useVideoConfig),
+/* harmony export */   Dm: () => (/* binding */ isHtmlInCanvasSupported),
+/* harmony export */   E9: () => (/* binding */ Img),
+/* harmony export */   FZ: () => (/* binding */ Loop),
+/* harmony export */   Fx: () => (/* binding */ useBufferState),
+/* harmony export */   GS: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.ky),
+/* harmony export */   GW: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.cq),
+/* harmony export */   H1: () => (/* binding */ AbsoluteFill),
+/* harmony export */   HG: () => (/* binding */ Interactive),
+/* harmony export */   IH: () => (/* binding */ delayRender),
+/* harmony export */   Internals: () => (/* binding */ Internals),
+/* harmony export */   K_: () => (/* binding */ watchStaticFile),
+/* harmony export */   Kl: () => (/* binding */ Freeze),
+/* harmony export */   OK: () => (/* binding */ useRemotionEnvironment),
+/* harmony export */   P1: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.$t),
+/* harmony export */   UC: () => (/* binding */ useCurrentFrame),
+/* harmony export */   Y7: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__._x),
+/* harmony export */   _8: () => (/* binding */ continueRender),
+/* harmony export */   dB: () => (/* binding */ useDelayRender),
+/* harmony export */   dQ: () => (/* binding */ staticFile),
+/* harmony export */   eU: () => (/* binding */ registerRoot),
+/* harmony export */   fP: () => (/* binding */ Audio),
+/* harmony export */   gd: () => (/* binding */ Sequence),
+/* harmony export */   jC: () => (/* binding */ HtmlInCanvas),
+/* harmony export */   kY: () => (/* binding */ Html5Video),
+/* harmony export */   oz: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.QE),
+/* harmony export */   pe: () => (/* binding */ OffthreadVideo),
+/* harmony export */   ti: () => (/* binding */ getInputProps),
+/* harmony export */   uk: () => (/* binding */ MediaPlaybackError),
+/* harmony export */   xN: () => (/* binding */ Html5Audio),
+/* harmony export */   xv: () => (/* binding */ VERSION),
+/* harmony export */   yT: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.Wy),
+/* harmony export */   zo: () => (/* binding */ cancelRender)
+/* harmony export */ });
+/* unused harmony exports AnimatedImage, Artifact, CanvasImage, Config, Experimental, Folder, FolderContext, HTML_IN_CANVAS_UNSUPPORTED_MESSAGE, IFrame, Series, Solid, Still, Track, Video, absoluteFillSchema, createEffect, createEffectImplementation, getHtmlInCanvasUnsupportedMessage, getStaticFiles, prefetch, useCurrentScale, useIsInsideNonPremountFreeze, usePixelDensity */
+/* unused harmony import specifier */ var getRemotionEnvironment2;
+/* unused harmony import specifier */ var ENABLE_V5_BREAKING_CHANGES;
+/* unused harmony import specifier */ var useContext53;
+/* harmony import */ var _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9811);
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6540);
+/* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(961);
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4848);
+
+var __defProp = Object.defineProperty;
+var __returnValue = (v) => v;
+function __exportSetter(name, newValue) {
+  this[name] = __returnValue.bind(null, newValue);
+}
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, {
+      get: all[name],
+      enumerable: true,
+      configurable: true,
+      set: __exportSetter.bind(all, name)
+    });
+};
+
+// src/timeline-position-state.ts
+var exports_timeline_position_state = {};
+__export(exports_timeline_position_state, {
+  clampFrameToCompositionRange: () => clampFrameToCompositionRange,
+  getFrameForComposition: () => getFrameForComposition,
+  getInitialFrameState: () => getInitialFrameState,
+  persistCurrentFrame: () => persistCurrentFrame,
+  useAbsoluteTimelinePosition: () => useAbsoluteTimelinePosition,
+  useBuffering: () => useBuffering,
+  useIsInsideFreeze: () => useIsInsideFreeze,
+  usePlaybackRate: () => usePlaybackRate,
+  usePlaying: () => usePlaying,
+  useTimelineContext: () => useTimelineContext,
+  useTimelinePosition: () => useTimelinePosition,
+  useTimelinePositionWithOptionalSubscription: () => useTimelinePositionWithOptionalSubscription,
+  useTimelineSeekFrame: () => useTimelineSeekFrame,
+  useTimelineSetFrameWithoutSeek: () => useTimelineSetFrameWithoutSeek
+});
+
+// src/default-css.ts
+var exports_default_css = {};
+__export(exports_default_css, {
+  OBJECTFIT_CONTAIN_CLASS_NAME: () => OBJECTFIT_CONTAIN_CLASS_NAME,
+  injectCSS: () => injectCSS,
+  makeDefaultPreviewCSS: () => makeDefaultPreviewCSS
+});
+
+// src/_check-rsc.ts
+
+if (typeof react__WEBPACK_IMPORTED_MODULE_1__.createContext !== "function") {
+  const err = [
+    'Remotion requires React.createContext, but it is "undefined".',
+    'If you are in a React Server Component, turn it into a client component by adding "use client" at the top of the file.',
+    "",
+    "Before:",
+    '  import {useCurrentFrame} from "remotion";',
+    "",
+    "After:",
+    '  "use client";',
+    '  import {useCurrentFrame} from "remotion";'
+  ];
+  throw new Error(err.join(`
+`));
+}
+
+// src/Clipper.tsx
+var Clipper = () => {
+  throw new Error("<Clipper> has been removed as of Remotion v4.0.228. The native clipping APIs were experimental and subject to removal at any time. We removed them because they were sparingly used and made rendering often slower rather than faster.");
+};
+
+// src/Composition.tsx
+
+
+
+// src/CanUseRemotionHooks.tsx
+
+
+var CanUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var CanUseRemotionHooksProvider = ({ children }) => {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CanUseRemotionHooks.Provider, {
+    value: true,
+    children
+  });
+};
+
+// src/committed-metadata.ts
+
+var COMMITTED_METADATA_PROP = "_remotionCommitMetadata";
+var COMMIT_ORDER_EVENT = "remotion:commit-order";
+var COMMIT_REGISTRATION_ERROR_EVENT = "remotion:commit-registration-error";
+var COMMIT_OBSERVER_INSTALLATION_MARKER = Symbol.for("remotion.commit-order-observer-installed");
+var COMMIT_OBSERVER_FAILURE_MARKER = Symbol.for("remotion.commit-registration-observer-failed");
+var isCommitRegistrationObserverInstalled = () => {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  const hook = Reflect.get(window, "__REACT_DEVTOOLS_GLOBAL_HOOK__");
+  return typeof hook === "object" && hook !== null && Reflect.get(hook, "isDisabled") !== true && Reflect.get(hook, COMMIT_OBSERVER_INSTALLATION_MARKER) === true && Reflect.get(hook, COMMIT_OBSERVER_FAILURE_MARKER) !== true;
+};
+var getCompositionAndFolderOrderKey = (item) => `${item.type}:${item.id}`;
+var getFolderOrderId = ({
+  name,
+  parent
+}) => [parent, name].filter(Boolean).join("/");
+var withCommittedMetadata = (provider) => provider;
+var CommittedMetadataProvider = withCommittedMetadata((0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null).Provider);
+var CommittedMetadataInternals = {
+  metadataProp: COMMITTED_METADATA_PROP,
+  eventName: COMMIT_ORDER_EVENT,
+  installationMarker: COMMIT_OBSERVER_INSTALLATION_MARKER,
+  failureMarker: COMMIT_OBSERVER_FAILURE_MARKER,
+  registrationErrorEventName: COMMIT_REGISTRATION_ERROR_EVENT
+};
+
+// src/component-identity.ts
+
+
+// src/series/is-inside-series.tsx
+
+
+var IsInsideSeriesContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var IsInsideSeriesContainer = ({ children }) => {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IsInsideSeriesContext.Provider, {
+    value: true,
+    children
+  });
+};
+var IsNotInsideSeriesProvider = ({ children }) => {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IsInsideSeriesContext.Provider, {
+    value: false,
+    children
+  });
+};
+var useRequireToBeInsideSeries = () => {
+  const isInsideSeries = react__WEBPACK_IMPORTED_MODULE_1__.useContext(IsInsideSeriesContext);
+  if (!isInsideSeries) {
+    throw new Error("This component must be inside a <Series /> component.");
+  }
+};
+
+// src/component-identity.ts
+var componentIdentityResolver = null;
+var setComponentIdentityResolver = (resolver) => {
+  componentIdentityResolver = resolver;
+};
+var resolveComponentIdentity = (component) => {
+  return componentIdentityResolver?.(component) ?? component;
+};
+var getSingleChildElement = (children) => {
+  const mountedChildren = react__WEBPACK_IMPORTED_MODULE_1__.Children.toArray(children);
+  if (mountedChildren.length !== 1) {
+    return null;
+  }
+  const child = mountedChildren[0];
+  if (!react__WEBPACK_IMPORTED_MODULE_1__.isValidElement(child)) {
+    return null;
+  }
+  if (child.type === IsNotInsideSeriesProvider) {
+    return getSingleChildElement(child.props.children);
+  }
+  if (typeof child.type !== "function" && typeof child.type !== "object") {
+    return null;
+  }
+  return child;
+};
+var getSingleChildComponent = (children) => {
+  const child = getSingleChildElement(children);
+  return child === null ? null : resolveComponentIdentity(child.type);
+};
+var getSingleChildProps = (children) => {
+  return getSingleChildElement(children)?.props ?? null;
+};
+
+// src/composition-registry-fallback.ts
+
+var CompositionRegistryFallbackContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var useIsomorphicLayoutEffect = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_1__.useEffect : react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
+var createEntryCleanup = (registry, identity) => {
+  if (registry === null) {
+    return;
+  }
+  return () => {
+    registry.entries.delete(identity);
+    registry.notifyCommit();
+  };
+};
+var useCommittedCompositionEntry = (entry) => {
+  const registry = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CompositionRegistryFallbackContext);
+  const key = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({});
+  useIsomorphicLayoutEffect(() => {
+    if (registry === null) {
+      return;
+    }
+    if (entry === null) {
+      registry.entries.delete(key.current);
+    } else {
+      registry.entries.set(key.current, entry);
+    }
+    registry.notifyCommit();
+  }, [entry, registry]);
+  useIsomorphicLayoutEffect(createEntryCleanup.bind(null, registry, key.current), [registry]);
+};
+
+// src/composition-render-error-context.ts
+
+var CompositionRenderErrorContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  setError: () => {},
+  clearError: () => {}
+});
+
+// src/CompositionErrorBoundary.tsx
+
+var getHot = () => {
+  try {
+    if (false) // removed by dead control flow
+{}
+    return __webpack_module__.hot ?? null;
+  } catch {
+    return null;
+  }
+};
+
+class CompositionErrorBoundary extends react__WEBPACK_IMPORTED_MODULE_1__.Component {
+  state = { hasError: false };
+  hmrStatusHandler = null;
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error) {
+    this.props.onError(error);
+    this.subscribeToHmrReset();
+  }
+  componentDidMount() {
+    if (!this.state.hasError) {
+      this.props.onClear();
+    }
+  }
+  componentDidUpdate(_prevProps, prevState) {
+    if (prevState.hasError && !this.state.hasError) {
+      this.props.onClear();
+    }
+  }
+  componentWillUnmount() {
+    this.unsubscribeFromHmrReset();
+  }
+  subscribeToHmrReset() {
+    if (this.hmrStatusHandler) {
+      return;
+    }
+    const hot = getHot();
+    if (!hot) {
+      return;
+    }
+    const handler = (status) => {
+      if (status !== "idle") {
+        return;
+      }
+      this.unsubscribeFromHmrReset();
+      this.setState({ hasError: false });
+    };
+    this.hmrStatusHandler = handler;
+    hot.addStatusHandler(handler);
+  }
+  unsubscribeFromHmrReset() {
+    const handler = this.hmrStatusHandler;
+    if (!handler) {
+      return;
+    }
+    this.hmrStatusHandler = null;
+    const hot = getHot();
+    if (!hot) {
+      return;
+    }
+    hot.removeStatusHandler(handler);
+  }
+  render() {
+    if (this.state.hasError) {
+      return null;
+    }
+    return this.props.children;
+  }
+}
+
+// src/CompositionManagerContext.tsx
+;
+var getAssetPreviewCompositionId = (asset) => `asset:${asset}`;
+var defaultCompositionManagerContext = {
+  compositions: [],
+  folders: [],
+  currentCompositionMetadata: null,
+  currentAssetMetadata: null,
+  canvasContent: null
+};
+var CompositionManager = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(defaultCompositionManagerContext);
+var CompositionManagerRefContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({ current: defaultCompositionManagerContext });
+var CompositionSetters = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  setCanvasContent: () => {
+    return;
+  },
+  setCurrentAssetMetadata: () => {
+    return;
+  },
+  onlyRenderComposition: null
+});
+
+// src/Folder.tsx
+
+
+// src/validation/validate-folder-name.ts
+var getRegex = () => /^([a-zA-Z0-9-\u4E00-\u9FFF])+$/g;
+var isFolderNameValid = (name) => name.match(getRegex());
+var validateFolderName = (name) => {
+  if (name === undefined || name === null) {
+    throw new TypeError("You must pass a name to a <Folder />.");
+  }
+  if (typeof name !== "string") {
+    throw new TypeError(`The "name" you pass into <Folder /> must be a string. Got: ${typeof name}`);
+  }
+  if (!isFolderNameValid(name)) {
+    throw new Error(`Folder name can only contain a-z, A-Z, 0-9 and -. You passed ${name}`);
+  }
+};
+var invalidFolderNameErrorMessage = `Folder name must match ${String(getRegex())}`;
+
+// src/Folder.tsx
+
+var FolderContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  folderName: null,
+  parentName: null
+});
+var FolderContextProvider = withCommittedMetadata(FolderContext.Provider);
+var Folder = (props) => {
+  const { name, children } = props;
+  const parent = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(FolderContext);
+  const stack = props._remotionInternalStack ?? null;
+  validateFolderName(name);
+  const parentNameArr = [parent.parentName, parent.folderName].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN);
+  const parentName = parentNameArr.length === 0 ? null : parentNameArr.join("/");
+  const value = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      folderName: name,
+      parentName
+    };
+  }, [name, parentName]);
+  const registration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ name, parent: parentName, order: null, stack }), [name, parentName, stack]);
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    type: "folder",
+    id: getFolderOrderId({ name, parent: parentName }),
+    value: registration
+  }), [name, parentName, registration]);
+  useCommittedCompositionEntry(metadata);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(FolderContextProvider, {
+    value,
+    _remotionCommitMetadata: metadata,
+    children
+  });
+};
+
+// src/is-player.tsx
+
+
+var IsPlayerContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var IsPlayerContextProvider = ({
+  children
+}) => {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IsPlayerContext.Provider, {
+    value: true,
+    children
+  });
+};
+var useIsPlayer = () => {
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(IsPlayerContext);
+};
+
+// src/AbsoluteFillElement.tsx
+
+
+var hasTailwindClassName = ({
+  className,
+  classPrefix,
+  type
+}) => {
+  if (!className) {
+    return false;
+  }
+  if (type === "exact") {
+    const split = className.split(" ");
+    return classPrefix.some((token) => {
+      return split.some((part) => {
+        return part.trim() === token || part.trim().endsWith(`:${token}`) || part.trim().endsWith(`!${token}`);
+      });
+    });
+  }
+  return classPrefix.some((prefix) => {
+    return className.startsWith(prefix) || className.includes(` ${prefix}`) || className.includes(`!${prefix}`) || className.includes(`:${prefix}`);
+  });
+};
+var AbsoluteFillElementRefForwarding = (props, ref) => {
+  const { style, ...other } = props;
+  const defaultStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      position: "absolute",
+      top: hasTailwindClassName({
+        className: other.className,
+        classPrefix: ["top-", "inset-"],
+        type: "prefix"
+      }) ? undefined : 0,
+      left: hasTailwindClassName({
+        className: other.className,
+        classPrefix: ["left-", "inset-"],
+        type: "prefix"
+      }) ? undefined : 0,
+      right: hasTailwindClassName({
+        className: other.className,
+        classPrefix: ["right-", "inset-"],
+        type: "prefix"
+      }) ? undefined : 0,
+      bottom: hasTailwindClassName({
+        className: other.className,
+        classPrefix: ["bottom-", "inset-"],
+        type: "prefix"
+      }) ? undefined : 0,
+      width: hasTailwindClassName({
+        className: other.className,
+        classPrefix: ["w-"],
+        type: "prefix"
+      }) ? undefined : "100%",
+      height: hasTailwindClassName({
+        className: other.className,
+        classPrefix: ["h-"],
+        type: "prefix"
+      }) ? undefined : "100%",
+      display: hasTailwindClassName({
+        className: other.className,
+        classPrefix: [
+          "block",
+          "inline-block",
+          "inline",
+          "flex",
+          "inline-flex",
+          "flow-root",
+          "grid",
+          "inline-grid",
+          "contents",
+          "list-item",
+          "hidden"
+        ],
+        type: "exact"
+      }) ? undefined : "flex",
+      flexDirection: hasTailwindClassName({
+        className: other.className,
+        classPrefix: [
+          "flex-row",
+          "flex-col",
+          "flex-row-reverse",
+          "flex-col-reverse"
+        ],
+        type: "exact"
+      }) ? undefined : "column"
+    };
+  }, [other.className]);
+  const actualStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      ...defaultStyle,
+      ...style
+    };
+  }, [defaultStyle, style]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+    ref,
+    style: actualStyle,
+    ...other
+  });
+};
+var AbsoluteFillElement = react__WEBPACK_IMPORTED_MODULE_1__.memo((0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(AbsoluteFillElementRefForwarding));
+
+// src/use-current-scale.ts
+
+
+// src/portal-node.ts
+var _portalNode = null;
+var portalNodeCurrentScale = 1;
+var portalNodeCurrentScaleListeners = [];
+var getPortalNodeCurrentScale = () => portalNodeCurrentScale;
+var subscribeToPortalNodeCurrentScale = (listener) => {
+  portalNodeCurrentScaleListeners.push(listener);
+  return () => {
+    portalNodeCurrentScaleListeners = portalNodeCurrentScaleListeners.filter((currentListener) => currentListener !== listener);
+  };
+};
+var setPortalNodeCurrentScale = (scale) => {
+  if (portalNodeCurrentScale === scale) {
+    return;
+  }
+  portalNodeCurrentScale = scale;
+  for (const listener of portalNodeCurrentScaleListeners) {
+    listener();
+  }
+};
+var portalNode = () => {
+  if (!_portalNode) {
+    if (typeof document === "undefined") {
+      throw new Error("Tried to call an API that only works in the browser from outside the browser");
+    }
+    _portalNode = document.createElement("div");
+    _portalNode.style.position = "absolute";
+    _portalNode.style.top = "0px";
+    _portalNode.style.left = "0px";
+    _portalNode.style.right = "0px";
+    _portalNode.style.bottom = "0px";
+    _portalNode.style.width = "100%";
+    _portalNode.style.height = "100%";
+    _portalNode.style.display = "flex";
+    _portalNode.style.flexDirection = "column";
+    const containerNode = document.createElement("div");
+    containerNode.style.position = "fixed";
+    containerNode.style.top = -999999 + "px";
+    containerNode.appendChild(_portalNode);
+    document.body.appendChild(containerNode);
+  }
+  return _portalNode;
+};
+
+// src/use-remotion-environment.ts
+
+
+// src/remotion-environment-context.ts
+
+var RemotionEnvironmentContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
+
+// src/use-remotion-environment.ts
+var useRemotionEnvironment = () => {
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(RemotionEnvironmentContext);
+  const [env] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)());
+  return context ?? env;
+};
+
+// src/use-unsafe-video-config.ts
+
+
+// src/SequenceContext.tsx
+
+var SequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+
+// src/use-video.tsx
+
+
+// src/ResolveCompositionConfig.tsx
+
+
+// src/input-props-override.ts
+var getKey = () => {
+  return `remotion_inputPropsOverride` + window.location.origin;
+};
+var getInputPropsOverride = () => {
+  if (typeof localStorage === "undefined")
+    return null;
+  const override = localStorage.getItem(getKey());
+  if (!override)
+    return null;
+  return JSON.parse(override);
+};
+var setInputPropsOverride = (override) => {
+  if (typeof localStorage === "undefined")
+    return;
+  if (override === null) {
+    localStorage.removeItem(getKey());
+    return;
+  }
+  localStorage.setItem(getKey(), JSON.stringify(override));
+};
+
+// src/config/input-props.ts
+var didWarnSSRImport = false;
+var warnOnceSSRImport = () => {
+  if (didWarnSSRImport) {
+    return;
+  }
+  didWarnSSRImport = true;
+  console.warn("Called `getInputProps()` on the server. This function is not available server-side and has returned an empty object.");
+  console.warn("To hide this warning, don't call this function on the server:");
+  console.warn("  typeof window === 'undefined' ? {} : getInputProps()");
+};
+var getInputProps = () => {
+  if (typeof window === "undefined") {
+    warnOnceSSRImport();
+    return {};
+  }
+  if ((0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isPlayer) {
+    throw new Error("You cannot call `getInputProps()` from a <Player>. Instead, the props are available as React props from component that you passed as `component` prop.");
+  }
+  const override = getInputPropsOverride();
+  if (override) {
+    return override;
+  }
+  if (typeof window === "undefined" || typeof window.remotion_inputProps === "undefined") {
+    throw new Error("Cannot call `getInputProps()` - window.remotion_inputProps is not set. This API is only available if you are in the Studio, or while you are rendering server-side.");
+  }
+  const param = window.remotion_inputProps;
+  if (!param) {
+    return {};
+  }
+  const parsed = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .deserializeJSONWithSpecialTypes */ .c_)(param);
+  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDefaultAndInputProps */ .D0)(parsed, "inputProps", null);
+  return parsed;
+};
+
+// src/EditorProps.tsx
+
+
+var EditorPropsContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  props: {},
+  updateProps: () => {
+    throw new Error("Not implemented");
+  }
+});
+var timeValueRef = react__WEBPACK_IMPORTED_MODULE_1__.createRef();
+var EditorPropsProvider = ({ children }) => {
+  const [props, setProps] = react__WEBPACK_IMPORTED_MODULE_1__.useState({});
+  const updateProps = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(({
+    defaultProps,
+    id,
+    newProps
+  }) => {
+    setProps((prev) => {
+      return {
+        ...prev,
+        [id]: typeof newProps === "function" ? newProps(prev[id] ?? defaultProps) : newProps
+      };
+    });
+  }, []);
+  const ctx = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return { props, updateProps };
+  }, [props, updateProps]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(EditorPropsContext.Provider, {
+    value: ctx,
+    children
+  });
+};
+
+// src/ResolveCompositionConfig.tsx
+var ResolveCompositionContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var resolveCompositionsRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.createRef)();
+var needsResolution = (composition) => {
+  return Boolean(composition.calculateMetadata);
+};
+var useResolvedVideoConfig = (preferredCompositionId) => {
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(ResolveCompositionContext);
+  const { props: allEditorProps } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(EditorPropsContext);
+  const {
+    compositions,
+    canvasContent,
+    currentCompositionMetadata,
+    currentAssetMetadata
+  } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CompositionManager);
+  const currentComposition = canvasContent?.type === "composition" ? canvasContent.compositionId : null;
+  const compositionId = preferredCompositionId ?? currentComposition;
+  const composition = compositions.find((c) => c.id === compositionId);
+  const selectedEditorProps = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return composition ? allEditorProps[composition.id] ?? {} : {};
+  }, [allEditorProps, composition]);
+  const env = useRemotionEnvironment();
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (preferredCompositionId === null && canvasContent?.type === "asset" && currentAssetMetadata?.asset === canvasContent.asset) {
+      return {
+        type: "success",
+        metadataSource: null,
+        result: {
+          ...currentAssetMetadata,
+          id: getAssetPreviewCompositionId(canvasContent.asset),
+          defaultProps: {}
+        }
+      };
+    }
+    if (!composition) {
+      return null;
+    }
+    if (currentCompositionMetadata) {
+      return {
+        type: "success",
+        metadataSource: null,
+        result: {
+          ...currentCompositionMetadata,
+          id: composition.id,
+          defaultProps: composition.defaultProps ?? {}
+        }
+      };
+    }
+    if (!needsResolution(composition)) {
+      (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(composition.durationInFrames, {
+        allowFloats: false,
+        component: `in <Composition id="${composition.id}">`
+      });
+      (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateFps */ .wq)(composition.fps, `in <Composition id="${composition.id}">`, false);
+      (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(composition.width, "width", `in <Composition id="${composition.id}">`);
+      (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(composition.height, "height", `in <Composition id="${composition.id}">`);
+      return {
+        type: "success",
+        metadataSource: null,
+        result: {
+          width: composition.width,
+          height: composition.height,
+          fps: composition.fps,
+          id: composition.id,
+          durationInFrames: composition.durationInFrames,
+          defaultProps: composition.defaultProps ?? {},
+          props: {
+            ...composition.defaultProps ?? {},
+            ...selectedEditorProps ?? {},
+            ...typeof window === "undefined" || env.isPlayer || !window.remotion_inputProps ? {} : getInputProps() ?? {}
+          },
+          defaultCodec: null,
+          defaultOutName: null,
+          defaultVideoImageFormat: null,
+          defaultPixelFormat: null,
+          defaultProResProfile: null,
+          defaultSampleRate: null
+        }
+      };
+    }
+    if (!context) {
+      return null;
+    }
+    if (!context[composition.id]) {
+      return null;
+    }
+    return context[composition.id];
+  }, [
+    composition,
+    canvasContent,
+    context,
+    currentAssetMetadata,
+    currentCompositionMetadata,
+    preferredCompositionId,
+    selectedEditorProps,
+    env.isPlayer
+  ]);
+};
+
+// src/use-video.tsx
+
+var AssetPreviewComposition = () => null;
+var VideoContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var VideoProvider = ({ children }) => {
+  const {
+    canvasContent,
+    compositions,
+    currentCompositionMetadata,
+    currentAssetMetadata
+  } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CompositionManager);
+  const selected = compositions.find((c) => {
+    return canvasContent?.type === "composition" && c.id === canvasContent.compositionId;
+  });
+  const resolved = useResolvedVideoConfig(selected?.id ?? null);
+  const video = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (canvasContent?.type === "asset" && currentAssetMetadata?.asset === canvasContent.asset) {
+      return {
+        ...currentAssetMetadata,
+        id: getAssetPreviewCompositionId(canvasContent.asset),
+        defaultProps: {},
+        component: AssetPreviewComposition
+      };
+    }
+    if (!resolved) {
+      return null;
+    }
+    if (resolved.type === "error") {
+      return null;
+    }
+    if (resolved.type === "loading") {
+      return null;
+    }
+    if (!selected) {
+      return null;
+    }
+    return {
+      ...resolved.result,
+      defaultProps: selected.defaultProps ?? {},
+      id: selected.id,
+      ...currentCompositionMetadata ?? {},
+      component: selected.component
+    };
+  }, [
+    canvasContent,
+    currentAssetMetadata,
+    currentCompositionMetadata,
+    resolved,
+    selected
+  ]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoContext.Provider, {
+    value: video,
+    children
+  });
+};
+var useVideo = () => {
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(VideoContext);
+};
+
+// src/use-unsafe-video-config.ts
+var useUnsafeVideoConfig = () => {
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const ctxWidth = context?.width ?? null;
+  const ctxHeight = context?.height ?? null;
+  const ctxDuration = context?.durationInFrames ?? null;
+  const video = useVideo();
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (!video) {
+      return null;
+    }
+    const {
+      id,
+      durationInFrames,
+      fps,
+      height,
+      width,
+      defaultProps,
+      props,
+      defaultCodec,
+      defaultOutName,
+      defaultVideoImageFormat,
+      defaultPixelFormat,
+      defaultProResProfile,
+      defaultSampleRate
+    } = video;
+    return {
+      id,
+      width: ctxWidth ?? width,
+      height: ctxHeight ?? height,
+      fps,
+      durationInFrames: ctxDuration ?? durationInFrames,
+      defaultProps,
+      props,
+      defaultCodec,
+      defaultOutName,
+      defaultVideoImageFormat,
+      defaultPixelFormat,
+      defaultProResProfile,
+      defaultSampleRate
+    };
+  }, [ctxDuration, ctxHeight, ctxWidth, video]);
+};
+
+// src/use-current-scale.ts
+var CurrentScaleContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
+var PreviewSizeContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  setSize: () => {
+    return;
+  },
+  size: { size: "auto", translation: { x: 0, y: 0 } }
+});
+var calculateScale = ({
+  canvasSize,
+  compositionHeight,
+  compositionWidth,
+  previewSize
+}) => {
+  const heightRatio = canvasSize.height / compositionHeight;
+  const widthRatio = canvasSize.width / compositionWidth;
+  const ratio = Math.min(heightRatio, widthRatio);
+  if (previewSize === "auto") {
+    if (ratio === 0) {
+      return 1;
+    }
+    return ratio;
+  }
+  return Number(previewSize);
+};
+var useCurrentScale = (options) => {
+  const hasContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(CurrentScaleContext);
+  const zoomContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(PreviewSizeContext);
+  const config = useUnsafeVideoConfig();
+  const env = useRemotionEnvironment();
+  const [portalScale, setPortalScale] = react__WEBPACK_IMPORTED_MODULE_1__.useState(getPortalNodeCurrentScale);
+  react__WEBPACK_IMPORTED_MODULE_1__.useEffect(() => {
+    const update = () => setPortalScale(getPortalNodeCurrentScale());
+    update();
+    return subscribeToPortalNodeCurrentScale(update);
+  }, []);
+  if (hasContext === null || config === null || zoomContext === null) {
+    if (options?.dontThrowIfOutsideOfRemotion) {
+      return 1;
+    }
+    if (env.isRendering) {
+      return 1;
+    }
+    throw new Error([
+      "useCurrentScale() was called outside of a Remotion context.",
+      "This hook can only be called in a component that is being rendered by Remotion.",
+      "If you want to this hook to return 1 outside of Remotion, pass {dontThrowIfOutsideOfRemotion: true} as an option.",
+      "If you think you called this hook in a Remotion component, make sure all versions of Remotion are aligned."
+    ].join(`
+`));
+  }
+  if (hasContext.type === "scale") {
+    return hasContext.scale;
+  }
+  return portalScale;
+};
+
+// src/loading-indicator.tsx
+
+var rotate = {
+  transform: `rotate(90deg)`
+};
+var ICON_SIZE = 40;
+var LABEL_SIZE = 14;
+var label = {
+  color: "rgba(255, 255, 255, 0.8)",
+  fontFamily: "sans-serif"
+};
+var container = {
+  justifyContent: "center",
+  alignItems: "center",
+  backgroundColor: "#1f2428"
+};
+var content = {
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  animation: "anim 2s",
+  animationFillMode: "forwards"
+};
+var Loading = () => {
+  const scale = useCurrentScale({ dontThrowIfOutsideOfRemotion: true });
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(AbsoluteFillElement, {
+    style: container,
+    id: "remotion-comp-loading",
+    children: [
+      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("style", {
+        type: "text/css",
+        children: `
+				@keyframes anim {
+					from {
+						opacity: 0
+					}
+					to {
+						opacity: 1
+					}
+				}
+			`
+      }),
+      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
+        id: "remotion-comp-loading-content",
+        style: content,
+        children: [
+          /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("svg", {
+            width: ICON_SIZE / scale,
+            height: ICON_SIZE / scale,
+            viewBox: "-100 -100 400 400",
+            style: rotate,
+            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("path", {
+              fill: "#555",
+              stroke: "#555",
+              strokeWidth: "100",
+              strokeLinejoin: "round",
+              d: "M 2 172 a 196 100 0 0 0 195 5 A 196 240 0 0 0 100 2.259 A 196 240 0 0 0 2 172 z"
+            })
+          }),
+          /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("p", {
+            style: { ...label, fontSize: LABEL_SIZE / scale },
+            children: [
+              "Resolving ",
+              "<Suspense>",
+              "..."
+            ]
+          })
+        ]
+      })
+    ]
+  });
+};
+
+// src/use-delay-render.tsx
+
+
+// src/cancel-render.ts
+var getErrorStackWithMessage = (error) => {
+  const stack = error.stack ?? "";
+  return stack.startsWith("Error:") ? stack : `${error.message}
+${stack}`;
+};
+var isErrorLike = (err) => {
+  if (err instanceof Error) {
+    return true;
+  }
+  if (err === null) {
+    return false;
+  }
+  if (typeof err !== "object") {
+    return false;
+  }
+  if (!("stack" in err)) {
+    return false;
+  }
+  if (typeof err.stack !== "string") {
+    return false;
+  }
+  if (!("message" in err)) {
+    return false;
+  }
+  if (typeof err.message !== "string") {
+    return false;
+  }
+  return true;
+};
+function cancelRenderInternal(scope, err) {
+  let error;
+  if (isErrorLike(err)) {
+    error = err;
+    if (!error.stack) {
+      error.stack = new Error(error.message).stack;
+    }
+  } else if (typeof err === "string") {
+    error = Error(err);
+  } else {
+    error = Error("Rendering was cancelled");
+  }
+  if (scope) {
+    scope.remotion_cancelledErrorObject = error;
+    scope.remotion_cancelledError = getErrorStackWithMessage(error);
+  }
+  throw error;
+}
+function cancelRender(err) {
+  return cancelRenderInternal(typeof window !== "undefined" ? window : undefined, err);
+}
+
+// src/log.ts
+var logLevels = ["trace", "verbose", "info", "warn", "error"];
+var getNumberForLogLevel = (level) => {
+  return logLevels.indexOf(level);
+};
+var isEqualOrBelowLogLevel = (currentLevel, level) => {
+  return getNumberForLogLevel(currentLevel) <= getNumberForLogLevel(level);
+};
+var transformArgs = ({
+  args,
+  logLevel,
+  tag
+}) => {
+  const arr = [...args];
+  if ((0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering && !(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isClientSideRendering) {
+    arr.unshift(Symbol.for(`__remotion_level_${logLevel}`));
+  }
+  if (tag && (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering && !(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isClientSideRendering) {
+    arr.unshift(Symbol.for(`__remotion_tag_${tag}`));
+  }
+  return arr;
+};
+var verbose = (options, ...args) => {
+  if (isEqualOrBelowLogLevel(options.logLevel, "verbose")) {
+    return console.debug(...transformArgs({ args, logLevel: "verbose", tag: options.tag }));
+  }
+};
+var trace = (options, ...args) => {
+  if (isEqualOrBelowLogLevel(options.logLevel, "trace")) {
+    return console.debug(...transformArgs({ args, logLevel: "trace", tag: options.tag }));
+  }
+};
+var info = (options, ...args) => {
+  if (isEqualOrBelowLogLevel(options.logLevel, "info")) {
+    return console.log(...transformArgs({ args, logLevel: "info", tag: options.tag }));
+  }
+};
+var warn = (options, ...args) => {
+  if (isEqualOrBelowLogLevel(options.logLevel, "warn")) {
+    return console.warn(...transformArgs({ args, logLevel: "warn", tag: options.tag }));
+  }
+};
+var error = (options, ...args) => {
+  return console.error(...transformArgs({ args, logLevel: "error", tag: options.tag }));
+};
+var Log = {
+  trace,
+  verbose,
+  info,
+  warn,
+  error
+};
+
+// src/delay-render.ts
+if (typeof window !== "undefined") {
+  window.remotion_renderReady = false;
+  if (!window.remotion_delayRenderTimeouts) {
+    window.remotion_delayRenderTimeouts = {};
+  }
+  window.remotion_delayRenderHandles = [];
+}
+var timeoutSuspensions = new WeakMap;
+var getDelayRenderSuspendedTime = (scope) => {
+  const state = timeoutSuspensions.get(scope);
+  return state ? state.elapsed + (state.active > 0 ? Date.now() - state.startedAt : 0) : 0;
+};
+var suspendDelayRenderTimeout = (scope, handle) => {
+  return timeoutSuspensions.get(scope)?.handles.get(handle)?.suspend() ?? (() => {});
+};
+var defaultTimeout = 30000;
+var delayRenderInternal = ({
+  scope,
+  environment,
+  label,
+  options
+}) => {
+  if (typeof label !== "string" && label !== null) {
+    throw new Error("The label parameter of delayRender() must be a string or undefined, got: " + JSON.stringify(label));
+  }
+  const handle = Math.random();
+  scope.remotion_delayRenderHandles.push(handle);
+  const called = Error().stack?.replace(/^Error/g, "") ?? "";
+  if (environment.isRendering) {
+    const timeoutToUse = Math.max(0, (options?.timeoutInMilliseconds ?? scope.remotion_puppeteerTimeout ?? defaultTimeout) - 2000);
+    const retriesLeft = (options?.retries ?? 0) - (scope.remotion_attempt - 1);
+    let remaining = timeoutToUse;
+    let startedAt = Date.now();
+    let suspensionDepth = 0;
+    let registered = true;
+    const state = timeoutSuspensions.get(scope) ?? {
+      active: 0,
+      startedAt: 0,
+      elapsed: 0,
+      handles: new Map
+    };
+    timeoutSuspensions.set(scope, state);
+    const endSuspension = () => {
+      state.active--;
+      if (state.active === 0) {
+        state.elapsed += Date.now() - state.startedAt;
+      }
+    };
+    const cancel = () => {
+      if (!registered) {
+        return;
+      }
+      registered = false;
+      if (suspensionDepth > 0) {
+        endSuspension();
+      }
+      state.handles.delete(handle);
+    };
+    const onTimeout = () => {
+      cancel();
+      const message = [
+        `A delayRender()`,
+        label ? `"${label}"` : null,
+        `was called but not cleared after ${timeoutToUse}ms. See https://remotion.dev/docs/timeout for help.`,
+        retriesLeft > 0 ? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_RETRIES_LEFT */ ._6 + retriesLeft : null,
+        retriesLeft > 0 ? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_RETRY_TOKEN */ .SL : null,
+        _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_CALLSTACK_TOKEN */ .k7,
+        called
+      ].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
+      if (environment.isClientSideRendering) {
+        const error = Error(message);
+        scope.remotion_cancelledErrorObject = error;
+        scope.remotion_cancelledError = getErrorStackWithMessage(error);
+      } else {
+        cancelRenderInternal(scope, Error(message));
+      }
+    };
+    scope.remotion_delayRenderTimeouts[handle] = {
+      label: label ?? null,
+      startTime: Date.now(),
+      timeout: setTimeout(onTimeout, remaining)
+    };
+    state.handles.set(handle, {
+      cancel,
+      suspend: () => {
+        if (suspensionDepth++ === 0) {
+          clearTimeout(scope.remotion_delayRenderTimeouts[handle].timeout);
+          remaining = Math.max(0, remaining - (Date.now() - startedAt));
+          if (state.active++ === 0) {
+            state.startedAt = Date.now();
+          }
+        }
+        let resumed = false;
+        return () => {
+          if (resumed || !registered) {
+            return;
+          }
+          resumed = true;
+          if (--suspensionDepth === 0) {
+            endSuspension();
+            startedAt = Date.now();
+            scope.remotion_delayRenderTimeouts[handle].timeout = setTimeout(onTimeout, remaining);
+          }
+        };
+      }
+    });
+  }
+  scope.remotion_renderReady = false;
+  return handle;
+};
+var delayRender = (label, options) => {
+  if (typeof window === "undefined") {
+    return Math.random();
+  }
+  return delayRenderInternal({
+    scope: window,
+    environment: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)(),
+    label: label ?? null,
+    options: options ?? {}
+  });
+};
+var continueRenderInternal = ({
+  scope,
+  handle,
+  environment,
+  logLevel
+}) => {
+  if (typeof handle === "undefined") {
+    throw new TypeError("The continueRender() method must be called with a parameter that is the return value of delayRender(). No value was passed.");
+  }
+  if (typeof handle !== "number") {
+    throw new TypeError("The parameter passed into continueRender() must be the return value of delayRender() which is a number. Got: " + JSON.stringify(handle));
+  }
+  const handleExists = scope.remotion_delayRenderHandles.includes(handle);
+  const timeoutEntry = scope.remotion_delayRenderTimeouts[handle];
+  if (handleExists && environment.isRendering && timeoutEntry) {
+    const { label, startTime, timeout } = timeoutEntry;
+    timeoutSuspensions.get(scope)?.handles.get(handle)?.cancel();
+    clearTimeout(timeout);
+    const message = [
+      label ? `"${label}"` : "A handle",
+      _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_CLEAR_TOKEN */ .lY,
+      `${Date.now() - startTime}ms`
+    ].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
+    Log.verbose({ logLevel, tag: "delayRender()" }, message);
+    delete scope.remotion_delayRenderTimeouts[handle];
+  }
+  scope.remotion_delayRenderHandles = scope.remotion_delayRenderHandles.filter((h) => h !== handle);
+  if (scope.remotion_delayRenderHandles.length === 0 && scope.remotion_cancelledError === undefined) {
+    scope.remotion_renderReady = true;
+  }
+};
+var continueRender = (handle) => {
+  if (typeof window === "undefined") {
+    return;
+  }
+  continueRenderInternal({
+    scope: window,
+    handle,
+    environment: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)(),
+    logLevel: window.remotion_logLevel ?? "info"
+  });
+};
+
+// src/log-level-context.tsx
+
+
+var LogLevelContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  logLevel: "info",
+  mountTime: 0
+});
+var useLogLevel = () => {
+  const { logLevel } = react__WEBPACK_IMPORTED_MODULE_1__.useContext(LogLevelContext);
+  if (logLevel === null) {
+    throw new Error("useLogLevel must be used within a LogLevelProvider");
+  }
+  return logLevel;
+};
+var useMountTime = () => {
+  const { mountTime } = react__WEBPACK_IMPORTED_MODULE_1__.useContext(LogLevelContext);
+  if (mountTime === null) {
+    throw new Error("useMountTime must be used within a LogLevelProvider");
+  }
+  return mountTime;
+};
+
+// src/use-delay-render.tsx
+var DelayRenderContextType = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var useDelayRender = () => {
+  const environment = useRemotionEnvironment();
+  const scope = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DelayRenderContextType) ?? (typeof window !== "undefined" ? window : undefined);
+  const logLevel = useLogLevel();
+  const delayRender = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((label, options) => {
+    if (!scope) {
+      return Math.random();
+    }
+    return delayRenderInternal({
+      scope,
+      environment,
+      label: label ?? null,
+      options: options ?? {}
+    });
+  }, [environment, scope]);
+  const continueRender = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((handle) => {
+    if (!scope) {
+      return;
+    }
+    continueRenderInternal({
+      scope,
+      handle,
+      environment,
+      logLevel
+    });
+  }, [environment, logLevel, scope]);
+  const cancelRender = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((err) => {
+    return cancelRenderInternal(scope ?? (typeof window !== "undefined" ? window : undefined), err);
+  }, [scope]);
+  return { delayRender, continueRender, cancelRender };
+};
+
+// src/use-lazy-component.ts
+
+
+// src/registry-store.ts
+var areRegistryEntriesEqual = (previous, next) => {
+  const keys = Object.keys(previous);
+  return keys.length === Object.keys(next).length && keys.every((key) => Object.prototype.hasOwnProperty.call(next, key) && Object.is(Reflect.get(previous, key), Reflect.get(next, key)));
+};
+var reconcileRegistryEntries = ({
+  current,
+  entries,
+  previousDescriptors,
+  previousKeys,
+  nextKeys,
+  getKey,
+  order,
+  orderProperty
+}) => {
+  const previousByKey = new Map(current.map((entry) => [getKey(entry), entry]));
+  const next = entries.map((entry) => {
+    const key = getKey(entry);
+    const previous = previousByKey.get(key);
+    const nextOrder = order.get(key) ?? null;
+    if (previous && previousDescriptors.get(key) === entry && previous[orderProperty] === nextOrder) {
+      return previous;
+    }
+    const registered = { ...entry, [orderProperty]: nextOrder };
+    return previous && areRegistryEntriesEqual(previous, registered) ? previous : registered;
+  });
+  for (const entry of current) {
+    const key = getKey(entry);
+    if (!previousKeys.has(key) && !nextKeys.has(key)) {
+      const nextOrder = order.get(key) ?? entry[orderProperty];
+      next.push(entry[orderProperty] === nextOrder ? entry : { ...entry, [orderProperty]: nextOrder });
+    }
+  }
+  return next.length === current.length && next.every((entry, index) => entry === current[index]) ? current : next;
+};
+var createRegistryStore = (initialSnapshot) => {
+  let snapshot = initialSnapshot;
+  const listeners = new Set;
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setSnapshot: (update) => {
+      const next = update(snapshot);
+      if (next === snapshot) {
+        return;
+      }
+      snapshot = next;
+      for (const listener of [...listeners]) {
+        listener();
+      }
+    }
+  };
+};
+
+// src/use-sync-external-store.ts
+
+var objectIs = typeof Object.is === "function" ? Object.is : (first, second) => first === second && (first !== 0 || 1 / first === 1 / second) || Number.isNaN(first) && Number.isNaN(second);
+var checkIfSnapshotChanged = (instance) => {
+  try {
+    return !objectIs(instance.value, instance.getSnapshot());
+  } catch {
+    return true;
+  }
+};
+var useSyncExternalStoreShimClient = (subscribe, getSnapshot) => {
+  const value = getSnapshot();
+  if (false) // removed by dead control flow
+{}
+  const [{ instance }, forceUpdate] = react__WEBPACK_IMPORTED_MODULE_1__.useState({
+    instance: { value, getSnapshot }
+  });
+  react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect(() => {
+    instance.value = value;
+    instance.getSnapshot = getSnapshot;
+    if (checkIfSnapshotChanged(instance)) {
+      forceUpdate({ instance });
+    }
+  }, [getSnapshot, instance, subscribe, value]);
+  react__WEBPACK_IMPORTED_MODULE_1__.useEffect(() => {
+    if (checkIfSnapshotChanged(instance)) {
+      forceUpdate({ instance });
+    }
+    return subscribe(() => {
+      if (checkIfSnapshotChanged(instance)) {
+        forceUpdate({ instance });
+      }
+    });
+  }, [instance, subscribe]);
+  react__WEBPACK_IMPORTED_MODULE_1__.useDebugValue(value);
+  return value;
+};
+var useSyncExternalStoreShimServer = (_subscribe, getSnapshot) => getSnapshot();
+var shim = typeof window === "undefined" || typeof window.document === "undefined" || typeof window.document.createElement === "undefined" ? useSyncExternalStoreShimServer : useSyncExternalStoreShimClient;
+var useSyncExternalStore2 = react__WEBPACK_IMPORTED_MODULE_1__.useSyncExternalStore ?? shim;
+
+// src/use-lazy-component.ts
+var useIsomorphicLayoutEffect2 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_1__.useEffect : react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
+var createComponentWrapper = (componentStore) => {
+  const Wrapper = (props) => {
+    const Comp = useSyncExternalStore2(componentStore.subscribe, componentStore.getSnapshot, componentStore.getSnapshot);
+    return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Comp, props);
+  };
+  return Wrapper;
+};
+var useLazyComponent = ({
+  compProps,
+  componentName,
+  noSuspense
+}) => {
+  const componentFromProps = "component" in compProps ? compProps.component : null;
+  if (componentFromProps === undefined && typeof document !== "undefined" && !noSuspense) {
+    throw new Error(`A value of \`undefined\` was passed to the \`component\` prop. Check the value you are passing to the <${componentName}/> component.`);
+  }
+  const lazyComponentFromProps = "lazyComponent" in compProps ? compProps.lazyComponent : null;
+  const componentStore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => createRegistryStore(componentFromProps ?? null), [lazyComponentFromProps]);
+  useIsomorphicLayoutEffect2(() => {
+    if (componentFromProps !== null && componentFromProps !== undefined) {
+      componentStore.setSnapshot(() => componentFromProps);
+    }
+  }, [componentFromProps, componentStore]);
+  const createWrapper = createComponentWrapper;
+  const Wrapper = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(createWrapper.bind(null, componentStore), [
+    componentStore
+  ]);
+  const lazy = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if ("component" in compProps) {
+      return Wrapper;
+    }
+    if ("lazyComponent" in compProps && typeof compProps.lazyComponent !== "undefined") {
+      if (typeof compProps.lazyComponent === "undefined") {
+        throw new Error(`A value of \`undefined\` was passed to the \`lazyComponent\` prop. Check the value you are passing to the <${componentName}/> component.`);
+      }
+      return react__WEBPACK_IMPORTED_MODULE_1__.lazy(compProps.lazyComponent);
+    }
+    throw new Error("You must pass either 'component' or 'lazyComponent'");
+  }, [lazyComponentFromProps, componentStore, Wrapper]);
+  if ("component" in compProps && (typeof document === "undefined" || noSuspense)) {
+    return compProps.component;
+  }
+  return lazy;
+};
+
+// src/validation/validate-composition-id.ts
+var getRegex2 = () => /^([a-zA-Z0-9-\u4E00-\u9FFF])+$/g;
+var isCompositionIdValid = (id) => id.match(getRegex2());
+var validateCompositionId = (id) => {
+  if (!isCompositionIdValid(id)) {
+    throw new Error(`Composition id can only contain a-z, A-Z, 0-9, CJK characters and -. You passed ${id}`);
+  }
+};
+var invalidCompositionErrorMessage = `Composition ID must match ${String(getRegex2())}`;
+
+// src/Composition.tsx
+
+var Fallback = () => {
+  const { continueRender, delayRender } = useDelayRender();
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+    const fallback = delayRender("Waiting for Root component to unsuspend");
+    return () => continueRender(fallback);
+  }, [continueRender, delayRender]);
+  return null;
+};
+var InnerComposition = ({
+  width,
+  height,
+  fps,
+  durationInFrames,
+  id,
+  defaultProps,
+  schema,
+  ...compProps
+}) => {
+  const video = useVideo();
+  const lazy = useLazyComponent({
+    compProps,
+    componentName: "Composition",
+    noSuspense: false
+  });
+  const isPlayer = useIsPlayer();
+  const environment = useRemotionEnvironment();
+  const canUseComposition = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CanUseRemotionHooks);
+  if (typeof window !== "undefined") {
+    window.remotion_seenCompositionIds = Array.from(new Set([...window.remotion_seenCompositionIds ?? [], id]));
+  }
+  if (canUseComposition) {
+    if (isPlayer) {
+      throw new Error("<Composition> was mounted inside the `component` that was passed to the <Player>. See https://remotion.dev/docs/wrong-composition-mount for help.");
+    }
+    throw new Error("<Composition> mounted inside another composition. See https://remotion.dev/docs/wrong-composition-mount for help.");
+  }
+  const { folderName, parentName } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(FolderContext);
+  const stack = compProps._remotionInternalStack ?? null;
+  const componentFromProps = "component" in compProps ? resolveComponentIdentity(compProps.component) : null;
+  const registration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (!id) {
+      throw new Error("No id for composition passed.");
+    }
+    validateCompositionId(id);
+    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDefaultAndInputProps */ .D0)(defaultProps, "defaultProps", id);
+    return {
+      durationInFrames: durationInFrames ?? undefined,
+      fps: fps ?? undefined,
+      height: height ?? undefined,
+      width: width ?? undefined,
+      id,
+      folderName,
+      component: lazy,
+      defaultProps: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(defaultProps ?? {}),
+      order: null,
+      parentFolderName: parentName,
+      componentFromProps,
+      schema: schema ?? null,
+      calculateMetadata: compProps.calculateMetadata ?? null,
+      stack
+    };
+  }, [
+    durationInFrames,
+    fps,
+    height,
+    lazy,
+    id,
+    folderName,
+    defaultProps,
+    width,
+    parentName,
+    componentFromProps,
+    schema,
+    compProps.calculateMetadata,
+    stack
+  ]);
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ type: "composition", id, value: registration }), [id, registration]);
+  useCommittedCompositionEntry(metadata);
+  const resolved = useResolvedVideoConfig(id);
+  const { setError: onError, clearError: onClear } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CompositionRenderErrorContext);
+  const wrapRegistration = (content) => /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CommittedMetadataProvider, {
+    value: null,
+    _remotionCommitMetadata: metadata,
+    children: content
+  });
+  if (environment.isStudio && video && video.component === lazy && video.id === id) {
+    const Comp = lazy;
+    if (resolved === null || resolved.type !== "success" && resolved.type !== "success-and-refreshing") {
+      return wrapRegistration(null);
+    }
+    return wrapRegistration((0,react_dom__WEBPACK_IMPORTED_MODULE_2__.createPortal)(/* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CanUseRemotionHooksProvider, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionErrorBoundary, {
+        onError,
+        onClear,
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(react__WEBPACK_IMPORTED_MODULE_1__.Suspense, {
+          fallback: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Loading, {}),
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Comp, {
+            ...resolved.result.props ?? {}
+          })
+        })
+      })
+    }), portalNode()));
+  }
+  if (environment.isRendering && video && video.component === lazy && video.id === id) {
+    const Comp = lazy;
+    if (resolved === null || resolved.type !== "success" && resolved.type !== "success-and-refreshing") {
+      return wrapRegistration(null);
+    }
+    return wrapRegistration((0,react_dom__WEBPACK_IMPORTED_MODULE_2__.createPortal)(/* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CanUseRemotionHooksProvider, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(react__WEBPACK_IMPORTED_MODULE_1__.Suspense, {
+        fallback: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Fallback, {}),
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Comp, {
+          ...resolved.result.props ?? {}
+        })
+      })
+    }), portalNode()));
+  }
+  return wrapRegistration(null);
+};
+var Composition = (props) => {
+  const { onlyRenderComposition } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CompositionSetters);
+  if (onlyRenderComposition && onlyRenderComposition !== props.id) {
+    return null;
+  }
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(InnerComposition, {
+    ...props
+  });
+};
+
+// src/enable-sequence-stack-traces.ts
+var componentsToAddStacksTo = [];
+var sequenceComponent = null;
+var setSequenceComponent = (component) => {
+  sequenceComponent = component;
+};
+var getSequenceComponent = () => sequenceComponent;
+var stacksByControls = new WeakMap;
+var REMOTION_INTERNAL_STACK_PROP = "_remotionInternalStack";
+var ORIGINAL_SOURCE_STACK_PREFIX = "studio-original://";
+var originalSourceStackPattern = /\(studio-original:\/\/([^\r\n]+):(\d+):(\d+)\)/;
+var makeOriginalSourceStack = ({
+  fileName,
+  lineNumber,
+  columnNumber
+}, compiledSourceHash = null) => {
+  const location = `Error
+    at remotionOriginalSource (${ORIGINAL_SOURCE_STACK_PREFIX}${encodeURIComponent(fileName)}:${lineNumber}:${columnNumber})`;
+  return compiledSourceHash === null ? location : `${location}
+    at remotionCompiledSource (remotion-source-sha256:${compiledSourceHash})`;
+};
+var parseOriginalSourceStack = (stack) => {
+  if (!stack) {
+    return null;
+  }
+  const match = stack.match(originalSourceStackPattern);
+  if (!match) {
+    return null;
+  }
+  return {
+    fileName: decodeURIComponent(match[1]),
+    line: Number(match[2]),
+    column: Number(match[3])
+  };
+};
+var getComponentsToAddStacksTo = () => componentsToAddStacksTo;
+var addSequenceStackTraces = (component) => {
+  componentsToAddStacksTo.push(component);
+};
+var setStackForControls = (controls, stack) => {
+  if (stack === undefined) {
+    stacksByControls.delete(controls);
+    return;
+  }
+  stacksByControls.set(controls, stack);
+};
+var getStackForControls = (controls) => {
+  return stacksByControls.get(controls) ?? null;
+};
+
+// src/version.ts
+var VERSION = "4.0.547";
+
+// src/multiple-versions-warning.ts
+var checkMultipleRemotionVersions = () => {
+  if (typeof globalThis === "undefined") {
+    return;
+  }
+  const set = () => {
+    globalThis.remotion_imported = VERSION;
+    if (typeof window !== "undefined") {
+      window.remotion_imported = VERSION;
+    }
+  };
+  const alreadyImported = globalThis.remotion_imported || typeof window !== "undefined" && window.remotion_imported;
+  if (alreadyImported) {
+    if (alreadyImported === VERSION) {
+      return;
+    }
+    if (typeof alreadyImported === "string" && alreadyImported.includes("webcodecs")) {
+      set();
+      return;
+    }
+    throw new TypeError(`\uD83D\uDEA8 Multiple versions of Remotion detected: ${[
+      VERSION,
+      typeof alreadyImported === "string" ? alreadyImported : "an older version"
+    ].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" and ")}. This will cause things to break in an unexpected way.
+Check that all your Remotion packages are on the same version. If your dependencies depend on Remotion, make them peer dependencies. You can also run \`npx remotion versions\` from your terminal to see which versions are mismatching.`);
+  }
+  set();
+};
+
+// src/Null.tsx
+var Null = () => {
+  throw new Error("<Null> has been removed as of Remotion v4.0.228. The native clipping APIs were experimental and subject to removal at any time. We removed them because they were sparingly used and made rendering often slower rather than faster.");
+};
+
+// src/Sequence.tsx
+
+
+// src/DefaultPremountContext.ts
+
+var DefaultPremountContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_PREMOUNT_IN_SECONDS */ .p$);
+
+// src/freeze.tsx
+
+
+// src/sequence-activity-context.ts
+
+var SequenceActivityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var SequenceActivityDormantContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var SequenceActivitySuspensionContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var SequenceActivitySettingsContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var SequenceActivityTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var SequenceActivityAbsoluteTimeContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var SequenceContent = ({ children }) => {
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext) ? null : children;
+};
+
+// src/timeline-position-state.ts
+
+
+// src/TimelineContext.tsx
+
+
+// src/runtime-value-store.ts
+var createRuntimeValueStore = (initialSnapshot) => {
+  let snapshot = initialSnapshot;
+  const listeners = new Set;
+  const store = {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    }
+  };
+  return {
+    store,
+    setSnapshot: (newSnapshot) => {
+      if (snapshot === newSnapshot) {
+        return;
+      }
+      snapshot = newSnapshot;
+      for (const listener of listeners) {
+        listener(snapshot);
+      }
+    }
+  };
+};
+
+// src/use-timeline-seek.ts
+
+var useTimelineSeek = (setFrame) => {
+  const revision = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(0);
+  const listeners = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Set);
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    revision,
+    seekFrame: (frame) => {
+      revision.current++;
+      for (const listener of listeners.current) {
+        listener();
+      }
+      setFrame(frame);
+    },
+    subscribe: (listener) => {
+      listeners.current.add(listener);
+      return () => {
+        listeners.current.delete(listener);
+      };
+    }
+  }), [setFrame]);
+};
+
+// src/TimelineContext.tsx
+
+var missingSetTimelineContext = () => {
+  throw new Error("SetTimelineContext is missing. This is likely caused by a Remotion version mismatch.");
+};
+var SetTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  seek: null,
+  setFrameWithoutSeek: missingSetTimelineContext,
+  setPlaying: missingSetTimelineContext,
+  setBuffering: missingSetTimelineContext,
+  subscribePlaying: () => () => {
+    return;
+  },
+  subscribeBuffering: () => () => {
+    return;
+  },
+  isPlaying: () => false,
+  isBuffering: missingSetTimelineContext,
+  frameRef: { current: {} },
+  audioAndVideoTags: { current: [] }
+});
+var TimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var PlaybackRateContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var AbsoluteTimeContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var TimelineContextProvider = ({ children, frameState }) => {
+  const playingStore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => createRuntimeValueStore({ playing: false }), []);
+  const bufferingStore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => createRuntimeValueStore({ buffering: false }), []);
+  const [playbackRate, setPlaybackRate] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(1);
+  const audioAndVideoTags = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)([]);
+  const [_frame, setFrame] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => getInitialFrameState());
+  const timelineSeek = useTimelineSeek(setFrame);
+  const { isStudio } = useRemotionEnvironment();
+  const seek = isStudio ? timelineSeek : null;
+  const frame = frameState ?? _frame;
+  const frameRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(frame);
+  frameRef.current = frame;
+  const readIsPlaying = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => playingStore.store.getSnapshot().playing, [playingStore]);
+  const readIsBuffering = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => bufferingStore.store.getSnapshot().buffering, [bufferingStore]);
+  const { delayRender, continueRender } = useDelayRender();
+  if (typeof window !== "undefined") {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+      window.remotion_setFrame = (f, composition, attempt) => {
+        window.remotion_attempt = attempt;
+        const id = delayRender(`Setting the current frame to ${f}`);
+        let asyncUpdate = true;
+        setFrame((s) => {
+          const currentFrame = s[composition] ?? window.remotion_initialFrame;
+          if (currentFrame === f) {
+            asyncUpdate = false;
+            return s;
+          }
+          return {
+            ...s,
+            [composition]: f
+          };
+        });
+        if (asyncUpdate) {
+          requestAnimationFrame(() => continueRender(id));
+        } else {
+          continueRender(id);
+        }
+      };
+      window.remotion_isPlayer = false;
+    }, [continueRender, delayRender]);
+  }
+  const timelineContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      frame,
+      isPlaying: readIsPlaying,
+      isInsideFreeze: false,
+      audioAndVideoTags
+    };
+  }, [frame, readIsPlaying]);
+  const playbackRateContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      playbackRate,
+      setPlaybackRate
+    };
+  }, [playbackRate]);
+  const setTimelineContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      setFrameWithoutSeek: setFrame,
+      seek,
+      setPlaying: (updater) => {
+        const current = playingStore.store.getSnapshot().playing;
+        const next = typeof updater === "function" ? updater(current) : updater;
+        if (current !== next) {
+          playingStore.setSnapshot({ playing: next });
+        }
+      },
+      setBuffering: (buffering) => {
+        if (readIsBuffering() !== buffering) {
+          bufferingStore.setSnapshot({ buffering });
+        }
+      },
+      subscribePlaying: playingStore.store.subscribe,
+      subscribeBuffering: bufferingStore.store.subscribe,
+      isPlaying: readIsPlaying,
+      isBuffering: readIsBuffering,
+      frameRef,
+      audioAndVideoTags
+    };
+  }, [bufferingStore, playingStore, readIsBuffering, readIsPlaying, seek]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteTimeContext.Provider, {
+    value: timelineContextValue,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PlaybackRateContext.Provider, {
+      value: playbackRateContextValue,
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineContext.Provider, {
+        value: timelineContextValue,
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SetTimelineContext.Provider, {
+          value: setTimelineContextValue,
+          children
+        })
+      })
+    })
+  });
+};
+
+// src/use-playing.ts
+
+var usePlaying = () => {
+  const { isPlaying } = useTimelineContext();
+  const { subscribePlaying } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
+  return useSyncExternalStore2(subscribePlaying, isPlaying, isPlaying);
+};
+// src/use-buffering.ts
+
+var useBuffering = () => {
+  const { isBuffering, subscribeBuffering } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
+  return useSyncExternalStore2(subscribeBuffering, isBuffering, isBuffering);
+};
+
+// src/timeline-position-state.ts
+var UnsubscribedTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var makeKey = () => {
+  return `remotion.time-all`;
+};
+var persistCurrentFrame = (time) => {
+  localStorage.setItem(makeKey(), JSON.stringify(time));
+};
+var getInitialFrameState = () => {
+  const item = localStorage.getItem(makeKey()) ?? "{}";
+  const obj = JSON.parse(item);
+  return obj;
+};
+var getFrameForComposition = (composition) => {
+  const item = localStorage.getItem(makeKey()) ?? "{}";
+  const obj = JSON.parse(item);
+  if (obj[composition] !== undefined) {
+    return Number(obj[composition]);
+  }
+  if (typeof window === "undefined") {
+    return 0;
+  }
+  return window.remotion_initialFrame ?? 0;
+};
+var clampFrameToCompositionRange = (frame, durationInFrames) => {
+  return Math.max(0, Math.min(Math.max(0, durationInFrames - 1), frame));
+};
+var useTimelinePositionFromContext = (state) => {
+  const videoConfig = useVideo();
+  const env = useRemotionEnvironment();
+  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  if (state === null) {
+    return 0;
+  }
+  if (!videoConfig) {
+    return typeof window === "undefined" ? 0 : window.remotion_initialFrame ?? 0;
+  }
+  const unclamped = state.frame[videoConfig.id] ?? (env.isPlayer ? 0 : getFrameForComposition(videoConfig.id));
+  return dormant ? unclamped : clampFrameToCompositionRange(unclamped, videoConfig.durationInFrames);
+};
+var useTimelineContext = () => {
+  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const state = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(dormant ? SequenceActivityTimelineContext : TimelineContext);
+  if (state === null) {
+    throw new Error("TimelineContext is not available. This hook must be used inside a <Player> or the Remotion Studio.");
+  }
+  return state;
+};
+var usePlaybackRate = () => {
+  const state = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(PlaybackRateContext);
+  if (state === null) {
+    throw new Error("PlaybackRateContext is not available. This hook must be used inside a <Player> or the Remotion Studio.");
+  }
+  return state;
+};
+var useTimelinePosition = () => {
+  const state = useTimelineContext();
+  return useTimelinePositionFromContext(state);
+};
+var useTimelinePositionWithOptionalSubscription = (subscribe) => {
+  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const state = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(subscribe ? dormant ? SequenceActivityTimelineContext : TimelineContext : UnsubscribedTimelineContext);
+  const frame = useTimelinePositionFromContext(state);
+  if (subscribe && state === null) {
+    throw new Error("TimelineContext is not available. This hook must be used inside a <Player> or the Remotion Studio.");
+  }
+  return frame;
+};
+var useIsInsideFreeze = () => {
+  return useTimelineContext().isInsideFreeze;
+};
+var useAbsoluteTimelinePosition = () => {
+  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const state = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(dormant ? SequenceActivityAbsoluteTimeContext : AbsoluteTimeContext);
+  if (state === null) {
+    throw new Error("AbsoluteTimeContext is not available. This hook must be used inside a <Player> or the Remotion Studio.");
+  }
+  return useTimelinePositionFromContext(state);
+};
+var useTimelineSetFrameWithoutSeek = () => {
+  const { setFrameWithoutSeek } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
+  return setFrameWithoutSeek;
+};
+var useTimelineSeekFrame = () => {
+  const { seek, setFrameWithoutSeek } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
+  return seek?.seekFrame ?? setFrameWithoutSeek;
+};
+
+// src/use-current-frame.ts
+
+var useCurrentFrameWithOptionalSubscription = (subscribe) => {
+  const canUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CanUseRemotionHooks);
+  const env = useRemotionEnvironment();
+  if (!canUseRemotionHooks) {
+    if (env.isPlayer) {
+      throw new Error(`useCurrentFrame can only be called inside a component that was passed to <Player>. See: https://www.remotion.dev/docs/player/examples`);
+    }
+    throw new Error(`useCurrentFrame() can only be called inside a component that was registered as a composition. See https://www.remotion.dev/docs/the-fundamentals#defining-compositions`);
+  }
+  const frame = useTimelinePositionWithOptionalSubscription(subscribe);
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  if (!subscribe) {
+    return 0;
+  }
+  const contextOffset = context ? context.cumulatedFrom + context.relativeFrom : 0;
+  return (frame - contextOffset) * (context?.playbackRate ?? 1);
+};
+var useCurrentFrame = () => {
+  return useCurrentFrameWithOptionalSubscription(true);
+};
+
+// src/use-video-config.ts
+
+var useVideoConfig = () => {
+  const videoConfig = useUnsafeVideoConfig();
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CanUseRemotionHooks);
+  const isPlayer = useIsPlayer();
+  if (!videoConfig) {
+    if (typeof window !== "undefined" && window.remotion_isPlayer || isPlayer) {
+      throw new Error([
+        "No video config found. Likely reasons:",
+        "- You are probably calling useVideoConfig() from outside the component passed to <Player />. See https://www.remotion.dev/docs/player/examples for how to set up the Player correctly.",
+        "- You have multiple versions of Remotion installed which causes the React context to get lost."
+      ].join("-"));
+    }
+    throw new Error("No video config found. You are probably calling useVideoConfig() from a component which has not been registered as a <Composition />. See https://www.remotion.dev/docs/the-fundamentals#defining-compositions for more information.");
+  }
+  if (!context) {
+    throw new Error("Called useVideoConfig() outside a Remotion composition.");
+  }
+  return videoConfig;
+};
+
+// src/freeze.tsx
+
+var NonPremountFreezeContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var useIsInsideNonPremountFreeze = () => (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(NonPremountFreezeContext);
+var Freeze = ({
+  frame: frameToFreeze,
+  children,
+  active = true,
+  _remotionInternalIsPremounting = false
+}) => {
+  const frame = useCurrentFrame();
+  const videoConfig = useVideoConfig();
+  if (typeof frameToFreeze === "undefined") {
+    throw new Error(`The <Freeze /> component requires a 'frame' prop, but none was passed.`);
+  }
+  if (typeof frameToFreeze !== "number") {
+    throw new Error(`The 'frame' prop of <Freeze /> must be a number, but is of type ${typeof frameToFreeze}`);
+  }
+  if (Number.isNaN(frameToFreeze)) {
+    throw new Error(`The 'frame' prop of <Freeze /> must be a real number, but it is NaN.`);
+  }
+  if (!Number.isFinite(frameToFreeze)) {
+    throw new Error(`The 'frame' prop of <Freeze /> must be a finite number, but it is ${frameToFreeze}.`);
+  }
+  const isActive = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (typeof active === "boolean") {
+      return active;
+    }
+    if (typeof active === "function") {
+      return active(frame);
+    }
+  }, [active, frame]);
+  const timelineContext = useTimelineContext();
+  const activityDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const isInsideNonPremountFreeze = useIsInsideNonPremountFreeze();
+  const relativeFrom = sequenceContext?.relativeFrom ?? 0;
+  const playbackRate = sequenceContext?.playbackRate ?? 1;
+  const { audioAndVideoTags } = timelineContext;
+  const frozenTimelineValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      audioAndVideoTags,
+      isPlaying: () => false,
+      isInsideFreeze: true,
+      frame: {
+        [videoConfig.id]: frameToFreeze / playbackRate + relativeFrom
+      }
+    };
+  }, [
+    audioAndVideoTags,
+    videoConfig.id,
+    frameToFreeze,
+    relativeFrom,
+    playbackRate
+  ]);
+  const newSequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (!sequenceContext) {
+      return null;
+    }
+    if (!isActive) {
+      return sequenceContext;
+    }
+    return {
+      ...sequenceContext,
+      cumulatedFrom: 0
+    };
+  }, [sequenceContext, isActive]);
+  const providedTimeline = isActive ? frozenTimelineValue : timelineContext;
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(NonPremountFreezeContext.Provider, {
+    value: isInsideNonPremountFreeze || Boolean(isActive) && !_remotionInternalIsPremounting,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineContext.Provider, {
+      value: providedTimeline,
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityTimelineContext.Provider, {
+        value: activityDormant ? providedTimeline : null,
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContext.Provider, {
+          value: newSequenceContext,
+          children
+        })
+      })
+    })
+  });
+};
+
+// src/get-sequence-boundary-tolerance.ts
+var getSequenceBoundaryTolerance = ({
+  absoluteFrame,
+  cumulatedFrom,
+  from,
+  parentPlaybackRate,
+  durationInFrames
+}) => {
+  return Math.min(durationInFrames / 2, Number.EPSILON * Math.max(Math.abs(absoluteFrame * parentPlaybackRate), Math.abs(cumulatedFrom * parentPlaybackRate), Math.abs(from)) * 4);
+};
+
+// src/loop/loop-context.ts
+
+var LoopContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+
+// src/resolve-sequence-duration.ts
+var resolveSequenceContentDuration = ({
+  durationInFrames
+}) => {
+  return durationInFrames ?? Infinity;
+};
+var resolveSequenceDuration = ({
+  durationInFrames,
+  playbackRate,
+  loop
+}) => {
+  if (loop) {
+    return Infinity;
+  }
+  return resolveSequenceContentDuration({
+    durationInFrames
+  }) / (playbackRate ?? 1);
+};
+
+// src/sequence-crop.ts
+var clampCrop = (value) => {
+  return Math.min(1, Math.max(0, value ?? 0));
+};
+var resolveAxis = (start, end) => {
+  const resolvedStart = clampCrop(start);
+  const resolvedEnd = clampCrop(end);
+  if (resolvedStart + resolvedEnd > 1) {
+    return [0.5, 0.5];
+  }
+  return [resolvedStart, resolvedEnd];
+};
+var resolveSequenceCrop = ({
+  cropLeft,
+  cropRight,
+  cropTop,
+  cropBottom
+}) => {
+  const [left, right] = resolveAxis(cropLeft, cropRight);
+  const [top, bottom] = resolveAxis(cropTop, cropBottom);
+  return { left, right, top, bottom };
+};
+var getSequenceCropClipPath = ({
+  left,
+  right,
+  top,
+  bottom,
+  style
+}) => {
+  if (left === 0 && right === 0 && top === 0 && bottom === 0) {
+    return null;
+  }
+  const serializeRadius = (radius) => typeof radius === "number" ? `${radius}px` : radius;
+  const shorthand = serializeRadius(style?.borderRadius);
+  const longhands = [
+    style?.borderTopLeftRadius,
+    style?.borderTopRightRadius,
+    style?.borderBottomRightRadius,
+    style?.borderBottomLeftRadius
+  ];
+  const serializedBorderRadius = shorthand || (longhands.some((radius) => radius !== undefined) ? longhands.map((radius) => serializeRadius(radius) ?? "0px").join(" ") : undefined);
+  const rounded = serializedBorderRadius ? ` round ${serializedBorderRadius}` : "";
+  return `inset(${top * 100}% ${right * 100}% ${bottom * 100}% ${left * 100}%${rounded})`;
+};
+var validateSequenceCrop = (crop, componentName = "<Sequence />") => {
+  for (const [name, value] of Object.entries(crop)) {
+    if (value === undefined) {
+      continue;
+    }
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new TypeError(`The "${name}" prop of ${componentName} must be a finite number, but got ${String(value)}.`);
+    }
+    if (value > 100) {
+      throw new RangeError(`The "${name}" prop of ${componentName} must be between 0 and 1, but got ${value}. The crop range is 0 to 1, not 0 to 100.`);
+    }
+  }
+};
+
+// src/sequence-outline.ts
+
+var SequenceOutlineContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(false);
+var nodesByRef = new WeakMap;
+var SequenceOutlineInternals = {
+  createRef: () => {
+    const ref = { current: null };
+    nodesByRef.set(ref, []);
+    return ref;
+  },
+  getNodes: (ref) => {
+    return nodesByRef.get(ref) ?? null;
+  },
+  setNodes: (ref, nodes) => {
+    const previous = nodesByRef.get(ref);
+    if (previous?.length === nodes.length && previous.every((node, index) => node === nodes[index])) {
+      return;
+    }
+    ref.current = nodes.length === 1 && nodes[0].nodeType === 1 ? nodes[0] : null;
+    nodesByRef.set(ref, nodes);
+  }
+};
+
+// src/SequenceActivityBoundary.tsx
+
+
+var suspendedActivity = { then: () => {
+  return;
+} };
+var SuspendSequenceActivity = ({ children, dormant }) => {
+  const suspended = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySuspensionContext);
+  if (dormant && suspended) {
+    throw suspendedActivity;
+  }
+  return children;
+};
+var areActivityChildrenEqual = (previous, next) => {
+  if (Object.is(previous, next)) {
+    return true;
+  }
+  if (Array.isArray(previous) && Array.isArray(next)) {
+    return previous.length === next.length && previous.every((child, index) => areActivityChildrenEqual(child, next[index]));
+  }
+  if (!react__WEBPACK_IMPORTED_MODULE_1__.isValidElement(previous) || !react__WEBPACK_IMPORTED_MODULE_1__.isValidElement(next) || previous.type !== next.type || previous.key !== next.key) {
+    return false;
+  }
+  const keys = Object.keys(previous.props);
+  return keys.length === Object.keys(next.props).length && keys.every((key) => Object.prototype.hasOwnProperty.call(next.props, key) && (key === "children" ? areActivityChildrenEqual(previous.props.children, next.props.children) : Object.is(previous.props[key], next.props[key])));
+};
+var SequenceActivityContent = react__WEBPACK_IMPORTED_MODULE_1__.memo(({ children }) => children, (previous, next) => previous.dormant && next.dormant && areActivityChildrenEqual(previous.children, next.children));
+var SequenceActivityBoundary = ({ children, dormant, frame }) => {
+  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const timeline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(parentDormant ? SequenceActivityTimelineContext : TimelineContext);
+  const absoluteTime = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(parentDormant ? SequenceActivityAbsoluteTimeContext : AbsoluteTimeContext);
+  const { id } = useVideoConfig();
+  if (timeline === null) {
+    throw new Error("TimelineContext is missing");
+  }
+  const { audioAndVideoTags } = timeline;
+  const dormantTimeline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    frame: { [id]: frame },
+    isPlaying: () => false,
+    isInsideFreeze: true,
+    audioAndVideoTags
+  }), [audioAndVideoTags, frame, id]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityDormantContext.Provider, {
+    value: dormant,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityTimelineContext.Provider, {
+      value: dormant ? dormantTimeline : null,
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityAbsoluteTimeContext.Provider, {
+        value: dormant ? dormantTimeline : null,
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineContext.Provider, {
+          value: dormant ? dormantTimeline : timeline,
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteTimeContext.Provider, {
+            value: dormant ? dormantTimeline : absoluteTime,
+            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(react__WEBPACK_IMPORTED_MODULE_1__.Activity, {
+              mode: dormant && !parentDormant ? "hidden" : "visible",
+              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SuspendSequenceActivity, {
+                dormant,
+                children
+              })
+            })
+          })
+        })
+      })
+    })
+  });
+};
+
+// src/SequenceActivityBudget.tsx
+
+
+var useCommitEffect = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
+var createActivityBudget = () => {
+  const registry = createRegistryStore(new Set);
+  const candidates = new Map;
+  let frame = {};
+  let limit = _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF;
+  let scheduled = false;
+  let suspended = false;
+  const schedule = () => {
+    if (scheduled || suspended) {
+      return;
+    }
+    scheduled = true;
+    queueMicrotask(() => {
+      scheduled = false;
+      if (suspended) {
+        return;
+      }
+      const ranked = [...candidates.values()].filter((candidate) => candidate.end > candidate.from).map((candidate) => {
+        const currentFrame = frame[candidate.compositionId] ?? 0;
+        return {
+          candidate,
+          distance: Math.max(0, candidate.from - currentFrame, currentFrame - candidate.end)
+        };
+      }).sort((a, b) => a.distance - b.distance);
+      const selected = new Set;
+      for (const { candidate } of ranked) {
+        const ancestors = [];
+        let ancestor = candidate;
+        while (ancestor && !selected.has(ancestor.id)) {
+          ancestors.push(ancestor.id);
+          if (selected.size + ancestors.length > limit) {
+            break;
+          }
+          ancestor = ancestor.parent === null ? undefined : candidates.get(ancestor.parent);
+        }
+        if (selected.size + ancestors.length > limit) {
+          continue;
+        }
+        for (const id of ancestors) {
+          selected.add(id);
+        }
+        if (selected.size === limit) {
+          break;
+        }
+      }
+      registry.setSnapshot((previous) => previous.size === selected.size && [...previous].every((id) => selected.has(id)) ? previous : selected);
+    });
+  };
+  return {
+    ...registry,
+    setSuspended: (next) => {
+      if (suspended !== next) {
+        suspended = next;
+        schedule();
+      }
+    },
+    setLimit: (next) => {
+      if (limit !== next) {
+        limit = next;
+        schedule();
+      }
+    },
+    setFrame: (next) => {
+      frame = next;
+      schedule();
+    },
+    register: (candidate) => {
+      candidates.set(candidate.id, candidate);
+      schedule();
+      return () => {
+        candidates.delete(candidate.id);
+        schedule();
+      };
+    }
+  };
+};
+var ActivityBudgetContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var InactiveTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var emptySelection = new Set;
+var ActivitySelectionContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(emptySelection);
+var SequenceActivityBudgetProvider = ({ children }) => {
+  const enabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
+  const settings = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySettingsContext);
+  const suspended = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySuspensionContext);
+  const limit = settings?.limit ?? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF;
+  const admitting = enabled && limit > 0 && limit !== Infinity;
+  const [budget] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(createActivityBudget);
+  const timeline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(admitting && !suspended ? TimelineContext : InactiveTimelineContext);
+  const selected = useSyncExternalStore2(budget.subscribe, budget.getSnapshot, budget.getSnapshot);
+  const admitted = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => !admitting ? emptySelection : selected.size > limit ? new Set([...selected].slice(0, limit)) : selected, [admitting, limit, selected]);
+  useCommitEffect(() => {
+    budget.setSuspended(suspended);
+    budget.setLimit(admitting ? limit : 0);
+    if (admitting && timeline !== null) {
+      budget.setFrame(timeline.frame);
+    }
+  }, [admitting, budget, limit, suspended, timeline]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ActivityBudgetContext.Provider, {
+    value: admitting ? budget : null,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ActivitySelectionContext.Provider, {
+      value: admitted,
+      children
+    })
+  });
+};
+var useSequenceActivityAdmission = (candidate) => {
+  const budget = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(ActivityBudgetContext);
+  const enabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
+  const settings = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySettingsContext);
+  const unlimited = enabled && (settings?.limit ?? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF) === Infinity;
+  const selected = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(ActivitySelectionContext);
+  const id = candidate?.id ?? null;
+  const parent = candidate?.parent ?? null;
+  const compositionId = candidate?.compositionId ?? null;
+  const from = candidate?.from ?? null;
+  const end = candidate?.end ?? null;
+  const committedCandidate = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => id !== null && compositionId !== null && from !== null && end !== null ? { id, parent, compositionId, from, end } : null, [id, parent, compositionId, from, end]);
+  useCommitEffect(() => {
+    if (budget !== null && committedCandidate !== null) {
+      return budget.register(committedCandidate);
+    }
+  }, [budget, committedCandidate]);
+  return id !== null && (unlimited || selected.has(id));
+};
+
+// src/SequenceManager.tsx
+
+
+// src/sequence-registry-context.tsx
+
+var defaultSequenceManagerActions = {
+  registerSequence: () => {
+    throw new Error("SequenceManagerActionsContext not initialized");
+  },
+  updateSequence: () => {
+    throw new Error("SequenceManagerActionsContext not initialized");
+  },
+  unregisterSequence: () => {
+    throw new Error("SequenceManagerActionsContext not initialized");
+  }
+};
+var SequenceManagerActionsContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(defaultSequenceManagerActions);
+var SequenceRegistryContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
+var subscribeToNoRegistry = () => () => {
+  return;
+};
+var emptySequences = [];
+var getEmptySequences = () => emptySequences;
+var SequenceCommitRegistrationContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(false);
+var SequenceRegistryScopeContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
+var useSequenceManagerSequences = () => {
+  const registry = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceRegistryContext);
+  return useSyncExternalStore2(registry?.subscribe ?? subscribeToNoRegistry, registry?.getSnapshot ?? getEmptySequences, registry?.getSnapshot ?? getEmptySequences);
+};
+var SequenceManagerRefContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext({
+  current: []
+});
+var SequenceRegistrationContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(false);
+var DisableSequenceRegistrationContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(false);
+var DisableSequenceRegistrationProvider = ({ children, disabled }) => {
+  const parentDisabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DisableSequenceRegistrationContext);
+  return react__WEBPACK_IMPORTED_MODULE_1__.createElement(DisableSequenceRegistrationContext.Provider, { value: parentDisabled || disabled }, children);
+};
+// src/effects/effect-preview.tsx
+
+
+var EffectPreviewContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext({
+  setPreview: () => {
+    return;
+  },
+  subscribe: () => () => {
+    return;
+  },
+  getSnapshot: () => null
+});
+var EffectPreviewProvider = ({ children }) => {
+  const [store] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => {
+    let preview = null;
+    const listeners = new Map;
+    return {
+      setPreview: (next) => {
+        if (preview?.runtimeValues === next?.runtimeValues && preview?.effect === next?.effect) {
+          return;
+        }
+        const previousTarget = preview?.runtimeValues;
+        preview = next;
+        const targets = new Set([previousTarget, next?.runtimeValues]);
+        for (const target of targets) {
+          if (target === undefined) {
+            continue;
+          }
+          for (const listener of listeners.get(target) ?? []) {
+            listener();
+          }
+        }
+      },
+      subscribe: (runtimeValues, listener) => {
+        if (runtimeValues === null) {
+          return () => {
+            return;
+          };
+        }
+        let targetListeners = listeners.get(runtimeValues);
+        if (targetListeners === undefined) {
+          targetListeners = new Set;
+          listeners.set(runtimeValues, targetListeners);
+        }
+        targetListeners.add(listener);
+        return () => {
+          targetListeners.delete(listener);
+          if (targetListeners.size === 0) {
+            listeners.delete(runtimeValues);
+          }
+        };
+      },
+      getSnapshot: (runtimeValues) => preview?.runtimeValues === runtimeValues ? preview.effect : null
+    };
+  });
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(EffectPreviewContext.Provider, {
+    value: store,
+    children
+  });
+};
+var useEffectPreview = (runtimeValues) => {
+  const store = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(EffectPreviewContext);
+  const subscribe = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((listener) => store.subscribe(runtimeValues, listener), [runtimeValues, store]);
+  const getSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => store.getSnapshot(runtimeValues), [runtimeValues, store]);
+  return useSyncExternalStore2(subscribe, getSnapshot, getSnapshot);
+};
+
+// src/SequenceActivitySuspensionProvider.tsx
+
+
+var SequenceActivitySuspensionProvider = ({ children }) => {
+  const enabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
+  const { isPlaying, subscribePlaying, seek } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
+  const [suspended, setSuspended] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+    if (!enabled) {
+      setSuspended(false);
+      return;
+    }
+    let timeout = null;
+    const update = () => {
+      setSuspended(isPlaying() || timeout !== null);
+    };
+    const unsubscribePlaying = subscribePlaying(update);
+    const unsubscribeSeek = seek?.subscribe(() => {
+      setSuspended(true);
+      if (timeout !== null) {
+        clearTimeout(timeout);
+      }
+      timeout = setTimeout(() => {
+        timeout = null;
+        update();
+      }, 150);
+    });
+    update();
+    return () => {
+      unsubscribePlaying();
+      unsubscribeSeek?.();
+      if (timeout !== null) {
+        clearTimeout(timeout);
+      }
+    };
+  }, [enabled, isPlaying, seek, subscribePlaying]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivitySuspensionContext.Provider, {
+    value: suspended,
+    children
+  });
+};
+
+// src/SequenceRegistryProvider.tsx
+
+
+var useIsomorphicLayoutEffect3 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_1__.useEffect : react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
+var SequenceManagerRefProvider = withCommittedMetadata(SequenceManagerRefContext.Provider);
+var SequenceRegistryProvider = ({ children }) => {
+  const { isStudio } = useRemotionEnvironment();
+  const logLevel = useLogLevel();
+  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceRegistrationContext);
+  const shouldObserveCommits = isStudio || sequenceRegistrationEnabled;
+  const [sequenceManagerId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const [commitRegistrationEnabled, setCommitRegistrationEnabled] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => shouldObserveCommits && isCommitRegistrationObserverInstalled());
+  const observedCommitRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const rootObservationFailedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const committedRegistrationIdsRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Set);
+  const committedDescriptorsRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Map);
+  const pendingCommittedSequencesRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Map);
+  const committedScopesRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Map([
+    [sequenceManagerId, { sequences: [], sequenceIds: [] }]
+  ]));
+  const registrationObserverFailedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const registrationUnmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const committedOrderRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const committedOrderIdsRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const [registry] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => createRegistryStore([]));
+  const setSequences = registry.setSnapshot;
+  const sequencesRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    get current() {
+      return registry.getSnapshot();
+    }
+  }), [registry]);
+  const onCommitSequences = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((scopeId, snapshot, sequenceIds) => {
+    if (registrationObserverFailedRef.current || registrationUnmountedRef.current) {
+      return;
+    }
+    const previousSnapshot = pendingCommittedSequencesRef.current.get(scopeId) ?? committedScopesRef.current.get(scopeId);
+    if (previousSnapshot?.sequences === snapshot && previousSnapshot.sequenceIds === sequenceIds) {
+      return;
+    }
+    const alreadyPending = pendingCommittedSequencesRef.current.size > 0;
+    pendingCommittedSequencesRef.current.set(scopeId, {
+      sequences: snapshot,
+      sequenceIds
+    });
+    if (alreadyPending) {
+      return;
+    }
+    queueMicrotask(() => {
+      const pending = pendingCommittedSequencesRef.current;
+      pendingCommittedSequencesRef.current = new Map;
+      if (pending.size === 0 || registrationObserverFailedRef.current || registrationUnmountedRef.current) {
+        return;
+      }
+      const previousIds = committedRegistrationIdsRef.current;
+      const previousDescriptors = committedDescriptorsRef.current;
+      for (const [id, scope] of pending) {
+        if (id !== sequenceManagerId && scope.sequenceIds.length === 0) {
+          committedScopesRef.current.delete(id);
+        } else {
+          committedScopesRef.current.set(id, scope);
+        }
+      }
+      const scopes = [...committedScopesRef.current.values()];
+      const sequences = scopes.flatMap((scope) => scope.sequences);
+      const ids = scopes.flatMap((scope) => scope.sequenceIds);
+      committedDescriptorsRef.current = new Map(sequences.map((sequence) => [sequence.id, sequence]));
+      const nextIds = new Set(sequences.map((sequence) => sequence.id));
+      const order = new Map(ids.map((id, index) => [id, index]));
+      committedOrderIdsRef.current = ids;
+      committedOrderRef.current = order;
+      committedRegistrationIdsRef.current = nextIds;
+      if (isStudio && logLevel === "trace") {
+        for (const sequence of sequences) {
+          if (!previousIds.has(sequence.id)) {
+            Log.trace({ logLevel, tag: null }, `[Sequence registration] Registered "${sequence.displayName}" (${sequence.id}) after commit`, sequence);
+          }
+        }
+      }
+      setSequences((current) => reconcileRegistryEntries({
+        current,
+        entries: sequences,
+        previousDescriptors,
+        previousKeys: previousIds,
+        nextKeys: nextIds,
+        getKey: (sequence) => sequence.id,
+        order,
+        orderProperty: "timelineOrder"
+      }));
+    });
+  }, [isStudio, logLevel, sequenceManagerId, setSequences]);
+  const onCommitRootSequences = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((sequences, sequenceIds) => {
+    if (!rootObservationFailedRef.current) {
+      observedCommitRef.current = true;
+      onCommitSequences(sequenceManagerId, sequences, sequenceIds);
+    }
+  }, [onCommitSequences, sequenceManagerId]);
+  const registryScope = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    onCommitSequences,
+    commitRegistrationRequested: shouldObserveCommits
+  }), [onCommitSequences, shouldObserveCommits]);
+  useIsomorphicLayoutEffect3(() => {
+    if (!shouldObserveCommits) {
+      return;
+    }
+    let unmounted = false;
+    registrationUnmountedRef.current = false;
+    const onRegistrationError = () => {
+      if (registrationObserverFailedRef.current) {
+        return;
+      }
+      registrationObserverFailedRef.current = true;
+      pendingCommittedSequencesRef.current.clear();
+      queueMicrotask(() => {
+        if (registrationUnmountedRef.current) {
+          return;
+        }
+        const previousIds = committedRegistrationIdsRef.current;
+        committedRegistrationIdsRef.current = new Set;
+        committedScopesRef.current.clear();
+        setSequences((current) => current.filter((sequence) => !previousIds.has(sequence.id)));
+        setCommitRegistrationEnabled(false);
+      });
+    };
+    const onCommitOrder = (event) => {
+      const { detail } = event;
+      const managerOrder = detail.sequenceManagers.find((item) => item.managerId === sequenceManagerId);
+      if (!managerOrder) {
+        return;
+      }
+      if (commitRegistrationEnabled) {
+        return;
+      }
+      const previousOrder = committedOrderIdsRef.current;
+      if (previousOrder === managerOrder.sequenceIds || previousOrder !== null && previousOrder.length === managerOrder.sequenceIds.length && previousOrder.every((sequenceId, index) => sequenceId === managerOrder.sequenceIds[index])) {
+        return;
+      }
+      const order = new Map(managerOrder.sequenceIds.map((sequenceId, index) => [
+        sequenceId,
+        index
+      ]));
+      committedOrderIdsRef.current = managerOrder.sequenceIds;
+      committedOrderRef.current = order;
+      queueMicrotask(() => {
+        if (unmounted) {
+          return;
+        }
+        setSequences((currentSequences) => {
+          let changed = false;
+          const nextSequences = currentSequences.map((sequence) => {
+            const timelineOrder = order.get(sequence.id) ?? null;
+            if (sequence.timelineOrder === timelineOrder) {
+              return sequence;
+            }
+            changed = true;
+            return { ...sequence, timelineOrder };
+          });
+          return changed ? nextSequences : currentSequences;
+        });
+      });
+    };
+    window.addEventListener(COMMIT_ORDER_EVENT, onCommitOrder);
+    window.addEventListener(COMMIT_REGISTRATION_ERROR_EVENT, onRegistrationError);
+    if (commitRegistrationEnabled) {
+      queueMicrotask(() => {
+        if (unmounted || observedCommitRef.current || registrationObserverFailedRef.current) {
+          return;
+        }
+        rootObservationFailedRef.current = true;
+        onCommitSequences(sequenceManagerId, [], []);
+        setCommitRegistrationEnabled(false);
+      });
+    }
+    return () => {
+      unmounted = true;
+      registrationUnmountedRef.current = true;
+      window.removeEventListener(COMMIT_ORDER_EVENT, onCommitOrder);
+      window.removeEventListener(COMMIT_REGISTRATION_ERROR_EVENT, onRegistrationError);
+    };
+  }, [
+    shouldObserveCommits,
+    sequenceManagerId,
+    setSequences,
+    commitRegistrationEnabled,
+    onCommitSequences
+  ]);
+  const registerSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((seq) => {
+    if (isStudio) {
+      Log.trace({ logLevel, tag: null }, `[Sequence registration] Registered "${seq.displayName}" (${seq.id}) after commit`, seq);
+    }
+    setSequences((seqs) => {
+      return [
+        ...seqs,
+        {
+          ...seq,
+          timelineOrder: committedOrderRef.current?.get(seq.id) ?? null
+        }
+      ];
+    });
+  }, [isStudio, logLevel, setSequences]);
+  const updateSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((seq) => {
+    setSequences((seqs) => {
+      const index = seqs.findIndex((item) => item.id === seq.id);
+      if (index === -1) {
+        return seqs;
+      }
+      const updatedSequence = {
+        ...seq,
+        timelineOrder: committedOrderRef.current?.get(seq.id) ?? null
+      };
+      if (areRegistryEntriesEqual(seqs[index], updatedSequence)) {
+        return seqs;
+      }
+      const next = [...seqs];
+      next[index] = updatedSequence;
+      return next;
+    });
+  }, [setSequences]);
+  const unregisterSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((seq) => {
+    setSequences((seqs) => seqs.filter((s) => s.id !== seq));
+  }, [setSequences]);
+  const actions = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      registerSequence,
+      updateSequence,
+      unregisterSequence
+    };
+  }, [registerSequence, unregisterSequence, updateSequence]);
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => shouldObserveCommits ? {
+    type: "sequence-manager",
+    id: sequenceManagerId,
+    onCommit: commitRegistrationEnabled ? onCommitRootSequences : null
+  } : null, [
+    commitRegistrationEnabled,
+    onCommitRootSequences,
+    sequenceManagerId,
+    shouldObserveCommits
+  ]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceManagerRefProvider, {
+    value: sequencesRef,
+    _remotionCommitMetadata: metadata,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceRegistryScopeContext.Provider, {
+      value: registryScope,
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceManagerActionsContext.Provider, {
+        value: actions,
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceRegistryContext.Provider, {
+          value: registry,
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceCommitRegistrationContext.Provider, {
+            value: commitRegistrationEnabled,
+            children
+          })
+        })
+      })
+    })
+  });
+};
+
+// src/SequenceManager.tsx
+
+var useIsomorphicLayoutEffect4 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_1__.useEffect : react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
+var useCommitEffect2 = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? useIsomorphicLayoutEffect4;
+var VisualModeDragOverridesSubscriptionContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
+var ActiveFromDragOverrideKeysContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
+var SequenceManagerScopeProviders = ({ children, dragOverridesSubscription, fromKeys }) => {
+  const { isStudio } = useRemotionEnvironment();
+  const activitySettings = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySettingsContext);
+  const commitRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceCommitRegistrationContext);
+  const manager = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceManagerActionsContext);
+  const scopedDragOverridesSubscription = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ ...dragOverridesSubscription, manager }), [dragOverridesSubscription, manager]);
+  const activeFromDragOverrideKeys = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ manager, keys: fromKeys }), [fromKeys, manager]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ActiveFromDragOverrideKeysContext.Provider, {
+    value: activeFromDragOverrideKeys,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModeDragOverridesSubscriptionContext.Provider, {
+      value: scopedDragOverridesSubscription,
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityContext.Provider, {
+        value: (activitySettings?.limit ?? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF) > 0 && isStudio && commitRegistrationEnabled && typeof react__WEBPACK_IMPORTED_MODULE_1__.Activity !== "undefined",
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivitySuspensionProvider, {
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityBudgetProvider, {
+            children
+          })
+        })
+      })
+    })
+  });
+};
+var emptyDragOverrides = {};
+var emptyFromOverrideKeys = new Set;
+var emptyEffectDragOverrides = {};
+var makeSequencePropsSubscriptionKey = (key) => {
+  return `${key.absolutePath}\x00${key.nodePath.join(".")}\x00${key.sequenceKeys.join(".")}\x00${key.effectKeys.map((keys) => keys.join(".")).join(".")}`;
+};
+var VisualModePropStatusesContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext({
+  propStatuses: {}
+});
+var VisualModePropStatusesRefContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext({
+  current: {}
+});
+var VisualModePropStatusesSubscriptionContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext({
+  subscribe: () => () => {
+    return;
+  },
+  getSnapshot: () => null
+});
+var defaultVisualModeDragOverrides = {
+  getDragOverrides: () => {
+    throw new Error("VisualModeDragOverridesContext not initialized");
+  },
+  getEffectDragOverrides: () => {
+    throw new Error("VisualModeDragOverridesContext not initialized");
+  }
+};
+var VisualModeDragOverridesContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(defaultVisualModeDragOverrides);
+var VisualModeDragOverridesRefContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext({ current: defaultVisualModeDragOverrides });
+var useVisualModeSnapshot = (subscribe, getSnapshot) => {
+  const dormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const [, forceUpdate] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(0);
+  const snapshot = useSyncExternalStore2(subscribe, getSnapshot, getSnapshot);
+  useCommitEffect2(() => {
+    if (!dormant) {
+      return;
+    }
+    return subscribe(() => forceUpdate((current) => current + 1));
+  }, [dormant, subscribe]);
+  return snapshot;
+};
+var useDragOverridesForNodePath = (nodePath) => {
+  const subscription = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(VisualModeDragOverridesSubscriptionContext);
+  const manager = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceManagerActionsContext);
+  const scopedSubscription = subscription?.manager === manager ? subscription : null;
+  const key = nodePath === null ? null : makeSequencePropsSubscriptionKey(nodePath);
+  const subscribe = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((listener) => scopedSubscription?.subscribe(key, listener) ?? (() => {
+    return;
+  }), [key, scopedSubscription]);
+  const getSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => scopedSubscription?.getSnapshot(key) ?? emptyDragOverrides, [key, scopedSubscription]);
+  return useVisualModeSnapshot(subscribe, getSnapshot);
+};
+var usePropStatusForNodePath = (nodePath) => {
+  const subscription = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(VisualModePropStatusesSubscriptionContext);
+  const key = nodePath === null ? null : makeSequencePropsSubscriptionKey(nodePath);
+  const subscribe = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((listener) => subscription.subscribe(key, listener), [key, subscription]);
+  const getSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => subscription.getSnapshot(key), [key, subscription]);
+  return useVisualModeSnapshot(subscribe, getSnapshot);
+};
+var useActiveFromDragOverrideKeys = () => {
+  const snapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(ActiveFromDragOverrideKeysContext);
+  const manager = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceManagerActionsContext);
+  return snapshot?.manager === manager ? snapshot.keys : emptyFromOverrideKeys;
+};
+var useEffectDragOverridesForNodePath = (nodePath) => {
+  const subscription = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(VisualModeDragOverridesSubscriptionContext);
+  const manager = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceManagerActionsContext);
+  const scopedSubscription = subscription?.manager === manager ? subscription : null;
+  const key = nodePath === null ? null : makeSequencePropsSubscriptionKey(nodePath);
+  const subscribe = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((listener) => scopedSubscription?.subscribeEffects(key, listener) ?? (() => {
+    return;
+  }), [key, scopedSubscription]);
+  const getSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => scopedSubscription?.getEffectSnapshot(key) ?? emptyEffectDragOverrides, [key, scopedSubscription]);
+  return useVisualModeSnapshot(subscribe, getSnapshot);
+};
+var VisualModeSettersContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext({
+  setDragOverrides: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  updateDragOverrides: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  updateDragOverridesBatch: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  remapDragOverrideFields: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  clearDragOverrides: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  setEffectDragOverrides: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  updateEffectDragOverridesBatch: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  remapEffectDragOverrideFields: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  clearEffectDragOverrides: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  setPropStatuses: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  setPropStatusesBatch: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  },
+  remapPropStatuses: () => {
+    throw new Error("VisualModeSettersContext not initialized");
+  }
+});
+var VisualModeBatchSettersContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
+var effectDragOverridesKey = (nodePath, effectIndex) => `${makeSequencePropsSubscriptionKey(nodePath)}.effects.${effectIndex}`;
+var SequenceManagerProvider = ({ children }) => {
+  const [dragOverrideState, setDragOverrideState] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => ({
+    overrides: {},
+    fromKeys: new Set
+  }));
+  const dragOverrides = dragOverrideState.overrides;
+  const dragOverridesStore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({
+    snapshot: dragOverrides,
+    listeners: new Map
+  });
+  const [effectDragOverridesState, setEffectDragOverridesState] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)({});
+  const effectDragOverridesStore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({
+    snapshot: effectDragOverridesState,
+    byNode: new Map,
+    listeners: new Map
+  });
+  const [propStatuses, setPropStatusesMapState] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)({});
+  const propStatusesRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(propStatuses);
+  const requestedPropStatusesRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(propStatuses);
+  const propStatusListeners = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Map);
+  useIsomorphicLayoutEffect4(() => {
+    const previous = propStatusesRef.current;
+    propStatusesRef.current = propStatuses;
+    for (const [key, listeners] of propStatusListeners.current) {
+      if (previous[key] !== propStatuses[key]) {
+        for (const listener of listeners) {
+          listener();
+        }
+      }
+    }
+  }, [propStatuses]);
+  const setDragOverridesBatch = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((overrides) => {
+    setDragOverrideState((prevState) => {
+      const prev = prevState.overrides;
+      let next = null;
+      let nextFromKeys = prevState.fromKeys;
+      for (const { nodePath, key, value } of overrides) {
+        const mapKey = makeSequencePropsSubscriptionKey(nodePath);
+        const existing = (next ?? prev)[mapKey]?.[key];
+        if (existing === value || existing?.type === "static" && value.type === "static" && Object.is(existing.value, value.value)) {
+          continue;
+        }
+        if (next === null) {
+          next = { ...prev };
+        }
+        if (next[mapKey] === prev[mapKey]) {
+          next[mapKey] = { ...prev[mapKey] };
+        }
+        next[mapKey][key] = value;
+        if (key === "from" && !nextFromKeys.has(mapKey)) {
+          nextFromKeys = new Set(nextFromKeys);
+          nextFromKeys.add(mapKey);
+        }
+      }
+      return next === null ? prevState : { overrides: next, fromKeys: nextFromKeys };
+    });
+  }, []);
+  const setDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((nodePath, key, value) => setDragOverridesBatch([{ nodePath, key, value }]), [setDragOverridesBatch]);
+  const updateDragOverridesBatch = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((updates) => {
+    if (updates.length === 0)
+      return;
+    setDragOverrideState((previous) => {
+      let { overrides, fromKeys } = previous;
+      for (const { nodePath, update } of updates) {
+        const key = makeSequencePropsSubscriptionKey(nodePath);
+        const current = overrides[key] ?? emptyDragOverrides;
+        const updated = update(current);
+        if (updated === current)
+          continue;
+        const hasOverrides = Object.keys(updated).length > 0;
+        if (!hasOverrides && overrides[key] === undefined)
+          continue;
+        if (overrides === previous.overrides)
+          overrides = { ...overrides };
+        if (hasOverrides) {
+          overrides[key] = updated;
+        } else {
+          delete overrides[key];
+        }
+        const hasFrom = updated.from !== undefined;
+        if (fromKeys.has(key) !== hasFrom) {
+          if (fromKeys === previous.fromKeys)
+            fromKeys = new Set(fromKeys);
+          if (hasFrom) {
+            fromKeys.add(key);
+          } else {
+            fromKeys.delete(key);
+          }
+        }
+      }
+      return overrides === previous.overrides ? previous : { overrides, fromKeys };
+    });
+  }, []);
+  const updateDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((nodePath, update) => updateDragOverridesBatch([{ nodePath, update }]), [updateDragOverridesBatch]);
+  const remapDragOverrideFields = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((remappings) => {
+    setDragOverrideState((previous) => {
+      const moves = remappings.flatMap((remapping) => {
+        const previousKey = makeSequencePropsSubscriptionKey(remapping.previousNodePath);
+        const key = remapping.nodePath ? makeSequencePropsSubscriptionKey(remapping.nodePath) : null;
+        if (previousKey === key) {
+          return [];
+        }
+        const fields = Object.entries(remapping.fields).filter(([field, expected]) => previous.overrides[previousKey]?.[field] === expected);
+        return fields.length > 0 ? [{ previousKey, key, fields }] : [];
+      });
+      if (moves.length === 0) {
+        return previous;
+      }
+      const overrides = { ...previous.overrides };
+      const changedKeys = new Set;
+      const getMutableFields = (key) => {
+        if (!changedKeys.has(key)) {
+          changedKeys.add(key);
+          overrides[key] = { ...overrides[key] };
+        }
+        return overrides[key];
+      };
+      for (const { previousKey, fields } of moves) {
+        const source = getMutableFields(previousKey);
+        for (const [field] of fields) {
+          delete source[field];
+        }
+      }
+      for (const { key, fields } of moves) {
+        if (key === null) {
+          continue;
+        }
+        for (const [field, value] of fields) {
+          if (overrides[key]?.[field] !== undefined) {
+            continue;
+          }
+          getMutableFields(key)[field] = value;
+        }
+      }
+      let { fromKeys } = previous;
+      for (const key of changedKeys) {
+        const hasFrom = overrides[key].from !== undefined;
+        if (Object.keys(overrides[key]).length === 0) {
+          delete overrides[key];
+        }
+        if (fromKeys.has(key) === hasFrom) {
+          continue;
+        }
+        if (fromKeys === previous.fromKeys) {
+          fromKeys = new Set(fromKeys);
+        }
+        if (hasFrom) {
+          fromKeys.add(key);
+        } else {
+          fromKeys.delete(key);
+        }
+      }
+      return { overrides, fromKeys };
+    });
+  }, []);
+  const subscribeDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((key, listener) => {
+    if (key === null) {
+      return () => {
+        return;
+      };
+    }
+    let listeners = dragOverridesStore.current.listeners.get(key);
+    if (!listeners) {
+      listeners = new Set;
+      dragOverridesStore.current.listeners.set(key, listeners);
+    }
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0) {
+        dragOverridesStore.current.listeners.delete(key);
+      }
+    };
+  }, []);
+  const getDragOverridesSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((key) => {
+    return key === null ? emptyDragOverrides : dragOverridesStore.current.snapshot[key] ?? emptyDragOverrides;
+  }, []);
+  useIsomorphicLayoutEffect4(() => {
+    const previous = dragOverridesStore.current.snapshot;
+    dragOverridesStore.current.snapshot = dragOverrides;
+    for (const key of new Set([
+      ...Object.keys(previous),
+      ...Object.keys(dragOverrides)
+    ])) {
+      if (previous[key] !== dragOverrides[key]) {
+        for (const listener of dragOverridesStore.current.listeners.get(key) ?? []) {
+          listener();
+        }
+      }
+    }
+  }, [dragOverrides]);
+  const subscribeEffectDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((key, listener) => {
+    if (key === null) {
+      return () => {
+        return;
+      };
+    }
+    let listeners = effectDragOverridesStore.current.listeners.get(key);
+    if (!listeners) {
+      listeners = new Set;
+      effectDragOverridesStore.current.listeners.set(key, listeners);
+    }
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0) {
+        effectDragOverridesStore.current.listeners.delete(key);
+      }
+    };
+  }, []);
+  const getEffectDragOverridesSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((key) => {
+    return key === null ? emptyEffectDragOverrides : effectDragOverridesStore.current.byNode.get(key) ?? emptyEffectDragOverrides;
+  }, []);
+  useIsomorphicLayoutEffect4(() => {
+    const previous = effectDragOverridesStore.current.snapshot;
+    const byNode = new Map(effectDragOverridesStore.current.byNode);
+    const changedNodes = new Set;
+    for (const flatKey of new Set([
+      ...Object.keys(previous),
+      ...Object.keys(effectDragOverridesState)
+    ])) {
+      if (previous[flatKey] === effectDragOverridesState[flatKey]) {
+        continue;
+      }
+      const separator = flatKey.lastIndexOf(".effects.");
+      if (separator === -1) {
+        throw new Error("Invalid effect drag override key");
+      }
+      const nodeKey = flatKey.slice(0, separator);
+      const effectIndex = flatKey.slice(separator + ".effects.".length);
+      if (!changedNodes.has(nodeKey)) {
+        byNode.set(nodeKey, { ...byNode.get(nodeKey) });
+        changedNodes.add(nodeKey);
+      }
+      const next = byNode.get(nodeKey);
+      if (effectDragOverridesState[flatKey] === undefined) {
+        delete next[effectIndex];
+      } else {
+        next[effectIndex] = effectDragOverridesState[flatKey];
+      }
+    }
+    for (const nodeKey of changedNodes) {
+      if (Object.keys(byNode.get(nodeKey)).length === 0) {
+        byNode.delete(nodeKey);
+      }
+    }
+    effectDragOverridesStore.current.snapshot = effectDragOverridesState;
+    effectDragOverridesStore.current.byNode = byNode;
+    for (const nodeKey of changedNodes) {
+      for (const listener of effectDragOverridesStore.current.listeners.get(nodeKey) ?? []) {
+        listener();
+      }
+    }
+  }, [effectDragOverridesState]);
+  const clearDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((nodePath) => {
+    setDragOverrideState((prevState) => {
+      const prev = prevState.overrides;
+      const key = makeSequencePropsSubscriptionKey(nodePath);
+      if (!prev[key]) {
+        return prevState;
+      }
+      const next = { ...prev };
+      delete next[key];
+      const nextFromKeys = prevState.fromKeys.has(key) ? new Set(prevState.fromKeys) : prevState.fromKeys;
+      nextFromKeys.delete(key);
+      return { overrides: next, fromKeys: nextFromKeys };
+    });
+  }, []);
+  const setEffectDragOverridesBatch = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((overrides) => {
+    setEffectDragOverridesState((prev) => {
+      let next = null;
+      for (const { nodePath, effectIndex, key, value } of overrides) {
+        const mapKey = effectDragOverridesKey(nodePath, effectIndex);
+        const existing = (next ?? prev)[mapKey]?.[key];
+        if (existing === value || existing?.type === "static" && value.type === "static" && Object.is(existing.value, value.value)) {
+          continue;
+        }
+        if (next === null) {
+          next = { ...prev };
+        }
+        if (next[mapKey] === prev[mapKey]) {
+          next[mapKey] = { ...prev[mapKey] };
+        }
+        next[mapKey][key] = value;
+      }
+      return next ?? prev;
+    });
+  }, []);
+  const setEffectDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((nodePath, effectIndex, key, value) => setEffectDragOverridesBatch([{ nodePath, effectIndex, key, value }]), [setEffectDragOverridesBatch]);
+  const updateEffectDragOverridesBatch = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((updates) => {
+    if (updates.length === 0)
+      return;
+    setEffectDragOverridesState((previous) => {
+      let next = previous;
+      for (const { nodePath, effectIndex, update } of updates) {
+        const key = effectDragOverridesKey(nodePath, effectIndex);
+        const current = next[key] ?? emptyDragOverrides;
+        const updated = update(current);
+        if (updated === current)
+          continue;
+        const hasOverrides = Object.keys(updated).length > 0;
+        if (!hasOverrides && next[key] === undefined)
+          continue;
+        if (next === previous)
+          next = { ...previous };
+        if (hasOverrides)
+          next[key] = updated;
+        else
+          delete next[key];
+      }
+      return next;
+    });
+  }, []);
+  const remapEffectDragOverrideFields = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((remappings) => {
+    setEffectDragOverridesState((previous) => {
+      const moves = remappings.flatMap((remapping) => {
+        const previousKey = effectDragOverridesKey(remapping.previousNodePath, remapping.effectIndex);
+        const key = remapping.nodePath ? effectDragOverridesKey(remapping.nodePath, remapping.effectIndex) : null;
+        if (previousKey === key)
+          return [];
+        const fields = Object.entries(remapping.fields).filter(([field, expected]) => previous[previousKey]?.[field] === expected);
+        return fields.length > 0 ? [{ previousKey, key, fields }] : [];
+      });
+      if (moves.length === 0)
+        return previous;
+      const next = { ...previous };
+      const changedKeys = new Set;
+      const getMutableFields = (key) => {
+        if (!changedKeys.has(key)) {
+          changedKeys.add(key);
+          next[key] = { ...next[key] };
+        }
+        return next[key];
+      };
+      for (const { previousKey, fields } of moves) {
+        const source = getMutableFields(previousKey);
+        for (const [field] of fields)
+          delete source[field];
+      }
+      for (const { key, fields } of moves) {
+        if (key === null)
+          continue;
+        for (const [field, value] of fields) {
+          if (next[key]?.[field] !== undefined)
+            continue;
+          getMutableFields(key)[field] = value;
+        }
+      }
+      for (const key of changedKeys) {
+        if (Object.keys(next[key]).length === 0)
+          delete next[key];
+      }
+      return next;
+    });
+  }, []);
+  const clearEffectDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((nodePath, effectIndex) => {
+    setEffectDragOverridesState((prev) => {
+      const mapKey = effectDragOverridesKey(nodePath, effectIndex);
+      if (!prev[mapKey]) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[mapKey];
+      return next;
+    });
+  }, []);
+  const updatePropStatuses = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((update) => {
+    const previous = requestedPropStatusesRef.current;
+    const next = update(previous);
+    if (next === previous) {
+      return;
+    }
+    requestedPropStatusesRef.current = next;
+    setPropStatusesMapState(next);
+  }, []);
+  const setPropStatusesBatch = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((updates) => {
+    if (updates.length === 0)
+      return;
+    updatePropStatuses((previous) => {
+      let next = previous;
+      for (const { nodePath, update } of updates) {
+        const key = makeSequencePropsSubscriptionKey(nodePath);
+        const current = next[key];
+        const updated = update(current);
+        if (updated === current)
+          continue;
+        if (next === previous)
+          next = { ...previous };
+        next[key] = updated;
+      }
+      return next;
+    });
+  }, [updatePropStatuses]);
+  const setPropStatuses = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((nodePath, update) => setPropStatusesBatch([{ nodePath, update }]), [setPropStatusesBatch]);
+  const remapPropStatuses = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((remappings) => {
+    updatePropStatuses((prev) => {
+      const next = { ...prev };
+      for (const remapping of remappings) {
+        delete next[makeSequencePropsSubscriptionKey(remapping.previousNodePath)];
+      }
+      for (const remapping of remappings) {
+        if (remapping.nodePath !== null && remapping.result !== null) {
+          next[makeSequencePropsSubscriptionKey(remapping.nodePath)] = remapping.result;
+        }
+      }
+      return next;
+    });
+  }, [updatePropStatuses]);
+  const dragOverridesSubscription = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    subscribe: subscribeDragOverrides,
+    getSnapshot: getDragOverridesSnapshot,
+    subscribeEffects: subscribeEffectDragOverrides,
+    getEffectSnapshot: getEffectDragOverridesSnapshot
+  }), [
+    getDragOverridesSnapshot,
+    getEffectDragOverridesSnapshot,
+    subscribeDragOverrides,
+    subscribeEffectDragOverrides
+  ]);
+  const getDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((nodePath) => {
+    return dragOverrides[makeSequencePropsSubscriptionKey(nodePath)] ?? {};
+  }, [dragOverrides]);
+  const getEffectDragOverrides = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((nodePath, effectIndex) => {
+    return effectDragOverridesState[effectDragOverridesKey(nodePath, effectIndex)] ?? {};
+  }, [effectDragOverridesState]);
+  const propStatusesContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      propStatuses
+    };
+  }, [propStatuses]);
+  const propStatusesSubscription = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    subscribe: (key, listener) => {
+      if (key === null) {
+        return () => {
+          return;
+        };
+      }
+      let listeners = propStatusListeners.current.get(key);
+      if (!listeners) {
+        listeners = new Set;
+        propStatusListeners.current.set(key, listeners);
+      }
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) {
+          propStatusListeners.current.delete(key);
+        }
+      };
+    },
+    getSnapshot: (key) => key === null ? null : requestedPropStatusesRef.current[key] ?? null
+  }), []);
+  const dragOverridesContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      getDragOverrides,
+      getEffectDragOverrides
+    };
+  }, [getDragOverrides, getEffectDragOverrides]);
+  const dragOverridesRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(dragOverridesContext);
+  useIsomorphicLayoutEffect4(() => {
+    dragOverridesRef.current = dragOverridesContext;
+  }, [dragOverridesContext]);
+  const settersContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      setDragOverrides,
+      updateDragOverrides,
+      updateDragOverridesBatch,
+      remapDragOverrideFields,
+      clearDragOverrides,
+      setEffectDragOverrides,
+      updateEffectDragOverridesBatch,
+      remapEffectDragOverrideFields,
+      clearEffectDragOverrides,
+      setPropStatuses,
+      setPropStatusesBatch,
+      remapPropStatuses
+    };
+  }, [
+    setDragOverrides,
+    updateDragOverrides,
+    updateDragOverridesBatch,
+    remapDragOverrideFields,
+    clearDragOverrides,
+    setEffectDragOverrides,
+    updateEffectDragOverridesBatch,
+    remapEffectDragOverrideFields,
+    clearEffectDragOverrides,
+    setPropStatuses,
+    setPropStatusesBatch,
+    remapPropStatuses
+  ]);
+  const batchSettersContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ setDragOverridesBatch, setEffectDragOverridesBatch }), [setDragOverridesBatch, setEffectDragOverridesBatch]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceRegistryProvider, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(EffectPreviewProvider, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModePropStatusesRefContext.Provider, {
+        value: propStatusesRef,
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModePropStatusesSubscriptionContext.Provider, {
+          value: propStatusesSubscription,
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModePropStatusesContext.Provider, {
+            value: propStatusesContext,
+            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceManagerScopeProviders, {
+              dragOverridesSubscription,
+              fromKeys: dragOverrideState.fromKeys,
+              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModeDragOverridesContext.Provider, {
+                value: dragOverridesContext,
+                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModeDragOverridesRefContext.Provider, {
+                  value: dragOverridesRef,
+                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModeSettersContext.Provider, {
+                    value: settersContext,
+                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModeBatchSettersContext.Provider, {
+                      value: batchSettersContext,
+                      children
+                    })
+                  })
+                })
+              })
+            })
+          })
+        })
+      })
+    })
+  });
+};
+
+// src/timeline-track-context.ts
+
+var TimelineTrackContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+
+// src/use-premounting.ts
+
+
+// src/PremountContext.tsx
+
+var PremountContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  premountFramesRemaining: 0
+});
+
+// src/use-premounting.ts
+var usePremounting = ({
+  from,
+  durationInFrames,
+  premountFor,
+  postmountFor,
+  style,
+  styleWhilePremounted,
+  styleWhilePostmounted,
+  hideWhilePremounted
+}) => {
+  const parentPremountContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(PremountContext);
+  const environment = useRemotionEnvironment();
+  const { fps } = useVideoConfig();
+  const defaultPremountInSeconds = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DefaultPremountContext);
+  const effectivePremountFor = premountFor ?? Math.round(defaultPremountInSeconds * fps);
+  const effectivePostmountFor = postmountFor ?? 0;
+  const needsFrame = !environment.isRendering && (effectivePremountFor !== 0 || effectivePostmountFor !== 0);
+  const frame = useCurrentFrameWithOptionalSubscription(needsFrame) - parentPremountContext.premountFramesRemaining;
+  const endExclusive = from + durationInFrames;
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const boundaryTolerance = getSequenceBoundaryTolerance({
+    absoluteFrame: useTimelinePositionWithOptionalSubscription(needsFrame),
+    cumulatedFrom: sequenceContext ? sequenceContext.cumulatedFrom + sequenceContext.relativeFrom : 0,
+    from,
+    parentPlaybackRate: sequenceContext?.playbackRate ?? 1,
+    durationInFrames
+  });
+  const premountingActive = !environment.isRendering && frame - from < -boundaryTolerance && frame - (from - effectivePremountFor) >= -boundaryTolerance;
+  const postmountingActive = !environment.isRendering && frame - endExclusive >= -boundaryTolerance && frame - (endExclusive + effectivePostmountFor) < -boundaryTolerance;
+  const isPremountingOrPostmounting = premountingActive || postmountingActive;
+  const freezeFrame = premountingActive ? from : postmountingActive ? from + durationInFrames - 1 : 0;
+  const premountingStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (!isPremountingOrPostmounting) {
+      return style;
+    }
+    return {
+      ...style,
+      ...hideWhilePremounted === "opacity" ? { opacity: 0 } : { display: "none" },
+      pointerEvents: "none",
+      ...premountingActive ? styleWhilePremounted : {},
+      ...postmountingActive ? styleWhilePostmounted : {}
+    };
+  }, [
+    isPremountingOrPostmounting,
+    hideWhilePremounted,
+    postmountingActive,
+    premountingActive,
+    style,
+    styleWhilePostmounted,
+    styleWhilePremounted
+  ]);
+  return {
+    effectivePremountFor,
+    effectivePostmountFor,
+    premountingActive,
+    postmountingActive,
+    isPremountingOrPostmounting,
+    freezeFrame,
+    premountingStyle
+  };
+};
+
+// src/use-sequence-registration.ts
+
+var useIsomorphicLayoutEffect5 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_1__.useEffect : react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
+var useSequenceRegistration = ({
+  getSequence,
+  id
+}) => {
+  const { registerSequence, unregisterSequence, updateSequence } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceManagerActionsContext);
+  const registrationDisabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DisableSequenceRegistrationContext);
+  const commitRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceCommitRegistrationContext);
+  const getSequenceRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(getSequence);
+  useIsomorphicLayoutEffect5(() => {
+    getSequenceRef.current = getSequence;
+  }, [getSequence]);
+  const lastRegisteredGetterRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const registrationEnabled = getSequence !== null && !registrationDisabled && !commitRegistrationEnabled;
+  const registration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => commitRegistrationEnabled && !registrationDisabled && getSequence !== null ? getSequence() : null, [commitRegistrationEnabled, getSequence, registrationDisabled]);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+    if (!registrationEnabled) {
+      return;
+    }
+    const currentGetter = getSequenceRef.current;
+    if (currentGetter === null) {
+      throw new Error("Expected a sequence registration getter");
+    }
+    registerSequence(currentGetter());
+    lastRegisteredGetterRef.current = currentGetter;
+    return () => {
+      lastRegisteredGetterRef.current = null;
+      unregisterSequence(id);
+    };
+  }, [id, registerSequence, registrationEnabled, unregisterSequence]);
+  useIsomorphicLayoutEffect5(() => {
+    if (commitRegistrationEnabled || registrationDisabled || getSequence === null || lastRegisteredGetterRef.current === null || lastRegisteredGetterRef.current === getSequence) {
+      return;
+    }
+    updateSequence(getSequence());
+    lastRegisteredGetterRef.current = getSequence;
+  }, [
+    commitRegistrationEnabled,
+    getSequence,
+    registrationDisabled,
+    updateSequence
+  ]);
+  return registration;
+};
+
+// src/with-interactivity-schema.ts
+
+
+// src/delete-nested-key.ts
+var deleteNestedKey = (obj, keysToRemove) => {
+  for (const key of keysToRemove) {
+    const parts = key.split(".");
+    const parents = [obj];
+    let current = obj;
+    for (let i = 0;i < parts.length - 1; i++) {
+      const part = parts[i];
+      const next = current[part];
+      if (next === undefined || next === null) {
+        current = null;
+        break;
+      }
+      current = next;
+      parents.push(current);
+    }
+    if (current === null) {
+      continue;
+    }
+    delete current[parts[parts.length - 1]];
+    for (let i = parents.length - 1;i > 0; i--) {
+      const parent = parents[i];
+      if (Object.keys(parent).length === 0) {
+        const parentKey = parts[i - 1];
+        delete parents[i - 1][parentKey];
+      } else {
+        break;
+      }
+    }
+  }
+  return obj;
+};
+
+// src/effects/use-memoized-effects.ts
+
+
 // src/interpolate-keyframed-status.ts
 var interpolatePaths = null;
 var setInterpolatePaths = (interpolator) => {
@@ -147453,11 +147973,11 @@ var easingToFn = ({
 }) => {
   switch (easing.type) {
     case "linear":
-      return Easing.linear;
+      return _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.linear;
     case "step1":
-      return Easing.step1;
+      return _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.step1;
     case "spring":
-      return Easing.spring({
+      return _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.spring({
         allowTail: forceSpringAllowTail ?? easing.allowTail ?? undefined,
         damping: easing.damping,
         durationRestThreshold: easing.durationRestThreshold ?? undefined,
@@ -147466,7 +147986,7 @@ var easingToFn = ({
         stiffness: easing.stiffness
       });
     case "bezier":
-      return bezier(easing.x1, easing.y1, easing.x2, easing.y2);
+      return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .bezier */ .a7)(easing.x1, easing.y1, easing.x2, easing.y2);
     default:
       throw new TypeError(`Unsupported easing: ${JSON.stringify(easing)}`);
   }
@@ -147485,7 +148005,7 @@ var prepareNumericKeyframedStatus = ({
     return null;
   }
   try {
-    const evaluate = prepareNumericInterpolation({
+    const evaluate = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .prepareNumericInterpolation */ .rU)({
       inputRange,
       outputRange,
       options: {
@@ -147548,7 +148068,7 @@ var interpolateKeyframedStatus = ({
       return outputs[0];
     }
     try {
-      return interpolateColors(frame, inputRange, outputs, {
+      return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .interpolateColors2 */ ._x)(frame, inputRange, outputs, {
         easing: easing.map((e) => easingToFn({ easing: e, forceSpringAllowTail })),
         posterize: status.posterize
       });
@@ -147560,7 +148080,7 @@ var interpolateKeyframedStatus = ({
     return null;
   }
   try {
-    return interpolate(frame, inputRange, outputs, {
+    return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .interpolate2 */ .cq)(frame, inputRange, outputs, {
       easing: easing.map((e) => easingToFn({ easing: e, forceSpringAllowTail })),
       extrapolateLeft: clamping.left,
       extrapolateRight: clamping.right,
@@ -147717,14 +148237,15 @@ var apply = (entry, items, operation) => {
   if (action.type === "restore") {
     const fromIds = new Set(action.fromItems.map((item) => item.id));
     const targetIds = new Set(action.items.map((item) => item.id));
-    const restored = items.filter((item) => !fromIds.has(item.id) || targetIds.has(item.id));
+    const movedItems = new Map(items.filter((item) => action.movedIds.includes(item.id)).map((item) => [item.id, item]));
+    const restored = items.filter((item) => (!fromIds.has(item.id) || targetIds.has(item.id)) && !movedItems.has(item.id));
     for (let targetIndex = 0;targetIndex < action.items.length; targetIndex++) {
       const target = action.items[targetIndex];
       const existingIndex = restored.findIndex((item) => item.id === target.id);
-      const isMove = action.movedIds.includes(target.id) && existingIndex !== -1;
+      const isMove = movedItems.has(target.id);
       if (!isMove && (fromIds.has(target.id) || existingIndex !== -1))
         continue;
-      const restoredItem = isMove ? restored.splice(existingIndex, 1)[0] : entry.recipes.get(target.id) ?? target;
+      const restoredItem = movedItems.get(target.id) ?? entry.recipes.get(target.id) ?? target;
       const following = action.items.slice(targetIndex + 1).find((item) => restored.some((current) => current.id === item.id));
       const preceding = action.items.slice(0, targetIndex).reverse().find((item) => restored.some((current) => current.id === item.id));
       const position = following ? restored.findIndex((item) => item.id === following.id) : preceding ? restored.findIndex((item) => item.id === preceding.id) + 1 : restored.length;
@@ -147755,16 +148276,16 @@ var apply = (entry, items, operation) => {
       ...items.slice(index)
     ];
   }
-  const moving = items.find((candidate) => candidate.id === action.id);
-  if (!moving)
+  const moving = items.filter((candidate) => action.ids.includes(candidate.id));
+  if (moving.length !== action.ids.length)
     return null;
-  if (action.beforeId === action.id)
+  if (action.beforeId !== null && action.ids.includes(action.beforeId))
     return items;
-  const remaining = items.filter((candidate) => candidate !== moving);
+  const remaining = items.filter((candidate) => !action.ids.includes(candidate.id));
   const destination = action.beforeId === null ? remaining.length : remaining.findIndex((candidate) => candidate.id === action.beforeId);
   return [
     ...remaining.slice(0, destination),
-    moving,
+    ...moving,
     ...remaining.slice(destination)
   ];
 };
@@ -147779,6 +148300,8 @@ var update = (entry) => {
       operation.status = "cancelled";
       continue;
     }
+    operation.beforeItems = items;
+    operation.afterItems = result;
     items = result;
     if (operation.status === "acknowledged") {
       persisted = apply(entry, persisted, operation) ?? persisted;
@@ -148037,7 +148560,9 @@ var OptimisticEffects = {
         beforeId: action.index === null ? null : entry.snapshot.items[action.index]?.id ?? null
       } : action,
       status: "queued",
-      mutationId: null
+      mutationId: null,
+      beforeItems: entry.snapshot.items,
+      afterItems: entry.snapshot.items
     };
     entry.operations.push(operation);
     if (action.type === "duplicate") {
@@ -148050,6 +148575,23 @@ var OptimisticEffects = {
   resolveIndex: (nodePath, id) => {
     const index = entries.get(keyForNode2(nodePath))?.snapshot.persistedItems.findIndex((item) => item.id === id) ?? -1;
     return index < 0 ? null : index;
+  },
+  getItemsAfterOperation: (operation) => {
+    const entry = entries.get(keyForNode2(operation.nodePath));
+    if (!entry)
+      return null;
+    let items = entry.compiled;
+    for (const pending of entry.operations) {
+      if (pending.status === "queued" || pending.status === "acknowledged") {
+        const next = apply(entry, items, pending);
+        if (next === null)
+          return null;
+        items = next;
+      }
+      if (pending === operation)
+        return items;
+    }
+    return null;
   },
   getOperationStatus: (operation) => operation.status,
   setAddedDescriptor: (operation, descriptor) => {
@@ -148219,7 +148761,7 @@ var OptimisticEffects = {
 };
 var useOptimisticEffects = (nodePath) => {
   const key = nodePath === null ? null : keyForNode2(nodePath);
-  const observer = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const observer = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     subscribe: (listener) => subscribeToKey(key, listener),
     getSnapshot: () => key === null ? null : entries.get(key)?.snapshot ?? null
   }), [key]);
@@ -148228,10 +148770,10 @@ var useOptimisticEffects = (nodePath) => {
 
 // src/sequence-node-path.tsx
 
-var OverrideIdsToNodePathsGettersContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
+var OverrideIdsToNodePathsGettersContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
   overrideIdToNodePathMappings: {}
 });
-var OverrideIdsToNodePathsSettersContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
+var OverrideIdsToNodePathsSettersContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
   setOverrideIdToNodePath: () => {
     throw new Error("OverrideIdsToNodePathsSettersContext not initialized");
   }
@@ -148244,7 +148786,7 @@ var redrawListeners = new Map;
 var identities = new WeakMap;
 var inspectedChains = new WeakMap;
 var sourceChainOwners = new Map;
-var useIdentityCommitEffect = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
+var useIdentityCommitEffect = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
 var subscribeToEffectSource = ({
   sequenceKey,
   effectIndex,
@@ -148314,8 +148856,8 @@ var invalidateEffectChainSources = (chain) => {
   });
 };
 var useEffectSourceInspection = (effects, sequenceKey) => {
-  const [revision, setRevision] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(0);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  const [revision, setRevision] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(0);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (sequenceKey === null) {
       return;
     }
@@ -148354,14 +148896,14 @@ var useEffectSourceInspection = (effects, sequenceKey) => {
       effects.forEach((effect) => identities.delete(effect));
     };
   }, [effects, sequenceKey]);
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return sequenceKey === null || revision === 0 ? effects : effects.slice();
   }, [effects, revision, sequenceKey]);
 };
 
 // src/effects/use-memoized-effects.ts
 var emptyDragOverrides2 = {};
-var useCacheCommitEffect = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
+var useCacheCommitEffect = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
 var areEffectParamsEqual = (previous, next) => {
   if (Object.is(previous, next)) {
     return true;
@@ -148433,8 +148975,8 @@ var resolvePropStatusOverrides = (propStatus, frame) => {
   return hasAny ? out : null;
 };
 var useMemoizedEffectDefinitions = (effects) => {
-  const activityDormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  const previousRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const activityDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const previousRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const previous = previousRef.current;
   const isSame = previous !== null && previous.definitions.length === effects.length && previous.definitions.every((definition, i) => definition === effects[i].definition);
   const controllers = isSame ? previous.controllers : effects.map((effect) => createRuntimeValueStore(effect.params));
@@ -148467,7 +149009,7 @@ var useMemoizedEffectDefinitions = (effects) => {
       cancelled = true;
     };
   }, [activityDormant, controllers, effects, stableDefinitions]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     stableDefinitions.forEach((_definition, index) => {
       const snapshot = effects[index]?.params;
       if (!areEffectParamsEqual(controllers[index].store.getSnapshot(), snapshot)) {
@@ -148497,7 +149039,7 @@ var getEffectStatusForSequenceStatus = ({
   }
   return {
     type: "can-update-effect",
-    props: evaluateSourcePropStatuses(effect.props, videoConfigValues)
+    props: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks)(effect.props, videoConfigValues)
   };
 };
 var getEffectPropStatusesCtx = ({
@@ -148518,7 +149060,7 @@ var getPropStatusesForSequenceStatus = (status, videoConfigValues) => {
   if (!status.canUpdate) {
     return;
   }
-  return evaluateSourcePropStatuses(status.props, videoConfigValues);
+  return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks)(status.props, videoConfigValues);
 };
 var getPropStatusesCtx = (propStatuses, nodePath) => {
   return getPropStatusesForSequenceStatus(propStatuses[makeSequencePropsSubscriptionKey(nodePath)] ?? null, nodePath.videoConfigValues);
@@ -148529,24 +149071,24 @@ var useMemoizedEffects = ({
   overrideId,
   videoConfigValues
 }) => {
-  const previousRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const previousRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const preview = useEffectPreview(runtimeValues);
   const { isStudio, isRendering } = useRemotionEnvironment();
-  const { overrideIdToNodePathMappings } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(OverrideIdsToNodePathsGettersContext);
+  const { overrideIdToNodePathMappings } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(OverrideIdsToNodePathsGettersContext);
   const previous = previousRef.current;
   const nodePath = overrideId ? overrideIdToNodePathMappings[overrideId] ?? null : null;
   const optimisticNodePath = isStudio && !isRendering ? nodePath : null;
   const optimistic = useOptimisticEffects(optimisticNodePath);
-  const optimisticHistory = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Map);
-  const projection = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => OptimisticEffects.projectEffects(optimistic?.nodePath ?? optimisticNodePath, sourceEffects, optimisticHistory.current), [optimistic, optimisticNodePath, sourceEffects]);
+  const optimisticHistory = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Map);
+  const projection = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => OptimisticEffects.projectEffects(optimistic?.nodePath ?? optimisticNodePath, sourceEffects, optimisticHistory.current), [optimistic, optimisticNodePath, sourceEffects]);
   const { effects } = projection;
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (optimisticNodePath !== null)
       OptimisticEffects.reconcile(optimisticNodePath, sourceEffects.map((effect) => effect.definition));
   }, [optimisticNodePath, optimistic, sourceEffects]);
   const effectDragOverrides = useEffectDragOverridesForNodePath(nodePath);
   const sequenceStatus = usePropStatusForNodePath(nodePath);
-  const effectPropStatuses = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => Array.from({ length: effects.length }, (_, effectIndex) => {
+  const effectPropStatuses = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => Array.from({ length: effects.length }, (_, effectIndex) => {
     if (nodePath === null) {
       return null;
     }
@@ -148561,7 +149103,7 @@ var useMemoizedEffects = ({
     const overlay = id ? OptimisticEffects.getPropStatuses(nodePath, id) : null;
     return overlay === null ? props : {
       ...props,
-      ...evaluateSourcePropStatuses(overlay, videoConfigValues)
+      ...(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks)(overlay, videoConfigValues)
     };
   }), [
     effects.length,
@@ -148571,7 +149113,7 @@ var useMemoizedEffects = ({
     projection.sourceIndices,
     projection.itemIds
   ]);
-  const animatedEffects = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => effectPropStatuses.map((status, index) => Object.values(status ?? {}).some((prop) => prop.status === "keyframed") || Object.values(effectDragOverrides[index] ?? emptyDragOverrides2).some((override) => override.type === "keyframed")), [effectDragOverrides, effectPropStatuses]);
+  const animatedEffects = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => effectPropStatuses.map((status, index) => Object.values(status ?? {}).some((prop) => prop.status === "keyframed") || Object.values(effectDragOverrides[index] ?? emptyDragOverrides2).some((override) => override.type === "keyframed")), [effectDragOverrides, effectPropStatuses]);
   const frame = useCurrentFrameWithOptionalSubscription(animatedEffects.some(Boolean));
   const effectsWithPreview = preview === null ? effects : [...effects, preview];
   const prepared = effectsWithPreview.map((descriptor, index) => {
@@ -148611,7 +149153,7 @@ var useMemoizedEffects = ({
   useCacheCommitEffect(() => {
     previousRef.current = { prepared, effects: next };
   }, [next, prepared]);
-  const inspectionKey = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => isStudio && nodePath !== null ? makeSequencePropsSubscriptionKey(nodePath) : null, [isStudio, nodePath]);
+  const inspectionKey = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => isStudio && nodePath !== null ? makeSequencePropsSubscriptionKey(nodePath) : null, [isStudio, nodePath]);
   return useEffectSourceInspection(next, inspectionKey);
 };
 
@@ -148703,7 +149245,7 @@ var OptimisticSequenceDeletion = {
   },
   isDeleted: (node, pending) => node !== null && pending.has(keyForNode3(node)),
   isElementDeleted: (element, pending) => {
-    if (!(0,react__WEBPACK_IMPORTED_MODULE_0__.isValidElement)(element)) {
+    if (!(0,react__WEBPACK_IMPORTED_MODULE_1__.isValidElement)(element)) {
       return false;
     }
     const stack = element.props._remotionInternalStack;
@@ -148796,38 +149338,6 @@ var OptimisticSequenceDeletion = {
 // src/react-refresh-event.ts
 var REACT_REFRESH_STARTED_EVENT = "remotion-react-refresh-started";
 var REACT_REFRESH_FINISHED_EVENT = "remotion-react-refresh-finished";
-
-// src/find-props-to-delete.ts
-var findPropsToDelete = ({
-  schema,
-  key,
-  value
-}) => {
-  const fieldSchema = schema[key];
-  if (!fieldSchema) {
-    throw new Error("Key " + JSON.stringify(key) + " not found in schema");
-  }
-  if (typeof value !== "string") {
-    throw new Error("Value must be a string, but is " + JSON.stringify(value));
-  }
-  if (fieldSchema.type !== "enum") {
-    throw new Error("Key " + JSON.stringify(key) + " is not an enum");
-  }
-  const currentVariant = fieldSchema.variants[value];
-  if (!currentVariant) {
-    throw new Error("Value for " + JSON.stringify(key) + " must be one of " + Object.keys(fieldSchema.variants).map((v) => JSON.stringify(v)).join(", ") + ", got " + JSON.stringify(value));
-  }
-  const otherVariants = Object.keys(fieldSchema.variants).filter((v) => v !== value);
-  const otherKeys = new Set;
-  for (const variant of otherVariants) {
-    const otherVariant = fieldSchema.variants[variant];
-    const keys = Object.keys(otherVariant);
-    for (const k of keys) {
-      otherKeys.add(k);
-    }
-  }
-  return [...otherKeys];
-};
 
 // src/use-schema.ts
 var DEFAULT_LINEAR_EASING = {
@@ -148961,8 +149471,8 @@ var computeEffectiveSchemaValuesDotNotation = ({
         shouldResortToDefaultValueIfUndefined: false
       });
     }
-    if (field?.type === "asset" && typeof value === "string" && value.startsWith(FILE_TOKEN)) {
-      value = resolveFileTokenToUrl(value);
+    if (field?.type === "asset" && typeof value === "string" && value.startsWith(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .FILE_TOKEN */ .FU)) {
+      value = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveFileTokenToUrl */ .Sk)(value);
     }
     if (value === undefined) {
       propsToDelete.add(key);
@@ -148971,7 +149481,7 @@ var computeEffectiveSchemaValuesDotNotation = ({
   }
   for (const key of Object.keys(overrideValues)) {
     if (schema[key]?.type === "enum") {
-      const propsToDeleteForKey = findPropsToDelete({
+      const propsToDeleteForKey = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .findPropsToDelete */ .yJ)({
         schema,
         key,
         value: merged[key]
@@ -149056,13 +149566,13 @@ var mergeValues = ({
   deleteNestedKey(merged, propsToDeleteWithoutTextContent);
   return merged;
 };
-var DisableInteractivityContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
+var DisableInteractivityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
 var DisableInteractivityProvider = ({ children }) => {
-  return react__WEBPACK_IMPORTED_MODULE_0__.createElement(DisableInteractivityContext.Provider, { value: true }, children);
+  return react__WEBPACK_IMPORTED_MODULE_1__.createElement(DisableInteractivityContext.Provider, { value: true }, children);
 };
-var EnableInteractivityContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
+var EnableInteractivityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
 var EnableInteractivityProvider = ({ children }) => {
-  return react__WEBPACK_IMPORTED_MODULE_0__.createElement(EnableInteractivityContext.Provider, { value: true }, children);
+  return react__WEBPACK_IMPORTED_MODULE_1__.createElement(EnableInteractivityContext.Provider, { value: true }, children);
 };
 var withInteractivitySchema = ({
   Component,
@@ -149071,12 +149581,12 @@ var withInteractivitySchema = ({
   schema,
   supportsEffects
 }) => {
-  const schemaWithSequenceName = extendSchemaWithSequenceName(schema);
+  const schemaWithSequenceName = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .extendSchemaWithSequenceName */ .KC)(schema);
   const flatSchema = getFlatSchemaWithAllKeys(schemaWithSequenceName);
   const flatKeys = Object.keys(flatSchema);
   let stackToOverrideMap = {};
   let overrideMapGeneration = sourceRefreshGeneration;
-  const Wrapped = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)((props, ref) => {
+  const Wrapped = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((props, ref) => {
     const {
       _remotionInternalStack: internalStack,
       ...propsWithoutInternalStack
@@ -149084,30 +149594,30 @@ var withInteractivitySchema = ({
     const cleanProps = propsWithoutInternalStack;
     const env = useRemotionEnvironment();
     const pendingDeletions = usePendingSequenceDeletions();
-    const canUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CanUseRemotionHooks);
-    const disableInteractivity = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(DisableInteractivityContext);
-    const enableInteractivity = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(EnableInteractivityContext);
+    const canUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CanUseRemotionHooks);
+    const disableInteractivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DisableInteractivityContext);
+    const enableInteractivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(EnableInteractivityContext);
     if (!env.isStudio && !enableInteractivity || env.isRendering || !canUseRemotionHooks || disableInteractivity) {
-      return react__WEBPACK_IMPORTED_MODULE_0__.createElement(Component, {
+      return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
         ...cleanProps,
         controls: null,
         ref
       });
     }
-    const nodePathMapping = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(OverrideIdsToNodePathsGettersContext);
+    const nodePathMapping = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(OverrideIdsToNodePathsGettersContext);
     const videoConfig = useUnsafeVideoConfig();
     const durationInFrames = videoConfig?.durationInFrames;
     const fps = videoConfig?.fps;
     const height = videoConfig?.height;
     const width = videoConfig?.width;
-    const videoConfigValues = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => durationInFrames === undefined || fps === undefined || height === undefined || width === undefined ? null : {
+    const videoConfigValues = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => durationInFrames === undefined || fps === undefined || height === undefined || width === undefined ? null : {
       durationInFrames,
       fps,
       height,
       width
     }, [durationInFrames, fps, height, width]);
     const passedControls = cleanProps.controls;
-    const resolvedPassedControls = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+    const resolvedPassedControls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
       if (!passedControls || getStackForControls(passedControls) !== null || internalStack === undefined) {
         return passedControls;
       }
@@ -149116,13 +149626,13 @@ var withInteractivitySchema = ({
       return controlsWithStack;
     }, [internalStack, passedControls]);
     if (resolvedPassedControls) {
-      return react__WEBPACK_IMPORTED_MODULE_0__.createElement(Component, {
+      return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
         ...cleanProps,
         controls: resolvedPassedControls,
         ref
       });
     }
-    const [overrideId] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => {
+    const [overrideId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => {
       if (!internalStack) {
         return String(Math.random());
       }
@@ -149141,7 +149651,7 @@ var withInteractivitySchema = ({
     const nodePath = env.isReadOnlyStudio ? null : nodePathMapping.overrideIdToNodePathMappings[overrideId] ?? null;
     const dragOverrides = useDragOverridesForNodePath(nodePath);
     const sequenceStatus = usePropStatusForNodePath(nodePath);
-    const propStatus = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => getPropStatusesForSequenceStatus(sequenceStatus, videoConfigValues), [sequenceStatus, videoConfigValues]);
+    const propStatus = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getPropStatusesForSequenceStatus(sequenceStatus, videoConfigValues), [sequenceStatus, videoConfigValues]);
     const needsFrame = flatKeys.some((key) => propStatus?.[key]?.status === "keyframed" || dragOverrides[key]?.type === "keyframed");
     const frame = useCurrentFrameWithOptionalSubscription(needsFrame);
     const runtimeValues = flatKeys.map((key) => getRuntimeValueForSchemaKey({
@@ -149149,12 +149659,12 @@ var withInteractivitySchema = ({
       key,
       props: cleanProps
     }));
-    const currentRuntimeValueDotNotation = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => readValuesFromProps(cleanProps, flatKeys, flatSchema), runtimeValues);
-    const [runtimeValueStore] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => createRuntimeValueStore(currentRuntimeValueDotNotation));
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+    const currentRuntimeValueDotNotation = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => readValuesFromProps(cleanProps, flatKeys, flatSchema), runtimeValues);
+    const [runtimeValueStore] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => createRuntimeValueStore(currentRuntimeValueDotNotation));
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
       runtimeValueStore.setSnapshot(currentRuntimeValueDotNotation);
     }, [currentRuntimeValueDotNotation, runtimeValueStore]);
-    const controls = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+    const controls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
       const controlsForRender = {
         schema: schemaWithSequenceName,
         currentRuntimeValueDotNotation,
@@ -149174,10 +149684,10 @@ var withInteractivitySchema = ({
       runtimeValueStore.store,
       videoConfigValues
     ]);
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
       OptimisticSequenceDeletion.register(internalStack ?? null, nodePath);
     }, [internalStack, nodePath]);
-    const { merged: valuesDotNotation, propsToDelete } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+    const { merged: valuesDotNotation, propsToDelete } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
       return computeEffectiveSchemaValuesDotNotation({
         schema: schemaWithSequenceName,
         currentValue: currentRuntimeValueDotNotation,
@@ -149201,7 +149711,7 @@ var withInteractivitySchema = ({
     if (OptimisticSequenceDeletion.isDeleted(nodePath, pendingDeletions)) {
       return null;
     }
-    return react__WEBPACK_IMPORTED_MODULE_0__.createElement(Component, {
+    return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
       ...mergedProps,
       controls,
       ref
@@ -149213,7 +149723,7 @@ var withInteractivitySchema = ({
 
 // src/Sequence.tsx
 
-var SeriesContentVisibilityContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(true);
+var SeriesContentVisibilityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(true);
 var SequenceContextProvider = withCommittedMetadata(SequenceContext.Provider);
 var EMPTY_EFFECTS = [];
 var getSequenceRegistration = (sequence) => {
@@ -149266,15 +149776,16 @@ var RegularSequenceContentRefForwardingFunction = ({
   ...other
 }, ref) => {
   const { layout = "absolute-fill" } = other;
-  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => String(Math.random()));
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const activityRequested = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityContext);
-  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
-  const activitySuspended = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivitySuspensionContext);
-  const hadActivity = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
+  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const parentLoop = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(LoopContext);
+  const activityRequested = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
+  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const activitySuspended = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySuspensionContext);
+  const hadActivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
   const env = useRemotionEnvironment();
   const activityEnabled = activityRequested && env.isStudio && !env.isRendering;
-  const timelineTrack = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(TimelineTrackContext);
+  const timelineTrack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(TimelineTrackContext);
   const timelineTrackRole = timelineTrackItem?.role ?? "clip";
   const seriesOffset = timelineTrackItem?.seriesOffset ?? null;
   const parentPlaybackRate = parentSequence?.playbackRate ?? 1;
@@ -149335,7 +149846,7 @@ var RegularSequenceContentRefForwardingFunction = ({
   if (typeof loop !== "boolean") {
     throw new TypeError(`The "loop" prop of <Sequence /> must be a boolean, but is of type ${typeof loop}.`);
   }
-  if (loop && !Number.isFinite(contentDurationInFrames)) {
+  if (loop && !Number.isFinite(durationInFrames)) {
     throw new Error('The "loop" prop of <Sequence /> requires a finite "durationInFrames" prop, because a <Sequence /> has no intrinsic duration.');
   }
   if (typeof freeze !== "undefined" && freeze !== null) {
@@ -149355,17 +149866,16 @@ var RegularSequenceContentRefForwardingFunction = ({
   const effectiveRelativeFrom = clockFrom - trimBefore / playbackRate;
   const relativeFrom = effectiveRelativeFrom / parentPlaybackRate;
   const absoluteFrom = (parentSequence?.absoluteFrom ?? 0) + relativeFrom;
-  const localClockEnd = loopPeriod === null ? actualDurationInFrames * playbackRate + trimBefore : Math.min(loopPeriod, actualDurationInFrames - loopOffset) * playbackRate + trimBefore;
-  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceRegistrationContext);
-  const canvasOutlinesEnabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceOutlineContext);
+  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceRegistrationContext);
+  const canvasOutlinesEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceOutlineContext);
   const shouldDiscoverOutline = env.isStudio || canvasOutlinesEnabled;
-  const automaticOutlineRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => shouldDiscoverOutline && layout === "none" ? SequenceOutlineInternals.createRef() : null, [shouldDiscoverOutline, layout]);
-  const wrapperRefForOutline = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const automaticOutlineRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => shouldDiscoverOutline && layout === "none" ? SequenceOutlineInternals.createRef() : null, [shouldDiscoverOutline, layout]);
+  const wrapperRefForOutline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const refForOutline = layout === "none" ? automaticOutlineRef : wrapperRefForOutline;
-  const premounting = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const premounting = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return parentSequence?.premounting || Boolean(other._remotionInternalIsPremounting);
   }, [other._remotionInternalIsPremounting, parentSequence?.premounting]);
-  const postmounting = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const postmounting = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return parentSequence?.postmounting || Boolean(other._remotionInternalIsPostmounting);
   }, [other._remotionInternalIsPostmounting, parentSequence?.postmounting]);
   const currentSequenceStart = cumulatedFrom + relativeFrom;
@@ -149373,14 +149883,15 @@ var RegularSequenceContentRefForwardingFunction = ({
   const parentFirstFrame = parentSequence ? parentSequenceStart - parentSequence.cumulatedNegativeFrom / parentPlaybackRate : 0;
   const firstFrame = Math.max(0, parentFirstFrame, cumulatedFrom + clockFrom / parentPlaybackRate);
   const cumulatedNegativeFrom = (currentSequenceStart - firstFrame) * cumulativePlaybackRate;
-  const contextValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const contextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       playbackRate: cumulativePlaybackRate,
       absoluteFrom,
       cumulatedFrom,
       relativeFrom,
       cumulatedNegativeFrom,
-      durationInFrames: localClockEnd,
+      durationInFrames: contentDurationInFrames,
+      trimBefore,
       parentFrom: parentSequence?.relativeFrom ?? 0,
       id,
       height: height ?? parentSequence?.height ?? null,
@@ -149395,7 +149906,8 @@ var RegularSequenceContentRefForwardingFunction = ({
     absoluteFrom,
     relativeFrom,
     cumulativePlaybackRate,
-    localClockEnd,
+    contentDurationInFrames,
+    trimBefore,
     parentSequence,
     id,
     height,
@@ -149406,7 +149918,7 @@ var RegularSequenceContentRefForwardingFunction = ({
     postmountDisplay,
     cumulatedNegativeFrom
   ]);
-  const loopContextValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const loopContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     if (loopPeriod === null) {
       return null;
     }
@@ -149415,7 +149927,7 @@ var RegularSequenceContentRefForwardingFunction = ({
       durationInFrames: contentDurationInFrames
     };
   }, [contentDurationInFrames, loopIteration, loopPeriod]);
-  const resolvedLoopDisplay = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const resolvedLoopDisplay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     if (loopDisplay || loopPeriod === null) {
       return loopDisplay;
     }
@@ -149425,22 +149937,22 @@ var RegularSequenceContentRefForwardingFunction = ({
       durationInFrames: loopPeriod
     };
   }, [actualDurationInFrames, loopDisplay, loopPeriod]);
-  const timelineClipName = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const timelineClipName = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return name ?? "";
   }, [name]);
   const resolvedDocumentationLink = documentationLink ?? "https://www.remotion.dev/docs/sequence";
-  const isInsideSeries = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(IsInsideSeriesContext);
+  const isInsideSeries = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(IsInsideSeriesContext);
   const authoredChildren = authoredChildrenOverride === undefined ? children : authoredChildrenOverride;
-  const singleChildComponent = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => childComponentOverride === undefined ? getSingleChildComponent(authoredChildren) : childComponentOverride, [authoredChildren, childComponentOverride]);
-  const childrenRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(authoredChildren);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  const singleChildComponent = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => childComponentOverride === undefined ? getSingleChildComponent(authoredChildren) : childComponentOverride, [authoredChildren, childComponentOverride]);
+  const childrenRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(authoredChildren);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     childrenRef.current = authoredChildren;
   }, [authoredChildren]);
-  const getRegisteredSingleChildProps = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => childComponentOverride === undefined ? getSingleChildPropsFromRef.bind(null, childrenRef) : null, [childComponentOverride]);
+  const getRegisteredSingleChildProps = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => childComponentOverride === undefined ? getSingleChildPropsFromRef.bind(null, childrenRef) : null, [childComponentOverride]);
   const registrationStack = controls ? getStackForControls(controls) ?? stack ?? null : stack ?? null;
-  const getStack = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => getSequenceStack.bind(null, registrationStack), [registrationStack]);
+  const getStack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceStack.bind(null, registrationStack), [registrationStack]);
   const registeredFrozenFrame = typeof freeze === "number" ? freeze : null;
-  const getCurrentFrame = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => getSequenceCurrentFrame.bind(null, currentFrameRef), [currentFrameRef]);
+  const getCurrentFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceCurrentFrame.bind(null, currentFrameRef), [currentFrameRef]);
   const registeredTrimBefore = trimBefore === 0 ? null : trimBefore;
   const parentCumulatedNegativeFrom = parentSequence?.cumulatedNegativeFrom ?? 0;
   const startMediaFrom = isMedia && isMedia.type !== "image" ? isMedia.data.startMediaFrom + parentCumulatedNegativeFrom - cumulatedNegativeFrom : null;
@@ -149457,8 +149969,8 @@ var RegularSequenceContentRefForwardingFunction = ({
   const canInferDuration = (controlsComponentIdentity === "dev.remotion.remotion.Series" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries") && !loop && registeredFrozenFrame === null && inheritedFrozenFrame === null && !hidden;
   const autoDuration = canInferDuration && durationInFrames === undefined;
   const isSeriesChild = controlsComponentIdentity === "dev.remotion.remotion.Series.Sequence" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Sequence" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Transition" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Overlay";
-  const effectRuntimeValues = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => _remotionInternalEffects?.runtimeValues ?? null, [_remotionInternalEffects]);
-  const registrationControls = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const effectRuntimeValues = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => _remotionInternalEffects?.runtimeValues ?? null, [_remotionInternalEffects]);
+  const registrationControls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     if (controlsSchema === undefined || controlsRuntimeValues === undefined || controlsOverrideId === undefined || controlsSupportsEffects === undefined || controlsComponentIdentity === undefined || controlsComponentName === undefined || controlsVideoConfigValues === undefined) {
       return null;
     }
@@ -149480,7 +149992,7 @@ var RegularSequenceContentRefForwardingFunction = ({
     controlsSchema,
     controlsSupportsEffects
   ]);
-  const sequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const sequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     const trackRegistration = timelineTrack ? {
       timelineTrack: {
         ...timelineTrack,
@@ -149619,7 +150131,7 @@ var RegularSequenceContentRefForwardingFunction = ({
     singleChildComponent,
     getRegisteredSingleChildProps
   ]);
-  const getSequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => getSequenceRegistration.bind(null, sequenceForRegistration), [sequenceForRegistration]);
+  const getSequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceRegistration.bind(null, sequenceForRegistration), [sequenceForRegistration]);
   const registration = useSequenceRegistration({
     getSequence: env.isStudio || sequenceRegistrationEnabled ? getSequenceForRegistration : null,
     id
@@ -149633,17 +150145,17 @@ var RegularSequenceContentRefForwardingFunction = ({
     end: cumulatedFrom + (from + actualDurationInFrames) / parentPlaybackRate
   } : null);
   const renderActivity = activityEnabled && (!activityDormant || admitted || activitySuspended && hadActivity.current);
-  const useCommitEffect = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
+  const useCommitEffect = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
   useCommitEffect(() => {
     hadActivity.current = renderActivity;
   }, [renderActivity]);
   const content = (activityEnabled ? renderActivity : contentVisible) ? children : null;
-  const frozenContent = content === null || typeof freeze === "undefined" || freeze === null ? content : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+  const frozenContent = content === null || typeof freeze === "undefined" || freeze === null ? content : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freeze,
     children: content
   });
-  const loopedContent = frozenContent === null || loopContextValue === null ? frozenContent : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(LoopContext.Provider, {
-    value: loopContextValue,
+  const loopedContent = frozenContent === null ? null : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LoopContext.Provider, {
+    value: loopContextValue ?? parentLoop,
     children: frozenContent
   });
   const styleIfThere = other.layout === "none" ? undefined : other.style;
@@ -149654,8 +150166,8 @@ var RegularSequenceContentRefForwardingFunction = ({
     bottom: resolvedCropBottom,
     style: styleIfThere
   });
-  const sequenceRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => setSequenceWrapperRef.bind(null, ref, wrapperRefForOutline), [ref, wrapperRefForOutline]);
-  const defaultStyle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const sequenceRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => setSequenceWrapperRef.bind(null, ref, wrapperRefForOutline), [ref, wrapperRefForOutline]);
+  const defaultStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       flexDirection: undefined,
       ...width ? { width } : {},
@@ -149669,52 +150181,52 @@ var RegularSequenceContentRefForwardingFunction = ({
   if (ref !== null && layout === "none") {
     throw new TypeError('It is not supported to pass both a `ref` and `layout="none"` to <Sequence />.');
   }
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => shouldDiscoverOutline || registration !== null ? {
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => shouldDiscoverOutline || registration !== null ? {
     type: "sequence",
     id,
     value: registration,
     outlineChildrenRef: automaticOutlineRef
   } : null, [automaticOutlineRef, id, registration, shouldDiscoverOutline]);
   if (hidden) {
-    return shouldDiscoverOutline || registration !== null ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContextProvider, {
+    return shouldDiscoverOutline || registration !== null ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContextProvider, {
       value: contextValue,
       _remotionCommitMetadata: metadata,
       children: null
     }) : null;
   }
   const retainSeriesRegistration = env.isStudio && canInferDuration;
-  const contentForLayout = renderActivity ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityContent, {
+  const contentForLayout = renderActivity ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityContent, {
     dormant: activityDormant,
     children: loopedContent
   }) : loopedContent;
-  const renderedContent = loopedContent === null ? retainSeriesRegistration ? children : null : other.layout === "none" ? contentForLayout : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AbsoluteFillElement, {
+  const renderedContent = loopedContent === null ? retainSeriesRegistration ? children : null : other.layout === "none" ? contentForLayout : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
     ref: sequenceRef,
     style: defaultStyle,
     className: other.className,
     children: contentForLayout
   });
-  const activityContent = renderActivity ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityBoundary, {
+  const activityContent = renderActivity ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityBoundary, {
     dormant: activityDormant,
     frame: firstFrame,
     children: renderedContent
   }) : renderedContent;
-  const sequenceContent = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContextProvider, {
+  const sequenceContent = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContextProvider, {
     value: contextValue,
     _remotionCommitMetadata: metadata,
-    children: retainSeriesRegistration ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SeriesContentVisibilityContext.Provider, {
+    children: retainSeriesRegistration ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SeriesContentVisibilityContext.Provider, {
       value: renderActivity || contentVisible,
       children: activityContent
     }) : activityContent
   });
-  const sequence = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TimelineTrackContext.Provider, {
+  const sequence = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineTrackContext.Provider, {
     value: timelineTrackRole === "track" || timelineTrackRole === "clip" && !showInTimeline ? timelineTrack : null,
     children: sequenceContent
   });
   return sequence;
 };
-var RegularSequenceContent = react__WEBPACK_IMPORTED_MODULE_0__.memo((0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(RegularSequenceContentRefForwardingFunction));
+var RegularSequenceContent = react__WEBPACK_IMPORTED_MODULE_1__.memo((0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(RegularSequenceContentRefForwardingFunction));
 var SequenceFrameCommit = ({ currentFrame, currentFrameRef }) => {
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     currentFrameRef.current = currentFrame;
   }, [currentFrame, currentFrameRef]);
   return null;
@@ -149728,27 +150240,26 @@ var RegularSequenceRefForwardingFunction = (props, ref) => {
     durationInFrames,
     freeze
   } = props;
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const parentPlaybackRate = parentSequence?.playbackRate ?? 1;
   const cumulatedFrom = parentSequence ? parentSequence.cumulatedFrom + parentSequence.relativeFrom : 0;
-  const activityRequested = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityContext);
-  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceActivityDormantContext);
+  const activityRequested = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
+  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
   const env = useRemotionEnvironment();
   const activityEnabled = activityRequested && env.isStudio && !env.isRendering;
-  const seriesContentVisible = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SeriesContentVisibilityContext);
+  const seriesContentVisible = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SeriesContentVisibilityContext);
   const videoConfig = useVideoConfig();
-  const contentDurationInFrames = resolveSequenceContentDuration({
-    durationInFrames
-  });
+  const compositionDurationInFrames = useVideo()?.durationInFrames ?? videoConfig.durationInFrames;
+  const contentDurationInFrames = durationInFrames === Infinity ? compositionDurationInFrames : durationInFrames ?? compositionDurationInFrames;
   const absoluteFrame = useTimelinePosition();
-  const lastPlaybackRate = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)({ playbackRate, frame: absoluteFrame });
+  const lastPlaybackRate = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({ playbackRate, frame: absoluteFrame });
   if (typeof playbackRate !== "number" || !Number.isFinite(playbackRate) || playbackRate <= 0) {
     throw new TypeError(`The "playbackRate" prop of <Sequence /> must be a positive finite number, but got ${playbackRate}.`);
   }
   if (lastPlaybackRate.current.frame !== absoluteFrame && lastPlaybackRate.current.playbackRate !== playbackRate) {
     throw new Error('The "playbackRate" prop of <Sequence /> must be constant. Animating playbackRate is not supported.');
   }
-  ;(0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  ;(0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     lastPlaybackRate.current = { playbackRate, frame: absoluteFrame };
   }, [absoluteFrame, playbackRate]);
   const effectiveDurationInFrames = resolveSequenceDuration({
@@ -149756,11 +150267,9 @@ var RegularSequenceRefForwardingFunction = (props, ref) => {
     playbackRate,
     loop
   });
-  const windowRelativeFrom = from - trimBefore / playbackRate;
-  const parentSequenceDuration = parentSequence ? Math.min(parentSequence.durationInFrames - windowRelativeFrom, effectiveDurationInFrames) : effectiveDurationInFrames;
-  const actualDurationInFrames = Math.max(0, Math.min(videoConfig.durationInFrames - from, parentSequenceDuration));
   const frameInParent = (absoluteFrame - cumulatedFrom) * parentPlaybackRate;
-  const loopPeriod = loop && Number.isFinite(contentDurationInFrames) ? contentDurationInFrames / playbackRate : null;
+  const loopPeriod = loop && Number.isFinite(durationInFrames) ? contentDurationInFrames / playbackRate : null;
+  const actualDurationInFrames = Number.isFinite(effectiveDurationInFrames) ? effectiveDurationInFrames : Math.max(0, (compositionDurationInFrames - cumulatedFrom) * parentPlaybackRate - from);
   let loopIteration = 0;
   if (loopPeriod !== null && (!activityEnabled || !parentDormant && frameInParent >= from && frameInParent < from + actualDurationInFrames)) {
     const loopsElapsed = (frameInParent - from) / loopPeriod;
@@ -149782,8 +150291,8 @@ var RegularSequenceRefForwardingFunction = (props, ref) => {
   const currentSequenceStart = cumulatedFrom + (from + loopOffset - trimBefore / playbackRate) / parentPlaybackRate;
   const currentFrame = typeof freeze === "number" ? freeze : (absoluteFrame - currentSequenceStart) * (parentPlaybackRate * playbackRate);
   const inheritedFrozenFrame = useIsInsideNonPremountFreeze() ? currentFrame : null;
-  const currentFrameRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(currentFrame);
-  const timing = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const currentFrameRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(currentFrame);
+  const timing = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     contentDurationInFrames,
     effectiveDurationInFrames,
     actualDurationInFrames,
@@ -149801,13 +150310,13 @@ var RegularSequenceRefForwardingFunction = (props, ref) => {
     contentVisible,
     inheritedFrozenFrame
   ]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)(react__WEBPACK_IMPORTED_MODULE_0__.Fragment, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(react__WEBPACK_IMPORTED_MODULE_1__.Fragment, {
     children: [
-      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceFrameCommit, {
+      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceFrameCommit, {
         currentFrame,
         currentFrameRef
       }),
-      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(RegularSequenceContent, {
+      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequenceContent, {
         ...props,
         ref,
         timing
@@ -149815,7 +150324,7 @@ var RegularSequenceRefForwardingFunction = (props, ref) => {
     ]
   });
 };
-var RegularSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(RegularSequenceRefForwardingFunction);
+var RegularSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(RegularSequenceRefForwardingFunction);
 var PremountedSequenceContentRefForwardingFunction = ({
   freezeFrame,
   isPremountingOrPostmounting,
@@ -149831,11 +150340,11 @@ var PremountedSequenceContentRefForwardingFunction = ({
   styleWhilePostmounted: _styleWhilePostmounted,
   ...otherProps
 }, ref) => {
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freezeFrame,
     active: isPremountingOrPostmounting,
     _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(RegularSequence, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequence, {
       ref,
       from,
       durationInFrames,
@@ -149848,7 +150357,7 @@ var PremountedSequenceContentRefForwardingFunction = ({
     })
   });
 };
-var PremountedSequenceContent = react__WEBPACK_IMPORTED_MODULE_0__.memo((0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(PremountedSequenceContentRefForwardingFunction));
+var PremountedSequenceContent = react__WEBPACK_IMPORTED_MODULE_1__.memo((0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(PremountedSequenceContentRefForwardingFunction));
 var PremountedPostmountedSequenceRefForwardingFunction = (props, ref) => {
   if (props.layout === "none") {
     throw new Error('`<Sequence>` with `premountFor` and `postmountFor` props does not support layout="none"');
@@ -149883,7 +150392,7 @@ var PremountedPostmountedSequenceRefForwardingFunction = (props, ref) => {
     styleWhilePostmounted: styleWhilePostmounted ?? null,
     hideWhilePremounted: "opacity"
   });
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(PremountedSequenceContent, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PremountedSequenceContent, {
     ...props,
     ref,
     freezeFrame,
@@ -149893,40 +150402,40 @@ var PremountedPostmountedSequenceRefForwardingFunction = (props, ref) => {
     premountingStyle
   });
 };
-var PremountedPostmountedSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(PremountedPostmountedSequenceRefForwardingFunction);
+var PremountedPostmountedSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(PremountedPostmountedSequenceRefForwardingFunction);
 var SequenceRefForwardingFunction = (props, ref) => {
   const env = useRemotionEnvironment();
   const { fps } = useVideoConfig();
-  const defaultPremountInSeconds = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(DefaultPremountContext);
+  const defaultPremountInSeconds = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DefaultPremountContext);
   if (props.layout !== "none" && !env.isRendering) {
     const effectivePremountFor = props.premountFor ?? Math.round(defaultPremountInSeconds * fps);
     if (effectivePremountFor || props.postmountFor) {
-      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(PremountedPostmountedSequence, {
+      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PremountedPostmountedSequence, {
         ref,
         ...props,
         premountFor: effectivePremountFor
       });
     }
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(RegularSequence, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequence, {
     ...props,
     ref
   });
 };
-var SequenceInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(SequenceRefForwardingFunction);
+var SequenceInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(SequenceRefForwardingFunction);
 var SequenceWithoutSchema = SequenceInner;
 var Sequence = withInteractivitySchema({
   Component: SequenceInner,
   componentName: "<Sequence>",
   componentIdentity: "dev.remotion.remotion.Sequence",
-  schema: sequenceSchema,
+  schema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
   supportsEffects: false
 });
 var SequenceWithoutFrom = withInteractivitySchema({
   Component: SequenceInner,
   componentName: "<Sequence>",
   componentIdentity: null,
-  schema: sequenceSchemaWithoutFrom,
+  schema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchemaWithoutFrom */ .$7,
   supportsEffects: false
 });
 
@@ -149934,13 +150443,13 @@ var SequenceWithoutFrom = withInteractivitySchema({
 
 
 var absoluteFillSchema = {
-  ...baseSchema,
-  ...transformSchema,
-  ...backgroundSchema,
-  ...borderSchema,
-  ...borderRadiusSchema,
-  ...textSchema,
-  ...childrenSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
 };
 var setRef = (ref, value) => {
   if (typeof ref === "function") {
@@ -149991,11 +150500,11 @@ var AbsoluteFillWithTiming = ({
     styleWhilePostmounted: styleWhilePostmounted ?? null,
     hideWhilePremounted: "opacity"
   });
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freezeFrame,
     active: isPremountingOrPostmounting,
     _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
       layout: "none",
       from: from ?? 0,
       trimBefore,
@@ -150013,7 +150522,7 @@ var AbsoluteFillWithTiming = ({
       _remotionInternalPostmountDisplay: effectivePostmountFor || null,
       _remotionInternalIsPremounting: premountingActive,
       _remotionInternalIsPostmounting: postmountingActive,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AbsoluteFillElement, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
         ref: callbackRef,
         ...divProps,
         style: premountingStyle ?? undefined,
@@ -150043,17 +150552,17 @@ var AbsoluteFillInner = ({
   ...divProps
 }) => {
   const videoConfig = useUnsafeVideoConfig();
-  const callbackRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((element) => {
+  const callbackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((element) => {
     setRef(ref, element);
   }, [ref]);
   if (videoConfig === null) {
-    return hidden ? null : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AbsoluteFillElement, {
+    return hidden ? null : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
       ref: callbackRef,
       ...divProps,
       children
     });
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AbsoluteFillWithTiming, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillWithTiming, {
     ...divProps,
     ref: callbackRef,
     from,
@@ -150108,7 +150617,7 @@ var useCropStyle = ({
   componentName
 }) => {
   validateSequenceCrop({ cropLeft, cropRight, cropTop, cropBottom }, componentName);
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     const cropClipPath = getSequenceCropClipPath({
       ...resolveSequenceCrop({ cropLeft, cropRight, cropTop, cropBottom }),
       style
@@ -150123,16 +150632,16 @@ var useCropStyle = ({
 // src/use-media-enabled.tsx
 
 
-var MediaEnabledContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
+var MediaEnabledContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 var useVideoEnabled = () => {
-  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(MediaEnabledContext);
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(MediaEnabledContext);
   if (context && context.videoEnabled !== null) {
     return context.videoEnabled;
   }
   return typeof window === "undefined" ? true : window.remotion_videoEnabled !== false;
 };
 var useAudioEnabled = () => {
-  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(MediaEnabledContext);
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(MediaEnabledContext);
   if (!context) {
     return typeof window === "undefined" ? true : window.remotion_audioEnabled;
   }
@@ -150146,11 +150655,232 @@ var MediaEnabledProvider = ({
   videoEnabled,
   audioEnabled
 }) => {
-  const value = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ videoEnabled, audioEnabled }), [videoEnabled, audioEnabled]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(MediaEnabledContext.Provider, {
+  const value = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ videoEnabled, audioEnabled }), [videoEnabled, audioEnabled]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(MediaEnabledContext.Provider, {
     value,
     children
   });
+};
+
+// src/use-motion-blur-canvas.ts
+
+
+// src/motion-blur-context.ts
+
+var MotionBlurContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+
+// src/use-motion-blur-canvas.ts
+var setForwardedRef = (state, ref, canvas) => {
+  if (state.ref === ref && state.canvas === canvas)
+    return;
+  if (state.canvas !== null) {
+    if (state.cleanup)
+      state.cleanup();
+    else if (typeof state.ref === "function")
+      state.ref(null);
+    else if (state.ref)
+      state.ref.current = null;
+  }
+  state.ref = ref;
+  state.canvas = canvas;
+  state.cleanup = null;
+  if (canvas !== null) {
+    if (typeof ref === "function") {
+      const cleanup = ref(canvas);
+      state.cleanup = typeof cleanup === "function" ? cleanup : null;
+    } else if (ref) {
+      ref.current = canvas;
+    }
+  }
+};
+var useMotionBlurCanvas = ({
+  sourceKey,
+  contentKey,
+  forwardedRef,
+  onVideoFrame
+}) => {
+  const motionBlur = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(MotionBlurContext);
+  const canvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const forwardedRefRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({
+    ref: forwardedRef,
+    canvas: null,
+    cleanup: null
+  });
+  const [primary, setPrimary] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
+  const hasFrameCallback = onVideoFrame !== null;
+  const [hasFrameCallbacks, setHasFrameCallbacks] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(hasFrameCallback);
+  const frameCallbackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(onVideoFrame);
+  frameCallbackRef.current = onVideoFrame;
+  const latestCanvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const latestFrameRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const publishRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const redrawRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const publishFrameRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+    setForwardedRef(forwardedRefRef.current, forwardedRef, canvasRef.current);
+  }, [forwardedRef]);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+    if (motionBlur === null) {
+      return;
+    }
+    const { sampleIndex, isPrimarySample, registry } = motionBlur;
+    const { canvases } = registry;
+    const sources = canvases.get(sourceKey) ?? [];
+    canvases.set(sourceKey, sources);
+    let shared = sources.find((candidate) => !candidate.registrations.has(sampleIndex));
+    if (!shared) {
+      shared = {
+        registrations: new Map,
+        primary: null,
+        canvas: null,
+        frame: null
+      };
+      sources.push(shared);
+    }
+    const registration = {
+      isPrimarySample,
+      setPrimary,
+      setHasFrameCallbacks,
+      onVideoFrame: hasFrameCallback ? (frame) => frameCallbackRef.current?.(frame) : null,
+      draw: (source) => {
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext("2d");
+        if (!canvas || !context) {
+          return;
+        }
+        if (source) {
+          if (canvas.width !== source.width)
+            canvas.width = source.width;
+          if (canvas.height !== source.height)
+            canvas.height = source.height;
+          canvas.style.aspectRatio = `${source.width} / ${source.height}`;
+        }
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        if (source && source.width > 0 && source.height > 0) {
+          context.drawImage(source, 0, 0);
+        }
+      }
+    };
+    shared.registrations.set(sampleIndex, registration);
+    if (shared.primary === null || isPrimarySample && !shared.primary.isPrimarySample) {
+      shared.primary?.setPrimary(false);
+      shared.primary = registration;
+      shared.canvas = latestCanvasRef.current?.contentKey === contentKey ? latestCanvasRef.current.canvas : null;
+      shared.frame = latestFrameRef.current?.contentKey === contentKey ? latestFrameRef.current.canvas : null;
+      for (const subscriber of shared.registrations.values()) {
+        if (subscriber !== registration) {
+          subscriber.draw(shared.canvas);
+          if (shared.frame)
+            subscriber.onVideoFrame?.(shared.frame);
+        }
+      }
+    }
+    const callbacks = [...shared.registrations.values()].some((subscriber) => subscriber.onVideoFrame !== null);
+    if (!callbacks && shared.primary === registration) {
+      latestFrameRef.current = null;
+      shared.frame = null;
+    }
+    for (const subscriber of shared.registrations.values()) {
+      subscriber.setHasFrameCallbacks(callbacks);
+    }
+    setPrimary(shared.primary === registration);
+    if (shared.primary !== registration) {
+      registration.draw(shared.canvas);
+    }
+    const current = shared;
+    if (current.frame && registration.onVideoFrame) {
+      queueMicrotask(() => {
+        if (current.registrations.get(sampleIndex) !== registration)
+          return;
+        if (current.frame)
+          registration.onVideoFrame?.(current.frame);
+      });
+    }
+    redrawRef.current = () => {
+      if (current.primary !== registration)
+        registration.draw(current.canvas);
+    };
+    publishRef.current = (canvas) => {
+      if (current.primary !== registration) {
+        return;
+      }
+      current.canvas = canvas;
+      latestCanvasRef.current = canvas === null ? null : { contentKey, canvas };
+      for (const subscriber of current.registrations.values()) {
+        if (subscriber !== registration)
+          subscriber.draw(canvas);
+      }
+    };
+    publishFrameRef.current = (frame) => {
+      if (current.primary !== registration)
+        return;
+      const width = "displayWidth" in frame ? frame.displayWidth : ("videoWidth" in frame) ? frame.videoWidth : ("naturalWidth" in frame) ? frame.naturalWidth : frame.width;
+      const height = "displayHeight" in frame ? frame.displayHeight : ("videoHeight" in frame) ? frame.videoHeight : ("naturalHeight" in frame) ? frame.naturalHeight : frame.height;
+      if (typeof width === "number" && typeof height === "number" && width > 0 && height > 0) {
+        const canvas = latestFrameRef.current?.canvas ?? document.createElement("canvas");
+        if (canvas.width !== width)
+          canvas.width = width;
+        if (canvas.height !== height)
+          canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (context) {
+          context.clearRect(0, 0, width, height);
+          context.drawImage(frame, 0, 0);
+          latestFrameRef.current = { contentKey, canvas };
+          current.frame = canvas;
+        }
+      }
+      for (const subscriber of current.registrations.values()) {
+        subscriber.onVideoFrame?.(frame);
+      }
+    };
+    return () => {
+      publishRef.current = null;
+      publishFrameRef.current = null;
+      redrawRef.current = null;
+      current.registrations.delete(sampleIndex);
+      if (current.registrations.size === 0) {
+        sources.splice(sources.indexOf(current), 1);
+        if (sources.length === 0)
+          canvases.delete(sourceKey);
+        return;
+      }
+      if (current.primary === registration) {
+        current.canvas = null;
+        current.frame = null;
+        current.primary = current.registrations.values().next().value;
+        for (const subscriber of current.registrations.values()) {
+          subscriber.draw(null);
+          subscriber.setPrimary(subscriber === current.primary);
+        }
+      }
+      const remainingCallbacks = [...current.registrations.values()].some((subscriber) => subscriber.onVideoFrame !== null);
+      for (const subscriber of current.registrations.values()) {
+        subscriber.setHasFrameCallbacks(remainingCallbacks);
+      }
+    };
+  }, [contentKey, hasFrameCallback, motionBlur, sourceKey]);
+  const setCanvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((canvas) => {
+    canvasRef.current = canvas;
+    setForwardedRef(forwardedRefRef.current, forwardedRefRef.current.ref, canvas);
+    if (canvas === null) {
+      publishRef.current?.(null);
+    } else {
+      redrawRef.current?.();
+    }
+  }, []);
+  const onCanvasUpdated = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((canvas) => {
+    publishRef.current?.(canvas);
+  }, []);
+  const onSharedVideoFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((frame) => {
+    publishFrameRef.current?.(frame);
+  }, []);
+  return {
+    primary: motionBlur === null || primary,
+    canvasRef: setCanvasRef,
+    onCanvasUpdated: motionBlur === null ? null : onCanvasUpdated,
+    onVideoFrame: motionBlur === null ? onVideoFrame : hasFrameCallbacks ? onSharedVideoFrame : null
+  };
 };
 
 // src/animated-image/canvas.tsx
@@ -150751,10 +151481,11 @@ var ensureSetup = (state, def, target, backend) => {
   });
   return setupState;
 };
-var runEffectChainWithoutResize = async ({ state, source, output, width, height }, initialFlipSourceY, runId, {
-  resolved,
-  gpuDevice
-}) => {
+var chainLinks = new WeakMap;
+var getEffectChainLink = (canvas) => chainLinks.get(canvas) ?? null;
+var runEffectChainWithoutResize = async (options, initialFlipSourceY, runId, prepared) => {
+  const { state, source, output, width, height } = options;
+  const { resolved, gpuDevice, rerunIfInvalid } = prepared;
   const isCancelled = () => state.currentRunId !== runId;
   const { webglGeneration } = state;
   const assertWebGLValid = () => {
@@ -150782,6 +151513,8 @@ var runEffectChainWithoutResize = async ({ state, source, output, width, height 
   }
   let flipWebGLSourceY = initialFlipSourceY;
   let bridgeBitmap = null;
+  const checks = [];
+  let valid = true;
   try {
     for (let runIndex = 0;runIndex < runs.length; runIndex++) {
       const run = runs[runIndex];
@@ -150801,16 +151534,27 @@ var runEffectChainWithoutResize = async ({ state, source, output, width, height 
           return false;
         if (run.backend === "webgl2")
           canvasPool.prepareWebGL(dst, flipWebGLSourceY);
-        def.apply({
-          source: currentImage,
-          target: dst,
-          state: setupState,
-          params: eff.params,
-          width: state.width,
-          height: state.height,
-          gpuDevice,
-          flipSourceY: run.backend === "webgl2" ? flipWebGLSourceY : false
-        });
+        const link = {
+          final: runIndex === runs.length - 1 && eff === run.effects[run.effects.length - 1],
+          precise: null,
+          check: null
+        };
+        chainLinks.set(dst, link);
+        try {
+          def.apply({
+            source: currentImage,
+            target: dst,
+            state: setupState,
+            params: eff.params,
+            width: state.width,
+            height: state.height,
+            gpuDevice,
+            flipSourceY: run.backend === "webgl2" ? flipWebGLSourceY : false
+          });
+        } finally {
+          if (link.check)
+            checks.push(link.check);
+        }
         if (run.backend === "webgl2")
           canvasPool.assertContextNotLost(dst);
         if (isCancelled())
@@ -150822,6 +151566,12 @@ var runEffectChainWithoutResize = async ({ state, source, output, width, height 
         }
         currentImage = dst;
         canvasIndex = canvasIndex === 0 ? 1 : 0;
+      }
+      if (checks.length > 0) {
+        valid = (await Promise.all(checks)).every(Boolean);
+        checks.length = 0;
+        if (!valid || isCancelled())
+          break;
       }
       lastTarget = currentImage ?? lastTarget;
       const nextRun = runs[runIndex + 1];
@@ -150846,9 +151596,20 @@ var runEffectChainWithoutResize = async ({ state, source, output, width, height 
     }
   } finally {
     bridgeBitmap?.close();
+    if (checks.length > 0)
+      await Promise.all(checks);
   }
   if (isCancelled())
     return false;
+  if (!valid) {
+    if (!rerunIfInvalid) {
+      throw new Error("Effect chain validation failed after retrying in 8-bit");
+    }
+    return runEffectChainWithoutResize(options, initialFlipSourceY, runId, {
+      ...prepared,
+      rerunIfInvalid: false
+    });
+  }
   assertWebGLValid();
   if (!lastTarget) {
     return true;
@@ -150877,6 +151638,7 @@ var runEffectChainWithResize = async (options, runId, allowBackendFallback) => {
       [effect.definition.backend]: effect.definition
     };
     let selected = false;
+    let allocationError = null;
     const cached = state.selections.get(effect.definition);
     const candidates = cached === undefined ? order : [
       cached.backend,
@@ -150912,6 +151674,7 @@ var runEffectChainWithResize = async (options, runId, allowBackendFallback) => {
         } catch (error) {
           if (!allowBackendFallback)
             throw error;
+          allocationError = error;
           continue;
         }
       }
@@ -150926,7 +151689,7 @@ var runEffectChainWithResize = async (options, runId, allowBackendFallback) => {
       break;
     }
     if (!selected)
-      throw new Error(`No supported implementation for effect "${effect.definition.type}" (preferred backend: ${state.preferredEffectBackend})`);
+      throw allocationError ?? new Error(`No supported implementation for effect "${effect.definition.type}" (preferred backend: ${state.preferredEffectBackend})`);
   }
   const deviceChanged = gpuDevice !== state.gpuDevice;
   const activeImplementations = new Set(resolved.map((effect) => effect.implementation));
@@ -150960,7 +151723,8 @@ var runEffectChainWithResize = async (options, runId, allowBackendFallback) => {
   if (state.width === width && state.height === height || !effects.some((effect) => !effect.params.disabled)) {
     return runEffectChainWithoutResize(options, true, runId, {
       resolved,
-      gpuDevice
+      gpuDevice,
+      rerunIfInvalid: true
     });
   }
   const firstEnabledEffect = resolved[0];
@@ -150973,7 +151737,7 @@ var runEffectChainWithResize = async (options, runId, allowBackendFallback) => {
     if (state.currentRunId !== runId) {
       return false;
     }
-    return await runEffectChainWithoutResize({ ...options, source: resized }, false, runId, { resolved, gpuDevice });
+    return await runEffectChainWithoutResize({ ...options, source: resized }, false, runId, { resolved, gpuDevice, rerunIfInvalid: true });
   } finally {
     resized.close();
   }
@@ -151009,13 +151773,13 @@ var runEffectChain = async (options) => {
             failure = contextError;
           }
         }
-        if (!(failure instanceof WebGLContextLostError) && !(attempt > 0 && failure instanceof WebGL2ContextCreationError))
+        if (!(failure instanceof WebGLContextLostError) && !(failure instanceof WebGL2ContextCreationError))
           throw failure;
         if (attempt === 2) {
           if (failure instanceof WebGLContextLostError) {
             state.webglPool.retireWebGL(failure.canvas);
           }
-          throw new Error("WebGL context was lost repeatedly while rendering effects. " + "Recovery failed after two retries. Try reducing rendering concurrency or GPU memory usage.", { cause: failure });
+          throw new Error("WebGL context remained unavailable while rendering effects. " + "Recovery failed after two retries. Try reducing rendering concurrency or GPU memory usage. " + failure.message, { cause: failure });
         }
         if (failure instanceof WebGLContextLostError) {
           state.webglPool.retireWebGL(failure.canvas);
@@ -151049,32 +151813,22 @@ var runEffectChain = async (options) => {
 
 // src/effects/preferred-effect-backend.ts
 
-
-// src/effects/validate-preferred-effect-backend.ts
-var validatePreferredEffectBackend = (value) => {
-  if (value !== "auto" && value !== "webgpu" && value !== "webgl2" && value !== "2d") {
-    throw new TypeError(`preferredEffectBackend must be "auto", "webgpu", "webgl2" or "2d", got ${String(value)}`);
-  }
-  return value;
-};
-
-// src/effects/preferred-effect-backend.ts
-var PreferredEffectBackendContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
+var PreferredEffectBackendContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 
 // src/effects/use-effect-chain-state.ts
 var useEffectChainState = (effectsOutputSize = null) => {
-  const preferredEffectBackend = validatePreferredEffectBackend((0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(PreferredEffectBackendContext) ?? (typeof window === "undefined" ? "auto" : window.remotion_preferredEffectBackend ?? "auto"));
+  const preferredEffectBackend = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validatePreferredEffectBackend */ .Z1)((0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(PreferredEffectBackendContext) ?? (typeof window === "undefined" ? "auto" : window.remotion_preferredEffectBackend ?? "auto"));
   const effectWidth = effectsOutputSize?.width;
   const effectHeight = effectsOutputSize?.height;
   if (effectsOutputSize) {
-    validateDimension(effectWidth, "effectsOutputSize.width", "on an effect-capable component");
-    validateDimension(effectHeight, "effectsOutputSize.height", "on an effect-capable component");
+    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(effectWidth, "effectsOutputSize.width", "on an effect-capable component");
+    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(effectHeight, "effectsOutputSize.height", "on an effect-capable component");
   }
-  const chainStateRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const sizeRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const [recoveryRevision, setRecoveryRevision] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(0);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  const chainStateRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const sizeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const [recoveryRevision, setRecoveryRevision] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(0);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     unmountedRef.current = false;
     return () => {
       unmountedRef.current = true;
@@ -151085,7 +151839,7 @@ var useEffectChainState = (effectsOutputSize = null) => {
       }
     };
   }, []);
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     recoveryRevision,
     get: (width, height) => {
       width = effectWidth ?? width;
@@ -151112,18 +151866,28 @@ var useEffectChainState = (effectsOutputSize = null) => {
 
 // src/animated-image/canvas.tsx
 
-var CanvasRefForwardingFunction = ({ width, height, fit, className, style, effects, effectsOutputSize, ...props }, ref) => {
-  const canvasRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+var CanvasRefForwardingFunction = ({
+  width,
+  height,
+  fit,
+  className,
+  style,
+  effects,
+  effectsOutputSize,
+  onCanvasUpdated,
+  ...props
+}, ref) => {
+  const canvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const chainState = useEffectChainState(effectsOutputSize);
-  const lastDrawRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const drawCountRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(0);
-  const sourceCanvas = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const lastDrawRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const drawCountRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(0);
+  const sourceCanvas = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     if (typeof document === "undefined") {
       return null;
     }
     return document.createElement("canvas");
   }, []);
-  const draw = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((imageData) => {
+  const draw = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((imageData) => {
     const canvas = canvasRef.current;
     const canvasWidth = width ?? imageData.displayWidth;
     const canvasHeight = height ?? imageData.displayHeight;
@@ -151172,11 +151936,12 @@ var CanvasRefForwardingFunction = ({ width, height, fit, className, style, effec
           canvasWidth,
           canvasHeight
         };
+        onCanvasUpdated?.(canvas);
       }
       return completed;
     });
-  }, [chainState, effects, fit, height, sourceCanvas, width]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  }, [chainState, effects, fit, height, onCanvasUpdated, sourceCanvas, width]);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     const canvas = canvasRef.current;
     if (!canvas) {
       return;
@@ -151190,7 +151955,7 @@ var CanvasRefForwardingFunction = ({ width, height, fit, className, style, effec
       canvas.removeEventListener("contextrestored", invalidate);
     };
   }, []);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(ref, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(ref, () => {
     return {
       draw,
       getCanvas: () => {
@@ -151207,17 +151972,18 @@ var CanvasRefForwardingFunction = ({ width, height, fit, className, style, effec
         lastDrawRef.current = null;
         drawCountRef.current++;
         ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+        onCanvasUpdated?.(canvasRef.current);
       }
     };
-  }, [draw]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("canvas", {
+  }, [draw, onCanvasUpdated]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("canvas", {
     ref: canvasRef,
     className,
     style,
     ...props
   });
 };
-var Canvas = react__WEBPACK_IMPORTED_MODULE_0__.forwardRef(CanvasRefForwardingFunction);
+var Canvas = react__WEBPACK_IMPORTED_MODULE_1__.forwardRef(CanvasRefForwardingFunction);
 
 // src/animated-image/create-image-decoder.ts
 var createImageDecoder = async ({
@@ -151460,15 +152226,15 @@ var animatedImageSchema = {
     description: "Source",
     keyframable: false
   },
-  ...baseSchema,
-  loop: loopField,
-  ...cropSchema,
-  ...transformSchema,
-  ...backgroundSchema,
-  ...borderSchema,
-  ...borderRadiusSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  loop: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .loopField */ .rv,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
 };
-var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
+var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   src,
   width,
   height,
@@ -151480,37 +152246,38 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   effects,
   effectsOutputSize,
   controls,
+  onCanvasUpdated,
   ...props
 }, canvasRef) => {
   const resolvedSrc = resolveAnimatedImageSource(src);
-  const [decodedImage, setDecodedImage] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
+  const [decodedImage, setDecodedImage] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
   const imageDecoder = decodedImage?.decoder ?? null;
-  const activeDecoderRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const activeDecoderRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const currentTime = getCurrentTime({ frame, playbackRate, fps });
-  const currentTimeRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(currentTime);
+  const currentTimeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(currentTime);
   currentTimeRef.current = currentTime;
   const requestInitKey = serializeRequestInit(requestInit);
-  const requestInitRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(requestInit);
+  const requestInitRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(requestInit);
   requestInitRef.current = requestInit;
-  const ref = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const ref = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const memoizedEffects = useMemoizedEffects({
     effects,
     overrideId: controls?.overrideId ?? null,
     runtimeValues: controls?.runtimeValues ?? null,
     videoConfigValues: controls?.videoConfigValues ?? null
   });
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(canvasRef, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(canvasRef, () => {
     const c = ref.current?.getCanvas();
     if (!c) {
       throw new Error("Canvas ref is not set");
     }
     return c;
   }, []);
-  const [initialLoopBehavior] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => loopBehavior);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  const [initialLoopBehavior] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => loopBehavior);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     const decodeHandle = delayRender(`Rendering <AnimatedImage/> with src="${resolvedSrc}"`);
     const controller = new AbortController;
     let cancelled = false;
@@ -151568,7 +152335,7 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     delayRender,
     cancelRender
   ]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (!imageDecoder || !decodedImage || activeDecoderRef.current !== imageDecoder) {
       return;
     }
@@ -151620,13 +152387,14 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     effectsOutputSize?.width,
     effectsOutputSize?.height
   ]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Canvas, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Canvas, {
     ref,
     width,
     height,
     fit,
     effects: memoizedEffects,
     effectsOutputSize: effectsOutputSize ?? null,
+    onCanvasUpdated,
     ...props
   });
 });
@@ -151656,11 +152424,11 @@ var AnimatedImageInner = ({
   effects = [],
   effectsOutputSize,
   controls,
+  motionBlur,
   ref,
   ...sequenceProps
 }) => {
-  const actualRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const isMedia = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const isMedia = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     type: "image",
     src: resolveAnimatedImageSource(src),
     animated: {
@@ -151669,9 +152437,6 @@ var AnimatedImageInner = ({
     }
   }), [src, loopBehavior, requestInit]);
   const memoizedEffectDefinitions = useMemoizedEffectDefinitions(effects);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(ref, () => {
-    return actualRef.current;
-  }, []);
   const {
     effectivePostmountFor,
     effectivePremountFor,
@@ -151716,11 +152481,11 @@ var AnimatedImageInner = ({
     requestInit,
     ...canvasProps
   };
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freezeFrame,
     active: isPremountingOrPostmounting,
     _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
       layout: "none",
       from: from ?? 0,
       playbackRate,
@@ -151735,13 +152500,22 @@ var AnimatedImageInner = ({
       _remotionInternalIsPostmounting: postmountingActive,
       _remotionInternalIsMedia: isMedia,
       ...sequenceProps,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContent, {
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AnimatedImageContent, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContent, {
+        children: motionBlur.primary ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AnimatedImageContent, {
           ...animatedImageProps,
-          ref: actualRef,
+          ref,
           effects,
           effectsOutputSize: effectsOutputSize ?? null,
-          controls
+          controls,
+          onCanvasUpdated: motionBlur.onCanvasUpdated
+        }) : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("canvas", {
+          ...canvasProps,
+          ref,
+          id,
+          className,
+          width,
+          height,
+          style: { width, height, ...croppedStyle }
         })
       })
     })
@@ -151751,13 +152525,13 @@ var AnimatedImageWithIntrinsicDuration = (props) => {
   const { fps } = useVideoConfig();
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const { src, requestInit, trimBefore } = props;
-  const requestInitRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(requestInit);
+  const requestInitRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(requestInit);
   requestInitRef.current = requestInit;
-  const onErrorRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(props.onError);
+  const onErrorRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(props.onError);
   onErrorRef.current = props.onError;
-  const [duration, setDuration] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
-  const [failedHandle, setFailedHandle] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  const [duration, setDuration] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+  const [failedHandle, setFailedHandle] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     const handle = delayRender(`Finding duration of <AnimatedImage src="${src}" />`);
     const controller = new AbortController;
     let cancelled = false;
@@ -151790,7 +152564,7 @@ var AnimatedImageWithIntrinsicDuration = (props) => {
       continueRender(handle);
     };
   }, [cancelRender, continueRender, delayRender, fps, src, trimBefore]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (duration !== null) {
       continueRender(duration.handle);
     }
@@ -151801,26 +152575,78 @@ var AnimatedImageWithIntrinsicDuration = (props) => {
   if (duration === null || failedHandle !== null) {
     return null;
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AnimatedImageInner, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AnimatedImageInner, {
     ...props,
     durationInFrames: duration.durationInFrames
   });
 };
 var AnimatedImageComponent = (props) => {
   const videoEnabled = useVideoEnabled();
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const sourceStack = props.controls ? getStackForControls(props.controls) : null;
+  const sourceKey = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => JSON.stringify([
+    "animated-image",
+    resolveAnimatedImageSource(props.src),
+    serializeRequestInit(props.requestInit),
+    sourceStack,
+    parentSequence?.absoluteFrom,
+    parentSequence?.playbackRate,
+    props.from,
+    props.trimBefore,
+    props.durationInFrames,
+    props.playbackRate,
+    props.loop,
+    props.loopBehavior,
+    props.freeze
+  ]), [
+    sourceStack,
+    parentSequence?.absoluteFrom,
+    parentSequence?.playbackRate,
+    props.src,
+    props.requestInit,
+    props.from,
+    props.trimBefore,
+    props.durationInFrames,
+    props.playbackRate,
+    props.loop,
+    props.loopBehavior,
+    props.freeze
+  ]);
+  const motionBlur = useMotionBlurCanvas({
+    sourceKey,
+    contentKey: JSON.stringify([
+      resolveAnimatedImageSource(props.src),
+      serializeRequestInit(props.requestInit)
+    ]),
+    forwardedRef: props.ref ?? null,
+    onVideoFrame: null
+  });
   if (videoEnabled === false) {
     return null;
+  }
+  if (!motionBlur.primary) {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AnimatedImageInner, {
+      ...props,
+      ref: motionBlur.canvasRef,
+      motionBlur,
+      loop: false,
+      durationInFrames: props.loop ? undefined : props.durationInFrames
+    });
   }
   if (props.loop && props.durationInFrames === undefined) {
     const resolvedSrc = resolveAnimatedImageSource(props.src);
     const requestInitKey = serializeRequestInit(props.requestInit);
-    return /* @__PURE__ */ (0,react__WEBPACK_IMPORTED_MODULE_0__.createElement)(AnimatedImageWithIntrinsicDuration, {
+    return /* @__PURE__ */ (0,react__WEBPACK_IMPORTED_MODULE_1__.createElement)(AnimatedImageWithIntrinsicDuration, {
       ...props,
-      key: `${resolvedSrc}-${requestInitKey}-${props.trimBefore ?? 0}`
+      key: `${resolvedSrc}-${requestInitKey}-${props.trimBefore ?? 0}`,
+      ref: motionBlur.canvasRef,
+      motionBlur
     });
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AnimatedImageInner, {
-    ...props
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AnimatedImageInner, {
+    ...props,
+    ref: motionBlur.canvasRef,
+    motionBlur
   });
 };
 var AnimatedImage = withInteractivitySchema({
@@ -151880,40 +152706,7 @@ var createEffect = (input) => {
 // src/RenderAssetManager.tsx
 
 
-// src/validation/validate-artifact.ts
-var validateArtifactFilename = (filename) => {
-  if (typeof filename !== "string") {
-    throw new TypeError(`The "filename" must be a string, but you passed a value of type ${typeof filename}`);
-  }
-  if (filename.trim() === "") {
-    throw new Error("The `filename` must not be empty");
-  }
-  if (!filename.match(/^([0-9a-zA-Z-!_.*'()/:&$@=;+,?]+)/g)) {
-    throw new Error('The `filename` must match "/^([0-9a-zA-Z-!_.*\'()/:&$@=;+,?]+)/g". Use forward slashes only, even on Windows.');
-  }
-};
-var validateContent = (content) => {
-  if (typeof content !== "string" && !(content instanceof Uint8Array)) {
-    throw new TypeError(`The "content" must be a string or Uint8Array, but you passed a value of type ${typeof content}`);
-  }
-  if (typeof content === "string" && content.trim() === "") {
-    throw new Error("The `content` must not be empty");
-  }
-};
-var validateRenderAsset = (artifact) => {
-  if (artifact.type !== "artifact") {
-    return;
-  }
-  validateArtifactFilename(artifact.filename);
-  if (artifact.contentType === "thumbnail") {
-    return;
-  }
-  validateContent(artifact.content);
-};
-
-// src/RenderAssetManager.tsx
-
-var RenderAssetManager = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
+var RenderAssetManager = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
   registerRenderAsset: () => {
     return;
   },
@@ -151923,15 +152716,15 @@ var RenderAssetManager = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
   renderAssets: []
 });
 var RenderAssetManagerProvider = ({ children, collectAssets }) => {
-  const [renderAssets, setRenderAssets] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)([]);
-  const renderAssetsRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)([]);
-  const registerRenderAsset = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((renderAsset) => {
-    validateRenderAsset(renderAsset);
+  const [renderAssets, setRenderAssets] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)([]);
+  const renderAssetsRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)([]);
+  const registerRenderAsset = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((renderAsset) => {
+    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateRenderAsset */ .bF)(renderAsset);
     renderAssetsRef.current = [...renderAssetsRef.current, renderAsset];
     setRenderAssets(renderAssetsRef.current);
   }, []);
   if (collectAssets) {
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(collectAssets, () => {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(collectAssets, () => {
       return {
         collectAssets: () => {
           const assets = renderAssetsRef.current;
@@ -151942,11 +152735,11 @@ var RenderAssetManagerProvider = ({ children, collectAssets }) => {
       };
     }, []);
   }
-  const unregisterRenderAsset = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((id) => {
+  const unregisterRenderAsset = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((id) => {
     renderAssetsRef.current = renderAssetsRef.current.filter((a) => a.id !== id);
     setRenderAssets(renderAssetsRef.current);
   }, []);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (typeof window !== "undefined") {
       window.remotion_collectAssets = () => {
         const assets = renderAssetsRef.current;
@@ -151956,14 +152749,14 @@ var RenderAssetManagerProvider = ({ children, collectAssets }) => {
       };
     }
   }, []);
-  const contextValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const contextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       registerRenderAsset,
       unregisterRenderAsset,
       renderAssets
     };
   }, [renderAssets, registerRenderAsset, unregisterRenderAsset]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(RenderAssetManager.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RenderAssetManager.Provider, {
     value: contextValue,
     children
   });
@@ -151982,13 +152775,13 @@ var encodeBinaryArtifact = (bytes) => {
   return btoa(binary);
 };
 var Artifact = ({ filename, content, downloadBehavior }) => {
-  const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(RenderAssetManager);
+  const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(RenderAssetManager);
   const env = useRemotionEnvironment();
   const frame = useCurrentFrame();
-  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => {
+  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => {
     return String(Math.random());
   });
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (!env.isRendering) {
       return;
     }
@@ -152041,17 +152834,6 @@ Artifact.Thumbnail = ArtifactThumbnail;
 // src/audio/html5-audio.tsx
 
 
-// src/absolute-src.ts
-var getAbsoluteSrc = (relativeSrc) => {
-  if (typeof window === "undefined") {
-    return relativeSrc;
-  }
-  if (relativeSrc.startsWith("http://") || relativeSrc.startsWith("https://") || relativeSrc.startsWith("file://") || relativeSrc.startsWith("blob:") || relativeSrc.startsWith("data:")) {
-    return relativeSrc;
-  }
-  return new URL(relativeSrc, document.baseURI).href;
-};
-
 // src/calculate-media-duration.ts
 var calculateMediaDuration = ({
   trimAfter,
@@ -152083,9 +152865,9 @@ var getMediaTrimAfter = ({
 // src/loop/index.tsx
 
 
-var LoopTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
+var LoopTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 var useLoop = () => {
-  return react__WEBPACK_IMPORTED_MODULE_0__.useContext(LoopContext);
+  return react__WEBPACK_IMPORTED_MODULE_1__.useContext(LoopContext);
 };
 var Loop = ({
   durationInFrames,
@@ -152097,15 +152879,17 @@ var Loop = ({
   ...props
 }) => {
   const currentFrame = useCurrentFrame();
-  const { durationInFrames: compDuration } = useVideoConfig();
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const videoConfig = useVideoConfig();
+  const compositionDuration = useVideo()?.durationInFrames ?? videoConfig.durationInFrames;
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const parentPlaybackRate = parentSequence?.playbackRate ?? 1;
   const playbackRateValue = playbackRate ?? 1;
   const iterationDurationInFrames = durationInFrames / playbackRateValue;
   const loopStartFrame = parentSequence ? parentSequence.cumulatedFrom + parentSequence.relativeFrom : 0;
+  const compDuration = Math.max(0, (compositionDuration - loopStartFrame) * parentPlaybackRate);
   const firstVisibleFrame = loopStartFrame - (parentSequence?.cumulatedNegativeFrom ?? 0) / parentPlaybackRate;
   const endFrame = loopStartFrame + Math.min(compDuration, iterationDurationInFrames * times) / parentPlaybackRate;
-  validateDurationInFrames(durationInFrames, {
+  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
     component: "of the <Loop /> component",
     allowFloats: true
   });
@@ -152127,20 +152911,20 @@ var Loop = ({
   const iteration = Math.max(0, Math.min(actualTimes - 1, isAtBoundary ? nearestIteration : Math.floor(loopsElapsed)));
   const start = isAtBoundary ? currentFrame : iteration * iterationDurationInFrames;
   const from = Math.max(0, Math.min(start, maxFrame));
-  const loopDisplay = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const loopDisplay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       numberOfTimes: Math.min(compDuration / iterationDurationInFrames, times),
       startOffset: -from,
       durationInFrames: iterationDurationInFrames
     };
   }, [compDuration, from, iterationDurationInFrames, times]);
-  const loopContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const loopContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       iteration,
       durationInFrames
     };
   }, [iteration, durationInFrames]);
-  const timelineContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const timelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     startFrame: loopStartFrame,
     firstVisibleFrame,
     endFrame,
@@ -152149,11 +152933,11 @@ var Loop = ({
   if (actualTimes === 0) {
     return null;
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(LoopTimelineContext.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LoopTimelineContext.Provider, {
     value: timelineContext,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(LoopContext.Provider, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LoopContext.Provider, {
       value: loopContext,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
         durationInFrames,
         from,
         name: name ?? "<Loop>",
@@ -152186,7 +152970,7 @@ var playbackLogging = ({
 // src/prefetch-state.tsx
 
 
-var PreloadContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({});
+var PreloadContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({});
 var preloads = {};
 var updaters = [];
 var setPreloads = (updater) => {
@@ -152194,8 +152978,8 @@ var setPreloads = (updater) => {
   updaters.forEach((u) => u());
 };
 var PrefetchProvider = ({ children }) => {
-  const [_preloads, _setPreloads] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => preloads);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  const [_preloads, _setPreloads] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => preloads);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     const updaterFunction = () => {
       _setPreloads(preloads);
     };
@@ -152204,7 +152988,7 @@ var PrefetchProvider = ({ children }) => {
       updaters = updaters.filter((u) => u !== updaterFunction);
     };
   }, []);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(PreloadContext.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PreloadContext.Provider, {
     value: _preloads,
     children
   });
@@ -152226,7 +153010,7 @@ var getSrcWithoutHash = (src) => {
   return src.slice(0, hashIndex);
 };
 var usePreload = (src) => {
-  const preloads = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(PreloadContext);
+  const preloads = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(PreloadContext);
   const hashFragmentIndex = removeAndGetHashFragment(src);
   const withoutHashFragment = getSrcWithoutHash(src);
   if (!preloads[withoutHashFragment]) {
@@ -152284,7 +153068,7 @@ var prefetch = (src, options) => {
   const method = options?.method ?? "blob-url";
   const logLevel = options?.logLevel ?? "info";
   const srcWithoutHash = getSrcWithoutHash(src);
-  if (getRemotionEnvironment().isRendering) {
+  if (getRemotionEnvironment2().isRendering) {
     return {
       free: () => {
         return;
@@ -152431,6 +153215,9 @@ var validateMediaProps = (props, component) => {
   if (typeof props.volume !== "number" && typeof props.volume !== "function" && typeof props.volume !== "undefined") {
     throw new TypeError(`You have passed a volume of type ${typeof props.volume} to your <${component} /> component. Volume must be a number or a function with the signature '(frame: number) => number' undefined.`);
   }
+  if (typeof props.volume === "number" && !Number.isFinite(props.volume)) {
+    throw new TypeError(`You have passed a volume of ${props.volume} to your <${component} /> component. Volume must be a real number.`);
+  }
   if (typeof props.volume === "number" && props.volume < 0) {
     throw new TypeError(`You have passed a volume below 0 to your <${component} /> component. Volume must be between 0 and 1`);
   }
@@ -152537,7 +153324,7 @@ var resolveTrimProps = ({
 var durationReducer = (state, action) => {
   switch (action.type) {
     case "got-duration": {
-      const absoluteSrc = getAbsoluteSrc(action.src);
+      const absoluteSrc = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(action.src);
       if (state[absoluteSrc] === action.durationInSeconds) {
         return state;
       }
@@ -152553,21 +153340,21 @@ var durationReducer = (state, action) => {
 var onMediaDuration = (setDurations, src, durationInSeconds) => {
   setDurations({ type: "got-duration", durationInSeconds, src });
 };
-var DurationsContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
+var DurationsContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
   durations: {},
   setDurations: () => {
     throw new Error("context missing");
   }
 });
 var DurationsContextProvider = ({ children }) => {
-  const [durations, setDurations] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useReducer)(durationReducer, {});
-  const value = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const [durations, setDurations] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useReducer)(durationReducer, {});
+  const value = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       durations,
       setDurations
     };
   }, [durations]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(DurationsContext.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DurationsContext.Provider, {
     value,
     children
   });
@@ -152593,40 +153380,6 @@ var getCrossOriginValue = ({
     return "anonymous";
   }
   return;
-};
-
-// src/random.ts
-function mulberry32(a) {
-  let t = a + 1831565813;
-  t = Math.imul(t ^ t >>> 15, t | 1);
-  t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-  return ((t ^ t >>> 14) >>> 0) / 4294967296;
-}
-function hashCode(str) {
-  let i = 0;
-  let chr = 0;
-  let hash = 0;
-  for (i = 0;i < str.length; i++) {
-    chr = str.charCodeAt(i);
-    hash = (hash << 5) - hash + chr;
-    hash |= 0;
-  }
-  return hash;
-}
-var random = (seed, dummy) => {
-  if (dummy !== undefined) {
-    throw new TypeError("random() takes only one argument");
-  }
-  if (seed === null) {
-    return Math.random();
-  }
-  if (typeof seed === "string") {
-    return mulberry32(hashCode(seed));
-  }
-  if (typeof seed === "number") {
-    return mulberry32(seed * 10000000000);
-  }
-  throw new Error("random() argument must be a number or a string");
 };
 
 // src/use-amplification.ts
@@ -152697,6 +153450,10 @@ var playAndHandleNotAllowedError = ({
   });
 };
 
+// src/use-isomorphic-layout-effect.ts
+
+var useIsomorphicLayoutEffect6 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_1__.useEffect : react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
+
 // src/audio/shared-element-source-node.ts
 var makeSharedElementSourceNode = ({
   audioContext,
@@ -152753,12 +153510,12 @@ var useSingletonAudioContext = ({
   sampleRate
 }) => {
   const env = useRemotionEnvironment();
-  const initialSampleRate = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(sampleRate);
+  const initialSampleRate = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(sampleRate);
   if (sampleRate !== initialSampleRate.current) {
     throw new Error(`Changing the AudioContext sample rate dynamically is not supported. The sample rate was initialized with ${initialSampleRate.current} Hz, but ${sampleRate} Hz was passed later.`);
   }
-  const [context, setContext] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  const [context, setContext] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (env.isRendering) {
       setContext(null);
       return;
@@ -152900,22 +153657,9 @@ var waitUntilActuallyResumed = (audioContext, logLevel, signal, isAutoPlayAttemp
 // src/audio/shared-audio-tags.tsx
 
 var EMPTY_AUDIO = "data:audio/mp3;base64,/+MYxAAJcAV8AAgAABn//////+/gQ5BAMA+D4Pg+BAQBAEAwD4Pg+D4EBAEAQDAPg++hYBH///hUFQVBUFREDQNHmf///////+MYxBUGkAGIMAAAAP/29Xt6lUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxDUAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
-var useAudioContextLayoutEffect = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_0__.useEffect : react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
-var compareProps = (obj1, obj2) => {
-  const keysA = Object.keys(obj1).sort();
-  const keysB = Object.keys(obj2).sort();
-  if (keysA.length !== keysB.length) {
-    return false;
-  }
-  for (let i = 0;i < keysA.length; i++) {
-    if (keysA[i] !== keysB[i]) {
-      return false;
-    }
-    if (obj1[keysA[i]] !== obj2[keysB[i]]) {
-      return false;
-    }
-  }
-  return true;
+var compareProps = (a, b) => {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && a[key] === b[key]);
 };
 var didPropChange = (key, newProp, prevProp) => {
   if (key === "src" && !prevProp.startsWith("data:") && !newProp.startsWith("data:")) {
@@ -152926,8 +153670,8 @@ var didPropChange = (key, newProp, prevProp) => {
   }
   return true;
 };
-var SharedAudioContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
-var SharedAudioTagsContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
+var SharedAudioContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+var SharedAudioTagsContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 var shouldSaveForLater = (state) => {
   if (state === "suspended" || state === "running-to-suspended" || state === "interrupted") {
     return true;
@@ -152953,18 +153697,18 @@ var SharedAudioContextProvider = ({
     audioEnabled,
     sampleRate
   });
-  const audioContextIsPlayingEventually = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const playbackRequested = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const initialExperimentalKeepAudioContextAlive = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(_experimentalKeepAudioContextAlive);
+  const audioContextIsPlayingEventually = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const playbackRequested = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const initialExperimentalKeepAudioContextAlive = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(_experimentalKeepAudioContextAlive);
   if (initialExperimentalKeepAudioContextAlive.current !== _experimentalKeepAudioContextAlive) {
     throw new Error("`_experimentalKeepAudioContextAlive` cannot be changed dynamically.");
   }
-  const isResuming = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const nextResumeAttemptId = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(0);
-  const nextResumeIsAutoPlayAttempt = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const audioSyncAnchor = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ value: 0 }), []);
-  const audioSyncAnchorListeners = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)([]);
-  const audioSyncAnchorEmitter = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const isResuming = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const nextResumeAttemptId = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(0);
+  const nextResumeIsAutoPlayAttempt = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const audioSyncAnchor = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ value: 0 }), []);
+  const audioSyncAnchorListeners = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)([]);
+  const audioSyncAnchorEmitter = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       dispatch: (event) => {
         audioSyncAnchorListeners.current.forEach((l) => l(event));
@@ -152979,12 +153723,12 @@ var SharedAudioContextProvider = ({
       }
     };
   }, []);
-  const prevEndTimes = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)({ scheduledEndTime: null, mediaEndTime: null });
-  const nodesToResume = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Map);
-  const unscheduleAudioNode = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((node) => {
+  const prevEndTimes = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({ scheduledEndTime: null, mediaEndTime: null });
+  const nodesToResume = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Map);
+  const unscheduleAudioNode = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((node) => {
     return nodesToResume.current.delete(node);
   }, []);
-  const scheduleAudioNode = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const scheduleAudioNode = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return ({
       node,
       mediaTimestamp,
@@ -153036,7 +153780,7 @@ var SharedAudioContextProvider = ({
       };
     };
   }, [ctxAndGain, _experimentalKeepAudioContextAlive, logLevel]);
-  const resume = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const resume = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     playbackRequested.current = true;
     if (!ctxAndGain) {
       return Promise.resolve();
@@ -153079,14 +153823,14 @@ var SharedAudioContextProvider = ({
     };
     return resumePromise.catch(() => {});
   }, [ctxAndGain, _experimentalKeepAudioContextAlive, logLevel]);
-  const resumeAsAutoPlay = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const resumeAsAutoPlay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     nextResumeIsAutoPlayAttempt.current = true;
     return resume();
   }, [resume]);
-  const getIsResumingAudioContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const getIsResumingAudioContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     return isResuming.current?.promise ?? null;
   }, []);
-  const suspend = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const suspend = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     playbackRequested.current = false;
     nextResumeIsAutoPlayAttempt.current = false;
     isResuming.current?.abortController.abort();
@@ -153104,7 +153848,7 @@ var SharedAudioContextProvider = ({
     }
     return ctxAndGain.suspend();
   }, [ctxAndGain, _experimentalKeepAudioContextAlive]);
-  useAudioContextLayoutEffect(() => {
+  useIsomorphicLayoutEffect6(() => {
     if (!_experimentalKeepAudioContextAlive) {
       return;
     }
@@ -153132,7 +153876,7 @@ var SharedAudioContextProvider = ({
     };
   }, [ctxAndGain, _experimentalKeepAudioContextAlive]);
   const audioContextPending = audioEnabled && !env.isRendering && typeof AudioContext !== "undefined" && ctxAndGain === null;
-  const audioContextValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const audioContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       sampleRate,
       audioContextPending,
@@ -153163,7 +153907,7 @@ var SharedAudioContextProvider = ({
     unscheduleAudioNode,
     _experimentalKeepAudioContextAlive
   ]);
-  useAudioContextLayoutEffect(() => {
+  useIsomorphicLayoutEffect6(() => {
     const queuedNodes = nodesToResume.current;
     if (playbackRequested.current) {
       resume();
@@ -153173,26 +153917,26 @@ var SharedAudioContextProvider = ({
       queuedNodes.clear();
     };
   }, [resume]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SharedAudioContext.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SharedAudioContext.Provider, {
     value: audioContextValue,
     children
   });
 };
 var SharedAudioTagsContextProvider = ({ children, numberOfAudioTags }) => {
-  const audios = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)([]);
-  const [initialNumberOfAudioTags] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(numberOfAudioTags);
+  const registrations = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Map);
+  const [initialNumberOfAudioTags] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(numberOfAudioTags);
   if (numberOfAudioTags !== initialNumberOfAudioTags) {
     throw new Error("The number of shared audio tags has changed dynamically. Once you have set this property, you cannot change it afterwards.");
   }
   const logLevel = useLogLevel();
   const mountTime = useMountTime();
   const env = useRemotionEnvironment();
-  const audioCtx = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SharedAudioContext);
+  const audioCtx = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioContext);
   const audioContext = audioCtx?.audioContext ?? null;
   const resume = audioCtx?.resume;
-  const [refs] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => {
+  const [refs] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => {
     return new Array(numberOfAudioTags).fill(true).map(() => {
-      const ref = (0,react__WEBPACK_IMPORTED_MODULE_0__.createRef)();
+      const ref = (0,react__WEBPACK_IMPORTED_MODULE_1__.createRef)();
       return {
         id: Math.random(),
         ref,
@@ -153204,119 +153948,49 @@ var SharedAudioTagsContextProvider = ({ children, numberOfAudioTags }) => {
     });
   });
   for (const { mediaElementSourceNode } of refs) {
-    mediaElementSourceNode?.setAudioContext(audioContext);
+    mediaElementSourceNode.setAudioContext(audioContext);
   }
-  const effectToUse = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
+  const effectToUse = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
   effectToUse(() => {
     return () => {
       requestAnimationFrame(() => {
         refs.forEach(({ mediaElementSourceNode }) => {
-          mediaElementSourceNode?.cleanup();
+          mediaElementSourceNode.cleanup();
         });
       });
     };
   }, [refs]);
-  const takenAudios = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Array(numberOfAudioTags).fill(false));
-  const rerenderAudios = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
-    refs.forEach(({ ref, id }) => {
-      const data = audios.current?.find((a) => a.id === id);
-      const { current } = ref;
-      if (!current) {
-        return;
-      }
-      if (data === undefined) {
-        if (current.src !== EMPTY_AUDIO) {
-          current.src = EMPTY_AUDIO;
-        }
-        return;
-      }
-      if (!data) {
-        throw new TypeError("Expected audio data to be there");
-      }
-      Object.keys(data.props).forEach((key) => {
-        if (didPropChange(key, data.props[key], current[key])) {
-          current[key] = data.props[key];
-        }
-      });
-    });
-  }, [refs]);
-  const registerAudio = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((options) => {
-    const { aud, audioId, premounting, postmounting } = options;
-    const found = audios.current?.find((a) => a.audioId === audioId);
-    if (found) {
-      return found;
-    }
-    const firstFreeAudio = takenAudios.current.findIndex((a) => a === false);
-    if (firstFreeAudio === -1) {
+  const registerAudio = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
+    const tag = refs.find((ref) => !registrations.current.has(ref));
+    if (!tag) {
       throw new Error(`Tried to simultaneously mount ${numberOfAudioTags + 1} <Html5Audio /> tags at the same time. With the current settings, the maximum amount of <Html5Audio /> tags is limited to ${numberOfAudioTags} at the same time. Remotion pre-mounts silent audio tags to help avoid browser autoplay restrictions. See https://remotion.dev/docs/player/autoplay#using-the-numberofsharedaudiotags-prop for more information on how to increase this limit.`);
     }
-    const { id, ref, mediaElementSourceNode } = refs[firstFreeAudio];
-    const cloned = [...takenAudios.current];
-    cloned[firstFreeAudio] = id;
-    takenAudios.current = cloned;
-    const newElem = {
-      props: aud,
-      id,
-      el: ref,
-      audioId,
-      mediaElementSourceNode,
-      premounting,
-      audioMounted: Boolean(ref.current),
-      postmounting,
-      cleanupOnMediaTagUnmount: () => {}
-    };
-    audios.current?.push(newElem);
-    rerenderAudios();
-    return newElem;
-  }, [numberOfAudioTags, refs, rerenderAudios]);
-  const unregisterAudio = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((id) => {
-    const cloned = [...takenAudios.current];
-    const index = refs.findIndex((r) => r.id === id);
-    if (index === -1) {
-      throw new TypeError(`Unknown audio ref ${id}; refs: ${refs.map((r) => r.id).join(", ")}`);
+    registrations.current.set(tag, null);
+    return tag;
+  }, [numberOfAudioTags, refs]);
+  const unregisterAudio = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((tag) => {
+    registrations.current.delete(tag);
+    const audio = tag.ref.current;
+    if (audio && audio.src !== EMPTY_AUDIO) {
+      audio.src = EMPTY_AUDIO;
     }
-    cloned[index] = false;
-    takenAudios.current = cloned;
-    audios.current = audios.current?.filter((a) => a.id !== id);
-    rerenderAudios();
-  }, [refs, rerenderAudios]);
-  const updateAudio = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(({
-    aud,
-    audioId,
-    id,
-    premounting,
-    postmounting
-  }) => {
-    let changed = false;
-    audios.current = audios.current?.map((prevA) => {
-      const audioMounted = Boolean(prevA.el.current);
-      if (prevA.audioMounted !== audioMounted) {
-        changed = true;
+  }, []);
+  const updateAudio = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((tag, options) => {
+    const previous = registrations.current.get(tag);
+    registrations.current.set(tag, options);
+    const audio = tag.ref.current;
+    if (!audio || previous && compareProps(options.aud, previous.aud)) {
+      return;
+    }
+    Object.keys(options.aud).forEach((key) => {
+      if (didPropChange(key, options.aud[key], audio[key])) {
+        audio[key] = options.aud[key];
       }
-      if (prevA.id === id) {
-        const isTheSame = compareProps(aud, prevA.props) && prevA.premounting === premounting && prevA.postmounting === postmounting;
-        if (isTheSame) {
-          return prevA.audioMounted === audioMounted ? prevA : { ...prevA, audioMounted };
-        }
-        changed = true;
-        return {
-          ...prevA,
-          props: aud,
-          premounting,
-          postmounting,
-          audioId,
-          audioMounted
-        };
-      }
-      return prevA.audioMounted === audioMounted ? prevA : { ...prevA, audioMounted };
     });
-    if (changed) {
-      rerenderAudios();
-    }
-  }, [rerenderAudios]);
-  const playAllAudios = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  }, []);
+  const playAllAudios = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     refs.forEach((ref) => {
-      const audio = audios.current.find((a) => a.el === ref.ref);
+      const audio = registrations.current.get(ref);
       if (audio?.premounting) {
         return;
       }
@@ -153332,7 +154006,7 @@ var SharedAudioTagsContextProvider = ({ children, numberOfAudioTags }) => {
     });
     resume?.();
   }, [logLevel, mountTime, refs, env.isPlayer, resume]);
-  const audioTagsValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const audioTagsValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       registerAudio,
       unregisterAudio,
@@ -153347,16 +154021,16 @@ var SharedAudioTagsContextProvider = ({ children, numberOfAudioTags }) => {
     unregisterAudio,
     updateAudio
   ]);
-  const sharedAudioTagElements = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const sharedAudioTagElements = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return refs.map(({ id, ref }) => {
-      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("audio", {
+      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("audio", {
         ref,
         preload: "metadata",
         src: EMPTY_AUDIO
       }, id);
     });
   }, [refs]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)(SharedAudioTagsContext.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(SharedAudioTagsContext.Provider, {
     value: audioTagsValue,
     children: [
       sharedAudioTagElements,
@@ -153364,57 +154038,42 @@ var SharedAudioTagsContextProvider = ({ children, numberOfAudioTags }) => {
     ]
   });
 };
-var useSharedAudio = ({
-  aud,
-  audioId,
-  premounting,
-  postmounting
-}) => {
-  const audioCtx = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SharedAudioContext);
-  const tagsCtx = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SharedAudioTagsContext);
-  const unregisterAudio = tagsCtx && tagsCtx.numberOfAudioTags > 0 ? tagsCtx.unregisterAudio : null;
-  const [elem] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => {
-    if (tagsCtx && tagsCtx.numberOfAudioTags > 0) {
-      return tagsCtx.registerAudio({ aud, audioId, premounting, postmounting });
+var useSharedAudio = ({ aud, premounting }) => {
+  const audioCtx = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioContext);
+  const tagsCtx = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioTagsContext);
+  const pool = tagsCtx && tagsCtx.numberOfAudioTags > 0 ? tagsCtx : null;
+  const registerAudio = pool?.registerAudio ?? null;
+  const unregisterAudio = pool?.unregisterAudio ?? null;
+  const updateAudio = pool?.updateAudio ?? null;
+  const el = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const tag = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const audioContext = audioCtx?.audioContext ?? null;
+  const [localSource] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => pool ? null : makeSharedElementSourceNode({ audioContext, ref: el }));
+  localSource?.setAudioContext(audioContext);
+  useIsomorphicLayoutEffect6(() => {
+    if (!registerAudio || !unregisterAudio) {
+      return;
     }
-    const el = react__WEBPACK_IMPORTED_MODULE_0__.createRef();
-    const mediaElementSourceNode = makeSharedElementSourceNode({
-      audioContext: audioCtx?.audioContext ?? null,
-      ref: el
-    });
-    return {
-      el,
-      id: Math.random(),
-      props: aud,
-      audioId,
-      mediaElementSourceNode,
-      premounting,
-      audioMounted: Boolean(el.current),
-      postmounting,
-      cleanupOnMediaTagUnmount: () => {
-        mediaElementSourceNode?.cleanup();
-      }
+    const registeredTag = registerAudio();
+    tag.current = registeredTag;
+    el.current = registeredTag.ref.current;
+    return () => {
+      el.current = null;
+      tag.current = null;
+      unregisterAudio(registeredTag);
     };
-  });
-  elem.mediaElementSourceNode?.setAudioContext(audioCtx?.audioContext ?? null);
-  const effectToUse = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
-  if (typeof document !== "undefined") {
-    effectToUse(() => {
-      if (tagsCtx && tagsCtx.numberOfAudioTags > 0) {
-        tagsCtx.updateAudio({
-          id: elem.id,
-          aud,
-          audioId,
-          premounting,
-          postmounting
-        });
-      }
-    }, [aud, tagsCtx, elem.id, audioId, premounting, postmounting]);
-    effectToUse(() => {
-      return () => unregisterAudio?.(elem.id);
-    }, [unregisterAudio, elem.id]);
-  }
-  return elem;
+  }, [registerAudio, unregisterAudio]);
+  useIsomorphicLayoutEffect6(() => {
+    if (tag.current) {
+      updateAudio?.(tag.current, { aud, premounting });
+    }
+  }, [aud, premounting, registerAudio, unregisterAudio, updateAudio]);
+  const getSource = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => tag.current?.mediaElementSourceNode ?? localSource, [localSource]);
+  return {
+    el,
+    getSource,
+    cleanupOnMediaTagUnmount: localSource?.cleanup ?? null
+  };
 };
 
 // src/is-approximately-the-same.ts
@@ -153509,9 +154168,9 @@ var useAppendVideoFragment = ({
   duration: initialDuration,
   fps
 }) => {
-  const actualFromRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(initialActualFrom);
-  const actualDuration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(initialDuration);
-  const actualSrc = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(initialActualSrc);
+  const actualFromRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(initialActualFrom);
+  const actualDuration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(initialDuration);
+  const actualSrc = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(initialActualSrc);
   if (!isSubsetOfDuration({
     prevStartFrom: actualFromRef.current,
     newStartFrom: initialActualFrom,
@@ -153547,19 +154206,19 @@ var useVolume = ({
   mediaRef,
   volume,
   logLevel,
-  source,
+  getSource,
   shouldUseWebAudioApi
 }) => {
-  const audioStuffRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const currentVolumeRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(volume);
+  const audioStuffRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const currentVolumeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(volume);
   currentVolumeRef.current = volume;
-  const sharedAudioContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SharedAudioContext);
+  const sharedAudioContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioContext);
   if (!sharedAudioContext) {
     throw new Error("useAmplification must be used within a SharedAudioContext");
   }
   const { audioContext, gainNode: masterGainNode } = sharedAudioContext;
   if (typeof window !== "undefined") {
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
       if (!audioContext) {
         return;
       }
@@ -153573,6 +154232,7 @@ var useVolume = ({
         warnSafariOnce(logLevel);
         return;
       }
+      const source = getSource();
       if (!source) {
         return;
       }
@@ -153598,7 +154258,7 @@ var useVolume = ({
       logLevel,
       mediaRef,
       audioContext,
-      source,
+      getSource,
       shouldUseWebAudioApi,
       masterGainNode
     ]);
@@ -153610,10 +154270,17 @@ var useVolume = ({
       Log.trace({ logLevel, tag: null }, `Setting gain to ${valueToSet} for ${mediaRef.current?.src}`);
     }
   }
-  const safariCase = isSafari() && mediaRef.current && mediaRef.current?.playbackRate !== 1;
-  const shouldUseTraditionalVolume = safariCase || !shouldUseWebAudioApi;
-  if (shouldUseTraditionalVolume && mediaRef.current && !isApproximatelyTheSame(volume, mediaRef.current?.volume)) {
-    mediaRef.current.volume = Math.min(volume, 1);
+  if (typeof window !== "undefined") {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+      const media = mediaRef.current;
+      if (!media) {
+        return;
+      }
+      const safariCase = isSafari() && media.playbackRate !== 1;
+      if ((safariCase || !shouldUseWebAudioApi) && !isApproximatelyTheSame(volume, media.volume)) {
+        media.volume = Math.min(volume, 1);
+      }
+    });
   }
   return audioStuffRef;
 };
@@ -153638,9 +154305,9 @@ var subscribeToMediaDuration = (mediaRef, onDurationRef, src) => {
   };
 };
 var useMediaDuration = (mediaRef, onDuration, src, useCurrentSrc) => {
-  const onDurationRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(onDuration);
+  const onDurationRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(onDuration);
   onDurationRef.current = onDuration;
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(subscribeToMediaDuration.bind(null, mediaRef, onDurationRef, useCurrentSrc ? null : src), [mediaRef, src, useCurrentSrc]);
+  useIsomorphicLayoutEffect6(subscribeToMediaDuration.bind(null, mediaRef, onDurationRef, useCurrentSrc ? null : src), [mediaRef, src, useCurrentSrc]);
 };
 var scheduleMediaSourceCleanup = (cleanup) => {
   requestAnimationFrame(() => cleanup?.());
@@ -153651,15 +154318,15 @@ var scheduleMediaSourceCleanup = (cleanup) => {
 
 // src/audio/use-audio-frame.ts
 
-var Html5MediaTrimContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(0);
+var Html5MediaTrimContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(0);
 var useMediaStartsAt = () => {
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   return parentSequence?.cumulatedNegativeFrom ?? 0;
 };
 var useFrameForVolumeProp = (behavior) => {
   const loop = Loop.useLoop();
-  const loopTimeline = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(LoopTimelineContext);
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const loopTimeline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(LoopTimelineContext);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const frame = useCurrentFrame();
   const startsAt = useMediaStartsAt();
   if (behavior === "repeat" || loop === null) {
@@ -153727,17 +154394,17 @@ var useBasicMediaInTimeline = ({
   if (!src) {
     throw new Error("No src passed");
   }
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const duration = getTimelineDuration({
     compositionDurationInFrames: sequenceDurationInFrames,
     playbackRate,
     trimBefore,
     trimAfter,
-    parentSequenceDurationInFrames: parentSequence?.durationInFrames ?? null,
+    parentSequenceDurationInFrames: parentSequence === null ? null : parentSequence.durationInFrames + parentSequence.trimBefore,
     loop
   });
   const startMediaFrom = 0 - mediaStartsAt + (trimBefore ?? 0);
-  const memoizedResult = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const memoizedResult = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       duration,
       finalDisplayName: displayName ?? getAssetDisplayName(src),
@@ -153763,29 +154430,29 @@ var useMediaInTimelineRegistration = ({
   documentationLink,
   muted
 }) => {
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const timelineTrack = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(TimelineTrackContext);
-  const mediaTrimBefore = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(Html5MediaTrimContext);
-  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceRegistrationContext);
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const timelineTrack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(TimelineTrackContext);
+  const mediaTrimBefore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(Html5MediaTrimContext);
+  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceRegistrationContext);
   const { durationInFrames } = useVideoConfig();
   const mediaStartsAt = useMediaStartsAt();
-  const canvasOutlinesEnabled = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceOutlineContext);
+  const canvasOutlinesEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceOutlineContext);
   const { isStudio } = useRemotionEnvironment();
   const stack = getStack();
-  const getStackForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => stack, [stack]);
-  const automaticOutlineRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => mediaType === "video" && (isStudio || canvasOutlinesEnabled) ? SequenceOutlineInternals.createRef() : null, [canvasOutlinesEnabled, isStudio, mediaType]);
+  const getStackForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => stack, [stack]);
+  const automaticOutlineRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => mediaType === "video" && (isStudio || canvasOutlinesEnabled) ? SequenceOutlineInternals.createRef() : null, [canvasOutlinesEnabled, isStudio, mediaType]);
   const { duration, finalDisplayName } = useBasicMediaInTimeline({
     src,
     displayName,
     trimAfter: undefined,
     trimBefore: undefined,
     playbackRate,
-    sequenceDurationInFrames: durationInFrames,
+    sequenceDurationInFrames: durationInFrames + (parentSequence?.trimBefore ?? 0),
     mediaStartsAt,
     loop: false,
     muted
   });
-  const getSequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const getSequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     if (!src) {
       throw new Error("No src passed");
     }
@@ -153863,11 +154530,156 @@ var useMediaInTimelineRegistration = ({
 // src/buffering.tsx
 
 
+// src/playback-diagnostics.ts
+var playbackDiagnostics = {
+  audioIteratorsCreated: 0,
+  mediabunnySinksOpen: 0,
+  bufferingHandlesCreated: 0,
+  bufferingStatesTriggered: 0
+};
+var MAX_BUFFERING_EVENTS = 100;
+var MAX_HANDLES_PER_EVENT = 50;
+var bufferingEvents = [];
+var traceSources = { panel: false, webmcp: false };
+var nextHandleId = 1;
+var nextEventId = 1;
+var traceRevision = 0;
+var droppedEvents = 0;
+var bufferingDiagnostics = {
+  isEnabled: () => traceSources.panel || traceSources.webmcp,
+  setEnabled: (source, enabled) => {
+    if (traceSources[source] !== enabled) {
+      traceSources[source] = enabled;
+      traceRevision++;
+    }
+  },
+  createHandle: (getSource) => {
+    if (!bufferingDiagnostics.isEnabled()) {
+      return null;
+    }
+    const source = getSource?.() ?? {
+      compositionId: null,
+      frame: 0,
+      stack: null,
+      owners: []
+    };
+    return {
+      ...source,
+      id: nextHandleId++,
+      createdAt: performance.now(),
+      releasedAt: null,
+      releasedFrame: null
+    };
+  },
+  releaseHandle: (handle, frame) => {
+    if (handle.releasedAt !== null) {
+      return;
+    }
+    handle.releasedAt = performance.now();
+    handle.releasedFrame = frame;
+    traceRevision++;
+  },
+  startEvent: ({
+    compositionId,
+    frame,
+    handles,
+    untracedHandles
+  }) => {
+    if (!bufferingDiagnostics.isEnabled()) {
+      return null;
+    }
+    const event = {
+      id: nextEventId++,
+      compositionId,
+      frame,
+      startedAt: performance.now(),
+      endedAt: null,
+      endReason: null,
+      handles: handles.slice(0, MAX_HANDLES_PER_EVENT),
+      omittedHandles: untracedHandles + Math.max(0, handles.length - MAX_HANDLES_PER_EVENT)
+    };
+    bufferingEvents.push(event);
+    if (bufferingEvents.length > MAX_BUFFERING_EVENTS) {
+      bufferingEvents.shift();
+      droppedEvents++;
+    }
+    traceRevision++;
+    return event;
+  },
+  addHandle: (event, handle) => {
+    if (handle && event.handles.length < MAX_HANDLES_PER_EVENT) {
+      event.handles.push(handle);
+    } else {
+      event.omittedHandles++;
+    }
+    traceRevision++;
+  },
+  endEvent: (event, reason) => {
+    if (event.endedAt !== null) {
+      return;
+    }
+    event.endedAt = performance.now();
+    event.endReason = reason;
+    traceRevision++;
+  },
+  clear: () => {
+    for (let i = bufferingEvents.length - 1;i >= 0; i--) {
+      if (bufferingEvents[i].endedAt !== null) {
+        bufferingEvents.splice(i, 1);
+      }
+    }
+    droppedEvents = 0;
+    traceRevision++;
+  },
+  getSnapshot: () => ({
+    enabled: bufferingDiagnostics.isEnabled(),
+    panelEnabled: traceSources.panel,
+    webmcpEnabled: traceSources.webmcp,
+    revision: traceRevision,
+    maxEvents: MAX_BUFFERING_EVENTS,
+    maxHandlesPerEvent: MAX_HANDLES_PER_EVENT,
+    droppedEvents,
+    events: bufferingEvents.map((event) => ({
+      ...event,
+      handles: event.handles.map((handle) => ({
+        ...handle,
+        owners: handle.owners.map((owner) => ({ ...owner }))
+      }))
+    }))
+  })
+};
+var registerMediabunnySink = (input) => {
+  let released = input.disposed;
+  if (!released) {
+    playbackDiagnostics.mediabunnySinksOpen++;
+  }
+  return () => {
+    if (released) {
+      return;
+    }
+    released = true;
+    playbackDiagnostics.mediabunnySinksOpen--;
+  };
+};
+
+// src/buffering.tsx
+
 var useBufferManager = (logLevel, mountTime, setBuffering, isBuffering) => {
-  const [blockCount, setBlockCount] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(0);
+  const [{ blockCount, handles }, setBlocks] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)({ blockCount: 0, handles: [] });
+  const event = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const composition = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CompositionManagerRefContext);
+  const { frameRef } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
+  const getPosition = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
+    const content = composition.current.canvasContent;
+    const compositionId = content?.type === "composition" ? content.compositionId : null;
+    return {
+      compositionId,
+      frame: compositionId === null ? 0 : frameRef.current[compositionId] ?? 0
+    };
+  }, [composition, frameRef]);
   const env = useRemotionEnvironment();
   const rendering = env.isRendering;
-  const addBlock = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const addBlock = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((getSource) => {
     if (rendering) {
       return {
         unblock: () => {
@@ -153875,23 +154687,43 @@ var useBufferManager = (logLevel, mountTime, setBuffering, isBuffering) => {
         }
       };
     }
+    playbackDiagnostics.bufferingHandlesCreated++;
+    const tracedHandle = bufferingDiagnostics.createHandle(getSource);
+    if (event.current && event.current.endedAt === null) {
+      bufferingDiagnostics.addHandle(event.current, tracedHandle);
+    }
     let unblocked = false;
-    setBlockCount((count) => count + 1);
+    setBlocks((current) => ({
+      blockCount: current.blockCount + 1,
+      handles: tracedHandle ? [...current.handles, tracedHandle] : current.handles
+    }));
     return {
       unblock: () => {
         if (unblocked) {
           return;
         }
         unblocked = true;
-        setBlockCount((count) => count - 1);
+        if (tracedHandle) {
+          bufferingDiagnostics.releaseHandle(tracedHandle, getPosition().frame);
+        }
+        setBlocks((current) => ({
+          blockCount: current.blockCount - 1,
+          handles: tracedHandle ? current.handles.filter((handle) => handle !== tracedHandle) : current.handles
+        }));
       }
     };
-  }, [rendering]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  }, [getPosition, rendering]);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (rendering) {
       return;
     }
     if (blockCount > 0 && !isBuffering()) {
+      playbackDiagnostics.bufferingStatesTriggered++;
+      event.current = bufferingDiagnostics.startEvent({
+        ...getPosition(),
+        handles,
+        untracedHandles: blockCount - handles.length
+      });
       setBuffering(true);
       playbackLogging({
         logLevel,
@@ -153902,11 +154734,15 @@ var useBufferManager = (logLevel, mountTime, setBuffering, isBuffering) => {
     }
   }, [blockCount]);
   if (typeof window !== "undefined") {
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
       if (rendering) {
         return;
       }
       if (blockCount === 0 && isBuffering()) {
+        if (event.current) {
+          bufferingDiagnostics.endEvent(event.current, "resumed");
+          event.current = null;
+        }
         setBuffering(false);
         playbackLogging({
           logLevel,
@@ -153917,14 +154753,20 @@ var useBufferManager = (logLevel, mountTime, setBuffering, isBuffering) => {
       }
     }, [blockCount]);
   }
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ addBlock }), [addBlock]);
+  ;(0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => () => {
+    if (event.current) {
+      bufferingDiagnostics.endEvent(event.current, "unmounted");
+      event.current = null;
+    }
+  }, []);
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ addBlock }), [addBlock]);
 };
-var BufferingContextReact = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
+var BufferingContextReact = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
 var BufferingProvider = ({ children }) => {
-  const { logLevel, mountTime } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(LogLevelContext);
-  const { isBuffering, setBuffering } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetTimelineContext);
+  const { logLevel, mountTime } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(LogLevelContext);
+  const { isBuffering, setBuffering } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
   const bufferManager = useBufferManager(logLevel ?? "info", mountTime, setBuffering, isBuffering);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(BufferingContextReact.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(BufferingContextReact.Provider, {
     value: bufferManager,
     children
   });
@@ -153932,16 +154774,45 @@ var BufferingProvider = ({ children }) => {
 
 // src/use-buffer-state.ts
 var useBufferState = () => {
-  const buffer = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(BufferingContextReact);
+  const buffer = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(BufferingContextReact);
   const logLevel = useLogLevel();
+  const sequenceId = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext)?.id ?? null;
+  const registry = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceManagerRefContext);
+  const composition = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CompositionManagerRefContext);
+  const { frameRef } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
   const addBlock = buffer ? buffer.addBlock : null;
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     delayPlayback: () => {
       if (!addBlock) {
         throw new Error("Tried to enable the buffering state, but a Remotion context was not found. This API can only be called in a component that was passed to the Remotion Player or a <Composition>. Or you might have experienced a version mismatch - run `npx remotion versions` and ensure all packages have the same version. This error is thrown by the buffer state https://remotion.dev/docs/player/buffer-state");
       }
-      Log.trace({ logLevel, tag: "[buffer-state]" }, "Adding buffer handle", new Error().stack);
-      const { unblock } = addBlock();
+      const stack = bufferingDiagnostics.isEnabled() || logLevel === "trace" ? new Error().stack ?? null : null;
+      Log.trace({ logLevel, tag: "[buffer-state]" }, "Adding buffer handle", stack);
+      const { unblock } = addBlock(() => {
+        const content = composition.current.canvasContent;
+        const compositionId = content?.type === "composition" ? content.compositionId : null;
+        const owners = [];
+        let id = sequenceId;
+        while (id !== null && owners.length < 16) {
+          const owner = registry.current.find((item) => item.id === id);
+          if (!owner)
+            break;
+          owners.push({
+            sequenceId: owner.id,
+            name: owner.displayName || owner.type,
+            source: "src" in owner ? owner.src : null,
+            stack: owner.getStack(),
+            overrideId: owner.controls?.overrideId ?? null
+          });
+          id = owner.parent;
+        }
+        return {
+          compositionId,
+          frame: compositionId === null ? 0 : frameRef.current[compositionId] ?? 0,
+          stack,
+          owners
+        };
+      });
       let unblocked = false;
       return {
         unblock: () => {
@@ -153954,7 +154825,7 @@ var useBufferState = () => {
         }
       };
     }
-  }), [addBlock, logLevel]);
+  }), [addBlock, logLevel, sequenceId, registry, composition, frameRef]);
 };
 
 // src/buffer-until-first-frame.ts
@@ -153966,9 +154837,9 @@ var useBufferUntilFirstFrame = ({
   logLevel,
   mountTime
 }) => {
-  const bufferingRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
+  const bufferingRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
   const { delayPlayback } = useBufferState();
-  const bufferUntilFirstFrame = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((requestedTime) => {
+  const bufferUntilFirstFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((requestedTime) => {
     if (mediaType !== "video") {
       return;
     }
@@ -154039,7 +154910,7 @@ var useBufferUntilFirstFrame = ({
     onVariableFpsVideoDetected,
     pauseWhenBuffering
   ]);
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       isBuffering: () => bufferingRef.current,
       bufferUntilFirstFrame
@@ -154119,7 +154990,7 @@ var getMediaSyncAction = (input) => {
 // src/media-tag-current-time-timestamp.ts
 
 var useCurrentTimeOfMediaTag = (mediaRef) => {
-  const currentTime = react__WEBPACK_IMPORTED_MODULE_0__.useRef({
+  const currentTime = react__WEBPACK_IMPORTED_MODULE_1__.useRef({
     time: mediaRef.current?.currentTime ?? 0
   });
   const nowCurrentTime = mediaRef.current?.currentTime ?? null;
@@ -154160,8 +155031,8 @@ var useMediaBuffering = ({
   src
 }) => {
   const buffer = useBufferState();
-  const [isBuffering, setIsBuffering] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  const [isBuffering, setIsBuffering] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
+  useIsomorphicLayoutEffect6(() => {
     let cleanupFns = [];
     const { current } = element;
     if (!current) {
@@ -154296,8 +155167,8 @@ var useRequestVideoCallbackTime = ({
   lastSeek,
   onVariableFpsVideoDetected
 }) => {
-  const currentTime = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  const currentTime = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     const { current } = mediaRef;
     if (current) {
       currentTime.current = {
@@ -154348,29 +155219,6 @@ var useRequestVideoCallbackTime = ({
     };
   }, [lastSeek, mediaRef, mediaType, onVariableFpsVideoDetected]);
   return currentTime;
-};
-
-// src/video/get-current-time.ts
-var getExpectedMediaFrameUncorrected = ({
-  frame,
-  playbackRate,
-  startFrom
-}) => {
-  return interpolate(frame, [-1, startFrom, startFrom + 1], [-1, startFrom, startFrom + playbackRate]);
-};
-var getMediaTime = ({
-  fps,
-  frame,
-  playbackRate,
-  startFrom
-}) => {
-  const expectedFrame = getExpectedMediaFrameUncorrected({
-    frame,
-    playbackRate,
-    startFrom
-  });
-  const msPerFrame = 1000 / fps;
-  return expectedFrame * msPerFrame / 1000;
 };
 
 // src/warn-about-non-seekable-media.ts
@@ -154446,13 +155294,13 @@ var useMediaPlayback = ({
   const playing = usePlaying();
   const playerBuffering = useBuffering();
   const { fps } = useVideoConfig();
-  const mediaTrimBefore = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(Html5MediaTrimContext);
-  const lastSeekDueToShift = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const lastSeek = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const mediaTrimBefore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(Html5MediaTrimContext);
+  const lastSeekDueToShift = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const lastSeek = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const logLevel = useLogLevel();
   const mountTime = useMountTime();
-  const isVariableFpsVideoMap = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)({});
-  const onVariableFpsVideoDetected = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const isVariableFpsVideoMap = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({});
+  const onVariableFpsVideoDetected = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     if (!src) {
       return;
     }
@@ -154469,7 +155317,7 @@ var useMediaPlayback = ({
     onVariableFpsVideoDetected
   });
   const mediaTagCurrentTime = useCurrentTimeOfMediaTag(mediaRef);
-  const desiredUnclampedTime = getMediaTime({
+  const desiredUnclampedTime = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getMediaTime */ .CE)({
     frame,
     playbackRate: localPlaybackRate,
     startFrom: mediaTrimBefore,
@@ -154492,7 +155340,7 @@ var useMediaPlayback = ({
     logLevel,
     mountTime
   });
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const playbackRate = localPlaybackRate * globalPlaybackRate * (sequenceContext?.playbackRate ?? 1);
   const acceptableTimeShiftButLessThanDuration = (() => {
     if (mediaRef.current?.duration) {
@@ -154501,7 +155349,7 @@ var useMediaPlayback = ({
     return acceptableTimeshift ?? DEFAULT_ACCEPTABLE_TIMESHIFT_WITH_AMPLIFICATION;
   })();
   const env = useRemotionEnvironment();
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  useIsomorphicLayoutEffect6(() => {
     const playbackRateToSet = Math.max(0, playbackRate);
     if (mediaRef.current && mediaRef.current.defaultPlaybackRate !== playbackRateToSet) {
       mediaRef.current.defaultPlaybackRate = playbackRateToSet;
@@ -154513,15 +155361,15 @@ var useMediaPlayback = ({
       mediaRef.current.preservesPitch = preservePitch;
     }
   }, [mediaRef, playbackRate, preservePitch]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  useIsomorphicLayoutEffect6(() => {
     const tagName = mediaType === "audio" ? "<Html5Audio>" : "<Html5Video>";
-    if (!mediaRef.current) {
-      throw new Error(`No ${mediaType} ref found`);
+    const { current } = mediaRef;
+    if (!current) {
+      return;
     }
     if (!src) {
       throw new Error(`No 'src' attribute was passed to the ${tagName} element.`);
     }
-    const { current } = mediaRef;
     const isMediaTagBufferingOrStalled = isMediaTagBuffering || isBuffering();
     let pauseReason = null;
     if (!playing) {
@@ -154665,13 +155513,13 @@ var useMediaTag = ({
   isPostmounting
 }) => {
   const { audioAndVideoTags, isPlaying } = useTimelineContext();
-  const { subscribePlaying } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetTimelineContext);
-  const isPlayingRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(isPlaying);
+  const { subscribePlaying } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
+  const isPlayingRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(isPlaying);
   isPlayingRef.current = isPlaying;
   const logLevel = useLogLevel();
   const mountTime = useMountTime();
   const env = useRemotionEnvironment();
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     const tag = {
       id,
       play: (reason) => {
@@ -154731,11 +155579,11 @@ var useMediaTag = ({
 // src/volume-position-state.ts
 
 
-var MediaVolumeContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
+var MediaVolumeContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
   playerMuted: false,
   mediaVolume: 1
 });
-var SetMediaVolumeContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)({
+var SetMediaVolumeContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
   setPlayerMuted: () => {
     throw new Error("default");
   },
@@ -154744,19 +155592,19 @@ var SetMediaVolumeContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)
   }
 });
 var useResumeAudioOnUnmute = () => {
-  const volume = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(MediaVolumeContext);
-  const audioContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SharedAudioContext);
-  const audioTags = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SharedAudioTagsContext);
-  const { isPlaying } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetTimelineContext);
-  const current = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)({ volume, audioContext, audioTags });
+  const volume = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(MediaVolumeContext);
+  const audioContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioContext);
+  const audioTags = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioTagsContext);
+  const { isPlaying } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetTimelineContext);
+  const current = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({ volume, audioContext, audioTags });
   current.current = { volume, audioContext, audioTags };
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((update) => {
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((update) => {
     const before = current.current.volume;
     if (!isPlaying() || !before.playerMuted && before.mediaVolume > 0) {
       update();
       return;
     }
-    ;(0,react_dom__WEBPACK_IMPORTED_MODULE_1__.flushSync)(update);
+    ;(0,react_dom__WEBPACK_IMPORTED_MODULE_2__.flushSync)(update);
     const after = current.current;
     if (after.volume.playerMuted || after.volume.mediaVolume === 0) {
       return;
@@ -154766,20 +155614,20 @@ var useResumeAudioOnUnmute = () => {
   }, [isPlaying]);
 };
 var useMediaVolumeState = () => {
-  const { mediaVolume } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(MediaVolumeContext);
-  const { setMediaVolume } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetMediaVolumeContext);
+  const { mediaVolume } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(MediaVolumeContext);
+  const { setMediaVolume } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetMediaVolumeContext);
   const updateAndResume = useResumeAudioOnUnmute();
-  const setVolume = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((volume) => updateAndResume(() => setMediaVolume(volume)), [setMediaVolume, updateAndResume]);
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const setVolume = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((volume) => updateAndResume(() => setMediaVolume(volume)), [setMediaVolume, updateAndResume]);
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return [mediaVolume, setVolume];
   }, [mediaVolume, setVolume]);
 };
 var usePlayerMutedState = () => {
-  const { playerMuted } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(MediaVolumeContext);
-  const { setPlayerMuted } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SetMediaVolumeContext);
+  const { playerMuted } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(MediaVolumeContext);
+  const { setPlayerMuted } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SetMediaVolumeContext);
   const updateAndResume = useResumeAudioOnUnmute();
-  const setMuted = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((muted) => updateAndResume(() => setPlayerMuted(muted)), [setPlayerMuted, updateAndResume]);
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const setMuted = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((muted) => updateAndResume(() => setPlayerMuted(muted)), [setPlayerMuted, updateAndResume]);
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return [playerMuted, setMuted];
   }, [playerMuted, setMuted]);
 };
@@ -154851,7 +155699,7 @@ var useMediaAudioState = ({
 // src/audio/AudioForPreview.tsx
 
 var AudioForDevelopmentForwardRefFunction = (props, ref) => {
-  const [initialShouldPreMountAudioElements] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(props.shouldPreMountAudioTags);
+  const [initialShouldPreMountAudioElements] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(props.shouldPreMountAudioTags);
   if (props.shouldPreMountAudioTags !== initialShouldPreMountAudioElements) {
     throw new Error("Cannot change the behavior for pre-mounting audio tags dynamically.");
   }
@@ -154894,14 +155742,14 @@ var AudioForDevelopmentForwardRefFunction = (props, ref) => {
     throw new TypeError("No 'src' was passed to <Html5Audio>.");
   }
   const preloadedSrc = usePreload(src);
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   warnAboutTooHighVolume(userPreferredVolume);
   const crossOriginValue = getCrossOriginValue({
     crossOrigin,
     requestsVideoFrame: false,
     isClientSideRendering: false
   });
-  const propsToPass = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const propsToPass = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       muted: isMutedForPlayback,
       src: preloadedSrc,
@@ -154916,23 +155764,13 @@ var AudioForDevelopmentForwardRefFunction = (props, ref) => {
     preloadedSrc,
     crossOriginValue
   ]);
-  const id = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => `audio-${random(src ?? "")}-${sequenceContext?.relativeFrom}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.durationInFrames}-muted:${props.muted}-loop:${props.loop}`, [
-    src,
-    sequenceContext?.relativeFrom,
-    sequenceContext?.cumulatedFrom,
-    sequenceContext?.durationInFrames,
-    props.muted,
-    props.loop
-  ]);
   const {
     el: audioRef,
-    mediaElementSourceNode,
+    getSource,
     cleanupOnMediaTagUnmount
   } = useSharedAudio({
     aud: propsToPass,
-    audioId: id,
-    premounting: Boolean(sequenceContext?.premounting),
-    postmounting: Boolean(sequenceContext?.postmounting)
+    premounting: Boolean(sequenceContext?.premounting)
   });
   useMediaPlayback({
     mediaRef: audioRef,
@@ -154958,22 +155796,22 @@ var AudioForDevelopmentForwardRefFunction = (props, ref) => {
   useVolume({
     logLevel,
     mediaRef: audioRef,
-    source: mediaElementSourceNode,
+    getSource,
     volume: userPreferredVolume,
     shouldUseWebAudioApi: useWebAudioApi ?? false
   });
-  const effectToUse = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
+  const effectToUse = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
   effectToUse(() => {
     return scheduleMediaSourceCleanup.bind(null, cleanupOnMediaTagUnmount);
   }, [cleanupOnMediaTagUnmount]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(ref, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(ref, () => {
     return audioRef.current;
   }, [audioRef]);
   useMediaDuration(audioRef, onDuration, src, true);
   if (initialShouldPreMountAudioElements) {
     return null;
   }
-  const audio = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("audio", {
+  const audio = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("audio", {
     ref: audioRef,
     preload: "metadata",
     crossOrigin: crossOriginValue,
@@ -154981,7 +155819,7 @@ var AudioForDevelopmentForwardRefFunction = (props, ref) => {
   });
   return audio;
 };
-var AudioForPreviewContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(AudioForDevelopmentForwardRefFunction);
+var AudioForPreviewContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(AudioForDevelopmentForwardRefFunction);
 var AudioForPreviewRefForwardingFunction = (props, ref) => {
   const {
     volume,
@@ -154993,8 +155831,8 @@ var AudioForPreviewRefForwardingFunction = (props, ref) => {
     showInTimeline,
     loopVolumeCurveBehavior
   } = props;
-  const [timelineId] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => String(Math.random()));
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const [timelineId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const { isStudio } = useRemotionEnvironment();
   const [mediaVolume] = useMediaVolumeState();
   const volumePropFrame = useFrameForVolumeProp(loopVolumeCurveBehavior ?? "repeat");
@@ -155008,7 +155846,7 @@ var AudioForPreviewRefForwardingFunction = (props, ref) => {
     volume: userPreferredVolume,
     audioEnabled: true
   });
-  const getStack = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const getStack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     return _remotionInternalStack ?? null;
   }, [_remotionInternalStack]);
   const { registration } = useMediaInTimelineRegistration({
@@ -155025,17 +155863,17 @@ var AudioForPreviewRefForwardingFunction = (props, ref) => {
     documentationLink: "https://www.remotion.dev/docs/html5-audio",
     muted: isMutedForTimeline
   });
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => isStudio || registration !== null ? {
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => isStudio || registration !== null ? {
     type: "sequence",
     id: timelineId,
     value: registration,
     outlineChildrenRef: null
   } : null, [isStudio, registration, timelineId]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CommittedMetadataProvider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CommittedMetadataProvider, {
     value: null,
     _remotionCommitMetadata: metadata,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContent, {
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AudioForPreviewContent, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContent, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AudioForPreviewContent, {
         ...props,
         ref,
         timelineId,
@@ -155045,13 +155883,13 @@ var AudioForPreviewRefForwardingFunction = (props, ref) => {
     })
   });
 };
-var AudioForPreview = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(AudioForPreviewRefForwardingFunction);
+var AudioForPreview = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(AudioForPreviewRefForwardingFunction);
 
 // src/audio/AudioForRendering.tsx
 
 
 var AudioForRenderingRefForwardingFunction = (props, ref) => {
-  const audioRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const audioRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const {
     registerRenderAsset,
     unregisterRenderAsset,
@@ -155076,11 +155914,11 @@ var AudioForRenderingRefForwardingFunction = (props, ref) => {
   const absoluteFrame = useTimelinePosition();
   const volumePropFrame = useFrameForVolumeProp(loopVolumeCurveBehavior ?? "repeat");
   const frame = useCurrentFrame();
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const sequencePlaybackRate = sequenceContext?.playbackRate ?? 1;
-  const audioStartFrame = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(Html5MediaTrimContext);
+  const audioStartFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(Html5MediaTrimContext);
   const { delayRender, continueRender } = useDelayRender();
-  const id = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => `audio-${random(props.src ?? "")}-${sequenceContext?.relativeFrom}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.durationInFrames}`, [
+  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `audio-${(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(props.src ?? "")}-${sequenceContext?.relativeFrom}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.durationInFrames}`, [
     props.src,
     sequenceContext?.relativeFrom,
     sequenceContext?.cumulatedFrom,
@@ -155098,10 +155936,10 @@ var AudioForRenderingRefForwardingFunction = (props, ref) => {
     volume,
     audioEnabled
   });
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(ref, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(ref, () => {
     return audioRef.current;
   }, []);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (!props.src) {
       throw new Error("No src passed");
     }
@@ -155110,7 +155948,7 @@ var AudioForRenderingRefForwardingFunction = (props, ref) => {
     }
     registerRenderAsset({
       type: "audio",
-      src: getAbsoluteSrc(props.src),
+      src: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src),
       id,
       frame: absoluteFrame,
       volume,
@@ -155142,7 +155980,7 @@ var AudioForRenderingRefForwardingFunction = (props, ref) => {
   ]);
   const { src } = props;
   const needsToRenderAudioTag = ref || _remotionInternalNeedsDurationCalculation;
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (window.process?.env?.NODE_ENV === "test") {
       return;
     }
@@ -155182,16 +156020,16 @@ var AudioForRenderingRefForwardingFunction = (props, ref) => {
   if (!needsToRenderAudioTag) {
     return null;
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("audio", {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("audio", {
     ref: audioRef,
     ...nativeProps,
     onError: onNativeError
   });
 };
-var MemoAudioForRendering = react__WEBPACK_IMPORTED_MODULE_0__.memo((0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(AudioForRenderingRefForwardingFunction));
-var AudioForRendering = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)((props, ref) => {
-  const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(RenderAssetManager);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(MemoAudioForRendering, {
+var MemoAudioForRendering = react__WEBPACK_IMPORTED_MODULE_1__.memo((0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(AudioForRenderingRefForwardingFunction));
+var AudioForRendering = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((props, ref) => {
+  const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(RenderAssetManager);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(MemoAudioForRendering, {
     ...props,
     ref,
     registerRenderAsset,
@@ -155202,7 +156040,7 @@ var AudioForRendering = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)((props
 // src/audio/html5-audio.tsx
 
 var AudioRefForwardingFunction = (props, ref) => {
-  const audioTagsContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SharedAudioTagsContext);
+  const audioTagsContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioTagsContext);
   const propsWithFreeze = props;
   const {
     startFrom,
@@ -155221,19 +156059,19 @@ var AudioRefForwardingFunction = (props, ref) => {
   const { loop, freeze: _freeze, ...propsOtherThanLoop } = propsWithFreeze;
   const { fps } = useVideoConfig();
   const environment = useRemotionEnvironment();
-  const shouldPauseWhenBuffering = resolveV5Default(pauseWhenBuffering);
+  const shouldPauseWhenBuffering = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
   if (environment.isClientSideRendering) {
     throw new Error("<Html5Audio> is not supported in @remotion/web-renderer. Use <Audio> from @remotion/media instead. See https://remotion.dev/docs/client-side-rendering/limitations");
   }
   if (typeof freeze !== "undefined") {
     throw new TypeError('The "freeze" prop is not supported on <Html5Audio />. Use <Sequence freeze={...}> to freeze media playback.');
   }
-  const { durations, setDurations } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(DurationsContext);
+  const { durations, setDurations } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DurationsContext);
   if (typeof props.src !== "string") {
     throw new TypeError(`The \`<Html5Audio>\` tag requires a string for \`src\`, but got ${JSON.stringify(props.src)} instead.`);
   }
   const preloadedSrc = usePreload(props.src);
-  const onError = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((e) => {
+  const onError = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((e) => {
     console.log(e.currentTarget.error);
     const errMessage = `Could not play audio with src ${preloadedSrc}: ${e.currentTarget.error}. See https://remotion.dev/docs/media-playback-error for help.`;
     if (loop) {
@@ -155247,11 +156085,11 @@ var AudioRefForwardingFunction = (props, ref) => {
       console.warn(errMessage);
     }
   }, [loop, onRemotionError, preloadedSrc]);
-  const onDuration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => onMediaDuration.bind(null, setDurations), [setDurations]);
-  const durationFetched = durations[getAbsoluteSrc(preloadedSrc)] ?? durations[getAbsoluteSrc(props.src)];
+  const onDuration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => onMediaDuration.bind(null, setDurations), [setDurations]);
+  const durationFetched = durations[(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(preloadedSrc)] ?? durations[(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src)];
   validateMediaTrimProps({ startFrom, endAt, trimBefore, trimAfter });
   if (durationInFrames !== undefined) {
-    validateDurationInFrames(durationInFrames, {
+    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
       component: "of the <Html5Audio /> component",
       allowFloats: true
     });
@@ -155270,13 +156108,13 @@ var AudioRefForwardingFunction = (props, ref) => {
   const loopDuration = effectiveTrimAfter ?? (durationFetched === undefined ? undefined : durationFetched * fps);
   if (loop && loopDuration !== undefined) {
     if (!Number.isFinite(loopDuration)) {
-      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5Audio, {
+      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5Audio, {
         ...propsOtherThanLoop,
         ref,
         _remotionInternalNativeLoopPassed: true
       });
     }
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Loop, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Loop, {
       layout: "none",
       durationInFrames: calculateMediaDuration({
         trimAfter: effectiveTrimAfter,
@@ -155284,7 +156122,7 @@ var AudioRefForwardingFunction = (props, ref) => {
         playbackRate: props.playbackRate ?? 1,
         trimBefore: trimBeforeValue
       }),
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5Audio, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5Audio, {
         ...propsOtherThanLoop,
         ref,
         _remotionInternalNativeLoopPassed: true
@@ -155292,15 +156130,15 @@ var AudioRefForwardingFunction = (props, ref) => {
     });
   }
   if (typeof trimBeforeValue !== "undefined" || typeof effectiveTrimAfter !== "undefined") {
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5MediaTrimContext.Provider, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5MediaTrimContext.Provider, {
       value: trimBeforeValue ?? 0,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
         layout: "none",
         from: 0 - (trimBeforeValue ?? 0),
         showInTimeline: false,
         durationInFrames: effectiveTrimAfter === undefined ? undefined : (trimBeforeValue ?? 0) + (effectiveTrimAfter - (trimBeforeValue ?? 0)) / (props.playbackRate ?? 1),
         name,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5Audio, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5Audio, {
           _remotionInternalNeedsDurationCalculation: Boolean(loop),
           pauseWhenBuffering: shouldPauseWhenBuffering,
           ...otherProps,
@@ -155315,7 +156153,7 @@ var AudioRefForwardingFunction = (props, ref) => {
     volume: props.volume
   }, "Html5Audio");
   if (environment.isRendering) {
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AudioForRendering, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AudioForRendering, {
       onDuration,
       ...props,
       ref,
@@ -155323,7 +156161,7 @@ var AudioRefForwardingFunction = (props, ref) => {
       _remotionInternalNeedsDurationCalculation: Boolean(loop)
     });
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(AudioForPreview, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AudioForPreview, {
     _remotionInternalNativeLoopPassed: props._remotionInternalNativeLoopPassed ?? false,
     _remotionInternalStack: _remotionInternalStack ?? null,
     shouldPreMountAudioTags: audioTagsContext !== null && audioTagsContext.numberOfAudioTags > 0,
@@ -155336,11 +156174,35 @@ var AudioRefForwardingFunction = (props, ref) => {
     showInTimeline: showInTimeline ?? true
   });
 };
-var Html5Audio = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(AudioRefForwardingFunction);
+var Html5Audio = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(AudioRefForwardingFunction);
 addSequenceStackTraces(Html5Audio);
 var Audio = Html5Audio;
 // src/effects/Solid.tsx
 
+
+// src/use-release-canvas.ts
+
+var useReleaseCanvas = (canvasOrRef) => {
+  const activeCanvas = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+    const canvas = canvasOrRef && "current" in canvasOrRef ? canvasOrRef.current : canvasOrRef;
+    if (!canvas) {
+      return;
+    }
+    activeCanvas.current = canvas;
+    return () => {
+      activeCanvas.current = null;
+      queueMicrotask(() => {
+        if (!canvas.isConnected && activeCanvas.current !== canvas) {
+          canvas.width = 0;
+          canvas.height = 0;
+        }
+      });
+    };
+  }, [canvasOrRef]);
+};
+
+// src/effects/Solid.tsx
 
 var resolveSolidPixelDensity = (pixelDensity) => {
   if (pixelDensity === undefined) {
@@ -155352,7 +156214,7 @@ var resolveSolidPixelDensity = (pixelDensity) => {
   return pixelDensity;
 };
 var solidSchema = {
-  ...baseSchema,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
   color: {
     type: "color",
     default: "transparent",
@@ -155383,11 +156245,11 @@ var solidSchema = {
     description: "Pixel density",
     hiddenFromList: false
   },
-  ...transformSchema,
-  ...backgroundSchema,
-  ...borderSchema,
-  ...borderRadiusSchema,
-  ...cropSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
 };
 var SolidInner = ({
   color,
@@ -155408,14 +156270,14 @@ var SolidInner = ({
   const resolvedPixelDensity = resolveSolidPixelDensity(pixelDensity);
   const canvasWidth = Math.ceil(width * resolvedPixelDensity);
   const canvasHeight = Math.ceil(height * resolvedPixelDensity);
-  const [outputCanvas, setOutputCanvas] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
+  const [outputCanvas, setOutputCanvas] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
   const memoizedEffects = useMemoizedEffects({
     effects,
     overrideId: overrideId ?? null,
     runtimeValues,
     videoConfigValues
   });
-  const sourceCanvas = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const sourceCanvas = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     if (typeof document === "undefined") {
       return null;
     }
@@ -155425,7 +156287,8 @@ var SolidInner = ({
     return canvas;
   }, []);
   const chainState = useEffectChainState(effectsOutputSize);
-  const canvasRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((canvas) => {
+  useReleaseCanvas(outputCanvas);
+  const canvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((canvas) => {
     setOutputCanvas(canvas);
     if (typeof reference === "function") {
       reference(canvas);
@@ -155433,7 +156296,7 @@ var SolidInner = ({
       reference.current = canvas;
     }
   }, [reference]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (!outputCanvas || !sourceCanvas) {
       return;
     }
@@ -155483,14 +156346,14 @@ var SolidInner = ({
     cancelRender,
     memoizedEffects
   ]);
-  const canvasStyle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const canvasStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       width,
       height,
       ...style ?? {}
     };
   }, [height, style, width]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("canvas", {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("canvas", {
     ...canvasProps,
     ref: canvasRef,
     width: canvasWidth,
@@ -155499,7 +156362,7 @@ var SolidInner = ({
     style: canvasStyle
   });
 };
-var SolidOuter = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
+var SolidOuter = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   effects = [],
   effectsOutputSize = null,
   controls,
@@ -155529,9 +156392,9 @@ var SolidOuter = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   ...props
 }, ref) => {
   const memoizedEffectDefinitions = useMemoizedEffectDefinitions(effects);
-  const actualRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const actualRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const videoEnabled = useVideoEnabled();
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(ref, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(ref, () => {
     return videoEnabled ? actualRef.current : null;
   }, [videoEnabled]);
   const {
@@ -155567,11 +156430,11 @@ var SolidOuter = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   if (!videoEnabled) {
     return null;
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freezeFrame,
     active: isPremountingOrPostmounting,
     _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
       layout: "none",
       from,
       trimBefore,
@@ -155590,8 +156453,8 @@ var SolidOuter = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
       _remotionInternalPostmountDisplay: effectivePostmountFor || null,
       _remotionInternalIsPremounting: premountingActive,
       _remotionInternalIsPostmounting: postmountingActive,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContent, {
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SolidInner, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContent, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SolidInner, {
           canvasProps: getCanvasPropsFromSequenceProps(props),
           reference: actualRef,
           videoConfigValues: controls?.videoConfigValues ?? null,
@@ -155622,20 +156485,39 @@ addSequenceStackTraces(Solid);
 // src/HtmlInCanvas.tsx
 
 
+// src/can-premount-in-html-in-canvas.ts
+var canPremountInHtmlInCanvas = () => {
+  if (typeof navigator === "undefined") {
+    return false;
+  }
+  const chromeVersion = navigator.userAgent.match(/(?:Chrome|Chromium)\/(\d+)\.(\d+)\.(\d+)\.(\d+)/);
+  if (!chromeVersion) {
+    return false;
+  }
+  const minimumVersion = [158, 0, 8127, 2];
+  const version = chromeVersion.slice(1).map(Number);
+  for (let i = 0;i < minimumVersion.length; i++) {
+    if (version[i] !== minimumVersion[i]) {
+      return version[i] > minimumVersion[i];
+    }
+  }
+  return true;
+};
+
 // src/HtmlInCanvasAncestorContext.ts
 
-var HtmlInCanvasAncestorContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(null);
+var HtmlInCanvasAncestorContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 
 // src/HtmlInCanvasFallback.tsx
 
 var HtmlInCanvasFallback = ({ children, style, label, title = "HTML-in-canvas is not available" }) => {
   const currentScale = useCurrentScale({ dontThrowIfOutsideOfRemotion: true });
   const scale = currentScale > 0 ? currentScale : 1;
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
     style: { position: "relative", ...style },
     children: [
       children,
-      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)("div", {
+      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)("div", {
         className: "css-reset",
         style: {
           position: "absolute",
@@ -155654,7 +156536,7 @@ var HtmlInCanvasFallback = ({ children, style, label, title = "HTML-in-canvas is
           textAlign: "left"
         },
         children: [
-          /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+          /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
             style: {
               fontFamily: "Arial, Helvetica, sans-serif",
               fontSize: 12,
@@ -155664,7 +156546,7 @@ var HtmlInCanvasFallback = ({ children, style, label, title = "HTML-in-canvas is
             },
             children: title
           }),
-          /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+          /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
             style: {
               fontFamily: "Arial, Helvetica, sans-serif",
               fontSize: 11,
@@ -155789,7 +156671,7 @@ var defaultOnPaint = ({
   ctx.drawElementImage(elementImage, 0, 0);
 };
 var useHtmlInCanvasUnsupportedMessage = () => {
-  const ancestorPaintState = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(HtmlInCanvasAncestorContext);
+  const ancestorPaintState = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(HtmlInCanvasAncestorContext);
   if (!isHtmlInCanvasSupported()) {
     return getHtmlInCanvasUnsupportedMessage();
   }
@@ -155798,7 +156680,7 @@ var useHtmlInCanvasUnsupportedMessage = () => {
   }
   return null;
 };
-var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
+var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   width,
   height,
   effects,
@@ -155812,7 +156694,9 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   style,
   renderFrame
 }, ref) => {
-  const ancestorPaintState = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(HtmlInCanvasAncestorContext);
+  const ancestorPaintState = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(HtmlInCanvasAncestorContext);
+  const inheritedPremountInSeconds = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DefaultPremountContext);
+  const canPremount = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(canPremountInHtmlInCanvas, []);
   assertHtmlInCanvasDimensions(width, height);
   if (ancestorPaintState && !isHtmlInCanvasNestingSupported()) {
     throw new Error(`Nested <HtmlInCanvas> components require Chrome ${MINIMUM_CHROME_VERSION_FOR_NESTED_HTML_IN_CANVAS} or newer with HTML-in-canvas enabled.`);
@@ -155821,7 +156705,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   const canvasWidth = Math.ceil(width * resolvedPixelDensity);
   const canvasHeight = Math.ceil(height * resolvedPixelDensity);
   const canvasSizeKey = `${canvasWidth}x${canvasHeight}@${resolvedPixelDensity}`;
-  const committedCanvasSizeRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(canvasSizeKey);
+  const committedCanvasSizeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(canvasSizeKey);
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const { isClientSideRendering, isRendering } = useRemotionEnvironment();
   const canRetryMissingPaintRecord = !isRendering || isClientSideRendering;
@@ -155830,11 +156714,11 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   if (!isHtmlInCanvasSupported()) {
     cancelRender(new Error(getHtmlInCanvasUnsupportedMessage()));
   }
-  const canvas2dRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const outputCanvasRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const paintTargetRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const divRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const paintState = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const canvas2dRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const outputCanvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const paintTargetRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const divRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const paintState = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     const state = {
       pendingChildren: 0,
       generation: 0,
@@ -155865,7 +156749,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     };
     return state;
   }, [continueRender, delayRender, ancestorPaintState]);
-  const setVisibleCanvasRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((node) => {
+  const setVisibleCanvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((node) => {
     if (paintTargetMode === "copied") {
       outputCanvasRef.current = node;
     } else {
@@ -155884,18 +156768,19 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     runtimeValues: controls?.runtimeValues ?? null,
     videoConfigValues: controls?.videoConfigValues ?? null
   });
-  const effectsRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(memoizedEffects);
+  const effectsRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(memoizedEffects);
   effectsRef.current = memoizedEffects;
-  const onPaintRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(onPaint);
+  const onPaintRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(onPaint);
   onPaintRef.current = onPaint;
-  const onInitRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(onInit);
+  const onInitRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(onInit);
   onInitRef.current = onInit;
-  const initializedSizeRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const onInitCleanupRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const effectScratchCanvasesRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const paintingTargets = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new WeakMap);
-  const onPaintCb = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(async () => {
+  const initializedSizeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const onInitCleanupRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const effectScratchCanvasesRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const resizeSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const paintingTargets = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new WeakMap);
+  const onPaintCb = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(async () => {
     if (isRendering && paintState.pendingChildren > 0) {
       return;
     }
@@ -156114,13 +156999,13 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     paintState,
     ancestorPaintState
   ]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     return () => {
       paintState.release?.();
       paintState.release = null;
     };
   }, [paintState]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     const placeholder = canvas2dRef.current;
     if (!placeholder) {
       throw new Error("Canvas not found");
@@ -156140,23 +157025,47 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
       onInitCleanupRef.current = null;
     };
   }, [paintTargetMode]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     committedCanvasSizeRef.current = canvasSizeKey;
+    const paintTarget = paintTargetRef.current;
+    let snapshot = null;
+    if (paintTargetMode === "direct" && (paintTarget.width !== canvasWidth || paintTarget.height !== canvasHeight)) {
+      resizeSnapshotRef.current ??= document.createElement("canvas");
+      snapshot = resizeSnapshotRef.current;
+      resizePaintTarget({
+        target: snapshot,
+        width: paintTarget.width,
+        height: paintTarget.height
+      });
+      const context = snapshot.getContext("2d");
+      if (!context) {
+        throw new Error("Failed to acquire 2D context for canvas resize");
+      }
+      context.reset();
+      context.drawImage(paintTarget, 0, 0);
+    }
     resizePaintTarget({
-      target: paintTargetRef.current,
+      target: paintTarget,
       width: canvasWidth,
       height: canvasHeight
     });
+    if (snapshot) {
+      const context = paintTarget.getContext("2d");
+      if (!context) {
+        throw new Error("Failed to acquire 2D context for canvas resize");
+      }
+      context.drawImage(snapshot, 0, 0, canvasWidth, canvasHeight);
+    }
   }, [canvasWidth, canvasHeight, canvasSizeKey, paintTargetMode]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     const placeholder = canvas2dRef.current;
     placeholder.addEventListener("paint", onPaintCb);
     return () => {
       placeholder.removeEventListener("paint", onPaintCb);
     };
   }, [onPaintCb, paintTargetMode]);
-  const onPaintChangedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  const onPaintChangedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (!onPaintChangedRef.current) {
       onPaintChangedRef.current = true;
       return;
@@ -156167,7 +157076,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     }
     canvas.requestPaint?.();
   }, [onPaint, memoizedEffects]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     const canvas = canvas2dRef.current;
     if (!canvas) {
       return;
@@ -156197,23 +157106,23 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     isRendering,
     ancestorPaintState
   ]);
-  const innerStyle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const innerStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       width,
       height
     };
   }, [width, height]);
-  const canvasStyle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const canvasStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       width,
       height,
       ...style ?? {}
     };
   }, [height, style, width]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)(HtmlInCanvasAncestorContext.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(HtmlInCanvasAncestorContext.Provider, {
     value: paintState,
     children: [
-      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("canvas", {
+      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("canvas", {
         ref: paintTargetMode === "copied" ? canvas2dRef : setVisibleCanvasRef,
         style: paintTargetMode === "copied" ? {
           ...canvasStyle,
@@ -156221,10 +157130,10 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
           visibility: "hidden",
           pointerEvents: "none"
         } : canvasStyle,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)(DefaultPremountContext.Provider, {
-          value: 0,
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(DefaultPremountContext.Provider, {
+          value: canPremount ? inheritedPremountInSeconds : 0,
           children: [
-            /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+            /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
               ref: divRef,
               style: paintTargetMode === "copied" ? { ...innerStyle, visibility: "visible" } : innerStyle,
               children
@@ -156233,7 +157142,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
           ]
         })
       }, paintTargetMode),
-      paintTargetMode === "copied" ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("canvas", {
+      paintTargetMode === "copied" ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("canvas", {
         ref: setVisibleCanvasRef,
         width: canvasWidth,
         height: canvasHeight,
@@ -156243,16 +157152,16 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   });
 });
 HtmlInCanvasContent.displayName = "HtmlInCanvasContent";
-var HtmlInCanvasContentForRendering = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)((props, ref) => {
+var HtmlInCanvasContentForRendering = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((props, ref) => {
   const frame = useCurrentFrame();
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(HtmlInCanvasContent, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(HtmlInCanvasContent, {
     ...props,
     ref,
     renderFrame: frame
   });
 });
 HtmlInCanvasContentForRendering.displayName = "HtmlInCanvasContentForRendering";
-var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
+var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   width,
   height,
   effects = [],
@@ -156280,14 +157189,14 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   const { isRendering } = useRemotionEnvironment();
   const videoEnabled = useVideoEnabled();
   const unsupportedMessage = useHtmlInCanvasUnsupportedMessage();
-  const ancestorPaintState = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(HtmlInCanvasAncestorContext);
+  const ancestorPaintState = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(HtmlInCanvasAncestorContext);
   const isNestedUnsupported = Boolean(ancestorPaintState && !isHtmlInCanvasNestingSupported());
   assertHtmlInCanvasDimensions(width, height);
   resolveHtmlInCanvasPixelDensity(pixelDensity);
   const Content = isRendering ? HtmlInCanvasContentForRendering : HtmlInCanvasContent;
   const memoizedEffectDefinitions = useMemoizedEffectDefinitions(effects);
-  const actualRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const setCanvasRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((node) => {
+  const actualRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const setCanvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((node) => {
     actualRef.current = node;
     if (typeof ref === "function") {
       ref(node);
@@ -156325,11 +157234,11 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     style: premountingStyle,
     componentName: "<HtmlInCanvas />"
   });
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freezeFrame,
     active: isPremountingOrPostmounting,
     _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
       layout: "none",
       durationInFrames,
       name: name ?? "<HtmlInCanvas>",
@@ -156341,21 +157250,21 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
       _remotionInternalPostmountDisplay: effectivePostmountFor || null,
       _remotionInternalIsPremounting: premountingActive,
       _remotionInternalIsPostmounting: postmountingActive,
-      children: !videoEnabled ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(DefaultPremountContext.Provider, {
+      children: !videoEnabled ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DefaultPremountContext.Provider, {
         value: 0,
         children
-      }) : !isRendering && unsupportedMessage !== null ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(HtmlInCanvasFallback, {
+      }) : !isRendering && unsupportedMessage !== null ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(HtmlInCanvasFallback, {
         style: { width, height, ...croppedStyle },
         title: isNestedUnsupported ? "Nested HTML-in-canvas is unavailable" : "HTML-in-canvas is not available",
         label: _remotionInternalFallbackLabel,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(DefaultPremountContext.Provider, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DefaultPremountContext.Provider, {
           value: 0,
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("div", {
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
             style: { width, height },
             children
           })
         })
-      }) : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Content, {
+      }) : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Content, {
         ref: setCanvasRef,
         renderFrame: null,
         width,
@@ -156375,7 +157284,7 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
 });
 HtmlInCanvasInner.displayName = "HtmlInCanvas";
 var htmlInCanvasSchema = {
-  ...baseSchema,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
   pixelDensity: {
     type: "number",
     min: 1,
@@ -156385,11 +157294,11 @@ var htmlInCanvasSchema = {
     description: "Pixel density",
     hiddenFromList: false
   },
-  ...transformSchema,
-  ...backgroundSchema,
-  ...borderSchema,
-  ...borderRadiusSchema,
-  ...cropSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
 };
 var HtmlInCanvasWrapped = withInteractivitySchema({
   Component: HtmlInCanvasInner,
@@ -156418,8 +157327,24 @@ function truncateSrcForLabel(src) {
   return src;
 }
 
+// src/canvas-image/canvas-image-load-state.ts
+var canvasImageLoadReducer = (state, event) => {
+  switch (event.type) {
+    case "load-started":
+      return state.type === "loading" ? state : { type: "loading" };
+    case "image-decoded":
+      return { type: "applying-effects", image: event.image };
+    case "presented":
+      return state.type === "applying-effects" ? { type: "ready", image: state.image } : state;
+    case "load-failed":
+      return state.type === "loading" ? { type: "load-failed" } : state;
+    default:
+      throw new Error("Unknown event " + JSON.stringify(event));
+  }
+};
+
 // src/canvas-image/CanvasImage.tsx
-;
+
 var canvasImageSchema = {
   src: {
     type: "asset",
@@ -156428,8 +157353,8 @@ var canvasImageSchema = {
     description: "Source",
     keyframable: false
   },
-  ...baseSchemaWithoutPlaybackRate,
-  ...cropSchema,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchemaWithoutPlaybackRate */ .IO,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
   fit: {
     type: "enum",
     default: "fill",
@@ -156440,22 +157365,18 @@ var canvasImageSchema = {
       cover: {}
     }
   },
-  ...transformSchema,
-  ...backgroundSchema,
-  ...borderSchema,
-  ...borderRadiusSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
 };
-var continueImageLoadDelay = (pendingLoadDelayRef, setIsLoadPending, continueRender, { markAsReady }) => {
-  const pending = pendingLoadDelayRef.current;
-  if (!pending || pending.continued) {
+var releaseLoadDelay = (pendingLoadHandleRef, continueRender) => {
+  const handle = pendingLoadHandleRef.current;
+  if (handle === null) {
     return;
   }
-  pending.continued = true;
-  if (markAsReady) {
-    setIsLoadPending(false);
-  }
-  continueRender(pending.handle);
-  pendingLoadDelayRef.current = null;
+  pendingLoadHandleRef.current = null;
+  continueRender(handle);
 };
 var setCanvasRef = (setOutputCanvas, ref, canvas) => {
   setOutputCanvas(canvas);
@@ -156536,7 +157457,7 @@ var waitForNextFrame = ({
   const frame = requestAnimationFrame(onFrame);
   return () => cancelAnimationFrame(frame);
 };
-var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
+var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   src,
   crossOrigin,
   width,
@@ -156557,8 +157478,14 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
 }, ref) => {
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const { delayPlayback } = useBufferState();
-  const [outputCanvas, setOutputCanvas] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
-  const [loadedImage, setLoadedImage] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
+  const [outputCanvas, setOutputCanvas] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+  const [loadState, dispatchLoad] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useReducer)(canvasImageLoadReducer, {
+    type: "idle"
+  });
+  const loadedImage = loadState.type === "applying-effects" || loadState.type === "ready" ? loadState.image : null;
+  const isLoadPending = loadState.type === "loading" || loadState.type === "applying-effects";
+  const onErrorRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(onError);
+  onErrorRef.current = onError;
   const actualSrc = usePreload(src);
   const chainState = useEffectChainState(effectsOutputSize);
   const memoizedEffects = useMemoizedEffects({
@@ -156567,20 +157494,21 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     runtimeValues: controls?.runtimeValues ?? null,
     videoConfigValues: controls?.videoConfigValues ?? null
   });
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const pendingLoadDelayRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const [isLoadPending, setIsLoadPending] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const pendingLoadHandleRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const isPremounting = Boolean(sequenceContext?.premounting);
   const isPostmounting = Boolean(sequenceContext?.postmounting);
-  const continuePendingLoadDelay = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => continueImageLoadDelay.bind(null, pendingLoadDelayRef, setIsLoadPending, continueRender), [continueRender]);
-  const sourceCanvas = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const releasePendingLoadDelay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => releaseLoadDelay.bind(null, pendingLoadHandleRef, continueRender), [continueRender]);
+  const sourceCanvas = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     if (typeof document === "undefined") {
       return null;
     }
     return document.createElement("canvas");
   }, []);
-  const canvasRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => setCanvasRef.bind(null, setOutputCanvas, ref), [ref]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  const canvasRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => setCanvasRef.bind(null, setOutputCanvas, ref), [ref]);
+  useReleaseCanvas(sourceCanvas);
+  useReleaseCanvas(outputCanvas);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (!pauseWhenLoading || !isLoadPending || isPremounting || isPostmounting) {
       return;
     }
@@ -156592,7 +157520,7 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     isPremounting,
     pauseWhenLoading
   ]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     const handle = delayRender(`Rendering <CanvasImage> with src="${truncateSrcForLabel(actualSrc)}"`, {
       retries: delayRenderRetries ?? undefined,
       timeoutInMilliseconds: delayRenderTimeoutInMilliseconds ?? undefined
@@ -156601,21 +157529,16 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     let cancelled = false;
     let errorCount = 0;
     let timeoutId = null;
-    setLoadedImage(null);
-    setIsLoadPending(true);
-    pendingLoadDelayRef.current = {
-      handle,
-      continued: false
-    };
+    dispatchLoad({ type: "load-started" });
+    pendingLoadHandleRef.current = handle;
     const attemptLoad = () => {
       loadImage({ src: actualSrc, signal: controller.signal, crossOrigin }).then((image) => {
         if (cancelled) {
           return;
         }
-        setLoadedImage(image);
+        dispatchLoad({ type: "image-decoded", image });
       }).catch((err) => {
         if (err.name === "AbortError") {
-          continuePendingLoadDelay({ markAsReady: false });
           return;
         }
         errorCount++;
@@ -156627,9 +157550,10 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
               attemptLoad();
             }
           }, backoff);
-        } else if (onError) {
-          onError(err);
-          continuePendingLoadDelay({ markAsReady: true });
+        } else if (onErrorRef.current) {
+          onErrorRef.current(err);
+          dispatchLoad({ type: "load-failed" });
+          releasePendingLoadDelay();
         } else {
           cancelRender(err);
         }
@@ -156642,20 +157566,19 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
         clearTimeout(timeoutId);
       }
       controller.abort();
-      continuePendingLoadDelay({ markAsReady: false });
+      releasePendingLoadDelay();
     };
   }, [
     actualSrc,
     cancelRender,
-    continuePendingLoadDelay,
+    releasePendingLoadDelay,
     crossOrigin,
     delayRender,
     delayRenderRetries,
     delayRenderTimeoutInMilliseconds,
-    maxRetries,
-    onError
+    maxRetries
   ]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (!loadedImage || !outputCanvas || !sourceCanvas) {
       return;
     }
@@ -156679,12 +157602,17 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     });
     if (!sourceContext) {
       const error = new Error("Could not get 2D context for <CanvasImage> source canvas");
-      if (onError) {
-        onError(error);
-      } else {
-        cancelRender(error);
+      try {
+        if (onErrorRef.current) {
+          onErrorRef.current(error);
+          dispatchLoad({ type: "presented" });
+          releasePendingLoadDelay();
+        } else {
+          cancelRender(error);
+        }
+      } finally {
+        continueRenderOnce();
       }
-      continueRenderOnce();
       return () => {
         continueRenderOnce();
       };
@@ -156710,7 +157638,8 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
               return;
             }
             continueRenderOnce();
-            continuePendingLoadDelay({ markAsReady: true });
+            dispatchLoad({ type: "presented" });
+            releasePendingLoadDelay();
           }
         });
       }
@@ -156718,10 +157647,11 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
       if (cancelled) {
         return;
       }
-      if (onError) {
-        onError(err);
+      if (onErrorRef.current) {
+        onErrorRef.current(err);
         continueRenderOnce();
-        continuePendingLoadDelay({ markAsReady: true });
+        dispatchLoad({ type: "presented" });
+        releasePendingLoadDelay();
       } else {
         cancelRender(err);
       }
@@ -156736,18 +157666,17 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
     cancelRender,
     chainState,
     continueRender,
-    continuePendingLoadDelay,
+    releasePendingLoadDelay,
     delayRender,
     fit,
     height,
     loadedImage,
     memoizedEffects,
-    onError,
     outputCanvas,
     sourceCanvas,
     width
   ]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("canvas", {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("canvas", {
     ...canvasProps,
     ref: canvasRef,
     width,
@@ -156758,7 +157687,7 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   });
 });
 CanvasImageContent.displayName = "CanvasImageContent";
-var CanvasImageInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
+var CanvasImageInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   src,
   crossOrigin,
   width,
@@ -156798,15 +157727,15 @@ var CanvasImageInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   if (!src) {
     throw new Error('No "src" prop was passed to <CanvasImage>.');
   }
-  const isMedia = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const isMedia = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     type: "image",
     src,
     animated: null
   }), [src]);
   const memoizedEffectDefinitions = useMemoizedEffectDefinitions(effects);
-  const actualRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const actualRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const videoEnabled = useVideoEnabled();
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(ref, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(ref, () => {
     return videoEnabled ? actualRef.current : null;
   }, [videoEnabled]);
   const {
@@ -156842,11 +157771,11 @@ var CanvasImageInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
   if (videoEnabled === false) {
     return null;
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freezeFrame,
     active: isPremountingOrPostmounting,
     _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
       layout: "none",
       from: from ?? 0,
       trimBefore,
@@ -156864,8 +157793,8 @@ var CanvasImageInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({
       _remotionInternalPostmountDisplay: effectivePostmountFor || null,
       _remotionInternalIsPremounting: premountingActive,
       _remotionInternalIsPostmounting: postmountingActive,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContent, {
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CanvasImageContent, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContent, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CanvasImageContent, {
           ref: actualRef,
           src,
           crossOrigin,
@@ -156940,15 +157869,10 @@ var IFrameRefForwarding = ({
   ...props
 }, ref) => {
   const { delayRender, continueRender } = useDelayRender();
-  const handle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const loadedSource = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
+  const handle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const loadedSource = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const { src, srcDoc } = props;
-  const videoEnabled = useVideoEnabled();
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
-    if (!videoEnabled) {
-      loadedSource.current = null;
-      return;
-    }
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (loadedSource.current?.src === src && loadedSource.current?.srcDoc === srcDoc && loadedSource.current !== null) {
       return;
     }
@@ -156968,10 +157892,9 @@ var IFrameRefForwarding = ({
     delayRenderRetries,
     delayRenderTimeoutInMilliseconds,
     src,
-    srcDoc,
-    videoEnabled
+    srcDoc
   ]);
-  const didLoad = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((e) => {
+  const didLoad = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((e) => {
     loadedSource.current = { src, srcDoc };
     if (handle.current !== null) {
       continueRender(handle.current);
@@ -156979,7 +157902,7 @@ var IFrameRefForwarding = ({
     }
     onLoad?.(e);
   }, [onLoad, continueRender, src, srcDoc]);
-  const didGetError = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((e) => {
+  const didGetError = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((e) => {
     loadedSource.current = { src, srcDoc };
     if (handle.current !== null) {
       continueRender(handle.current);
@@ -156991,10 +157914,7 @@ var IFrameRefForwarding = ({
       console.error("Error loading iframe:", e, "Handle the event using the onError() prop to make this message disappear.");
     }
   }, [onError, continueRender, src, srcDoc]);
-  if (!videoEnabled) {
-    return null;
-  }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("iframe", {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("iframe", {
     referrerPolicy: "strict-origin-when-cross-origin",
     ...props,
     ref,
@@ -157002,7 +157922,7 @@ var IFrameRefForwarding = ({
     onLoad: didLoad
   });
 };
-var IFrame = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(IFrameRefForwarding);
+var IFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(IFrameRefForwarding);
 // src/Img.tsx
 
 
@@ -157148,9 +158068,10 @@ var handleImageError = ({
     return;
   }
   errors.current[imageRef.current?.src] = (errors.current[imageRef.current?.src] ?? 0) + 1;
+  const failedMessage = "Error loading image with src: " + truncateSrcForLabel(imageRef.current?.src) + `. Failed ${maxRetries + 1} times (maxRetries: ${maxRetries}). Check that the URL is reachable and returns a valid image. During server-side rendering, the browser may have logged the failed request and its HTTP status code above.`;
   if ((onError || onImageError) && (errors.current[imageRef.current?.src] ?? 0) > maxRetries) {
     onError?.(e);
-    onImageError?.(new Error("Error loading image with src: " + truncateSrcForLabel(imageRef.current?.src)));
+    onImageError?.(new Error(failedMessage));
     return;
   }
   if ((errors.current[imageRef.current?.src] ?? 0) <= maxRetries) {
@@ -157160,7 +158081,7 @@ var handleImageError = ({
     return;
   }
   try {
-    cancelRender("Error loading image with src: " + truncateSrcForLabel(imageRef.current?.src));
+    cancelRender(`${failedMessage} Pass onError to handle the failure.`);
   } catch {}
 };
 var loadImage2 = ({
@@ -157210,8 +158131,7 @@ var loadImage2 = ({
     return;
   }
   current.src = actualSrc;
-  current.decode().then(onComplete).catch((err) => {
-    console.warn(err);
+  current.decode().then(onComplete).catch(() => {
     if (current.complete && current.naturalWidth > 0 && current.naturalHeight > 0) {
       onComplete();
     } else {
@@ -157238,12 +158158,12 @@ var ImgContent = ({
   ref,
   ...props
 }) => {
-  const imageRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const errors = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)({});
+  const imageRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const errors = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({});
   const { delayPlayback } = useBufferState();
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const htmlInCanvasContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(HtmlInCanvasAncestorContext);
-  const [isLoading, setIsLoading] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(false);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const htmlInCanvasContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(HtmlInCanvasAncestorContext);
+  const [isLoading, setIsLoading] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(false);
   const { isClientSideRendering, isRendering } = useRemotionEnvironment();
   const crossOriginValue = getCrossOriginValue({
     crossOrigin: crossOrigin ?? (htmlInCanvasContext === null ? undefined : "anonymous"),
@@ -157254,13 +158174,13 @@ var ImgContent = ({
   if (!_propsValid) {
     throw new Error("typecheck error");
   }
-  const imageCallbackRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => setImageRef.bind(null, imageRef, ref ?? null), [ref]);
+  const imageCallbackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => setImageRef.bind(null, imageRef, ref ?? null), [ref]);
   const actualSrc = usePreload(src);
-  const retryIn = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => retryImage.bind(null, imageRef), []);
+  const retryIn = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => retryImage.bind(null, imageRef), []);
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const isPremounting = Boolean(sequenceContext?.premounting);
   const isPostmounting = Boolean(sequenceContext?.postmounting);
-  const didGetError = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => handleImageError.bind(null, {
+  const didGetError = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => handleImageError.bind(null, {
     errors,
     imageRef,
     onError: onError ?? null,
@@ -157270,7 +158190,7 @@ var ImgContent = ({
     retryIn
   }), [cancelRender, maxRetries, onError, onImageError, retryIn]);
   if (typeof window !== "undefined") {
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
       if (!pauseWhenLoading || !isLoading || isPremounting || isPostmounting) {
         return;
       }
@@ -157282,7 +158202,7 @@ var ImgContent = ({
       isPremounting,
       pauseWhenLoading
     ]);
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(loadImage2.bind(null, {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(loadImage2.bind(null, {
       imageRef,
       errors,
       actualSrc,
@@ -157302,7 +158222,7 @@ var ImgContent = ({
       delayRender
     ]);
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("img", {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("img", {
     ...props,
     ref: imageCallbackRef,
     crossOrigin: crossOriginValue,
@@ -157335,7 +158255,7 @@ var NativeImgInner = ({
   if (!src) {
     throw new Error('No "src" prop was passed to <Img>.');
   }
-  const isMedia = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const isMedia = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     type: "image",
     src,
     animated: null
@@ -157370,11 +158290,11 @@ var NativeImgInner = ({
     style: premountingStyle,
     componentName: "<Img />"
   });
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freezeFrame,
     active: isPremountingOrPostmounting,
     _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
       layout: "none",
       from: from ?? 0,
       trimBefore,
@@ -157391,8 +158311,8 @@ var NativeImgInner = ({
       controls,
       showInTimeline: showInTimeline ?? true,
       hidden,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContent, {
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(ImgContent, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContent, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ImgContent, {
           src,
           style: croppedStyle ?? undefined,
           ...props
@@ -157410,12 +158330,12 @@ var imgSchema = {
     description: "Source",
     keyframable: false
   },
-  ...baseSchemaWithoutPlaybackRate,
-  ...cropSchema,
-  ...transformSchema,
-  ...backgroundSchema,
-  ...borderSchema,
-  ...borderRadiusSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchemaWithoutPlaybackRate */ .IO,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
 };
 var imgCanvasFallbackIncompatibleProps = new Set([
   "alt",
@@ -157491,9 +158411,9 @@ var ImgWithPreview = ({
   onImageError,
   ...props
 }) => {
-  const shouldPauseWhenLoading = resolveV5Default(pauseWhenLoading);
-  const nativeImageRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const nativeRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((image) => {
+  const shouldPauseWhenLoading = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenLoading);
+  const nativeImageRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const nativeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((image) => {
     nativeImageRef.current = image;
     if (typeof ref === "function") {
       ref(image);
@@ -157501,15 +158421,15 @@ var ImgWithPreview = ({
       ref.current = image;
     }
   }, [ref]);
-  const [nativePreview, setNativePreview] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
+  const [nativePreview, setNativePreview] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
   const preview = useEffectPreview(controls?.runtimeValues ?? null);
-  const previewStore = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(EffectPreviewContext);
-  const onPreviewError = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const previewStore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(EffectPreviewContext);
+  const onPreviewError = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     if (previewStore.getSnapshot(controls?.runtimeValues ?? null) !== null) {
       previewStore.setPreview(null);
     }
   }, [controls?.runtimeValues, previewStore]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (preview === null || effects.length > 0) {
       setNativePreview(null);
       return;
@@ -157553,7 +158473,7 @@ var ImgWithPreview = ({
   const nativePreviewIsCurrent = nativePreview !== null && nativePreview.source === src && nativePreview.srcSet === (props.srcSet ?? null) && nativePreview.sizes === (props.sizes ?? null);
   const nativeSnapshot = effects.length === 0 && preview !== null && nativePreviewIsCurrent ? nativePreview : null;
   if (effects.length === 0 && nativeSnapshot === null) {
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(NativeImgInner, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(NativeImgInner, {
       ...props,
       ref: nativeRef,
       hidden,
@@ -157600,7 +158520,7 @@ var ImgWithPreview = ({
     height: nativeSnapshot.cssHeight,
     ...style
   };
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CanvasImageWithPrivateProps, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CanvasImageWithPrivateProps, {
     src: nativeSnapshot?.snapshotSrc ?? src,
     width: canvasWidth,
     height: canvasHeight,
@@ -157641,7 +158561,7 @@ var ImgInner = (props) => {
   if (videoEnabled === false) {
     return null;
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(ImgWithPreview, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ImgWithPreview, {
     ...props
   });
 };
@@ -157673,33 +158593,33 @@ var makeRemotionComponentIdentity = ({
   return `${sourcePathToIdentityPrefix(packageName)}.${componentName}`;
 };
 var interactiveElementSchema = {
-  ...baseSchema,
-  ...transformSchema,
-  ...cropSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
 };
 var interactiveBackgroundElementSchema = {
   ...interactiveElementSchema,
-  ...backgroundSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu
 };
 var interactiveBorderElementSchema = {
   ...interactiveBackgroundElementSchema,
-  ...borderSchema,
-  ...borderRadiusSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
 };
 var interactiveTextElementSchema = {
   ...interactiveBorderElementSchema,
-  ...textSchema,
-  ...childrenSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
 };
 var interactiveSvgTextElementSchema = {
   ...interactiveElementSchema,
-  ...svgPaintSchema,
-  ...textSchema,
-  ...childrenSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
 };
 var interactiveSvgElementSchema = {
   ...interactiveElementSchema,
-  ...svgPaintSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0
 };
 var interactiveSvgPathElementSchema = {
   ...interactiveSvgElementSchema,
@@ -157712,11 +158632,11 @@ var interactiveSvgPathElementSchema = {
 };
 var interactiveSvgStrokeElementSchema = {
   ...interactiveElementSchema,
-  ...svgStrokeSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgStrokeSchema */ .ib
 };
 var interactiveSvgRootElementSchema = {
   ...interactiveBorderElementSchema,
-  ...svgPaintSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0
 };
 var setRef2 = (ref, value) => {
   if (typeof ref === "function") {
@@ -157740,8 +158660,8 @@ var withSchema = (untypedOptions) => {
     layout = "none",
     ...rest
   } = options;
-  const ComponentWrappedInSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)((props, ref) => {
-    const { canvasContent, compositions } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(CompositionManager);
+  const ComponentWrappedInSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((props, ref) => {
+    const { canvasContent, compositions } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CompositionManager);
     const componentIdentity = resolveComponentIdentity(Wrapped);
     const isCurrentComposition = compositions.some((composition) => canvasContent?.type === "composition" && composition.id === canvasContent.compositionId && composition.componentFromProps === componentIdentity);
     const { width, height, ...propsWithoutDimensions } = props;
@@ -157800,10 +158720,10 @@ var withSchema = (untypedOptions) => {
       style: premountingStyle,
       componentName
     });
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
       frame: freezeFrame,
       active: isPremountingOrPostmounting,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceWithoutSchema, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceWithoutSchema, {
         _remotionInternalSingleChildComponent: isCurrentComposition ? null : componentIdentity,
         layout,
         ...layout === "absolute-fill" ? {
@@ -157827,7 +158747,7 @@ var withSchema = (untypedOptions) => {
         _remotionInternalPostmountDisplay: effectivePostmountFor || null,
         _remotionInternalIsPremounting: premountingActive,
         _remotionInternalIsPostmounting: postmountingActive,
-        children: react__WEBPACK_IMPORTED_MODULE_0__.createElement(Component, {
+        children: react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
           ...componentPropsWithoutCropping,
           ...layout === "none" ? { style: croppedStyle ?? undefined, ref } : {}
         })
@@ -157840,9 +158760,9 @@ var withSchema = (untypedOptions) => {
     componentName,
     schema: {
       ...schema,
-      ...transformSchema,
-      ...baseSchema,
-      ...cropSchema
+      ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+      ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+      ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
     },
     supportsEffects: false
   });
@@ -157859,7 +158779,7 @@ var create = (untypedOptions) => {
   });
 };
 var makeInteractiveElement = (tag, displayName, schema) => {
-  const Inner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)((propsWithControls, ref) => {
+  const Inner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((propsWithControls, ref) => {
     const {
       durationInFrames,
       from,
@@ -157912,14 +158832,14 @@ var makeInteractiveElement = (tag, displayName, schema) => {
       style: premountingStyle,
       componentName: displayName
     });
-    const callbackRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((element) => {
+    const callbackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((element) => {
       setRef2(ref, element);
     }, [ref]);
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Freeze, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
       frame: freezeFrame,
       active: isPremountingOrPostmounting,
       _remotionInternalIsPremounting: premountingActive,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
         layout: "none",
         from: from ?? 0,
         trimBefore,
@@ -157936,7 +158856,7 @@ var makeInteractiveElement = (tag, displayName, schema) => {
         _remotionInternalPostmountDisplay: effectivePostmountFor || null,
         _remotionInternalIsPremounting: premountingActive,
         _remotionInternalIsPostmounting: postmountingActive,
-        children: react__WEBPACK_IMPORTED_MODULE_0__.createElement(tag, {
+        children: react__WEBPACK_IMPORTED_MODULE_1__.createElement(tag, {
           ...props,
           style: croppedStyle ?? undefined,
           ref: callbackRef
@@ -157968,19 +158888,19 @@ var makeInteractiveSvgStrokeElement = (tag, displayName) => {
   return makeInteractiveElement(tag, displayName, interactiveSvgStrokeElementSchema);
 };
 var Interactive = {
-  baseSchema,
-  captionsSchema,
-  childrenSchema,
-  transformSchema,
-  textSchema,
-  backgroundSchema,
-  borderSchema,
-  borderRadiusSchema,
-  cropSchema,
-  svgPaintSchema,
-  svgStrokeSchema,
-  premountSchema,
-  sequenceSchema,
+  baseSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  captionsSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .captionsSchema */ .FC,
+  childrenSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT,
+  transformSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  textSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  backgroundSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  borderSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  borderRadiusSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
+  cropSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
+  svgPaintSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0,
+  svgStrokeSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgStrokeSchema */ .ib,
+  premountSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .premountSchema */ .oN,
+  sequenceSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
   withSchema,
   create,
   _internalMakeRemotionComponentIdentity: makeRemotionComponentIdentity,
@@ -158033,7 +158953,7 @@ var getAudioSyncAnchorTolerance = (audioContext) => {
 
 // src/CompositionManager.tsx
 
-var compositionsRef = react__WEBPACK_IMPORTED_MODULE_0__.createRef();
+var compositionsRef = react__WEBPACK_IMPORTED_MODULE_1__.createRef();
 
 // src/CompositionManagerProvider.tsx
 
@@ -158041,19 +158961,19 @@ var compositionsRef = react__WEBPACK_IMPORTED_MODULE_0__.createRef();
 // src/CompositionRegistryProvider.tsx
 
 
-var useIsomorphicLayoutEffect6 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_0__.useEffect : react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
+var useIsomorphicLayoutEffect7 = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_1__.useEffect : react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
 var CompositionRegistryFallbackProvider = withCommittedMetadata(CompositionRegistryFallbackContext.Provider);
-var CompositionRegistryProvider = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({ children, onSnapshot }, flushSnapshotRef) => {
+var CompositionRegistryProvider = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({ children, onSnapshot }, flushSnapshotRef) => {
   const { isStudio } = useRemotionEnvironment();
-  const [managerId] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => String(Math.random()));
-  const [useCommitObserver, setUseCommitObserver] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => isStudio && isCommitRegistrationObserverInstalled());
-  const observedCommitRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const observerFailedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const onSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(onSnapshot);
-  const lastSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const pendingSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const flushSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const [managerId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const [useCommitObserver, setUseCommitObserver] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => isStudio && isCommitRegistrationObserverInstalled());
+  const observedCommitRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const observerFailedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const onSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(onSnapshot);
+  const lastSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const pendingSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const flushSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     const pending = pendingSnapshotRef.current;
     pendingSnapshotRef.current = null;
     if (pending === null || unmountedRef.current) {
@@ -158067,8 +158987,8 @@ var CompositionRegistryProvider = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardR
     lastSnapshotRef.current = committed;
     onSnapshotRef.current(committed);
   }, []);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(flushSnapshotRef, () => flushSnapshot, [flushSnapshot]);
-  const queueSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((snapshot) => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(flushSnapshotRef, () => flushSnapshot, [flushSnapshot]);
+  const queueSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((snapshot) => {
     const alreadyPending = pendingSnapshotRef.current !== null;
     pendingSnapshotRef.current = snapshot;
     if (alreadyPending) {
@@ -158076,14 +158996,14 @@ var CompositionRegistryProvider = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardR
     }
     queueMicrotask(flushSnapshot);
   }, [flushSnapshot]);
-  const onObservedSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((snapshot) => {
+  const onObservedSnapshot = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((snapshot) => {
     if (observerFailedRef.current) {
       return;
     }
     observedCommitRef.current = true;
     queueSnapshot(snapshot);
   }, [queueSnapshot]);
-  const fallbackRegistry = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const fallbackRegistry = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     const entries = new Map;
     const getSnapshot = () => {
       const compositions = [];
@@ -158108,7 +159028,7 @@ var CompositionRegistryProvider = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardR
     };
     return { entries, notifyCommit: () => queueSnapshot(getSnapshot) };
   }, [queueSnapshot]);
-  useIsomorphicLayoutEffect6(() => {
+  useIsomorphicLayoutEffect7(() => {
     if (onSnapshotRef.current !== onSnapshot) {
       const previous = lastSnapshotRef.current;
       lastSnapshotRef.current = null;
@@ -158121,7 +159041,7 @@ var CompositionRegistryProvider = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardR
       fallbackRegistry.notifyCommit();
     }
   }, [fallbackRegistry, onSnapshot, queueSnapshot, useCommitObserver]);
-  useIsomorphicLayoutEffect6(() => {
+  useIsomorphicLayoutEffect7(() => {
     unmountedRef.current = false;
     let unmounted = false;
     const onRegistrationError = () => {
@@ -158154,12 +159074,12 @@ var CompositionRegistryProvider = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardR
       }
     };
   }, [isStudio, useCommitObserver]);
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => isStudio ? {
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => isStudio ? {
     type: "composition-manager",
     id: managerId,
     onCommit: useCommitObserver ? onObservedSnapshot : null
   } : null, [isStudio, managerId, onObservedSnapshot, useCommitObserver]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CompositionRegistryFallbackProvider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionRegistryFallbackProvider, {
     value: useCommitObserver ? null : fallbackRegistry,
     _remotionCommitMetadata: metadata,
     children
@@ -158175,11 +159095,11 @@ var CompositionManagerProvider = ({
   initialCompositions,
   initialCanvasContent
 }) => {
-  const committedKeysRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Set);
-  const flushSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const committedDescriptorsRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(new Map);
-  const [registrationError, setRegistrationError] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
-  const [registry] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => createRegistryStore({
+  const committedKeysRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Set);
+  const flushSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const committedDescriptorsRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Map);
+  const [registrationError, setRegistrationError] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+  const [registry] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => createRegistryStore({
     compositions: initialCompositions.map((composition, order) => ({
       ...composition,
       order
@@ -158187,9 +159107,9 @@ var CompositionManagerProvider = ({
     folders: []
   }));
   const { compositions, folders } = useSyncExternalStore2(registry.subscribe, registry.getSnapshot, registry.getSnapshot);
-  const [canvasContent, setCanvasContent] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(initialCanvasContent);
-  const [currentAssetMetadata, setCurrentAssetMetadata] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
-  const onCommitRegistrations = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((pending) => {
+  const [canvasContent, setCanvasContent] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(initialCanvasContent);
+  const [currentAssetMetadata, setCurrentAssetMetadata] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+  const onCommitRegistrations = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((pending) => {
     const previousKeys = committedKeysRef.current;
     const previousDescriptors = committedDescriptorsRef.current;
     const existingIds = new Set(registry.getSnapshot().compositions.map((composition) => composition.id));
@@ -158233,7 +159153,7 @@ var CompositionManagerProvider = ({
       return nextCompositions === current.compositions && nextFolders === current.folders ? current : { compositions: nextCompositions, folders: nextFolders };
     });
   }, [registry]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(compositionsRef, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(compositionsRef, () => {
     return {
       getCompositions: () => {
         flushSnapshotRef.current?.();
@@ -158241,12 +159161,12 @@ var CompositionManagerProvider = ({
       }
     };
   }, [registry]);
-  const compositionManagerSetters = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const compositionManagerSetters = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     setCanvasContent,
     setCurrentAssetMetadata,
     onlyRenderComposition
   }), [onlyRenderComposition]);
-  const compositionManagerContextValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const compositionManagerContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       compositions,
       folders,
@@ -158261,19 +159181,19 @@ var CompositionManagerProvider = ({
     currentAssetMetadata,
     canvasContent
   ]);
-  const compositionManagerRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(compositionManagerContextValue);
+  const compositionManagerRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(compositionManagerContextValue);
   compositionManagerRef.current = compositionManagerContextValue;
   if (registrationError !== null) {
     throw registrationError;
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CompositionRegistryProvider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionRegistryProvider, {
     ref: flushSnapshotRef,
     onSnapshot: onCommitRegistrations,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CompositionManager.Provider, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionManager.Provider, {
       value: compositionManagerContextValue,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CompositionManagerRefContext.Provider, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionManagerRefContext.Provider, {
         value: compositionManagerRef,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CompositionSetters.Provider, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionSetters.Provider, {
           value: compositionManagerSetters,
           children
         })
@@ -158394,6 +159314,18 @@ var makeDefaultPreviewCSS = (scope, backgroundColor) => {
   `;
 };
 
+// src/dispose-mediabunny-input.ts
+var disposeMediabunnyInput = (input, logLevel, tag) => {
+  const onError = (error) => {
+    Log.warn({ logLevel, tag }, "Failed to dispose media input:", error);
+  };
+  try {
+    Promise.resolve(input.dispose()).catch(onError);
+  } catch (error) {
+    onError(error);
+  }
+};
+
 // src/effects/create-curve-sampler.ts
 var createCurveSampler = (points, interpolation) => {
   const distances = points.slice(1).map((point, index) => Math.hypot(point[0] - points[index][0], point[1] - points[index][1]));
@@ -158468,7 +159400,7 @@ var getPreviewDomElement = () => {
 
 // src/max-video-cache-size.ts
 
-var MaxMediaCacheSizeContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
+var MaxMediaCacheSizeContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
 
 // src/media-resource-manager.ts
 var disposeResource = (resource) => {
@@ -158587,7 +159519,7 @@ var globalMediaResourceManager = makeMediaResourceManager();
 
 // src/playback-pitch-context.ts
 
-var PlaybackPitchContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.createContext)(false);
+var PlaybackPitchContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
 
 // src/register-root.ts
 var Root = null;
@@ -158634,29 +159566,29 @@ var RemotionRootContexts = ({
   frameState,
   _experimentalKeepAudioContextAlive
 }) => {
-  const logging = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const logging = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return { logLevel, mountTime: Date.now() };
   }, [logLevel]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(LogLevelContext.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LogLevelContext.Provider, {
     value: logging,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TimelineContextProvider, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineContextProvider, {
       frameState,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(MediaEnabledProvider, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(MediaEnabledProvider, {
         videoEnabled,
         audioEnabled,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(EditorPropsProvider, {
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(PrefetchProvider, {
-            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceManagerProvider, {
-              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(DurationsContextProvider, {
-                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(BufferingProvider, {
-                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SharedAudioContextProvider, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(EditorPropsProvider, {
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PrefetchProvider, {
+            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceManagerProvider, {
+              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DurationsContextProvider, {
+                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(BufferingProvider, {
+                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SharedAudioContextProvider, {
                     audioLatencyHint,
                     audioEnabled,
                     previewSampleRate,
                     _experimentalKeepAudioContextAlive,
-                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SharedAudioTagsContextProvider, {
+                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SharedAudioTagsContextProvider, {
                       numberOfAudioTags,
-                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VideoProvider, {
+                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoProvider, {
                         children
                       })
                     })
@@ -158713,36 +159645,7 @@ var makeRenderResourceManager = () => {
     }
   };
 };
-var RenderResourceManagerContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
-
-// src/codec.ts
-var validCodecs = [
-  "h264",
-  "h265",
-  "vp8",
-  "vp9",
-  "av1",
-  "mp3",
-  "aac",
-  "wav",
-  "prores",
-  "h264-mkv",
-  "h264-ts",
-  "gif"
-];
-
-// src/validation/validate-default-codec.ts
-function validateCodec(defaultCodec, location, name) {
-  if (typeof defaultCodec === "undefined") {
-    return;
-  }
-  if (typeof defaultCodec !== "string") {
-    throw new TypeError(`The "${name}" prop ${location} must be a string, but you passed a value of type ${typeof defaultCodec}.`);
-  }
-  if (!validCodecs.includes(defaultCodec)) {
-    throw new Error(`The "${name}" prop ${location} must be one of ${validCodecs.join(", ")}, but you passed ${defaultCodec}.`);
-  }
-}
+var RenderResourceManagerContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
 
 // src/resolve-video-config.ts
 var validateCalculated = ({
@@ -158756,18 +159659,18 @@ var validateCalculated = ({
   const calculateMetadataErrorLocation = `calculated by calculateMetadata() for the composition "${compositionId}"`;
   const defaultErrorLocation = `of the "<Composition />" component with the id "${compositionId}"`;
   const width = calculated?.width ?? compositionWidth ?? undefined;
-  validateDimension(width, "width", calculated?.width ? calculateMetadataErrorLocation : defaultErrorLocation);
+  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(width, "width", calculated?.width ? calculateMetadataErrorLocation : defaultErrorLocation);
   const height = calculated?.height ?? compositionHeight ?? undefined;
-  validateDimension(height, "height", calculated?.height ? calculateMetadataErrorLocation : defaultErrorLocation);
+  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(height, "height", calculated?.height ? calculateMetadataErrorLocation : defaultErrorLocation);
   const fps = calculated?.fps ?? compositionFps ?? null;
-  validateFps(fps, calculated?.fps ? calculateMetadataErrorLocation : defaultErrorLocation, false);
+  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateFps */ .wq)(fps, calculated?.fps ? calculateMetadataErrorLocation : defaultErrorLocation, false);
   const durationInFrames = calculated?.durationInFrames ?? compositionDurationInFrames ?? null;
-  validateDurationInFrames(durationInFrames, {
+  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
     allowFloats: false,
     component: `of the "<Composition />" component with the id "${compositionId}"`
   });
   const defaultCodec = calculated?.defaultCodec;
-  validateCodec(defaultCodec, calculateMetadataErrorLocation, "defaultCodec");
+  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateCodec */ .Fp)(defaultCodec, calculateMetadataErrorLocation, "defaultCodec");
   const defaultOutName = calculated?.defaultOutName;
   const defaultVideoImageFormat = calculated?.defaultVideoImageFormat;
   const defaultPixelFormat = calculated?.defaultPixelFormat;
@@ -158814,8 +159717,8 @@ var makeVideoConfigWithMetadata = ({
     videoConfig: {
       ...data,
       id: compositionId,
-      defaultProps: serializeThenDeserializeInStudio(defaultProps ?? {}),
-      props: serializeThenDeserializeInStudio(calculated?.props ?? originalProps),
+      defaultProps: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(defaultProps ?? {}),
+      props: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(calculated?.props ?? originalProps),
       defaultCodec: data.defaultCodec ?? null,
       defaultOutName: data.defaultOutName ?? null,
       defaultVideoImageFormat: data.defaultVideoImageFormat ?? null,
@@ -158834,14 +159737,32 @@ var resolveVideoConfigWithMetadata = ({
   compositionDurationInFrames,
   compositionFps,
   compositionHeight,
-  compositionWidth
+  compositionWidth,
+  schema
 }) => {
+  if (schema && (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering) {
+    const parseResult = schema.safeParse(originalProps);
+    if (!parseResult.success) {
+      const issues = parseResult.error.issues.map((issue) => {
+        const path = issue.path.length === 0 ? "(root)" : issue.path.map(String).join(".");
+        return `  - ${path}: ${issue.message}`;
+      }).join(`
+`);
+      const message = `The props of the composition "${compositionId}" do not match its schema:
+${issues}`;
+      if (_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .ENABLE_V5_BREAKING_CHANGES */ .Gu) {
+        throw new Error(message);
+      }
+      Log.warn({ logLevel: window.remotion_logLevel ?? "info", tag: null }, `${message}
+Rendering continues with these props. In Remotion 5.0, this will be an error.`);
+    }
+  }
   const calculatedProm = calculateMetadata ? calculateMetadata({
     defaultProps,
     props: originalProps,
     abortSignal: signal,
     compositionId,
-    isRendering: getRemotionEnvironment().isRendering
+    isRendering: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering
   }) : null;
   if (calculatedProm !== null && typeof calculatedProm === "object" && "then" in calculatedProm) {
     return calculatedProm.then((c) => {
@@ -158905,11 +159826,11 @@ var resolveVideoConfigOrCatch = (params) => {
 
 // src/sequence-stack-traces.ts
 
-var SequenceStackTracesUpdateContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(() => {});
+var SequenceStackTracesUpdateContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(() => {});
 
 // src/setup-env-variables.ts
 var getEnvVariables = () => {
-  if (getRemotionEnvironment().isRendering) {
+  if ((0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering) {
     const param = window.remotion_envVariables;
     if (!param) {
       return {};
@@ -158942,10 +159863,10 @@ var {
   freeze: _freeze,
   layout: _layout,
   ...trackSequenceSchema
-} = sequenceSchema;
+} = _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK;
 var trackSchema = {
   ...trackSequenceSchema,
-  ...sequenceTimingSchema
+  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo
 };
 var TrackWithoutSchema = ({
   name = "Track",
@@ -158953,11 +159874,11 @@ var TrackWithoutSchema = ({
   layout = "none",
   ...props
 }) => {
-  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => String(Math.random()));
-  const value = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({ id, name }), [id, name]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TimelineTrackContext.Provider, {
+  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const value = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ id, name }), [id, name]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineTrackContext.Provider, {
     value,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceWithoutSchema, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceWithoutSchema, {
       _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/track",
       ...props,
       name,
@@ -158968,7 +159889,7 @@ var TrackWithoutSchema = ({
   });
 };
 var Track = withInteractivitySchema({
-  Component: (props) => /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TrackWithoutSchema, {
+  Component: (props) => /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TrackWithoutSchema, {
     ...props,
     layout: "none"
   }),
@@ -158981,7 +159902,7 @@ addSequenceStackTraces(Track);
 
 // src/use-pixel-density.ts
 
-var PixelDensityContext = react__WEBPACK_IMPORTED_MODULE_0__.createContext(null);
+var PixelDensityContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
 var getBrowserPixelDensity = () => {
   if (typeof window === "undefined") {
     return 1;
@@ -158989,8 +159910,8 @@ var getBrowserPixelDensity = () => {
   return window.devicePixelRatio || 1;
 };
 var usePixelDensity = (options) => {
-  const pixelDensity = useContext51(PixelDensityContext);
-  const canUseRemotionHooks = useContext51(CanUseRemotionHooks);
+  const pixelDensity = useContext53(PixelDensityContext);
+  const canUseRemotionHooks = useContext53(CanUseRemotionHooks);
   if (pixelDensity !== null) {
     return pixelDensity;
   }
@@ -159006,23 +159927,46 @@ var usePixelDensity = (options) => {
 `));
 };
 
+// src/video/emit-video-frame.ts
+
+var useEmitVideoFrame = ({
+  ref,
+  onVideoFrame
+}) => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+    const { current } = ref;
+    if (!current) {
+      return;
+    }
+    if (!onVideoFrame) {
+      return;
+    }
+    let handle = 0;
+    const callback = (_now, metadata) => {
+      if (!ref.current) {
+        return;
+      }
+      onVideoFrame(ref.current, _now, metadata);
+      handle = ref.current.requestVideoFrameCallback(callback);
+    };
+    onVideoFrame(current);
+    if (!current.requestVideoFrameCallback) {
+      return;
+    }
+    handle = current.requestVideoFrameCallback(callback);
+    return () => {
+      if (handle) {
+        current.cancelVideoFrameCallback(handle);
+      }
+    };
+  }, [onVideoFrame, ref]);
+};
+
 // src/video/OffthreadVideo.tsx
 
 
 // src/video/OffthreadVideoForRendering.tsx
 
-
-// src/video/offthread-video-source.ts
-var getOffthreadVideoSource = ({
-  src,
-  transparent,
-  currentTime,
-  toneMapped
-}) => {
-  return `http://localhost:${window.remotion_proxyPort}/proxy?src=${encodeURIComponent(getAbsoluteSrc(src))}&time=${encodeURIComponent(Math.max(0, currentTime))}&transparent=${String(transparent)}&toneMapped=${String(toneMapped)}`;
-};
-
-// src/video/OffthreadVideoForRendering.tsx
 
 var OffthreadVideoForRendering = ({
   onError,
@@ -159048,14 +159992,14 @@ var OffthreadVideoForRendering = ({
   const frame = useCurrentFrame();
   const volumePropsFrame = useFrameForVolumeProp(loopVolumeCurveBehavior);
   const videoConfig = useUnsafeVideoConfig();
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const sequencePlaybackRate = sequenceContext?.playbackRate ?? 1;
-  const audioStartFrame = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(Html5MediaTrimContext);
-  const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(RenderAssetManager);
+  const audioStartFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(Html5MediaTrimContext);
+  const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(RenderAssetManager);
   if (!src) {
     throw new TypeError("No `src` was passed to <OffthreadVideo>.");
   }
-  const id = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => `offthreadvideo-${random(src)}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`, [
+  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `offthreadvideo-${(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(src)}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`, [
     src,
     sequenceContext?.cumulatedFrom,
     sequenceContext?.relativeFrom,
@@ -159077,7 +160021,7 @@ var OffthreadVideoForRendering = ({
   if (!videoConfig) {
     throw new Error("No video config found");
   }
-  ;(0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  ;(0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (!src) {
       throw new Error("No src passed");
     }
@@ -159086,7 +160030,7 @@ var OffthreadVideoForRendering = ({
     }
     registerRenderAsset({
       type: "video",
-      src: getAbsoluteSrc(src),
+      src: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(src),
       id,
       frame: absoluteFrame,
       volume,
@@ -159114,24 +160058,24 @@ var OffthreadVideoForRendering = ({
     audioStreamIndex,
     preservePitch
   ]);
-  const currentTime = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return getExpectedMediaFrameUncorrected({
+  const currentTime = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getExpectedMediaFrameUncorrected */ .Cu)({
       frame,
       playbackRate: playbackRate || 1,
       startFrom: audioStartFrame
     }) / videoConfig.fps;
   }, [frame, audioStartFrame, playbackRate, videoConfig.fps]);
-  const actualSrc = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return getOffthreadVideoSource({
+  const actualSrc = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getOffthreadVideoSource */ .Gj)({
       src,
       currentTime,
       transparent,
       toneMapped
     });
   }, [toneMapped, currentTime, src, transparent]);
-  const [imageSrc, setImageSrc] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
+  const [imageSrc, setImageSrc] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
   const { delayRender, continueRender, cancelRender } = useDelayRender();
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     setImageSrc(null);
     if (!videoEnabled) {
       return;
@@ -159206,17 +160150,17 @@ var OffthreadVideoForRendering = ({
     cancelRender,
     delayRender
   ]);
-  const onErr = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const onErr = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     if (onError) {
       onError?.(new Error("Failed to load image with src " + imageSrc));
     } else {
       cancelRender("Failed to load image with src " + imageSrc);
     }
   }, [imageSrc, onError, cancelRender]);
-  const className = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
-    return [OBJECTFIT_CONTAIN_CLASS_NAME, props.className].filter(truthy).join(" ");
+  const className = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return [OBJECTFIT_CONTAIN_CLASS_NAME, props.className].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
   }, [props.className]);
-  const onImageFrame = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((img) => {
+  const onImageFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((img) => {
     if (onVideoFrame) {
       onVideoFrame(img);
     }
@@ -159225,7 +160169,7 @@ var OffthreadVideoForRendering = ({
     return null;
   }
   continueRender(imageSrc.handle);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Img, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Img, {
     src: imageSrc.src,
     delayRenderRetries,
     delayRenderTimeoutInMilliseconds,
@@ -159238,41 +160182,6 @@ var OffthreadVideoForRendering = ({
 
 // src/video/VideoForPreview.tsx
 
-
-// src/video/emit-video-frame.ts
-
-var useEmitVideoFrame = ({
-  ref,
-  onVideoFrame
-}) => {
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
-    const { current } = ref;
-    if (!current) {
-      return;
-    }
-    if (!onVideoFrame) {
-      return;
-    }
-    let handle = 0;
-    const callback = (_now, metadata) => {
-      if (!ref.current) {
-        return;
-      }
-      onVideoFrame(ref.current, _now, metadata);
-      handle = ref.current.requestVideoFrameCallback(callback);
-    };
-    onVideoFrame(current);
-    if (!current.requestVideoFrameCallback) {
-      return;
-    }
-    handle = current.requestVideoFrameCallback(callback);
-    return () => {
-      if (handle) {
-        current.cancelVideoFrameCallback(handle);
-      }
-    };
-  }, [onVideoFrame, ref]);
-};
 
 // src/video/MediaPlaybackError.ts
 class MediaPlaybackError extends Error {
@@ -159287,12 +160196,12 @@ class MediaPlaybackError extends Error {
 // src/video/VideoForPreview.tsx
 ;
 var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
-  const context = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SharedAudioContext);
+  const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioContext);
   if (!context) {
     throw new Error("SharedAudioContext not found");
   }
-  const videoRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const sharedSource = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const videoRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const sharedSource = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     if (!context.audioContext) {
       return null;
     }
@@ -159301,7 +160210,8 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
       ref: videoRef
     });
   }, [context.audioContext]);
-  const effectToUse = react__WEBPACK_IMPORTED_MODULE_0__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
+  const getSource = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => sharedSource, [sharedSource]);
+  const effectToUse = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
   effectToUse(() => {
     return scheduleMediaSourceCleanup.bind(null, sharedSource?.cleanup ?? null);
   }, [sharedSource]);
@@ -159342,8 +160252,8 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
     throw new Error("typecheck error");
   }
   const { fps, durationInFrames } = useVideoConfig();
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const htmlInCanvasContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(HtmlInCanvasAncestorContext);
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const htmlInCanvasContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(HtmlInCanvasAncestorContext);
   const logLevel = useLogLevel();
   const mountTime = useMountTime();
   if (typeof acceptableTimeShift !== "undefined") {
@@ -159375,11 +160285,11 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
     logLevel,
     mediaRef: videoRef,
     volume: userPreferredVolume,
-    source: sharedSource,
+    getSource,
     shouldUseWebAudioApi: useWebAudioApi ?? false
   });
   const actualFrom = parentSequence ? parentSequence.relativeFrom : 0;
-  const duration = parentSequence ? Math.min(parentSequence.durationInFrames, durationInFrames) : durationInFrames;
+  const duration = durationInFrames + (parentSequence?.trimBefore ?? 0);
   const preloadedSrc = usePreload(src);
   const actualSrc = useAppendVideoFragment({
     actualSrc: preloadedSrc,
@@ -159387,16 +160297,16 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
     duration,
     fps
   });
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(ref, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(ref, () => {
     return videoRef.current;
   }, []);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => playbackLogging({
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => playbackLogging({
     logLevel,
     message: `Mounting video with source = ${actualSrc}, v=${VERSION}, user agent=${typeof navigator === "undefined" ? "server" : navigator.userAgent}`,
     tag: "video",
     mountTime
   }));
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     const { current } = videoRef;
     if (!current) {
       return;
@@ -159438,7 +160348,7 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
   }, [onError, src]);
   useEmitVideoFrame({ ref: videoRef, onVideoFrame });
   useMediaDuration(videoRef, onDuration, src, false);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     const { current } = videoRef;
     if (!current) {
       return;
@@ -159449,7 +160359,7 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
       current.preload = "auto";
     }
   }, []);
-  const actualStyle = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const actualStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
       ...style
     };
@@ -159459,7 +160369,7 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
     requestsVideoFrame: Boolean(onVideoFrame),
     isClientSideRendering: false
   });
-  const video = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("video", {
+  const video = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("video", {
     ...nativeProps,
     ref: videoRef,
     muted: isMutedForPlayback,
@@ -159473,7 +160383,7 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
   });
   return video;
 };
-var VideoForPreviewContent = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(VideoForDevelopmentRefForwardingFunction);
+var VideoForPreviewContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(VideoForDevelopmentRefForwardingFunction);
 var VideoForPreviewRefForwardingFunction = (props, ref) => {
   const {
     volume,
@@ -159486,8 +160396,8 @@ var VideoForPreviewRefForwardingFunction = (props, ref) => {
     loopVolumeCurveBehavior,
     onlyWarnForMediaSeekingError
   } = props;
-  const [timelineId] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => String(Math.random()));
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
+  const [timelineId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const { isStudio } = useRemotionEnvironment();
   const [mediaVolume] = useMediaVolumeState();
   const volumePropFrame = useFrameForVolumeProp(loopVolumeCurveBehavior ?? "repeat");
@@ -159501,7 +160411,7 @@ var VideoForPreviewRefForwardingFunction = (props, ref) => {
     volume: userPreferredVolume,
     audioEnabled: true
   });
-  const getStack = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const getStack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     return _remotionInternalStack ?? null;
   }, [_remotionInternalStack]);
   const { automaticOutlineRef, registration } = useMediaInTimelineRegistration({
@@ -159518,17 +160428,17 @@ var VideoForPreviewRefForwardingFunction = (props, ref) => {
     documentationLink: onlyWarnForMediaSeekingError ? "https://www.remotion.dev/docs/offthreadvideo" : "https://www.remotion.dev/docs/html5-video",
     muted: isMutedForTimeline
   });
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => isStudio || automaticOutlineRef || registration !== null ? {
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => isStudio || automaticOutlineRef || registration !== null ? {
     type: "sequence",
     id: timelineId,
     value: registration,
     outlineChildrenRef: automaticOutlineRef
   } : null, [automaticOutlineRef, isStudio, registration, timelineId]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CommittedMetadataProvider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CommittedMetadataProvider, {
     value: null,
     _remotionCommitMetadata: metadata,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContent, {
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VideoForPreviewContent, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContent, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoForPreviewContent, {
         ...props,
         ref,
         timelineId,
@@ -159538,7 +160448,7 @@ var VideoForPreviewRefForwardingFunction = (props, ref) => {
     })
   });
 };
-var VideoForPreview = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(VideoForPreviewRefForwardingFunction);
+var VideoForPreview = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(VideoForPreviewRefForwardingFunction);
 
 // src/video/OffthreadVideo.tsx
 
@@ -159556,11 +160466,11 @@ var InnerOffthreadVideo = (props) => {
     ...otherProps
   } = props;
   const environment = useRemotionEnvironment();
-  const shouldPauseWhenBuffering = resolveV5Default(pauseWhenBuffering);
+  const shouldPauseWhenBuffering = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
   if (environment.isClientSideRendering) {
     throw new Error("<OffthreadVideo> is not supported in @remotion/web-renderer. Use <Video> from @remotion/media instead. See https://remotion.dev/docs/client-side-rendering/limitations");
   }
-  const onDuration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)(() => {
+  const onDuration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     return;
   }, []);
   if (typeof props.src !== "string") {
@@ -159568,7 +160478,7 @@ var InnerOffthreadVideo = (props) => {
   }
   validateMediaTrimProps({ startFrom, endAt, trimBefore, trimAfter });
   if (durationInFrames !== undefined) {
-    validateDurationInFrames(durationInFrames, {
+    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
       component: "of the <OffthreadVideo /> component",
       allowFloats: true
     });
@@ -159585,15 +160495,15 @@ var InnerOffthreadVideo = (props) => {
     trimBefore: trimBeforeValue
   });
   if (typeof trimBeforeValue !== "undefined" || typeof effectiveTrimAfter !== "undefined") {
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5MediaTrimContext.Provider, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5MediaTrimContext.Provider, {
       value: trimBeforeValue ?? 0,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
         layout: "none",
         from: 0 - (trimBeforeValue ?? 0),
         showInTimeline: false,
         durationInFrames: effectiveTrimAfter === undefined ? undefined : (trimBeforeValue ?? 0) + (effectiveTrimAfter - (trimBeforeValue ?? 0)) / (props.playbackRate ?? 1),
         name,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(InnerOffthreadVideo, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(InnerOffthreadVideo, {
           pauseWhenBuffering: shouldPauseWhenBuffering,
           ...otherProps,
           trimAfter: undefined,
@@ -159610,7 +160520,7 @@ var InnerOffthreadVideo = (props) => {
   }
   validateMediaProps(props, "Video");
   if (environment.isRendering) {
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(OffthreadVideoForRendering, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(OffthreadVideoForRendering, {
       pauseWhenBuffering: shouldPauseWhenBuffering,
       ...otherProps,
       trimAfter: undefined,
@@ -159633,7 +160543,7 @@ var InnerOffthreadVideo = (props) => {
     delayRenderTimeoutInMilliseconds,
     ...propsForPreview
   } = otherProps;
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VideoForPreview, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoForPreview, {
     _remotionInternalStack: _remotionInternalStack ?? null,
     onDuration,
     onlyWarnForMediaSeekingError: true,
@@ -159683,7 +160593,7 @@ var OffthreadVideo = ({
   if (imageFormat) {
     throw new TypeError(`The \`<OffthreadVideo>\` tag does no longer accept \`imageFormat\`. Use the \`transparent\` prop if you want to render a transparent video.`);
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(InnerOffthreadVideo, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(InnerOffthreadVideo, {
     acceptableTimeShiftInSeconds,
     allowAmplificationDuringRender: allowAmplificationDuringRender ?? true,
     audioStreamIndex: audioStreamIndex ?? 0,
@@ -159696,7 +160606,7 @@ var OffthreadVideo = ({
     onAutoPlayError: onAutoPlayError ?? null,
     onError,
     onVideoFrame,
-    pauseWhenBuffering: resolveV5Default(pauseWhenBuffering),
+    pauseWhenBuffering: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering),
     playbackRate: playbackRate ?? 1,
     preservePitch,
     toneFrequency: toneFrequency ?? 1,
@@ -159722,10 +160632,10 @@ addSequenceStackTraces(OffthreadVideo);
 // src/watch-static-file.ts
 var WATCH_REMOTION_STATIC_FILES = "remotion_staticFilesChanged";
 var watchStaticFile = (fileName, callback) => {
-  if (ENABLE_V5_BREAKING_CHANGES) {
+  if (_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .ENABLE_V5_BREAKING_CHANGES */ .Gu) {
     throw new Error("watchStaticFile() has moved into the `@remotion/studio` package. Update your imports.");
   }
-  if (!getRemotionEnvironment().isStudio) {
+  if (!(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isStudio) {
     console.warn("The watchStaticFile() API is only available while using the Remotion Studio.");
     return { cancel: () => {
       return;
@@ -159760,30 +160670,30 @@ var watchStaticFile = (fileName, callback) => {
 
 
 function useRemotionContexts() {
-  const mediaEnabledContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(MediaEnabledContext);
-  const compositionManagerCtx = react__WEBPACK_IMPORTED_MODULE_0__.useContext(CompositionManager);
-  const videoContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(VideoContext);
-  const timelineContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(TimelineContext);
-  const setTimelineContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(SetTimelineContext);
-  const sequenceContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(SequenceContext);
-  const defaultPremountInSeconds = react__WEBPACK_IMPORTED_MODULE_0__.useContext(DefaultPremountContext);
-  const timelineTrackContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(TimelineTrackContext);
-  const canUseRemotionHooksContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(CanUseRemotionHooks);
-  const preloadContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(PreloadContext);
-  const resolveCompositionContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(ResolveCompositionContext);
-  const renderAssetManagerContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(RenderAssetManager);
-  const sequenceManagerActionsContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(SequenceManagerActionsContext);
-  const sequenceManagerRefContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(SequenceManagerRefContext);
-  const sequenceRegistryContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(SequenceRegistryContext);
-  const sequenceRegistryScopeContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(SequenceRegistryScopeContext);
-  const sequenceRegistrationContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(SequenceRegistrationContext);
-  const disableSequenceRegistrationContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(DisableSequenceRegistrationContext);
-  const remotionEnvironmentContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(RemotionEnvironmentContext);
-  const visualModePropStatusesRefContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(VisualModePropStatusesRefContext);
-  const bufferManagerContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(BufferingContextReact);
-  const logLevelContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(LogLevelContext);
-  const effectPreviewContext = react__WEBPACK_IMPORTED_MODULE_0__.useContext(EffectPreviewContext);
-  return (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const mediaEnabledContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(MediaEnabledContext);
+  const compositionManagerCtx = react__WEBPACK_IMPORTED_MODULE_1__.useContext(CompositionManager);
+  const videoContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(VideoContext);
+  const timelineContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(TimelineContext);
+  const setTimelineContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SetTimelineContext);
+  const sequenceContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceContext);
+  const defaultPremountInSeconds = react__WEBPACK_IMPORTED_MODULE_1__.useContext(DefaultPremountContext);
+  const timelineTrackContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(TimelineTrackContext);
+  const canUseRemotionHooksContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(CanUseRemotionHooks);
+  const preloadContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(PreloadContext);
+  const resolveCompositionContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(ResolveCompositionContext);
+  const renderAssetManagerContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(RenderAssetManager);
+  const sequenceManagerActionsContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceManagerActionsContext);
+  const sequenceManagerRefContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceManagerRefContext);
+  const sequenceRegistryContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceRegistryContext);
+  const sequenceRegistryScopeContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceRegistryScopeContext);
+  const sequenceRegistrationContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceRegistrationContext);
+  const disableSequenceRegistrationContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(DisableSequenceRegistrationContext);
+  const remotionEnvironmentContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(RemotionEnvironmentContext);
+  const visualModePropStatusesRefContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(VisualModePropStatusesRefContext);
+  const bufferManagerContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(BufferingContextReact);
+  const logLevelContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(LogLevelContext);
+  const effectPreviewContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(EffectPreviewContext);
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     mediaEnabledContext,
     compositionManagerCtx,
     videoContext,
@@ -159838,24 +160748,24 @@ var ForwardedSequenceRegistry = ({
   contexts,
   children
 }) => {
-  const [scopeId] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => String(Math.random()));
-  const [observerAvailable, setObserverAvailable] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(isCommitRegistrationObserverInstalled);
-  const observedCommitRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const observerFailedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(false);
-  const lifetimeRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(0);
+  const [scopeId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const [observerAvailable, setObserverAvailable] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(isCommitRegistrationObserverInstalled);
+  const observedCommitRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const observerFailedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const lifetimeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(0);
   const registry = contexts.sequenceRegistryContext;
   const scope = contexts.sequenceRegistryScopeContext;
-  const activeRegistryRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(registry);
+  const activeRegistryRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(registry);
   const commitRegistrationEnabled = scope?.commitRegistrationRequested === true && registry !== null && observerAvailable;
-  const onCommitSequences = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((sequences, sequenceIds) => {
+  const onCommitSequences = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((sequences, sequenceIds) => {
     if (observerFailedRef.current && sequenceIds.length > 0) {
       return;
     }
     observedCommitRef.current = true;
     scope?.onCommitSequences(scopeId, sequences, sequenceIds);
   }, [scope, scopeId]);
-  const useIsomorphicLayoutEffect = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_0__.useEffect : react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect;
+  const useIsomorphicLayoutEffect = typeof window === "undefined" ? react__WEBPACK_IMPORTED_MODULE_1__.useEffect : react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
   useIsomorphicLayoutEffect(() => {
     if (scope === null || typeof window === "undefined") {
       return;
@@ -159894,19 +160804,19 @@ var ForwardedSequenceRegistry = ({
       });
     };
   }, [scope, scopeId, registry, commitRegistrationEnabled]);
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => ({
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     type: "sequence-manager",
     id: scopeId,
     onCommit: commitRegistrationEnabled ? onCommitSequences : null
   }), [commitRegistrationEnabled, onCommitSequences, scopeId]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceRegistryScopeProvider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceRegistryScopeProvider, {
     value: scope,
     _remotionCommitMetadata: metadata,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceManagerActionsContext.Provider, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceManagerActionsContext.Provider, {
       value: contexts.sequenceManagerActionsContext,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceRegistryContext.Provider, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceRegistryContext.Provider, {
         value: registry,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceCommitRegistrationContext.Provider, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceCommitRegistrationContext.Provider, {
           value: commitRegistrationEnabled,
           children
         })
@@ -159916,49 +160826,49 @@ var ForwardedSequenceRegistry = ({
 };
 var RemotionContextProvider = (props) => {
   const { children, contexts } = props;
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(LogLevelContext.Provider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LogLevelContext.Provider, {
     value: contexts.logLevelContext,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CanUseRemotionHooks.Provider, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CanUseRemotionHooks.Provider, {
       value: contexts.canUseRemotionHooksContext,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(PreloadContext.Provider, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PreloadContext.Provider, {
         value: contexts.preloadContext,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(CompositionManager.Provider, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionManager.Provider, {
           value: contexts.compositionManagerCtx,
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceManagerRefContext.Provider, {
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceManagerRefContext.Provider, {
             value: contexts.sequenceManagerRefContext,
-            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(RemotionEnvironmentContext.Provider, {
+            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RemotionEnvironmentContext.Provider, {
               value: contexts.remotionEnvironmentContext,
-              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceRegistrationContext.Provider, {
+              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceRegistrationContext.Provider, {
                 value: contexts.sequenceRegistrationContext,
-                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(DisableSequenceRegistrationContext.Provider, {
+                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DisableSequenceRegistrationContext.Provider, {
                   value: contexts.disableSequenceRegistrationContext,
-                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(ForwardedSequenceRegistry, {
+                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ForwardedSequenceRegistry, {
                     contexts,
-                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VisualModePropStatusesRefContext.Provider, {
+                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModePropStatusesRefContext.Provider, {
                       value: contexts.visualModePropStatusesRefContext,
-                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(RenderAssetManager.Provider, {
+                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RenderAssetManager.Provider, {
                         value: contexts.renderAssetManagerContext,
-                        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(ResolveCompositionContext.Provider, {
+                        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ResolveCompositionContext.Provider, {
                           value: contexts.resolveCompositionContext,
-                          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TimelineContext.Provider, {
+                          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineContext.Provider, {
                             value: contexts.timelineContext,
-                            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SetTimelineContext.Provider, {
+                            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SetTimelineContext.Provider, {
                               value: contexts.setTimelineContext,
-                              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceContext.Provider, {
+                              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContext.Provider, {
                                 value: contexts.sequenceContext,
-                                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(BufferingContextReact.Provider, {
+                                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(BufferingContextReact.Provider, {
                                   value: contexts.bufferManagerContext,
-                                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TimelineTrackContext.Provider, {
+                                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineTrackContext.Provider, {
                                     value: contexts.timelineTrackContext,
-                                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(DefaultPremountContext.Provider, {
+                                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DefaultPremountContext.Provider, {
                                       value: contexts.defaultPremountInSeconds,
-                                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VideoContext.Provider, {
+                                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoContext.Provider, {
                                         value: contexts.videoContext,
-                                        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(MediaEnabledContext.Provider, {
+                                        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(MediaEnabledContext.Provider, {
                                           value: contexts.mediaEnabledContext,
-                                          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(EffectPreviewContext.Provider, {
+                                          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(EffectPreviewContext.Provider, {
                                             value: contexts.effectPreviewContext,
-                                            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceActivityContext.Provider, {
+                                            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityContext.Provider, {
                                               value: false,
                                               children
                                             })
@@ -159986,9 +160896,18 @@ var RemotionContextProvider = (props) => {
 };
 
 // src/internals.ts
-var compositionSelectorRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.createRef)();
+var compositionSelectorRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.createRef)();
 var Internals = {
+  MotionBlurContext,
+  useMotionBlurCanvas,
+  useReleaseCanvas,
+  getDelayRenderSuspendedTime,
+  suspendDelayRenderTimeout,
+  bufferingDiagnostics,
+  playbackDiagnostics,
+  registerMediabunnySink,
   HtmlInCanvasFallback,
+  canPremountInHtmlInCanvas,
   useHtmlInCanvasUnsupportedMessage,
   OptimisticEffects,
   useOptimisticEffects,
@@ -159998,10 +160917,11 @@ var Internals = {
   CommittedMetadataProvider,
   withCommittedMetadata,
   DefaultPremountContext,
-  evaluateSourceNumericValue,
-  evaluateSourcePropStatuses,
+  evaluateSourceNumericValue: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourceNumericValue */ .DA,
+  evaluateSourcePropStatuses: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks,
   AbsoluteFillElement,
   MaxMediaCacheSizeContext,
+  disposeMediabunnyInput,
   getMediabunnyInputResourceKey,
   globalMediaResourceManager,
   makeMediaResourceManager,
@@ -160016,8 +160936,9 @@ var Internals = {
   useIsInsideFreeze,
   useIsInsideNonPremountFreeze,
   useMediaAudioState,
+  useEmitVideoFrame,
   evaluateVolume,
-  getAbsoluteSrc,
+  getAbsoluteSrc: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6,
   getAnimatedImageDurationInSeconds,
   getAssetDisplayName,
   Timeline: exports_timeline_position_state,
@@ -160047,20 +160968,20 @@ var Internals = {
   SequenceOutlineInternals,
   SequenceOutlineContext,
   SequenceStackTracesUpdateContext,
-  baseSchema,
-  sequenceSchema,
-  sequenceTimingSchema,
+  baseSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  sequenceSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
+  sequenceTimingSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo,
   SequenceContent,
-  DEFAULT_SEQUENCE_ACTIVITY_LIMIT,
+  DEFAULT_SEQUENCE_ACTIVITY_LIMIT: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF,
   SequenceActivitySettingsContext,
   SequenceWithoutSchema,
-  sequenceStyleSchema,
-  sequenceVisualStyleSchema,
-  sequencePremountSchema,
-  sequenceCropSchema,
-  textSchema,
-  transformSchema,
-  premountSchema,
+  sequenceStyleSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceStyleSchema */ .UI,
+  sequenceVisualStyleSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceVisualStyleSchema */ .Sd,
+  sequencePremountSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequencePremountSchema */ .Z4,
+  sequenceCropSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceCropSchema */ .Tj,
+  textSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  transformSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  premountSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .premountSchema */ .oN,
   flattenActiveSchema,
   getFlatSchemaWithAllKeys,
   RemotionRootContexts,
@@ -160073,7 +160994,7 @@ var Internals = {
   usePlayerMutedState,
   useMediaInTimeline: useMediaInTimelineRegistration,
   useLazyComponent,
-  truthy,
+  truthy: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN,
   SequenceContext,
   TimelineTrackContext,
   TrackWithoutSchema,
@@ -160086,7 +161007,7 @@ var Internals = {
   setupEnvVariables,
   MediaVolumeContext,
   SetMediaVolumeContext,
-  getRemotionEnvironment,
+  getRemotionEnvironment: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t,
   SharedAudioContext,
   SharedAudioContextProvider,
   SharedAudioTagsContext,
@@ -160145,7 +161066,7 @@ var Internals = {
   PixelDensityContext,
   PreviewSizeContext,
   calculateScale,
-  validateRenderAsset,
+  validateRenderAsset: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateRenderAsset */ .bF,
   Log,
   LogLevelContext,
   useLogLevel,
@@ -160178,11 +161099,13 @@ var Internals = {
   createEffectChainState,
   cleanupEffectChainState,
   runEffectChain,
+  getEffectChainLink,
   useMemoizedEffects,
+  getGpuDevice,
   subscribeToEffectSource,
   useMemoizedEffectDefinitions,
   PreferredEffectBackendContext,
-  validatePreferredEffectBackend,
+  validatePreferredEffectBackend: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validatePreferredEffectBackend */ .Z1,
   createEffect,
   EffectPreviewContext,
   captureEffectPreviewSnapshot,
@@ -160200,30 +161123,28 @@ var Internals = {
   getStaticDragOverrideValue,
   OverrideIdsToNodePathsGettersContext,
   OverrideIdsToNodePathsSettersContext,
-  findPropsToDelete,
+  findPropsToDelete: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .findPropsToDelete */ .yJ,
   makeSequencePropsSubscriptionKey,
   getPropStatusesCtx,
   getEffectPropStatusesCtx,
-  hiddenField,
-  durationInFramesField,
-  freezeField,
-  fromField,
-  trimAfterField,
+  hiddenField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .hiddenField */ .lL,
+  durationInFramesField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .durationInFramesField */ .s1,
+  freezeField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .freezeField */ .oU,
+  fromField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .fromField */ .Jt,
+  trimAfterField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .trimAfterField */ .$0,
   resolveSequenceCrop,
   useCropStyle
 };
 Object.assign(Internals, { useSyncExternalStore: useSyncExternalStore2 });
-// src/font-face-registry.ts
-var fontDataByUrl = new Map;
 // src/series/index.tsx
 
 
 // src/series/flatten-children.tsx
 
 var flattenChildren = (children) => {
-  const childrenArray = react__WEBPACK_IMPORTED_MODULE_0__.Children.toArray(children);
+  const childrenArray = react__WEBPACK_IMPORTED_MODULE_1__.Children.toArray(children);
   return childrenArray.reduce((flatChildren, child) => {
-    if (child.type === react__WEBPACK_IMPORTED_MODULE_0__.Fragment) {
+    if (child.type === react__WEBPACK_IMPORTED_MODULE_1__.Fragment) {
       return flatChildren.concat(flattenChildren(child.props.children));
     }
     flatChildren.push(child);
@@ -160243,12 +161164,12 @@ var seriesSequenceSchema = {
   playbackRate: Interactive.sequenceSchema.playbackRate,
   layout: Interactive.sequenceSchema.layout
 };
-var SeriesSequenceInner = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(({ offset = 0, className = "", _remotionInternalRender = null, ...props }, ref) => {
+var SeriesSequenceInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({ offset = 0, className = "", _remotionInternalRender = null, ...props }, ref) => {
   useRequireToBeInsideSeries();
   if (_remotionInternalRender) {
     return _remotionInternalRender({ ...props, offset, className: className || undefined }, ref);
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(IsNotInsideSeriesProvider, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IsNotInsideSeriesProvider, {
     children: props.children
   });
 });
@@ -160268,7 +161189,7 @@ var validateSeriesSequenceProps = ({
 }) => {
   const debugInfo = `index = ${index}, duration = ${durationInFrames}`;
   if (index !== childrenLength - 1 || durationInFrames !== Infinity) {
-    validateDurationInFrames(durationInFrames, {
+    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
       component: `of a <Series.Sequence /> component`,
       allowFloats: true
     });
@@ -160287,7 +161208,7 @@ var validateSeriesSequenceProps = ({
 };
 var SeriesInner = (props) => {
   const pendingDeletions = usePendingSequenceDeletions();
-  const childrenValue = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => {
+  const childrenValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     const flattenedChildren = flattenChildren(props.children).filter((child) => !OptimisticSequenceDeletion.isElementDeleted(child, pendingDeletions));
     const renderChildren = (i, startFrame) => {
       if (i === flattenedChildren.length) {
@@ -160311,7 +161232,7 @@ var SeriesInner = (props) => {
         index: i,
         childrenLength: flattenedChildren.length
       });
-      return react__WEBPACK_IMPORTED_MODULE_0__.cloneElement(castedElement, {
+      return react__WEBPACK_IMPORTED_MODULE_1__.cloneElement(castedElement, {
         _remotionInternalRender: (resolvedProps, ref) => {
           const durationInFramesProp = resolvedProps.durationInFrames;
           const timelineDurationInFrames = durationInFramesProp / (resolvedProps.playbackRate ?? 1);
@@ -160335,9 +161256,9 @@ var SeriesInner = (props) => {
           });
           const currentStartFrame = startFrame + offset;
           const nextStartFrame = startFrame + timelineDurationInFrames + offset;
-          return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.Fragment, {
+          return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.Fragment, {
             children: [
-              /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(SequenceWithoutSchemaWithRef, {
+              /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceWithoutSchemaWithRef, {
                 ref,
                 name: name || "<Series.Sequence>",
                 _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/series",
@@ -160349,7 +161270,7 @@ var SeriesInner = (props) => {
                   role: "clip",
                   seriesOffset: offset
                 },
-                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(IsNotInsideSeriesProvider, {
+                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IsNotInsideSeriesProvider, {
                   children: sequenceChildren
                 })
               }),
@@ -160361,12 +161282,12 @@ var SeriesInner = (props) => {
     };
     return renderChildren(0, 0);
   }, [props.children, pendingDeletions]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(TrackWithoutSchema, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TrackWithoutSchema, {
     layout: "none",
     _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/series",
     ...props,
     name: props.name ?? "<Series>",
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(IsInsideSeriesContainer, {
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IsInsideSeriesContainer, {
       children: childrenValue
     })
   });
@@ -160376,8 +161297,8 @@ var Series = Object.assign(withInteractivitySchema({
   componentName: "<Series>",
   componentIdentity: "dev.remotion.remotion.Series",
   schema: {
-    ...sequenceSchemaDefaultLayoutNone,
-    ...sequenceTimingSchema
+    ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchemaDefaultLayoutNone */ ._Q,
+    ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo
   },
   supportsEffects: false
 }), {
@@ -160487,7 +161408,7 @@ var Still = (props) => {
     durationInFrames: 1,
     fps: 1
   };
-  return react__WEBPACK_IMPORTED_MODULE_0__.createElement(Composition, newProps);
+  return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Composition, newProps);
 };
 addSequenceStackTraces(Still);
 // src/video/html5-video.tsx
@@ -160644,17 +161565,17 @@ var VideoForRenderingForwardFunction = ({
   const frame = useCurrentFrame();
   const volumePropsFrame = useFrameForVolumeProp(loopVolumeCurveBehavior ?? "repeat");
   const videoConfig = useUnsafeVideoConfig();
-  const videoRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(null);
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(SequenceContext);
-  const htmlInCanvasContext = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(HtmlInCanvasAncestorContext);
+  const videoRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const htmlInCanvasContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(HtmlInCanvasAncestorContext);
   const sequencePlaybackRate = sequenceContext?.playbackRate ?? 1;
-  const audioStartFrame = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(Html5MediaTrimContext);
+  const audioStartFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(Html5MediaTrimContext);
   const environment = useRemotionEnvironment();
   const logLevel = useLogLevel();
   const mountTime = useMountTime();
   const { delayRender, continueRender } = useDelayRender();
-  const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(RenderAssetManager);
-  const id = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => `video-${random(props.src ?? "")}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`, [
+  const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(RenderAssetManager);
+  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `video-${(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(props.src ?? "")}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`, [
     props.src,
     sequenceContext?.cumulatedFrom,
     sequenceContext?.relativeFrom,
@@ -160676,7 +161597,7 @@ var VideoForRenderingForwardFunction = ({
   if (!videoConfig) {
     throw new Error("No video config found");
   }
-  ;(0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  ;(0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (!props.src) {
       throw new Error("No src passed");
     }
@@ -160685,7 +161606,7 @@ var VideoForRenderingForwardFunction = ({
     }
     registerRenderAsset({
       type: "video",
-      src: getAbsoluteSrc(props.src),
+      src: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src),
       id,
       frame: absoluteFrame,
       volume,
@@ -160713,14 +161634,14 @@ var VideoForRenderingForwardFunction = ({
     audioStreamIndex,
     preservePitch
   ]);
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useImperativeHandle)(ref, () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useImperativeHandle)(ref, () => {
     return videoRef.current;
   }, []);
   useEmitVideoFrame({
     ref: videoRef,
     onVideoFrame: videoEnabled ? onVideoFrame : null
   });
-  (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (!videoEnabled) {
       return;
     }
@@ -160728,7 +161649,7 @@ var VideoForRenderingForwardFunction = ({
     if (!current) {
       return;
     }
-    const currentTime = getMediaTime({
+    const currentTime = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getMediaTime */ .CE)({
       frame,
       playbackRate: playbackRate || 1,
       startFrom: audioStartFrame,
@@ -160811,7 +161732,7 @@ var VideoForRenderingForwardFunction = ({
   ]);
   const { src } = props;
   if (environment.isRendering) {
-    (0,react__WEBPACK_IMPORTED_MODULE_0__.useLayoutEffect)(() => {
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
       if (window.process?.env?.NODE_ENV === "test") {
         return;
       }
@@ -160850,14 +161771,14 @@ var VideoForRenderingForwardFunction = ({
       delayRender
     ]);
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)("video", {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("video", {
     ref: videoRef,
     disableRemotePlayback: true,
     ...props,
     crossOrigin: crossOrigin ?? (htmlInCanvasContext === null ? undefined : "anonymous")
   });
 };
-var VideoForRendering = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(VideoForRenderingForwardFunction);
+var VideoForRendering = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(VideoForRenderingForwardFunction);
 
 // src/video/html5-video.tsx
 
@@ -160880,11 +161801,11 @@ var VideoForwardingFunction = (props, ref) => {
   const { loop, ...propsOtherThanLoop } = props;
   const { fps } = useVideoConfig();
   const environment = useRemotionEnvironment();
-  const shouldPauseWhenBuffering = resolveV5Default(pauseWhenBuffering);
+  const shouldPauseWhenBuffering = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
   if (environment.isClientSideRendering) {
     throw new Error("<Html5Video> is not supported in @remotion/web-renderer. Use <Video> from @remotion/media instead. See https://remotion.dev/docs/client-side-rendering/limitations");
   }
-  const { durations, setDurations } = (0,react__WEBPACK_IMPORTED_MODULE_0__.useContext)(DurationsContext);
+  const { durations, setDurations } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DurationsContext);
   if (typeof ref === "string") {
     throw new Error("string refs are not supported");
   }
@@ -160892,11 +161813,11 @@ var VideoForwardingFunction = (props, ref) => {
     throw new TypeError(`The \`<Html5Video>\` tag requires a string for \`src\`, but got ${JSON.stringify(props.src)} instead.`);
   }
   const preloadedSrc = usePreload(props.src);
-  const onDuration = (0,react__WEBPACK_IMPORTED_MODULE_0__.useMemo)(() => onMediaDuration.bind(null, setDurations), [setDurations]);
-  const durationFetched = durations[getAbsoluteSrc(preloadedSrc)] ?? durations[getAbsoluteSrc(props.src)];
+  const onDuration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => onMediaDuration.bind(null, setDurations), [setDurations]);
+  const durationFetched = durations[(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(preloadedSrc)] ?? durations[(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src)];
   validateMediaTrimProps({ startFrom, endAt, trimBefore, trimAfter });
   if (durationInFrames !== undefined) {
-    validateDurationInFrames(durationInFrames, {
+    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
       component: "of the <Html5Video /> component",
       allowFloats: true
     });
@@ -160915,14 +161836,14 @@ var VideoForwardingFunction = (props, ref) => {
   const loopDuration = effectiveTrimAfter ?? (durationFetched === undefined ? undefined : durationFetched * fps);
   if (loop && loopDuration !== undefined) {
     if (!Number.isFinite(loopDuration)) {
-      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5Video, {
+      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5Video, {
         ...propsOtherThanLoop,
         ref,
         _remotionInternalStack,
         _remotionInternalNativeLoopPassed: true
       });
     }
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Loop, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Loop, {
       durationInFrames: calculateMediaDuration({
         trimAfter: effectiveTrimAfter,
         mediaDurationInFrames: loopDuration,
@@ -160932,7 +161853,7 @@ var VideoForwardingFunction = (props, ref) => {
       layout: "none",
       name,
       showInTimeline: false,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5Video, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5Video, {
         ...propsOtherThanLoop,
         ref,
         _remotionInternalStack,
@@ -160941,15 +161862,15 @@ var VideoForwardingFunction = (props, ref) => {
     });
   }
   if (typeof trimBeforeValue !== "undefined" || typeof effectiveTrimAfter !== "undefined") {
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5MediaTrimContext.Provider, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5MediaTrimContext.Provider, {
       value: trimBeforeValue ?? 0,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Sequence, {
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
         layout: "none",
         from: 0 - (trimBeforeValue ?? 0),
         showInTimeline: false,
         durationInFrames: effectiveTrimAfter === undefined ? undefined : (trimBeforeValue ?? 0) + (effectiveTrimAfter - (trimBeforeValue ?? 0)) / (props.playbackRate ?? 1),
         name,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(Html5Video, {
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Html5Video, {
           pauseWhenBuffering: shouldPauseWhenBuffering,
           onVideoFrame,
           ...otherProps,
@@ -160966,14 +161887,14 @@ var VideoForwardingFunction = (props, ref) => {
     volume: props.volume
   }, "Html5Video");
   if (environment.isRendering) {
-    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VideoForRendering, {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoForRendering, {
       onDuration,
       onVideoFrame: onVideoFrame ?? null,
       ...otherProps,
       ref
     });
   }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_2__.jsx)(VideoForPreview, {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoForPreview, {
     onlyWarnForMediaSeekingError: false,
     ...otherProps,
     ref,
@@ -160986,7 +161907,7 @@ var VideoForwardingFunction = (props, ref) => {
     onAutoPlayError: onAutoPlayError ?? undefined
   });
 };
-var Html5Video = (0,react__WEBPACK_IMPORTED_MODULE_0__.forwardRef)(VideoForwardingFunction);
+var Html5Video = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(VideoForwardingFunction);
 addSequenceStackTraces(Html5Video);
 var Video = (/* unused pure expression or super */ null && (Html5Video));
 // src/index.ts
@@ -161031,2672 +161952,11 @@ addSequenceStackTraces(Folder);
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   GW: () => (/* binding */ interpolate),
-/* harmony export */   JC: () => (/* binding */ NoReactInternals)
+/* harmony export */   GW: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.cq),
+/* harmony export */   JC: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.Nc)
 /* harmony export */ });
-/* unused harmony exports assertValidInterpolateEasingOption, assertValidInterpolatePosterizeOption, random */
-// src/effects/validate-preferred-effect-backend.ts
-var validatePreferredEffectBackend = (value) => {
-  if (value !== "auto" && value !== "webgpu" && value !== "webgl2" && value !== "2d") {
-    throw new TypeError(`preferredEffectBackend must be "auto", "webgpu", "webgl2" or "2d", got ${String(value)}`);
-  }
-  return value;
-};
+/* harmony import */ var _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9811);
 
-// src/evaluate-source-expressions.ts
-var evaluateSourceNumericValue = (expression, config) => {
-  if (typeof expression === "number") {
-    return expression;
-  }
-  if (expression.type === "literal") {
-    return expression.value;
-  }
-  if (expression.type === "binary") {
-    const left = evaluateSourceNumericValue(expression.left, config);
-    const right = evaluateSourceNumericValue(expression.right, config);
-    switch (expression.operator) {
-      case "+":
-        return left + right;
-      case "-":
-        return left - right;
-      case "*":
-        return left * right;
-      case "/":
-        return left / right;
-      default:
-        throw new Error("Unknown source expression operator");
-    }
-  }
-  const value = expression.binding.type === "constant" ? expression.binding.value : config?.[expression.binding.field] ?? NaN;
-  if (expression.type === "video-config-multiplication") {
-    return value * expression.multiplier;
-  }
-  if (expression.type === "video-config-subtraction") {
-    return value - expression.subtrahend;
-  }
-  return value;
-};
-var evaluatedProps = new WeakMap;
-var evaluateSourcePropStatuses = (props, config) => {
-  const configKey = config === null ? "" : `${config.durationInFrames}:${config.fps}:${config.width}:${config.height}`;
-  const cached = evaluatedProps.get(props) ?? new Map;
-  const existing = cached.get(configKey);
-  if (existing)
-    return existing;
-  const result = Object.fromEntries(Object.entries(props).map(([key, status]) => {
-    if (status.status === "computed") {
-      return [key, status];
-    }
-    const adjustment = status.keyframeDisplayOffsetAdjustment === null ? null : evaluateSourceNumericValue(status.keyframeDisplayOffsetAdjustment, config);
-    const rate = evaluateSourceNumericValue(status.keyframePlaybackRateAdjustment ?? 1, config);
-    if (adjustment !== null && !Number.isFinite(adjustment) || !Number.isFinite(rate) || rate <= 0) {
-      return [key, { status: "computed" }];
-    }
-    const timing = {
-      keyframeDisplayOffsetAdjustment: adjustment,
-      ...status.keyframePlaybackRateAdjustment === undefined ? {} : { keyframePlaybackRateAdjustment: rate }
-    };
-    if (status.status === "static") {
-      const value = status.numericExpression === undefined ? status.codeValue : evaluateSourceNumericValue(status.numericExpression, config);
-      return [
-        key,
-        status.numericExpression !== undefined && !Number.isFinite(value) ? { status: "computed" } : { ...status, ...timing, codeValue: value }
-      ];
-    }
-    const keyframes = status.keyframes.map((keyframe) => ({
-      ...keyframe,
-      frame: evaluateSourceNumericValue(keyframe.frame, config)
-    }));
-    if (keyframes.some((keyframe, index) => !Number.isFinite(keyframe.frame) || index > 0 && keyframe.frame <= keyframes[index - 1].frame)) {
-      return [key, { status: "computed" }];
-    }
-    return [key, { ...status, ...timing, keyframes }];
-  }));
-  cached.set(configKey, result);
-  if (cached.size > 8)
-    cached.delete(cached.keys().next().value);
-  evaluatedProps.set(props, cached);
-  return result;
-};
-
-// src/sequence-activity-defaults.ts
-var DEFAULT_SEQUENCE_ACTIVITY_LIMIT = Infinity;
-
-// src/bezier.ts
-var NEWTON_ITERATIONS = 4;
-var NEWTON_MIN_SLOPE = 0.001;
-var SUBDIVISION_PRECISION = 0.0000001;
-var SUBDIVISION_MAX_ITERATIONS = 10;
-var kSplineTableSize = 11;
-var kSampleStepSize = 1 / (kSplineTableSize - 1);
-var float32ArraySupported = typeof Float32Array === "function";
-function a(aA1, aA2) {
-  return 1 - 3 * aA2 + 3 * aA1;
-}
-function b(aA1, aA2) {
-  return 3 * aA2 - 6 * aA1;
-}
-function c(aA1) {
-  return 3 * aA1;
-}
-function calcBezier(aT, aA1, aA2) {
-  return ((a(aA1, aA2) * aT + b(aA1, aA2)) * aT + c(aA1)) * aT;
-}
-function getSlope(aT, aA1, aA2) {
-  return 3 * a(aA1, aA2) * aT * aT + 2 * b(aA1, aA2) * aT + c(aA1);
-}
-function binarySubdivide({
-  aX,
-  _aA,
-  _aB,
-  mX1,
-  mX2
-}) {
-  let currentX;
-  let currentT;
-  let i = 0;
-  let aA = _aA;
-  let aB = _aB;
-  do {
-    currentT = aA + (aB - aA) / 2;
-    currentX = calcBezier(currentT, mX1, mX2) - aX;
-    if (currentX > 0) {
-      aB = currentT;
-    } else {
-      aA = currentT;
-    }
-  } while (Math.abs(currentX) > SUBDIVISION_PRECISION && ++i < SUBDIVISION_MAX_ITERATIONS);
-  return currentT;
-}
-function newtonRaphsonIterate(aX, _aGuessT, mX1, mX2) {
-  let aGuessT = _aGuessT;
-  for (let i = 0;i < NEWTON_ITERATIONS; ++i) {
-    const currentSlope = getSlope(aGuessT, mX1, mX2);
-    if (currentSlope === 0) {
-      return aGuessT;
-    }
-    const currentX = calcBezier(aGuessT, mX1, mX2) - aX;
-    aGuessT -= currentX / currentSlope;
-  }
-  return aGuessT;
-}
-function bezier(mX1, mY1, mX2, mY2) {
-  if (!(mX1 >= 0 && mX1 <= 1 && mX2 >= 0 && mX2 <= 1)) {
-    throw new Error("bezier x values must be in [0, 1] range");
-  }
-  const sampleValues = float32ArraySupported ? new Float32Array(kSplineTableSize) : new Array(kSplineTableSize);
-  if (mX1 !== mY1 || mX2 !== mY2) {
-    for (let i = 0;i < kSplineTableSize; ++i) {
-      sampleValues[i] = calcBezier(i * kSampleStepSize, mX1, mX2);
-    }
-  }
-  function getTForX(aX) {
-    let intervalStart = 0;
-    let currentSample = 1;
-    const lastSample = kSplineTableSize - 1;
-    for (;currentSample !== lastSample && sampleValues[currentSample] <= aX; ++currentSample) {
-      intervalStart += kSampleStepSize;
-    }
-    --currentSample;
-    const dist = (aX - sampleValues[currentSample]) / (sampleValues[currentSample + 1] - sampleValues[currentSample]);
-    const guessForT = intervalStart + dist * kSampleStepSize;
-    const initialSlope = getSlope(guessForT, mX1, mX2);
-    if (initialSlope >= NEWTON_MIN_SLOPE) {
-      return newtonRaphsonIterate(aX, guessForT, mX1, mX2);
-    }
-    if (initialSlope === 0) {
-      return guessForT;
-    }
-    return binarySubdivide({
-      aX,
-      _aA: intervalStart,
-      _aB: intervalStart + kSampleStepSize,
-      mX1,
-      mX2
-    });
-  }
-  return function(x) {
-    const clampedX = Math.min(1, Math.max(0, x));
-    if (mX1 === mY1 && mX2 === mY2) {
-      return clampedX;
-    }
-    if (clampedX === 0) {
-      return 0;
-    }
-    if (clampedX === 1) {
-      return 1;
-    }
-    return calcBezier(getTForX(clampedX), mY1, mY2);
-  };
-}
-
-// src/validate-frame.ts
-var validateFrame = ({
-  allowFloats,
-  durationInFrames,
-  frame
-}) => {
-  if (typeof frame === "undefined") {
-    throw new TypeError(`Argument missing for parameter "frame"`);
-  }
-  if (typeof frame !== "number") {
-    throw new TypeError(`Argument passed for "frame" is not a number: ${frame}`);
-  }
-  if (!Number.isFinite(frame)) {
-    throw new RangeError(`Frame ${frame} is not finite`);
-  }
-  if (frame % 1 !== 0 && !allowFloats) {
-    throw new RangeError(`Argument for frame must be an integer, but got ${frame}`);
-  }
-  if (frame < 0 && frame < -durationInFrames) {
-    throw new RangeError(`Cannot use frame ${frame}: Duration of composition is ${durationInFrames}, therefore the lowest frame that can be rendered is ${-durationInFrames}`);
-  }
-  if (frame > durationInFrames - 1) {
-    throw new RangeError(`Cannot use frame ${frame}: Duration of composition is ${durationInFrames}, therefore the highest frame that can be rendered is ${durationInFrames - 1}`);
-  }
-};
-
-// src/validation/validate-fps.ts
-function validateFps(fps, location, isGif) {
-  if (typeof fps !== "number") {
-    throw new Error(`"fps" must be a number, but you passed a value of type ${typeof fps} ${location}`);
-  }
-  if (!Number.isFinite(fps)) {
-    throw new Error(`"fps" must be a finite, but you passed ${fps} ${location}`);
-  }
-  if (isNaN(fps)) {
-    throw new Error(`"fps" must not be NaN, but got ${fps} ${location}`);
-  }
-  if (fps <= 0) {
-    throw new TypeError(`"fps" must be positive, but got ${fps} ${location}`);
-  }
-  if (isGif && fps > 50) {
-    throw new TypeError(`The FPS for a GIF cannot be higher than 50. Use the --every-nth-frame option to lower the FPS: https://remotion.dev/docs/render-as-gif`);
-  }
-}
-
-// src/validation/validation-spring-duration.ts
-var validateSpringDuration = (dur) => {
-  if (typeof dur === "undefined") {
-    return;
-  }
-  if (typeof dur !== "number") {
-    throw new TypeError(`A "duration" of a spring must be a "number" but is "${typeof dur}"`);
-  }
-  if (Number.isNaN(dur)) {
-    throw new TypeError('A "duration" of a spring is NaN, which it must not be');
-  }
-  if (!Number.isFinite(dur)) {
-    throw new TypeError('A "duration" of a spring must be finite, but is ' + dur);
-  }
-  if (dur <= 0) {
-    throw new TypeError('A "duration" of a spring must be positive, but is ' + dur);
-  }
-};
-
-// src/spring/spring-utils.ts
-var defaultSpringConfig = {
-  damping: 10,
-  mass: 1,
-  stiffness: 100,
-  overshootClamping: false
-};
-var advanceCache = {};
-function advance({
-  animation,
-  now,
-  config
-}) {
-  const { toValue, lastTimestamp, current, velocity } = animation;
-  const deltaTime = Math.min(now - lastTimestamp, 64);
-  if (config.damping <= 0) {
-    throw new Error("Spring damping must be greater than 0, otherwise the spring() animation will never end, causing an infinite loop.");
-  }
-  const c = config.damping;
-  const m = config.mass;
-  const k = config.stiffness;
-  const cacheKey = [
-    toValue,
-    lastTimestamp,
-    current,
-    velocity,
-    c,
-    m,
-    k,
-    now
-  ].join("-");
-  if (advanceCache[cacheKey]) {
-    return advanceCache[cacheKey];
-  }
-  const v0 = -velocity;
-  const x0 = toValue - current;
-  const zeta = c / (2 * Math.sqrt(k * m));
-  const omega0 = Math.sqrt(k / m);
-  const omega1 = omega0 * Math.sqrt(1 - zeta ** 2);
-  const t = deltaTime / 1000;
-  const sin1 = Math.sin(omega1 * t);
-  const cos1 = Math.cos(omega1 * t);
-  const underDampedEnvelope = Math.exp(-zeta * omega0 * t);
-  const underDampedFrag1 = underDampedEnvelope * (sin1 * ((v0 + zeta * omega0 * x0) / omega1) + x0 * cos1);
-  const underDampedPosition = toValue - underDampedFrag1;
-  const underDampedVelocity = zeta * omega0 * underDampedFrag1 - underDampedEnvelope * (cos1 * (v0 + zeta * omega0 * x0) - omega1 * x0 * sin1);
-  const criticallyDampedEnvelope = Math.exp(-omega0 * t);
-  const criticallyDampedPosition = toValue - criticallyDampedEnvelope * (x0 + (v0 + omega0 * x0) * t);
-  const criticallyDampedVelocity = criticallyDampedEnvelope * (v0 * (t * omega0 - 1) + t * x0 * omega0 * omega0);
-  const animationNode = {
-    toValue,
-    prevPosition: current,
-    lastTimestamp: now,
-    current: zeta < 1 ? underDampedPosition : criticallyDampedPosition,
-    velocity: zeta < 1 ? underDampedVelocity : criticallyDampedVelocity
-  };
-  advanceCache[cacheKey] = animationNode;
-  return animationNode;
-}
-var calculationCache = {};
-function springCalculation({
-  frame,
-  fps,
-  config = {}
-}) {
-  const from = 0;
-  const to = 1;
-  const resolvedConfig = {
-    damping: config.damping ?? defaultSpringConfig.damping,
-    mass: config.mass ?? defaultSpringConfig.mass,
-    stiffness: config.stiffness ?? defaultSpringConfig.stiffness,
-    overshootClamping: config.overshootClamping ?? defaultSpringConfig.overshootClamping
-  };
-  const configKey = [
-    fps,
-    resolvedConfig.damping,
-    resolvedConfig.mass,
-    resolvedConfig.overshootClamping,
-    resolvedConfig.stiffness
-  ].join("-");
-  const cacheKey = `${frame}-${configKey}`;
-  if (calculationCache[cacheKey]) {
-    return calculationCache[cacheKey];
-  }
-  const frameClamped = Math.max(0, frame);
-  const previousFrame = Math.ceil(frameClamped) - 1;
-  const previousAnimation = previousFrame >= 0 ? calculationCache[`${previousFrame}-${configKey}`] : undefined;
-  let animation = previousAnimation ?? {
-    lastTimestamp: 0,
-    current: from,
-    toValue: to,
-    velocity: 0,
-    prevPosition: 0
-  };
-  const unevenRest = frameClamped % 1;
-  const startFrame = previousAnimation ? previousFrame + 1 : 0;
-  for (let f = startFrame;f <= Math.floor(frameClamped); f++) {
-    const time = f / fps * 1000;
-    animation = advance({
-      animation,
-      now: time,
-      config: resolvedConfig
-    });
-  }
-  if (unevenRest > 0) {
-    animation = advance({
-      animation,
-      now: frameClamped / fps * 1000,
-      config: resolvedConfig
-    });
-  }
-  calculationCache[cacheKey] = animation;
-  return animation;
-}
-
-// src/spring/measure-spring.ts
-var cache = new Map;
-function measureSpring({
-  fps,
-  config = {},
-  threshold = 0.005
-}) {
-  if (typeof threshold !== "number") {
-    throw new TypeError(`threshold must be a number, got ${threshold} of type ${typeof threshold}`);
-  }
-  if (threshold === 0) {
-    return Infinity;
-  }
-  if (threshold === 1) {
-    return 0;
-  }
-  if (isNaN(threshold)) {
-    throw new TypeError("Threshold is NaN");
-  }
-  if (!Number.isFinite(threshold)) {
-    throw new TypeError("Threshold is not finite");
-  }
-  if (threshold < 0) {
-    throw new TypeError("Threshold is below 0");
-  }
-  const cacheKey = [
-    fps,
-    config.damping,
-    config.mass,
-    config.overshootClamping,
-    config.stiffness,
-    threshold
-  ].join("-");
-  if (cache.has(cacheKey)) {
-    return cache.get(cacheKey);
-  }
-  validateFps(fps, "to the measureSpring() function", false);
-  let frame = 0;
-  let finishedFrame = 0;
-  const calc = () => {
-    return springCalculation({
-      fps,
-      frame,
-      config
-    });
-  };
-  let animation = calc();
-  const calcDifference = () => {
-    return Math.abs(animation.current - animation.toValue);
-  };
-  let difference = calcDifference();
-  while (difference >= threshold) {
-    frame++;
-    animation = calc();
-    difference = calcDifference();
-  }
-  finishedFrame = frame;
-  for (let i = 0;i < 20; i++) {
-    frame++;
-    animation = calc();
-    difference = calcDifference();
-    if (difference >= threshold) {
-      i = 0;
-      finishedFrame = frame + 1;
-    }
-  }
-  cache.set(cacheKey, finishedFrame);
-  return finishedFrame;
-}
-
-// src/spring/index.ts
-function spring({
-  frame: passedFrame,
-  fps,
-  config = {},
-  from = 0,
-  to = 1,
-  durationInFrames: passedDurationInFrames,
-  durationRestThreshold,
-  delay = 0,
-  reverse = false
-}) {
-  validateSpringDuration(passedDurationInFrames);
-  validateFrame({
-    frame: passedFrame,
-    durationInFrames: Infinity,
-    allowFloats: true
-  });
-  validateFps(fps, "to spring()", false);
-  const needsToCalculateNaturalDuration = reverse || typeof passedDurationInFrames !== "undefined";
-  const naturalDuration = needsToCalculateNaturalDuration ? measureSpring({
-    fps,
-    config,
-    threshold: durationRestThreshold
-  }) : undefined;
-  const naturalDurationGetter = needsToCalculateNaturalDuration ? {
-    get: () => naturalDuration
-  } : {
-    get: () => {
-      throw new Error("did not calculate natural duration, this is an error with Remotion. Please report");
-    }
-  };
-  const reverseProcessed = reverse ? (passedDurationInFrames ?? naturalDurationGetter.get()) - passedFrame : passedFrame;
-  const delayProcessed = reverseProcessed + (reverse ? delay : -delay);
-  const durationProcessed = passedDurationInFrames === undefined ? delayProcessed : delayProcessed / (passedDurationInFrames / naturalDurationGetter.get());
-  if (passedDurationInFrames && delayProcessed > passedDurationInFrames) {
-    return to;
-  }
-  const spr = springCalculation({
-    fps,
-    frame: durationProcessed,
-    config
-  });
-  const inner = config.overshootClamping ? Math.min(spr.current, 1) : spr.current;
-  const interpolated = from === 0 && to === 1 ? inner : interpolate(inner, [0, 1], [from, to]);
-  return interpolated;
-}
-
-// src/easing.ts
-var clampUnit = (t) => Math.min(1, Math.max(0, t));
-var springEasingDurationInFrames = 30;
-var easeBezier = null;
-
-class Easing {
-  static step0(n) {
-    return n > 0 ? 1 : 0;
-  }
-  static step1(n) {
-    return n >= 1 ? 1 : 0;
-  }
-  static linear(t) {
-    return t;
-  }
-  static ease(t) {
-    easeBezier ??= Easing.bezier(0.42, 0, 1, 1);
-    return easeBezier(t);
-  }
-  static quad(t) {
-    return t * t;
-  }
-  static cubic(t) {
-    return t * t * t;
-  }
-  static poly(n) {
-    return (t) => t ** n;
-  }
-  static sin(t) {
-    return 1 - Math.cos(t * Math.PI / 2);
-  }
-  static circle(t) {
-    const u = clampUnit(t);
-    return 1 - Math.sqrt(1 - u * u);
-  }
-  static exp(t) {
-    return 2 ** (10 * (t - 1));
-  }
-  static elastic(bounciness = 1) {
-    const p = bounciness * Math.PI;
-    return (t) => 1 - Math.cos(t * Math.PI / 2) ** 3 * Math.cos(t * p);
-  }
-  static back(s = 1.70158) {
-    return (t) => t * t * ((s + 1) * t - s);
-  }
-  static spring({
-    allowTail = false,
-    durationRestThreshold,
-    ...config
-  } = {}) {
-    const easing = (t) => {
-      if (t <= 0) {
-        return 0;
-      }
-      if (!allowTail && t >= 1) {
-        return 1;
-      }
-      if (allowTail) {
-        return spring({
-          fps: springEasingDurationInFrames,
-          frame: t * measureSpring({
-            fps: springEasingDurationInFrames,
-            config,
-            threshold: durationRestThreshold
-          }),
-          config
-        });
-      }
-      return spring({
-        fps: springEasingDurationInFrames,
-        frame: t * springEasingDurationInFrames,
-        config,
-        durationInFrames: springEasingDurationInFrames,
-        durationRestThreshold
-      });
-    };
-    return Object.assign(easing, {
-      remotionShouldExtendRight: allowTail
-    });
-  }
-  static bounce(t) {
-    const u = clampUnit(t);
-    if (u < 1 / 2.75) {
-      return 7.5625 * u * u;
-    }
-    if (u < 2 / 2.75) {
-      const t2_ = u - 1.5 / 2.75;
-      return 7.5625 * t2_ * t2_ + 0.75;
-    }
-    if (u < 2.5 / 2.75) {
-      const t2_ = u - 2.25 / 2.75;
-      return 7.5625 * t2_ * t2_ + 0.9375;
-    }
-    const t2 = u - 2.625 / 2.75;
-    return 7.5625 * t2 * t2 + 0.984375;
-  }
-  static bezier(x1, y1, x2, y2) {
-    return bezier(x1, y1, x2, y2);
-  }
-  static in(easing) {
-    return easing;
-  }
-  static out(easing) {
-    return (t) => 1 - easing(1 - t);
-  }
-  static inOut(easing) {
-    return (t) => {
-      if (t < 0.5) {
-        return easing(t * 2) / 2;
-      }
-      return 1 - easing((1 - t) * 2) / 2;
-    };
-  }
-}
-
-// src/normalize-number.ts
-var normalizeNumber = (value) => {
-  return Math.round(value * 1e6) / 1e6;
-};
-
-// src/interpolate.ts
-var angleUnits = new Set(["deg", "rad", "grad", "turn"]);
-var lengthUnits = new Set([
-  "%",
-  "cap",
-  "ch",
-  "cm",
-  "cqb",
-  "cqh",
-  "cqi",
-  "cqmax",
-  "cqmin",
-  "cqw",
-  "dvh",
-  "dvw",
-  "em",
-  "ex",
-  "ic",
-  "in",
-  "lh",
-  "lvh",
-  "lvw",
-  "mm",
-  "pc",
-  "pt",
-  "px",
-  "q",
-  "rem",
-  "rlh",
-  "svh",
-  "svw",
-  "vb",
-  "vh",
-  "vi",
-  "vmax",
-  "vmin",
-  "vw"
-]);
-var cssNumberRegex = /^([+-]?(?:\d+\.?\d*|\.\d+))([a-zA-Z%]+)?$/;
-var transformOriginKeywords = new Set([
-  "left",
-  "center",
-  "right",
-  "top",
-  "bottom"
-]);
-var transformOriginKeywordOptions = (keyword) => {
-  if (keyword === "left") {
-    return [{ axis: "x", value: { value: 0, unit: "%" } }];
-  }
-  if (keyword === "right") {
-    return [{ axis: "x", value: { value: 100, unit: "%" } }];
-  }
-  if (keyword === "top") {
-    return [{ axis: "y", value: { value: 0, unit: "%" } }];
-  }
-  if (keyword === "bottom") {
-    return [{ axis: "y", value: { value: 100, unit: "%" } }];
-  }
-  return [
-    { axis: "x", value: { value: 50, unit: "%" } },
-    { axis: "y", value: { value: 50, unit: "%" } }
-  ];
-};
-var transformOriginCenter = { value: 50, unit: "%" };
-var stringifyNumber = (value) => {
-  return String(normalizeNumber(value));
-};
-
-class UnsupportedStringInterpolationValueError extends TypeError {
-}
-var parseStringInterpolationComponent = (component, value) => {
-  const match = cssNumberRegex.exec(component);
-  if (match === null) {
-    throw new UnsupportedStringInterpolationValueError(`Cannot interpolate "${value}" because "${component}" is not a supported scale, translate, or rotate value`);
-  }
-  const unit = match[2] ?? null;
-  const numberValue = Number(match[1]);
-  if (!Number.isFinite(numberValue)) {
-    throw new TypeError(`Cannot interpolate "${value}" because "${component}" is not finite`);
-  }
-  if (unit === null) {
-    return { kind: "scale", value: numberValue, unit: null };
-  }
-  if (angleUnits.has(unit)) {
-    return { kind: "rotate", value: numberValue, unit };
-  }
-  if (lengthUnits.has(unit)) {
-    return { kind: "translate", value: numberValue, unit };
-  }
-  throw new TypeError(`Cannot interpolate "${value}" because "${unit}" is not a supported translate or rotate unit`);
-};
-var parseTransformOriginLengthPercentage = ({
-  component,
-  value,
-  allowPercentage
-}) => {
-  const match = cssNumberRegex.exec(component);
-  if (match === null) {
-    throw new TypeError(`Cannot interpolate "${value}" because "${component}" is not a supported transform-origin ${allowPercentage ? "length-percentage" : "z length"}`);
-  }
-  const unit = match[2] ?? null;
-  const numberValue = Number(match[1]);
-  if (!Number.isFinite(numberValue)) {
-    throw new TypeError(`Cannot interpolate "${value}" because "${component}" is not finite`);
-  }
-  if (unit === null || !lengthUnits.has(unit) || !allowPercentage && unit === "%") {
-    throw new TypeError(`Cannot interpolate "${value}" because "${component}" is not a supported transform-origin ${allowPercentage ? "length-percentage" : "z length"}`);
-  }
-  return { value: numberValue, unit };
-};
-var parseTransformOriginToken = (component, value) => {
-  const lower = component.toLowerCase();
-  if (transformOriginKeywords.has(lower)) {
-    return { type: "keyword", keyword: lower };
-  }
-  return {
-    type: "length-percentage",
-    parsed: parseTransformOriginLengthPercentage({
-      component,
-      value,
-      allowPercentage: true
-    })
-  };
-};
-var parseTwoTransformOriginKeywords = (first, second, value) => {
-  const candidates = [];
-  for (const firstOption of transformOriginKeywordOptions(first)) {
-    for (const secondOption of transformOriginKeywordOptions(second)) {
-      if (firstOption.axis === secondOption.axis) {
-        continue;
-      }
-      candidates.push(firstOption.axis === "x" ? [firstOption.value, secondOption.value] : [secondOption.value, firstOption.value]);
-    }
-  }
-  if (candidates.length === 0) {
-    throw new TypeError(`Cannot interpolate "${value}" because "${first} ${second}" is not a valid transform-origin keyword pair`);
-  }
-  return candidates[0];
-};
-var parseTransformOriginXY = (parts, value) => {
-  if (parts.length === 1) {
-    const token = parseTransformOriginToken(parts[0], value);
-    if (token.type === "length-percentage") {
-      return [token.parsed, transformOriginCenter];
-    }
-    if (token.keyword === "top" || token.keyword === "bottom") {
-      return [
-        transformOriginCenter,
-        transformOriginKeywordOptions(token.keyword)[0].value
-      ];
-    }
-    return [
-      transformOriginKeywordOptions(token.keyword)[0].value,
-      transformOriginCenter
-    ];
-  }
-  const first = parseTransformOriginToken(parts[0], value);
-  const second = parseTransformOriginToken(parts[1], value);
-  if (first.type === "length-percentage" && second.type === "length-percentage") {
-    return [first.parsed, second.parsed];
-  }
-  if (first.type === "keyword" && second.type === "keyword") {
-    return parseTwoTransformOriginKeywords(first.keyword, second.keyword, value);
-  }
-  const keyword = first.type === "keyword" ? first : second.type === "keyword" ? second : null;
-  const length = first.type === "length-percentage" ? first.parsed : second.type === "length-percentage" ? second.parsed : null;
-  if (keyword === null || length === null) {
-    throw new Error("Expected a keyword and a length-percentage value");
-  }
-  const keywordIsFirst = first.type === "keyword";
-  if (keyword.keyword === "left" || keyword.keyword === "right") {
-    if (!keywordIsFirst) {
-      throw new TypeError(`Cannot interpolate "${value}" because horizontal transform-origin keywords must come before a length-percentage value`);
-    }
-    return [transformOriginKeywordOptions(keyword.keyword)[0].value, length];
-  }
-  if (keyword.keyword === "top" || keyword.keyword === "bottom") {
-    return [length, transformOriginKeywordOptions(keyword.keyword)[0].value];
-  }
-  return keywordIsFirst ? [transformOriginCenter, length] : [length, transformOriginCenter];
-};
-var parseTransformOriginValue = (output, parts) => {
-  const [x, y] = parseTransformOriginXY(parts.slice(0, 2), output);
-  const z = parts[2] === undefined ? { value: 0, unit: null } : parseTransformOriginLengthPercentage({
-    component: parts[2],
-    value: output,
-    allowPercentage: false
-  });
-  return {
-    kind: "translate",
-    values: [x.value, y.value, z.value, 0],
-    units: [x.unit, y.unit, z.unit, null],
-    dimensions: parts[2] === undefined ? 2 : 3,
-    axisRotation: false
-  };
-};
-var parseAxisRotationValue = (output) => {
-  const parts = output.trim().split(/\s+/);
-  const keywordAxis = parts.length === 2 ? parts[0].toLowerCase() : null;
-  if (keywordAxis === "x" || keywordAxis === "y" || keywordAxis === "z") {
-    const keywordAngle = parseStringInterpolationComponent(parts[1], output);
-    if (keywordAngle.kind !== "rotate") {
-      return null;
-    }
-    return {
-      kind: "rotate",
-      values: keywordAxis === "x" ? [1, 0, 0, keywordAngle.value] : keywordAxis === "y" ? [0, 1, 0, keywordAngle.value] : [0, 0, 1, keywordAngle.value],
-      units: [null, null, null, keywordAngle.unit],
-      dimensions: 4,
-      axisRotation: true
-    };
-  }
-  if (parts.length !== 4) {
-    return null;
-  }
-  const axis = parts.slice(0, 3).map(Number);
-  if (!axis.every(Number.isFinite)) {
-    return null;
-  }
-  const vectorAngle = parseStringInterpolationComponent(parts[3], output);
-  if (vectorAngle.kind !== "rotate") {
-    return null;
-  }
-  return {
-    kind: "rotate",
-    values: [axis[0], axis[1], axis[2], vectorAngle.value],
-    units: [null, null, null, vectorAngle.unit],
-    dimensions: 4,
-    axisRotation: true
-  };
-};
-var parseStringInterpolationValue = (output, outputType) => {
-  if (typeof output === "number") {
-    if (!Number.isFinite(output)) {
-      throw new Error(`outputRange must contain only finite numbers, but got [${output}]`);
-    }
-    return {
-      kind: "scale",
-      values: [output, output, 1, 0],
-      units: [null, null, null, null],
-      dimensions: 1,
-      axisRotation: false
-    };
-  }
-  if (outputType === "transform-origin") {
-    const transformOriginParts = output.trim().split(/\s+/);
-    if (transformOriginParts.length < 1 || transformOriginParts.length > 3 || transformOriginParts[0] === "") {
-      throw new TypeError(`String outputRange values must contain 1 to 3 components, but got "${output}"`);
-    }
-    return parseTransformOriginValue(output, transformOriginParts);
-  }
-  const axisRotation = parseAxisRotationValue(output);
-  if (axisRotation !== null) {
-    if (outputType !== undefined && outputType !== "rotate") {
-      throw new TypeError(`Cannot interpolate "${output}" as ${outputType} because it is a rotate value`);
-    }
-    return axisRotation;
-  }
-  const parts = output.trim().split(/\s+/);
-  if (parts.length < 1 || parts.length > 3 || parts[0] === "") {
-    const ErrorType = outputType === undefined && parts.some((part) => !cssNumberRegex.test(part) && !transformOriginKeywords.has(part.toLowerCase())) ? UnsupportedStringInterpolationValueError : TypeError;
-    throw new ErrorType(`String outputRange values must contain 1 to 3 components, but got "${output}"`);
-  }
-  if (parts.some((part) => transformOriginKeywords.has(part.toLowerCase()))) {
-    if (outputType !== undefined) {
-      throw new TypeError(`Cannot interpolate "${output}" as ${outputType} because it is a transform-origin value`);
-    }
-    return parseTransformOriginValue(output, parts);
-  }
-  const parsed = parts.map((part) => parseStringInterpolationComponent(part, output));
-  const [{ kind }] = parsed;
-  for (const part of parsed) {
-    if (part.kind !== kind) {
-      throw new TypeError(`Cannot interpolate "${output}" because it mixes ${kind} and ${part.kind} values`);
-    }
-  }
-  if (outputType !== undefined && outputType !== kind) {
-    throw new TypeError(`Cannot interpolate "${output}" as ${outputType} because it is a ${kind} value`);
-  }
-  if (kind === "scale") {
-    const x = parsed[0].value;
-    const y = parsed[1]?.value ?? x;
-    const z = parsed[2]?.value ?? 1;
-    return {
-      kind,
-      values: [x, y, z, 0],
-      units: [null, null, null, null],
-      dimensions: parsed.length,
-      axisRotation: false
-    };
-  }
-  return {
-    kind,
-    values: [parsed[0].value, parsed[1]?.value ?? 0, parsed[2]?.value ?? 0, 0],
-    units: [
-      parsed[0].unit,
-      parsed[1]?.unit ?? null,
-      parsed[2]?.unit ?? null,
-      null
-    ],
-    dimensions: parsed.length,
-    axisRotation: false
-  };
-};
-var serializeStringInterpolationValue = ({
-  kind,
-  values,
-  units,
-  dimensions,
-  axisRotation
-}) => {
-  if (axisRotation) {
-    return `${stringifyNumber(values[0])} ${stringifyNumber(values[1])} ${stringifyNumber(values[2])} ${stringifyNumber(values[3])}${units[3]}`;
-  }
-  if (kind === "scale") {
-    return values.slice(0, dimensions).map((value) => stringifyNumber(value)).join(" ");
-  }
-  return values.slice(0, dimensions).map((value, index) => `${stringifyNumber(value)}${units[index]}`).join(" ");
-};
-var toSignedArea = (scale) => {
-  if (scale === 0) {
-    return 0;
-  }
-  return Math.sign(scale) * scale * scale;
-};
-var fromSignedArea = (area) => {
-  if (area === 0) {
-    return 0;
-  }
-  return Math.sign(area) * Math.sqrt(Math.abs(area));
-};
-function interpolateFunction(input, inputRange, outputRange, options) {
-  const { extrapolateLeft, extrapolateRight, easing, output } = options;
-  let result = input;
-  const [inputMin, inputMax] = inputRange;
-  const [outputMin, outputMax] = outputRange;
-  if (result < inputMin) {
-    if (extrapolateLeft === "identity") {
-      return result;
-    }
-    if (extrapolateLeft === "clamp") {
-      result = inputMin;
-    } else if (extrapolateLeft === "wrap") {
-      const range = inputMax - inputMin;
-      result = ((result - inputMin) % range + range) % range + inputMin;
-    } else if (extrapolateLeft === "extend") {}
-  }
-  if (result > inputMax) {
-    if (extrapolateRight === "identity") {
-      return result;
-    }
-    if (extrapolateRight === "clamp") {
-      result = inputMax;
-    } else if (extrapolateRight === "wrap") {
-      const range = inputMax - inputMin;
-      result = ((result - inputMin) % range + range) % range + inputMin;
-    } else if (extrapolateRight === "extend") {}
-  }
-  if (outputMin === outputMax) {
-    return outputMin;
-  }
-  result = (result - inputMin) / (inputMax - inputMin);
-  result = easing(result);
-  if (output === "perceptual-scale") {
-    const signedAreaMin = toSignedArea(outputMin);
-    const signedAreaMax = toSignedArea(outputMax);
-    result = fromSignedArea(result * (signedAreaMax - signedAreaMin) + signedAreaMin);
-  } else {
-    result = result * (outputMax - outputMin) + outputMin;
-  }
-  return result;
-}
-function findRange(input, inputRange) {
-  let i;
-  for (i = 1;i < inputRange.length - 1; ++i) {
-    if (inputRange[i] >= input) {
-      break;
-    }
-  }
-  return i - 1;
-}
-var defaultEasing = (num) => num;
-var resolveOutputOption = (output) => {
-  return output ?? "linear";
-};
-var shouldExtendRightForEasing = (easing) => {
-  return easing.remotionShouldExtendRight === true;
-};
-var resolveEasingForSegment = ({
-  easing,
-  segmentIndex
-}) => {
-  if (easing === undefined) {
-    return defaultEasing;
-  }
-  if (typeof easing === "function") {
-    return easing;
-  }
-  return easing[segmentIndex];
-};
-var interpolateSegment = ({
-  input,
-  inputRange,
-  outputRange,
-  easing,
-  extrapolateLeft,
-  extrapolateRight,
-  output
-}) => {
-  return interpolateFunction(input, inputRange, outputRange, {
-    easing,
-    extrapolateLeft,
-    extrapolateRight: input > inputRange[1] && extrapolateRight === "clamp" && shouldExtendRightForEasing(easing) ? "extend" : extrapolateRight,
-    output
-  });
-};
-var getInputForInterpolation = ({
-  input,
-  inputRange,
-  options
-}) => {
-  const posterizedInput = options?.posterize === undefined ? input : Math.floor(input / options.posterize) * options.posterize;
-  const inputMin = inputRange[0];
-  const inputMax = inputRange[inputRange.length - 1];
-  if (inputRange.length === 1 || !(posterizedInput < inputMin && options?.extrapolateLeft === "wrap" || posterizedInput > inputMax && options?.extrapolateRight === "wrap")) {
-    return posterizedInput;
-  }
-  const range = inputMax - inputMin;
-  return ((posterizedInput - inputMin) % range + range) % range + inputMin;
-};
-var interpolateNumber = ({
-  input,
-  inputRange,
-  outputRange,
-  options
-}) => {
-  const output = resolveOutputOption(options?.output);
-  if (inputRange.length === 1) {
-    return outputRange[0];
-  }
-  const easingOption = options?.easing;
-  let extrapolateLeft = "extend";
-  if (options?.extrapolateLeft !== undefined) {
-    extrapolateLeft = options.extrapolateLeft;
-  }
-  let extrapolateRight = "extend";
-  if (options?.extrapolateRight !== undefined) {
-    extrapolateRight = options.extrapolateRight;
-  }
-  const resolvedInput = getInputForInterpolation({
-    input,
-    inputRange,
-    options: options ?? null
-  });
-  const range = findRange(resolvedInput, inputRange);
-  const easing = resolveEasingForSegment({
-    easing: easingOption,
-    segmentIndex: range
-  });
-  let result = interpolateSegment({
-    input: resolvedInput,
-    inputRange: [inputRange[range], inputRange[range + 1]],
-    outputRange: [outputRange[range], outputRange[range + 1]],
-    easing,
-    extrapolateLeft,
-    extrapolateRight,
-    output
-  });
-  for (let segmentIndex = 0;segmentIndex < range; segmentIndex++) {
-    const previousEasing = resolveEasingForSegment({
-      easing: easingOption,
-      segmentIndex
-    });
-    if (!shouldExtendRightForEasing(previousEasing)) {
-      continue;
-    }
-    const previousSegmentEnd = inputRange[segmentIndex + 1];
-    if (resolvedInput <= previousSegmentEnd) {
-      continue;
-    }
-    const continuedSegmentValue = interpolateSegment({
-      input: resolvedInput,
-      inputRange: [inputRange[segmentIndex], previousSegmentEnd],
-      outputRange: [outputRange[segmentIndex], outputRange[segmentIndex + 1]],
-      easing: previousEasing,
-      extrapolateLeft,
-      extrapolateRight: "extend",
-      output
-    });
-    result += continuedSegmentValue - outputRange[segmentIndex + 1];
-  }
-  return result;
-};
-var interpolateString = ({
-  input,
-  inputRange,
-  outputRange,
-  options,
-  outputType
-}) => {
-  const initiallyParsedOutputRange = outputRange.map((output) => parseStringInterpolationValue(output, outputType));
-  const hasAxisRotation = initiallyParsedOutputRange.some((parsed) => parsed.axisRotation);
-  const resolvedInput = getInputForInterpolation({
-    input,
-    inputRange,
-    options: options ?? null
-  });
-  const segmentIndex = inputRange.length === 1 ? 0 : findRange(resolvedInput, inputRange);
-  const parsedOutputRange = hasAxisRotation ? initiallyParsedOutputRange.map((parsed, index) => {
-    if (parsed.kind !== "rotate") {
-      return parsed;
-    }
-    if (parsed.axisRotation) {
-      return parsed;
-    }
-    if (parsed.dimensions !== 1) {
-      throw new TypeError("Cannot interpolate a multi-angle rotate value with an axis rotation");
-    }
-    const adjacentAxisRotation = parsed.values[0] === 0 ? index === 0 ? initiallyParsedOutputRange.find((candidate) => candidate.axisRotation) : index === initiallyParsedOutputRange.length - 1 ? [...initiallyParsedOutputRange].reverse().find((candidate) => candidate.axisRotation) : index === segmentIndex ? initiallyParsedOutputRange[index + 1] : index === segmentIndex + 1 ? initiallyParsedOutputRange[index - 1] : undefined : undefined;
-    const axis = adjacentAxisRotation?.axisRotation ? adjacentAxisRotation.values : [0, 0, 1];
-    return {
-      kind: "rotate",
-      values: [axis[0], axis[1], axis[2], parsed.values[0]],
-      units: [null, null, null, parsed.units[0]],
-      dimensions: 4,
-      axisRotation: true
-    };
-  }) : initiallyParsedOutputRange;
-  const kind = parsedOutputRange[0]?.kind;
-  if (kind === undefined) {
-    throw new Error("outputRange must have at least 1 element");
-  }
-  for (const parsed of parsedOutputRange) {
-    if (parsed.kind !== kind) {
-      throw new TypeError(`Cannot interpolate ${kind} values with ${parsed.kind} values`);
-    }
-  }
-  const dimensions = Math.max(...parsedOutputRange.map((parsed) => parsed.dimensions));
-  const units = [
-    null,
-    null,
-    null,
-    null
-  ];
-  if (kind !== "scale") {
-    for (let axis = 0;axis < dimensions; axis++) {
-      if (hasAxisRotation && axis < 3) {
-        continue;
-      }
-      for (const parsed of parsedOutputRange) {
-        const unit = parsed.units[axis];
-        if (unit === null) {
-          continue;
-        }
-        if (units[axis] === null) {
-          units[axis] = unit;
-          continue;
-        }
-        if (units[axis] !== unit) {
-          throw new TypeError(`Cannot interpolate ${kind} values with different units on axis ${axis + 1}: ${units[axis]} and ${unit}`);
-        }
-      }
-      if (units[axis] === null) {
-        throw new TypeError(`Cannot interpolate ${kind} values because axis ${axis + 1} has no unit`);
-      }
-    }
-  }
-  const values = [0, 0, 0, 0];
-  for (let axis = 0;axis < dimensions; axis++) {
-    values[axis] = interpolateNumber({
-      input,
-      inputRange,
-      outputRange: parsedOutputRange.map((parsed) => parsed.values[axis]),
-      options
-    });
-  }
-  return serializeStringInterpolationValue({
-    kind,
-    values,
-    units,
-    dimensions,
-    axisRotation: hasAxisRotation
-  });
-};
-var interpolateFontWeight = ({
-  input,
-  inputRange,
-  outputRange,
-  options
-}) => {
-  const normalizedOutputRange = outputRange.map((output) => {
-    if (typeof output === "string") {
-      const lowerCaseOutput = output.toLowerCase();
-      if (lowerCaseOutput === "normal") {
-        return 400;
-      }
-      if (lowerCaseOutput === "bold") {
-        return 700;
-      }
-    }
-    const match = typeof output === "string" ? cssNumberRegex.exec(output) : null;
-    const value = typeof output === "number" ? output : match !== null && match[2] === undefined ? Number(match[1]) : Number.NaN;
-    if (!Number.isFinite(value) || value < 1 || value > 1000) {
-      throw new TypeError(`Cannot interpolate font weight "${output}". Expected "normal", "bold", or a number between 1 and 1000`);
-    }
-    return value;
-  });
-  return interpolateNumber({
-    input,
-    inputRange,
-    outputRange: normalizedOutputRange,
-    options
-  });
-};
-var interpolateDiscreteValue = ({
-  input,
-  inputRange,
-  outputRange,
-  options
-}) => {
-  if (inputRange.length === 1) {
-    return outputRange[0];
-  }
-  for (let segmentIndex = 0;segmentIndex < inputRange.length - 1; segmentIndex++) {
-    if (resolveEasingForSegment({
-      easing: options?.easing,
-      segmentIndex
-    }) !== Easing.step1) {
-      throw new TypeError(typeof outputRange[0] === "boolean" ? "Booleans can only be interpolated using Easing.step1" : "Non-numeric strings can only be interpolated using Easing.step1");
-    }
-  }
-  const resolvedInput = getInputForInterpolation({
-    input,
-    inputRange,
-    options: options ?? null
-  });
-  const inputMin = inputRange[0];
-  const inputMax = inputRange[inputRange.length - 1];
-  if (resolvedInput < inputMin) {
-    if (options?.extrapolateLeft === "identity") {
-      throw new TypeError(typeof outputRange[0] === "boolean" ? 'extrapolateLeft: "identity" is not supported for booleans' : 'extrapolateLeft: "identity" is not supported for non-numeric strings');
-    }
-    return outputRange[0];
-  }
-  if (resolvedInput > inputMax) {
-    if (options?.extrapolateRight === "identity") {
-      throw new TypeError(typeof outputRange[0] === "boolean" ? 'extrapolateRight: "identity" is not supported for booleans' : 'extrapolateRight: "identity" is not supported for non-numeric strings');
-    }
-    return outputRange[outputRange.length - 1];
-  }
-  const range = findRange(resolvedInput, inputRange);
-  return resolvedInput >= inputRange[range + 1] ? outputRange[range + 1] : outputRange[range];
-};
-var validateTupleOutputRange = (outputRange) => {
-  const dimensions = outputRange[0]?.length;
-  if (dimensions === undefined) {
-    throw new Error("outputRange must have at least 1 element");
-  }
-  if (dimensions === 0) {
-    throw new TypeError("outputRange tuples must contain at least 1 number");
-  }
-  for (const output of outputRange) {
-    if (output.length !== dimensions) {
-      throw new TypeError(`outputRange tuples must all have the same length, but got ${dimensions} and ${output.length}`);
-    }
-    for (const value of output) {
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        throw new TypeError(`outputRange tuples must contain only finite numbers, but got [${output.join(",")}]`);
-      }
-    }
-  }
-  return dimensions;
-};
-var interpolateTuple = ({
-  input,
-  inputRange,
-  outputRange,
-  options
-}) => {
-  const dimensions = validateTupleOutputRange(outputRange);
-  return new Array(dimensions).fill(true).map((_, axis) => interpolateNumber({
-    input,
-    inputRange,
-    outputRange: outputRange.map((output) => output[axis]),
-    options
-  }));
-};
-function checkValidInputRange(arr) {
-  for (let i = 1;i < arr.length; ++i) {
-    if (!(arr[i] > arr[i - 1])) {
-      throw new Error(`inputRange must be strictly monotonically increasing but got [${arr.join(",")}]`);
-    }
-  }
-}
-function checkInfiniteRange(name, arr) {
-  if (arr.length < 1) {
-    throw new Error(name + " must have at least 1 element");
-  }
-  for (const element of arr) {
-    if (typeof element !== "number") {
-      throw new Error(`${name} must contain only numbers`);
-    }
-    if (!Number.isFinite(element)) {
-      throw new Error(`${name} must contain only finite numbers, but got [${arr.join(",")}]`);
-    }
-  }
-}
-function assertValidInterpolateEasingOption(easing, inputRangeLength) {
-  if (easing === undefined) {
-    return;
-  }
-  if (typeof easing === "function") {
-    return;
-  }
-  const expectedLength = inputRangeLength - 1;
-  if (easing.length !== expectedLength) {
-    throw new Error(`When easing is an array, it must have one entry per segment between keyframes (length inputRange.length - 1 = ${expectedLength}), but got length ${easing.length}`);
-  }
-  for (let i = 0;i < easing.length; i++) {
-    if (typeof easing[i] !== "function") {
-      throw new Error(`easing[${i}] must be a function`);
-    }
-  }
-}
-function assertValidInterpolatePosterizeOption(posterize) {
-  if (posterize === undefined) {
-    return;
-  }
-  if (typeof posterize !== "number" || !Number.isFinite(posterize) || posterize <= 0) {
-    throw new Error(`posterize must be a positive finite number, but got ${posterize}`);
-  }
-}
-function assertValidInterpolateOutputOption(output) {
-  if (output === undefined || output === "linear" || output === "perceptual-scale") {
-    return;
-  }
-  throw new Error(`output must be "linear" or "perceptual-scale", but got ${String(output)}`);
-}
-function assertValidInterpolateOutputType(outputType) {
-  if (outputType === undefined || outputType === "font-weight" || outputType === "scale" || outputType === "translate" || outputType === "rotate" || outputType === "transform-origin") {
-    return;
-  }
-  throw new Error(`outputType must be "font-weight", "scale", "translate", "rotate", or "transform-origin", but got ${String(outputType)}`);
-}
-function interpolate(input, inputRange, outputRange, options) {
-  if (typeof input === "undefined") {
-    throw new Error("input can not be undefined");
-  }
-  if (typeof inputRange === "undefined") {
-    throw new Error("inputRange can not be undefined");
-  }
-  if (typeof outputRange === "undefined") {
-    throw new Error("outputRange can not be undefined");
-  }
-  if (inputRange.length !== outputRange.length) {
-    throw new Error("inputRange (" + inputRange.length + ") and outputRange (" + outputRange.length + ") must have the same length");
-  }
-  checkInfiniteRange("inputRange", inputRange);
-  checkValidInputRange(inputRange);
-  assertValidInterpolateEasingOption(options?.easing, inputRange.length);
-  assertValidInterpolatePosterizeOption(options?.posterize);
-  assertValidInterpolateOutputOption(options?.output);
-  assertValidInterpolateOutputType(options?.outputType);
-  if (typeof input !== "number") {
-    throw new TypeError("Cannot interpolate an input which is not a number");
-  }
-  if (!Array.isArray(outputRange)) {
-    throw new Error("outputRange must contain only numbers");
-  }
-  const outputType = options?.outputType;
-  if (outputRange.some((output) => typeof output === "boolean")) {
-    if (!outputRange.every((output) => typeof output === "boolean")) {
-      throw new TypeError("Boolean outputRange must contain only booleans");
-    }
-    if (outputType !== undefined) {
-      throw new TypeError("Boolean outputRange cannot use outputType");
-    }
-    return interpolateDiscreteValue({
-      input,
-      inputRange,
-      outputRange,
-      options
-    });
-  }
-  if (outputType === "font-weight") {
-    if (!outputRange.every((output) => typeof output === "number" || typeof output === "string")) {
-      throw new TypeError("Font weight outputRange must contain only numbers or strings");
-    }
-    return interpolateFontWeight({
-      input,
-      inputRange,
-      outputRange,
-      options
-    });
-  }
-  const hasStringOutput = outputRange.some((output) => typeof output === "string");
-  if (outputType !== undefined && outputType !== "scale" && !hasStringOutput) {
-    throw new TypeError(`${outputType} outputRange must contain strings with the appropriate CSS units`);
-  }
-  if (hasStringOutput) {
-    if (!outputRange.every((output) => typeof output === "string" || typeof output === "number")) {
-      throw new TypeError("outputRange must contain only numbers, or supported scale, translate, and rotate strings");
-    }
-    try {
-      return interpolateString({
-        input,
-        inputRange,
-        outputRange,
-        options,
-        outputType
-      });
-    } catch (error) {
-      if (!outputRange.every((output) => typeof output === "string")) {
-        throw error;
-      }
-      const hasNonNumericString = outputRange.some((output) => {
-        try {
-          parseStringInterpolationValue(output, outputType);
-          return false;
-        } catch (parseError) {
-          return parseError instanceof UnsupportedStringInterpolationValueError;
-        }
-      });
-      if (!hasNonNumericString) {
-        throw error;
-      }
-      return interpolateDiscreteValue({
-        input,
-        inputRange,
-        outputRange,
-        options
-      });
-    }
-  }
-  if (outputRange.every((output) => Array.isArray(output))) {
-    return interpolateTuple({ input, inputRange, outputRange, options });
-  }
-  if (!outputRange.every((output) => typeof output === "number")) {
-    throw new TypeError("outputRange must contain only numbers, numeric tuples, or supported scale, translate, and rotate strings");
-  }
-  checkInfiniteRange("outputRange", outputRange);
-  return interpolateNumber({ input, inputRange, outputRange, options });
-}
-// src/random.ts
-function mulberry32(a) {
-  let t = a + 1831565813;
-  t = Math.imul(t ^ t >>> 15, t | 1);
-  t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-  return ((t ^ t >>> 14) >>> 0) / 4294967296;
-}
-function hashCode(str) {
-  let i = 0;
-  let chr = 0;
-  let hash = 0;
-  for (i = 0;i < str.length; i++) {
-    chr = str.charCodeAt(i);
-    hash = (hash << 5) - hash + chr;
-    hash |= 0;
-  }
-  return hash;
-}
-var random = (seed, dummy) => {
-  if (dummy !== undefined) {
-    throw new TypeError("random() takes only one argument");
-  }
-  if (seed === null) {
-    return Math.random();
-  }
-  if (typeof seed === "string") {
-    return mulberry32(hashCode(seed));
-  }
-  if (typeof seed === "number") {
-    return mulberry32(seed * 10000000000);
-  }
-  throw new Error("random() argument must be a number or a string");
-};
-// src/v5-flag.ts
-var ENABLE_V5_BREAKING_CHANGES = false;
-
-// src/default-premount-in-seconds.ts
-var DEFAULT_PREMOUNT_IN_SECONDS = ENABLE_V5_BREAKING_CHANGES ? 2 : 0;
-var DEFAULT_STUDIO_PREMOUNT_IN_SECONDS = 2;
-var validateDefaultPremountInSeconds = (value) => {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
-    throw new TypeError(`defaultPremountInSeconds must be a finite, non-negative number, but got ${String(value)}.`);
-  }
-};
-
-// src/delay-render-constants.ts
-var DELAY_RENDER_CALLSTACK_TOKEN = "The delayRender was called:";
-var DELAY_RENDER_RETRIES_LEFT = "Retries left: ";
-var DELAY_RENDER_RETRY_TOKEN = "- Rendering the frame will be retried.";
-var DELAY_RENDER_CLEAR_TOKEN = "handle was cleared after";
-
-// src/find-props-to-delete.ts
-var findPropsToDelete = ({
-  schema,
-  key,
-  value
-}) => {
-  const fieldSchema = schema[key];
-  if (!fieldSchema) {
-    throw new Error("Key " + JSON.stringify(key) + " not found in schema");
-  }
-  if (typeof value !== "string") {
-    throw new Error("Value must be a string, but is " + JSON.stringify(value));
-  }
-  if (fieldSchema.type !== "enum") {
-    throw new Error("Key " + JSON.stringify(key) + " is not an enum");
-  }
-  const currentVariant = fieldSchema.variants[value];
-  if (!currentVariant) {
-    throw new Error("Value for " + JSON.stringify(key) + " must be one of " + Object.keys(fieldSchema.variants).map((v) => JSON.stringify(v)).join(", ") + ", got " + JSON.stringify(value));
-  }
-  const otherVariants = Object.keys(fieldSchema.variants).filter((v) => v !== value);
-  const otherKeys = new Set;
-  for (const variant of otherVariants) {
-    const otherVariant = fieldSchema.variants[variant];
-    const keys = Object.keys(otherVariant);
-    for (const k of keys) {
-      otherKeys.add(k);
-    }
-  }
-  return [...otherKeys];
-};
-
-// src/font-face-registry.ts
-var registeredFontFaces = [];
-var fontDataByUrl = new Map;
-var fetchFontData = (fontUrl) => {
-  const cached = fontDataByUrl.get(fontUrl);
-  if (cached) {
-    return cached;
-  }
-  const promise = fetch(fontUrl).then((response) => {
-    if (!response.ok) {
-      throw new Error(`Failed to load font ${JSON.stringify(fontUrl)}: ${response.status} ${response.statusText}`);
-    }
-    return response.arrayBuffer();
-  }).catch((error) => {
-    fontDataByUrl.delete(fontUrl);
-    throw error;
-  });
-  fontDataByUrl.set(fontUrl, promise);
-  return promise;
-};
-var registerFontFace = (fontFace) => {
-  if (registeredFontFaces.some((registered) => registered.ascentOverride === fontFace.ascentOverride && registered.descentOverride === fontFace.descentOverride && registered.display === fontFace.display && registered.featureSettings === fontFace.featureSettings && registered.fontFamily === fontFace.fontFamily && registered.fontUrl === fontFace.fontUrl && registered.format === fontFace.format && registered.lineGapOverride === fontFace.lineGapOverride && registered.style === fontFace.style && registered.weight === fontFace.weight && registered.stretch === fontFace.stretch && registered.unicodeRange === fontFace.unicodeRange && registered.variant === fontFace.variant)) {
-    return;
-  }
-  registeredFontFaces.push(fontFace);
-};
-var getRegisteredFontFaces = () => {
-  return registeredFontFaces.slice();
-};
-
-// src/input-props-serialization.ts
-var DATE_TOKEN = "remotion-date:";
-var FILE_TOKEN = "remotion-file:";
-var serializeJSONWithSpecialTypes = ({
-  data,
-  indent,
-  staticBase
-}) => {
-  let customDateUsed = false;
-  let customFileUsed = false;
-  let mapUsed = false;
-  let setUsed = false;
-  try {
-    const serializedString = JSON.stringify(data, function(key, value) {
-      const item = this[key];
-      if (item instanceof Date) {
-        customDateUsed = true;
-        return `${DATE_TOKEN}${item.toISOString()}`;
-      }
-      if (item instanceof Map) {
-        mapUsed = true;
-        return value;
-      }
-      if (item instanceof Set) {
-        setUsed = true;
-        return value;
-      }
-      if (typeof item === "string" && staticBase !== null && staticBase !== "" && item.startsWith(staticBase)) {
-        customFileUsed = true;
-        return `${FILE_TOKEN}${item.replace(staticBase + "/", "")}`;
-      }
-      return value;
-    }, indent);
-    return { serializedString, customDateUsed, customFileUsed, mapUsed, setUsed };
-  } catch (err) {
-    throw new Error("Could not serialize the passed input props to JSON: " + err.message);
-  }
-};
-var resolveFileTokenToUrl = (value) => {
-  const encodedName = value.replace(FILE_TOKEN, "");
-  let name = encodedName;
-  try {
-    name = encodedName.split("/").map(decodeURIComponent).join("/");
-  } catch {}
-  const matchingStaticFile = window.remotion_staticFiles?.find((file) => file.name === name);
-  if (matchingStaticFile) {
-    return matchingStaticFile.src;
-  }
-  return `${window.remotion_staticBase}/${encodedName}`;
-};
-var deserializeJSONWithSpecialTypes = (data) => {
-  return JSON.parse(data, (_, value) => {
-    if (typeof value === "string" && value.startsWith(DATE_TOKEN)) {
-      return new Date(value.replace(DATE_TOKEN, ""));
-    }
-    if (typeof value === "string" && value.startsWith(FILE_TOKEN)) {
-      return resolveFileTokenToUrl(value);
-    }
-    return value;
-  });
-};
-
-// src/interactivity-schema.ts
-var transformSchema = {
-  "style.transformOrigin": {
-    type: "transform-origin",
-    step: 1,
-    default: "50% 50%",
-    description: "Origin"
-  },
-  "style.translate": {
-    type: "translate",
-    step: 1,
-    default: "0px 0px",
-    description: "Offset"
-  },
-  "style.scale": {
-    type: "scale",
-    max: 100,
-    step: 0.01,
-    default: 1,
-    description: "Scale",
-    defaultKeyframeOutput: "perceptual-scale"
-  },
-  "style.rotate": {
-    type: "rotation-css",
-    step: 1,
-    default: "0deg",
-    description: "Rotation"
-  },
-  "style.opacity": {
-    type: "number",
-    min: 0,
-    max: 1,
-    step: 0.01,
-    default: 1,
-    description: "Opacity",
-    hiddenFromList: false
-  }
-};
-var borderSchema = {
-  "style.borderWidth": {
-    type: "number",
-    default: undefined,
-    min: 0,
-    step: 1,
-    description: "Border width",
-    hiddenFromList: false
-  },
-  "style.borderStyle": {
-    type: "enum",
-    default: "none",
-    description: "Border style",
-    variants: {
-      none: {},
-      hidden: {},
-      solid: {},
-      dashed: {},
-      dotted: {},
-      double: {},
-      groove: {},
-      ridge: {},
-      inset: {},
-      outset: {}
-    }
-  },
-  "style.borderColor": {
-    type: "color",
-    default: undefined,
-    description: "Border color"
-  }
-};
-var borderRadiusSchema = {
-  "style.borderRadius": {
-    type: "number",
-    default: 0,
-    min: 0,
-    step: 1,
-    description: "Border radius",
-    hiddenFromList: false,
-    keyframable: true
-  },
-  "style.borderTopLeftRadius": {
-    type: "number",
-    default: 0,
-    min: 0,
-    step: 1,
-    description: "Top left radius",
-    hiddenFromList: false
-  },
-  "style.borderTopRightRadius": {
-    type: "number",
-    default: 0,
-    min: 0,
-    step: 1,
-    description: "Top right radius",
-    hiddenFromList: false
-  },
-  "style.borderBottomRightRadius": {
-    type: "number",
-    default: 0,
-    min: 0,
-    step: 1,
-    description: "Bottom right radius",
-    hiddenFromList: false
-  },
-  "style.borderBottomLeftRadius": {
-    type: "number",
-    default: 0,
-    min: 0,
-    step: 1,
-    description: "Bottom left radius",
-    hiddenFromList: false
-  }
-};
-var backgroundSchema = {
-  "style.backgroundColor": {
-    type: "color",
-    default: "transparent",
-    description: "Color"
-  }
-};
-var svgColorSchema = {
-  color: {
-    type: "color",
-    default: undefined,
-    description: "Current color"
-  }
-};
-var svgStrokeSchema = {
-  ...svgColorSchema,
-  stroke: {
-    type: "color",
-    default: "none",
-    description: "Stroke"
-  },
-  strokeWidth: {
-    type: "number",
-    default: 1,
-    description: "Stroke width",
-    min: 0,
-    step: 1,
-    hiddenFromList: false
-  }
-};
-var svgPaintSchema = {
-  fill: {
-    type: "color",
-    default: undefined,
-    description: "Fill"
-  },
-  ...svgStrokeSchema
-};
-var premountSchema = {
-  premountFor: {
-    type: "number",
-    default: undefined,
-    description: "Premount For",
-    min: 0,
-    step: 1,
-    hiddenFromList: false,
-    keyframable: false
-  },
-  postmountFor: {
-    type: "number",
-    default: 0,
-    min: 0,
-    step: 1,
-    hiddenFromList: true,
-    keyframable: false
-  }
-};
-var sequencePremountSchema = {
-  ...premountSchema
-};
-var cropSchema = {
-  cropLeft: {
-    type: "number",
-    default: 0,
-    description: "Crop left",
-    min: 0,
-    max: 1,
-    step: 0.01,
-    hiddenFromList: false,
-    keyframable: true
-  },
-  cropRight: {
-    type: "number",
-    default: 0,
-    description: "Crop right",
-    min: 0,
-    max: 1,
-    step: 0.01,
-    hiddenFromList: false,
-    keyframable: true
-  },
-  cropTop: {
-    type: "number",
-    default: 0,
-    description: "Crop top",
-    min: 0,
-    max: 1,
-    step: 0.01,
-    hiddenFromList: false,
-    keyframable: true
-  },
-  cropBottom: {
-    type: "number",
-    default: 0,
-    description: "Crop bottom",
-    min: 0,
-    max: 1,
-    step: 0.01,
-    hiddenFromList: false,
-    keyframable: true
-  }
-};
-var sequenceCropSchema = cropSchema;
-var sequenceStyleSchema = {
-  ...sequenceCropSchema,
-  ...transformSchema,
-  ...backgroundSchema,
-  ...borderSchema,
-  ...borderRadiusSchema
-};
-var hiddenField = {
-  type: "boolean",
-  default: false,
-  description: "Hidden"
-};
-var showInTimelineField = {
-  type: "hidden"
-};
-var sequenceNameField = {
-  type: "hidden"
-};
-var durationInFramesField = {
-  type: "number",
-  default: undefined,
-  min: 1,
-  step: 1,
-  hiddenFromList: true
-};
-var fromField = {
-  type: "number",
-  default: 0,
-  step: 1,
-  hiddenFromList: true
-};
-var trimBeforeField = {
-  type: "number",
-  default: 0,
-  min: 0,
-  step: 1,
-  hiddenFromList: true
-};
-var sequenceTimingSchema = {
-  from: {
-    ...fromField,
-    description: "From",
-    hiddenFromList: false,
-    keyframable: false
-  },
-  durationInFrames: {
-    ...durationInFramesField,
-    description: "Duration",
-    hiddenFromList: false,
-    keyframable: false
-  },
-  trimBefore: {
-    ...trimBeforeField,
-    description: "Trim before",
-    hiddenFromList: false,
-    keyframable: false
-  }
-};
-var freezeField = {
-  type: "number",
-  default: null,
-  step: 1,
-  hiddenFromList: true
-};
-var playbackRateField = {
-  type: "number",
-  default: 1,
-  min: 0.01,
-  step: 0.1,
-  description: "Playback rate",
-  hiddenFromList: false,
-  keyframable: false
-};
-var baseSchema = {
-  durationInFrames: durationInFramesField,
-  from: fromField,
-  trimBefore: trimBeforeField,
-  playbackRate: playbackRateField,
-  freeze: freezeField,
-  hidden: hiddenField,
-  name: sequenceNameField,
-  showInTimeline: showInTimelineField
-};
-var sequenceSchema = {
-  ...baseSchema,
-  layout: {
-    type: "enum",
-    default: "absolute-fill",
-    description: "Layout",
-    variants: {
-      "absolute-fill": sequenceStyleSchema,
-      none: {}
-    }
-  }
-};
-var baseSchemaWithoutFrom = {
-  durationInFrames: durationInFramesField,
-  trimBefore: trimBeforeField,
-  playbackRate: playbackRateField,
-  freeze: freezeField,
-  hidden: hiddenField,
-  name: sequenceNameField,
-  showInTimeline: showInTimelineField
-};
-var sequenceSchemaWithoutFrom = {
-  ...baseSchemaWithoutFrom,
-  layout: sequenceSchema.layout
-};
-var sequenceSchemaDefaultLayoutNone = {
-  ...sequenceSchema,
-  layout: {
-    ...sequenceSchema.layout,
-    default: "none"
-  }
-};
-
-// src/interpolate-colors.ts
-var NUMBER = "[-+]?\\d*\\.?\\d+";
-var PERCENTAGE = NUMBER + "%";
-function call(...args) {
-  return "\\(\\s*(" + args.join(")\\s*,\\s*(") + ")\\s*\\)";
-}
-var MODERN_VALUE = "(?:none|[-+]?\\d*\\.?\\d+(?:%|deg|rad|grad|turn)?)";
-function modernColorCall(name) {
-  return new RegExp(name + "\\(\\s*(" + MODERN_VALUE + ")\\s+(" + MODERN_VALUE + ")\\s+(" + MODERN_VALUE + ")(?:\\s*\\/\\s*(" + MODERN_VALUE + "))?\\s*\\)");
-}
-var cachedMatchers = {
-  rgb: undefined,
-  rgba: undefined,
-  hsl: undefined,
-  hsla: undefined,
-  hex3: undefined,
-  hex4: undefined,
-  hex5: undefined,
-  hex6: undefined,
-  hex8: undefined,
-  oklch: undefined,
-  oklab: undefined,
-  lab: undefined,
-  lch: undefined,
-  hwb: undefined
-};
-function getMatchers() {
-  if (cachedMatchers.rgb === undefined) {
-    cachedMatchers.rgb = new RegExp("rgb" + call(NUMBER, NUMBER, NUMBER));
-    cachedMatchers.rgba = new RegExp("rgba" + call(NUMBER, NUMBER, NUMBER, NUMBER));
-    cachedMatchers.hsl = new RegExp("hsl" + call(NUMBER, PERCENTAGE, PERCENTAGE));
-    cachedMatchers.hsla = new RegExp("hsla" + call(NUMBER, PERCENTAGE, PERCENTAGE, NUMBER));
-    cachedMatchers.hex3 = /^#([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/;
-    cachedMatchers.hex4 = /^#([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})([0-9a-fA-F]{1})$/;
-    cachedMatchers.hex6 = /^#([0-9a-fA-F]{6})$/;
-    cachedMatchers.hex8 = /^#([0-9a-fA-F]{8})$/;
-    cachedMatchers.oklch = modernColorCall("oklch");
-    cachedMatchers.oklab = modernColorCall("oklab");
-    cachedMatchers.lab = modernColorCall("lab");
-    cachedMatchers.lch = modernColorCall("lch");
-    cachedMatchers.hwb = modernColorCall("hwb");
-  }
-  return cachedMatchers;
-}
-function hue2rgb(p, q, t) {
-  if (t < 0) {
-    t += 1;
-  }
-  if (t > 1) {
-    t -= 1;
-  }
-  if (t < 1 / 6) {
-    return p + (q - p) * 6 * t;
-  }
-  if (t < 1 / 2) {
-    return q;
-  }
-  if (t < 2 / 3) {
-    return p + (q - p) * (2 / 3 - t) * 6;
-  }
-  return p;
-}
-function hslToRgb(h, s, l) {
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-  const p = 2 * l - q;
-  const r = hue2rgb(p, q, h + 1 / 3);
-  const g = hue2rgb(p, q, h);
-  const b = hue2rgb(p, q, h - 1 / 3);
-  return Math.round(r * 255) << 24 | Math.round(g * 255) << 16 | Math.round(b * 255) << 8;
-}
-function parse255(str) {
-  const int = Math.round(Number.parseFloat(str));
-  if (int < 0) {
-    return 0;
-  }
-  if (int > 255) {
-    return 255;
-  }
-  return int;
-}
-function parse360(str) {
-  const int = Number.parseFloat(str);
-  return (int % 360 + 360) % 360 / 360;
-}
-function parse1(str) {
-  const num = Number.parseFloat(str);
-  if (num < 0) {
-    return 0;
-  }
-  if (num > 1) {
-    return 255;
-  }
-  return Math.round(num * 255);
-}
-function parsePercentage(str) {
-  const int = Number.parseFloat(str);
-  if (int < 0) {
-    return 0;
-  }
-  if (int > 100) {
-    return 1;
-  }
-  return int / 100;
-}
-function parseModernComponent(str, percentScale) {
-  if (str === "none")
-    return 0;
-  if (str.endsWith("%")) {
-    return Number.parseFloat(str) / 100 * percentScale;
-  }
-  return Number.parseFloat(str);
-}
-function parseHueAngle(str) {
-  if (str === "none")
-    return 0;
-  let degrees = Number.parseFloat(str);
-  if (str.endsWith("grad")) {
-    degrees *= 0.9;
-  } else if (str.endsWith("rad")) {
-    degrees = degrees * 180 / Math.PI;
-  } else if (str.endsWith("turn")) {
-    degrees *= 360;
-  }
-  const normalized = degrees % 360;
-  return normalized < 0 ? (normalized + 360) % 360 : normalized;
-}
-function parseModernAlpha(str) {
-  if (str === undefined || str === "none")
-    return 1;
-  if (str.endsWith("%")) {
-    return Math.max(0, Math.min(1, Number.parseFloat(str) / 100));
-  }
-  return Math.max(0, Math.min(1, Number.parseFloat(str)));
-}
-function linearToSrgb(c) {
-  if (c <= 0.0031308)
-    return 12.92 * c;
-  return 1.055 * c ** (1 / 2.4) - 0.055;
-}
-function clamp01(v) {
-  return Math.max(0, Math.min(1, v));
-}
-function rgbFloatToInt(r, g, b, alpha) {
-  const ri = Math.round(clamp01(r) * 255);
-  const gi = Math.round(clamp01(g) * 255);
-  const bi = Math.round(clamp01(b) * 255);
-  const ai = Math.round(clamp01(alpha) * 255);
-  return (ri << 24 | gi << 16 | bi << 8 | ai) >>> 0;
-}
-function oklabToSrgb(L, a, b) {
-  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
-  const l = l_ * l_ * l_;
-  const m = m_ * m_ * m_;
-  const s = s_ * s_ * s_;
-  const rLin = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
-  const gLin = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
-  const bLin = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
-  return [linearToSrgb(rLin), linearToSrgb(gLin), linearToSrgb(bLin)];
-}
-function labToSrgb(L, a, b) {
-  const epsilon = 216 / 24389;
-  const kappa = 24389 / 27;
-  const Xn = 0.95047;
-  const Yn = 1;
-  const Zn = 1.08883;
-  const fy = (L + 16) / 116;
-  const fx = a / 500 + fy;
-  const fz = fy - b / 200;
-  const fx3 = fx * fx * fx;
-  const fz3 = fz * fz * fz;
-  const xr = fx3 > epsilon ? fx3 : (116 * fx - 16) / kappa;
-  const yr = L > kappa * epsilon ? ((L + 16) / 116) ** 3 : L / kappa;
-  const zr = fz3 > epsilon ? fz3 : (116 * fz - 16) / kappa;
-  const X = xr * Xn;
-  const Y = yr * Yn;
-  const Z = zr * Zn;
-  const rLin = 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
-  const gLin = -0.969266 * X + 1.8760108 * Y + 0.041556 * Z;
-  const bLin = 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
-  return [linearToSrgb(rLin), linearToSrgb(gLin), linearToSrgb(bLin)];
-}
-function hwbToSrgb(h, w, bk) {
-  if (w + bk >= 1) {
-    const gray = w / (w + bk);
-    return [gray, gray, gray];
-  }
-  const q = 1;
-  const p = 0;
-  const r = hue2rgb(p, q, h + 1 / 3);
-  const g = hue2rgb(p, q, h);
-  const bl = hue2rgb(p, q, h - 1 / 3);
-  const factor = 1 - w - bk;
-  return [r * factor + w, g * factor + w, bl * factor + w];
-}
-var colorNames = {
-  transparent: 0,
-  aliceblue: 4042850303,
-  antiquewhite: 4209760255,
-  aqua: 16777215,
-  aquamarine: 2147472639,
-  azure: 4043309055,
-  beige: 4126530815,
-  bisque: 4293182719,
-  black: 255,
-  blanchedalmond: 4293643775,
-  blue: 65535,
-  blueviolet: 2318131967,
-  brown: 2771004159,
-  burlywood: 3736635391,
-  burntsienna: 3934150143,
-  cadetblue: 1604231423,
-  chartreuse: 2147418367,
-  chocolate: 3530104575,
-  coral: 4286533887,
-  cornflowerblue: 1687547391,
-  cornsilk: 4294499583,
-  crimson: 3692313855,
-  cyan: 16777215,
-  darkblue: 35839,
-  darkcyan: 9145343,
-  darkgoldenrod: 3095792639,
-  darkgray: 2846468607,
-  darkgreen: 6553855,
-  darkgrey: 2846468607,
-  darkkhaki: 3182914559,
-  darkmagenta: 2332068863,
-  darkolivegreen: 1433087999,
-  darkorange: 4287365375,
-  darkorchid: 2570243327,
-  darkred: 2332033279,
-  darksalmon: 3918953215,
-  darkseagreen: 2411499519,
-  darkslateblue: 1211993087,
-  darkslategray: 793726975,
-  darkslategrey: 793726975,
-  darkturquoise: 13554175,
-  darkviolet: 2483082239,
-  deeppink: 4279538687,
-  deepskyblue: 12582911,
-  dimgray: 1768516095,
-  dimgrey: 1768516095,
-  dodgerblue: 512819199,
-  firebrick: 2988581631,
-  floralwhite: 4294635775,
-  forestgreen: 579543807,
-  fuchsia: 4278255615,
-  gainsboro: 3705462015,
-  ghostwhite: 4177068031,
-  gold: 4292280575,
-  goldenrod: 3668254975,
-  gray: 2155905279,
-  green: 8388863,
-  greenyellow: 2919182335,
-  grey: 2155905279,
-  honeydew: 4043305215,
-  hotpink: 4285117695,
-  indianred: 3445382399,
-  indigo: 1258324735,
-  ivory: 4294963455,
-  khaki: 4041641215,
-  lavender: 3873897215,
-  lavenderblush: 4293981695,
-  lawngreen: 2096890111,
-  lemonchiffon: 4294626815,
-  lightblue: 2916673279,
-  lightcoral: 4034953471,
-  lightcyan: 3774873599,
-  lightgoldenrodyellow: 4210742015,
-  lightgray: 3553874943,
-  lightgreen: 2431553791,
-  lightgrey: 3553874943,
-  lightpink: 4290167295,
-  lightsalmon: 4288707327,
-  lightseagreen: 548580095,
-  lightskyblue: 2278488831,
-  lightslategray: 2005441023,
-  lightslategrey: 2005441023,
-  lightsteelblue: 2965692159,
-  lightyellow: 4294959359,
-  lime: 16711935,
-  limegreen: 852308735,
-  linen: 4210091775,
-  magenta: 4278255615,
-  maroon: 2147483903,
-  mediumaquamarine: 1724754687,
-  mediumblue: 52735,
-  mediumorchid: 3126187007,
-  mediumpurple: 2473647103,
-  mediumseagreen: 1018393087,
-  mediumslateblue: 2070474495,
-  mediumspringgreen: 16423679,
-  mediumturquoise: 1221709055,
-  mediumvioletred: 3340076543,
-  midnightblue: 421097727,
-  mintcream: 4127193855,
-  mistyrose: 4293190143,
-  moccasin: 4293178879,
-  navajowhite: 4292783615,
-  navy: 33023,
-  oldlace: 4260751103,
-  olive: 2155872511,
-  olivedrab: 1804477439,
-  orange: 4289003775,
-  orangered: 4282712319,
-  orchid: 3664828159,
-  palegoldenrod: 4008225535,
-  palegreen: 2566625535,
-  paleturquoise: 2951671551,
-  palevioletred: 3681588223,
-  papayawhip: 4293907967,
-  peachpuff: 4292524543,
-  peru: 3448061951,
-  pink: 4290825215,
-  plum: 3718307327,
-  powderblue: 2967529215,
-  purple: 2147516671,
-  rebeccapurple: 1714657791,
-  red: 4278190335,
-  rosybrown: 3163525119,
-  royalblue: 1097458175,
-  saddlebrown: 2336560127,
-  salmon: 4202722047,
-  sandybrown: 4104413439,
-  seagreen: 780883967,
-  seashell: 4294307583,
-  sienna: 2689740287,
-  silver: 3233857791,
-  skyblue: 2278484991,
-  slateblue: 1784335871,
-  slategray: 1887473919,
-  slategrey: 1887473919,
-  snow: 4294638335,
-  springgreen: 16744447,
-  steelblue: 1182971135,
-  tan: 3535047935,
-  teal: 8421631,
-  thistle: 3636451583,
-  tomato: 4284696575,
-  turquoise: 1088475391,
-  violet: 4001558271,
-  wheat: 4125012991,
-  white: 4294967295,
-  whitesmoke: 4126537215,
-  yellow: 4294902015,
-  yellowgreen: 2597139199
-};
-function normalizeColor(color) {
-  const matchers = getMatchers();
-  let match;
-  if (matchers.hex6) {
-    if (match = matchers.hex6.exec(color)) {
-      return Number.parseInt(match[1] + "ff", 16) >>> 0;
-    }
-  }
-  if (colorNames[color] !== undefined) {
-    return colorNames[color];
-  }
-  if (matchers.rgb) {
-    if (match = matchers.rgb.exec(color)) {
-      return (parse255(match[1]) << 24 | parse255(match[2]) << 16 | parse255(match[3]) << 8 | 255) >>> 0;
-    }
-  }
-  if (matchers.rgba) {
-    if (match = matchers.rgba.exec(color)) {
-      return (parse255(match[1]) << 24 | parse255(match[2]) << 16 | parse255(match[3]) << 8 | parse1(match[4])) >>> 0;
-    }
-  }
-  if (matchers.hex3) {
-    if (match = matchers.hex3.exec(color)) {
-      return Number.parseInt(match[1] + match[1] + match[2] + match[2] + match[3] + match[3] + "ff", 16) >>> 0;
-    }
-  }
-  if (matchers.hex8) {
-    if (match = matchers.hex8.exec(color)) {
-      return Number.parseInt(match[1], 16) >>> 0;
-    }
-  }
-  if (matchers.hex4) {
-    if (match = matchers.hex4.exec(color)) {
-      return Number.parseInt(match[1] + match[1] + match[2] + match[2] + match[3] + match[3] + match[4] + match[4], 16) >>> 0;
-    }
-  }
-  if (matchers.hsl) {
-    if (match = matchers.hsl.exec(color)) {
-      return (hslToRgb(parse360(match[1]), parsePercentage(match[2]), parsePercentage(match[3])) | 255) >>> 0;
-    }
-  }
-  if (matchers.hsla) {
-    if (match = matchers.hsla.exec(color)) {
-      return (hslToRgb(parse360(match[1]), parsePercentage(match[2]), parsePercentage(match[3])) | parse1(match[4])) >>> 0;
-    }
-  }
-  if (matchers.oklch) {
-    if (match = matchers.oklch.exec(color)) {
-      const L = parseModernComponent(match[1], 1);
-      const C = parseModernComponent(match[2], 0.4);
-      const H = parseHueAngle(match[3]);
-      const alpha = parseModernAlpha(match[4]);
-      const hRad = H * Math.PI / 180;
-      const [r, g, b] = oklabToSrgb(L, C * Math.cos(hRad), C * Math.sin(hRad));
-      return rgbFloatToInt(r, g, b, alpha);
-    }
-  }
-  if (matchers.oklab) {
-    if (match = matchers.oklab.exec(color)) {
-      const L = parseModernComponent(match[1], 1);
-      const a = parseModernComponent(match[2], 0.4);
-      const b = parseModernComponent(match[3], 0.4);
-      const alpha = parseModernAlpha(match[4]);
-      const [r, g, bl] = oklabToSrgb(L, a, b);
-      return rgbFloatToInt(r, g, bl, alpha);
-    }
-  }
-  if (matchers.lab) {
-    if (match = matchers.lab.exec(color)) {
-      const L = parseModernComponent(match[1], 100);
-      const a = parseModernComponent(match[2], 125);
-      const b = parseModernComponent(match[3], 125);
-      const alpha = parseModernAlpha(match[4]);
-      const [r, g, bl] = labToSrgb(L, a, b);
-      return rgbFloatToInt(r, g, bl, alpha);
-    }
-  }
-  if (matchers.lch) {
-    if (match = matchers.lch.exec(color)) {
-      const L = parseModernComponent(match[1], 100);
-      const C = parseModernComponent(match[2], 150);
-      const H = parseHueAngle(match[3]);
-      const alpha = parseModernAlpha(match[4]);
-      const hRad = H * Math.PI / 180;
-      const [r, g, bl] = labToSrgb(L, C * Math.cos(hRad), C * Math.sin(hRad));
-      return rgbFloatToInt(r, g, bl, alpha);
-    }
-  }
-  if (matchers.hwb) {
-    if (match = matchers.hwb.exec(color)) {
-      const H = parseHueAngle(match[1]);
-      const W = parseModernComponent(match[2], 1);
-      const B = parseModernComponent(match[3], 1);
-      const alpha = parseModernAlpha(match[4]);
-      const [r, g, bl] = hwbToSrgb(H / 360, W, B);
-      return rgbFloatToInt(r, g, bl, alpha);
-    }
-  }
-  throw new Error(`invalid color string ${color} provided`);
-}
-function processColor(color) {
-  const normalizedColor = normalizeColor(color);
-  return (normalizedColor << 24 | normalizedColor >>> 8) >>> 0;
-}
-
-// src/prores-profile.ts
-var proResProfileOptions = [
-  "4444-xq",
-  "4444",
-  "hq",
-  "standard",
-  "light",
-  "proxy"
-];
-
-// src/scale-value.ts
-var defaultScaleValue = [1, 1, 1];
-var parseScaleString = (value) => {
-  const parts = value.trim().split(/\s+/);
-  if (parts.length < 1 || parts.length > 3 || parts[0] === "") {
-    return null;
-  }
-  const parsed = parts.map((part) => Number(part));
-  if (!parsed.every((part) => Number.isFinite(part))) {
-    return null;
-  }
-  const x = parsed[0];
-  const y = parsed[1] ?? x;
-  const z = parsed[2] ?? 1;
-  return [x, y, z];
-};
-var parseValidScaleValue = (value) => {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? [value, value, 1] : null;
-  }
-  if (typeof value === "string") {
-    return parseScaleString(value);
-  }
-  return null;
-};
-var parseScaleValue = (value) => {
-  return parseValidScaleValue(value) ?? defaultScaleValue;
-};
-var serializeScaleValue = ([x, y, z]) => {
-  const normalizedX = normalizeNumber(x);
-  const normalizedY = normalizeNumber(y);
-  const normalizedZ = normalizeNumber(z);
-  if (normalizedX === normalizedY && normalizedZ === 1) {
-    return normalizedX;
-  }
-  if (normalizedZ === 1) {
-    return `${normalizedX} ${normalizedY}`;
-  }
-  return `${normalizedX} ${normalizedY} ${normalizedZ}`;
-};
-
-// src/truthy.ts
-function truthy(value) {
-  return Boolean(value);
-}
-
-// src/validate-selected-frames.ts
-var validateSelectedFrames = ({
-  frames,
-  durationInFrames
-}) => {
-  if (!Array.isArray(frames)) {
-    throw new TypeError("The `frames` option must be an array of frame numbers.");
-  }
-  if (frames.length === 0) {
-    throw new TypeError("The `frames` option must contain at least one frame.");
-  }
-  for (const frame of frames) {
-    if (typeof frame !== "number") {
-      throw new TypeError(`The \`frames\` option must contain only numbers, but got ${typeof frame}.`);
-    }
-    if (!Number.isFinite(frame)) {
-      throw new TypeError(`The \`frames\` option must contain only finite numbers, but got ${frame}.`);
-    }
-    if (!Number.isInteger(frame)) {
-      throw new TypeError(`The \`frames\` option must contain only integers, but got ${frame}.`);
-    }
-    if (frame < 0) {
-      throw new TypeError(`The \`frames\` option must contain only non-negative numbers, but got ${frame}.`);
-    }
-    if (durationInFrames !== null && frame >= durationInFrames) {
-      throw new RangeError(`Frame ${frame} is out of range, must be between 0 and ${durationInFrames - 1}.`);
-    }
-  }
-  const uniqueFrames = new Set(frames);
-  if (uniqueFrames.size !== frames.length) {
-    throw new TypeError("The `frames` option must not contain duplicate frames.");
-  }
-  return [...frames].sort((a, b) => a - b);
-};
-
-// src/codec.ts
-var validCodecs = [
-  "h264",
-  "h265",
-  "vp8",
-  "vp9",
-  "av1",
-  "mp3",
-  "aac",
-  "wav",
-  "prores",
-  "h264-mkv",
-  "h264-ts",
-  "gif"
-];
-
-// src/validation/validate-default-codec.ts
-function validateCodec(defaultCodec, location, name) {
-  if (typeof defaultCodec === "undefined") {
-    return;
-  }
-  if (typeof defaultCodec !== "string") {
-    throw new TypeError(`The "${name}" prop ${location} must be a string, but you passed a value of type ${typeof defaultCodec}.`);
-  }
-  if (!validCodecs.includes(defaultCodec)) {
-    throw new Error(`The "${name}" prop ${location} must be one of ${validCodecs.join(", ")}, but you passed ${defaultCodec}.`);
-  }
-}
-
-// src/validation/validate-default-props.ts
-var validateDefaultAndInputProps = (defaultProps, name, compositionId) => {
-  if (!defaultProps) {
-    return;
-  }
-  if (typeof defaultProps !== "object") {
-    throw new Error(`"${name}" must be an object, but you passed a value of type ${typeof defaultProps}`);
-  }
-  if (Array.isArray(defaultProps)) {
-    throw new Error(`"${name}" must be an object, an array was passed ${compositionId ? `for composition "${compositionId}"` : ""}`);
-  }
-};
-
-// src/validation/validate-dimensions.ts
-function validateDimension(amount, nameOfProp, location) {
-  if (typeof amount !== "number") {
-    throw new Error(`The "${nameOfProp}" prop ${location} must be a number, but you passed a value of type ${typeof amount}`);
-  }
-  if (isNaN(amount)) {
-    throw new TypeError(`The "${nameOfProp}" prop ${location} must not be NaN, but is NaN.`);
-  }
-  if (!Number.isFinite(amount)) {
-    throw new TypeError(`The "${nameOfProp}" prop ${location} must be finite, but is ${amount}.`);
-  }
-  if (amount % 1 !== 0) {
-    throw new TypeError(`The "${nameOfProp}" prop ${location} must be an integer, but is ${amount}.`);
-  }
-  if (amount <= 0) {
-    throw new TypeError(`The "${nameOfProp}" prop ${location} must be positive, but got ${amount}.`);
-  }
-}
-
-// src/validation/validate-duration-in-frames.ts
-function validateDurationInFrames(durationInFrames, options) {
-  const { allowFloats, component } = options;
-  if (typeof durationInFrames === "undefined") {
-    throw new Error(`The "durationInFrames" prop ${component} is missing.`);
-  }
-  if (typeof durationInFrames !== "number") {
-    throw new Error(`The "durationInFrames" prop ${component} must be a number, but you passed a value of type ${typeof durationInFrames}`);
-  }
-  if (durationInFrames <= 0) {
-    throw new TypeError(`The "durationInFrames" prop ${component} must be positive, but got ${durationInFrames}.`);
-  }
-  if (!Number.isFinite(durationInFrames)) {
-    throw new TypeError(`The "durationInFrames" prop ${component} must be finite, but got ${durationInFrames}.`);
-  }
-  if (!allowFloats && durationInFrames % 1 !== 0) {
-    throw new TypeError(`The "durationInFrames" prop ${component} must be an integer, but got ${durationInFrames}.`);
-  }
-}
-
-// src/video/get-current-time.ts
-var getExpectedMediaFrameUncorrected = ({
-  frame,
-  playbackRate,
-  startFrom
-}) => {
-  return interpolate(frame, [-1, startFrom, startFrom + 1], [-1, startFrom, startFrom + playbackRate]);
-};
-
-// src/absolute-src.ts
-var getAbsoluteSrc = (relativeSrc) => {
-  if (typeof window === "undefined") {
-    return relativeSrc;
-  }
-  if (relativeSrc.startsWith("http://") || relativeSrc.startsWith("https://") || relativeSrc.startsWith("file://") || relativeSrc.startsWith("blob:") || relativeSrc.startsWith("data:")) {
-    return relativeSrc;
-  }
-  return new URL(relativeSrc, document.baseURI).href;
-};
-
-// src/video/offthread-video-source.ts
-var getOffthreadVideoSource = ({
-  src,
-  transparent,
-  currentTime,
-  toneMapped
-}) => {
-  return `http://localhost:${window.remotion_proxyPort}/proxy?src=${encodeURIComponent(getAbsoluteSrc(src))}&time=${encodeURIComponent(Math.max(0, currentTime))}&transparent=${String(transparent)}&toneMapped=${String(toneMapped)}`;
-};
-
-// src/no-react.ts
-var NoReactInternals = {
-  validatePreferredEffectBackend,
-  DEFAULT_PREMOUNT_IN_SECONDS,
-  DEFAULT_STUDIO_PREMOUNT_IN_SECONDS,
-  DEFAULT_SEQUENCE_ACTIVITY_LIMIT,
-  validateDefaultPremountInSeconds,
-  evaluateSourceNumericValue,
-  evaluateSourcePropStatuses,
-  processColor,
-  truthy,
-  validateFps,
-  validateDimension,
-  validateDurationInFrames,
-  validateDefaultAndInputProps,
-  validateFrame,
-  validateSelectedFrames,
-  serializeJSONWithSpecialTypes,
-  bundleName: "bundle.js",
-  bundleMapName: "bundle.js.map",
-  deserializeJSONWithSpecialTypes,
-  DELAY_RENDER_CALLSTACK_TOKEN,
-  DELAY_RENDER_RETRY_TOKEN,
-  DELAY_RENDER_CLEAR_TOKEN,
-  DELAY_RENDER_ATTEMPT_TOKEN: DELAY_RENDER_RETRIES_LEFT,
-  getOffthreadVideoSource,
-  getExpectedMediaFrameUncorrected,
-  ENABLE_V5_BREAKING_CHANGES,
-  MIN_NODE_VERSION: ENABLE_V5_BREAKING_CHANGES ? 22 : 16,
-  MIN_BUN_VERSION: ENABLE_V5_BREAKING_CHANGES ? "1.1.3" : "1.0.3",
-  MIN_ESLINT_VERSION: ENABLE_V5_BREAKING_CHANGES ? "8.57.0" : "7.15.0",
-  colorNames,
-  DATE_TOKEN,
-  FILE_TOKEN,
-  validateCodec,
-  proResProfileOptions,
-  findPropsToDelete,
-  sequenceSchema,
-  parseScaleValue,
-  serializeScaleValue,
-  getRegisteredFontFaces,
-  registerFontFace,
-  fetchFontData
-};
 
 
 
@@ -163771,7 +162031,7 @@ var NoReactInternals = {
 /******/ 			}
 /******/ 			const ns = Object.create(null);
 /******/ 			__webpack_require__.r(ns);
-/******/ 			const def = {};
+/******/ 			const def = Object.create(null);
 /******/ 			leafPrototypes = leafPrototypes || [null, getProto({}), getProto([]), getProto(getProto)];
 /******/ 			for(var current = mode & 2 && value; (typeof current == 'object' || typeof current == 'function') && !~leafPrototypes.indexOf(current); current = getProto(current)) {
 /******/ 				Object.getOwnPropertyNames(current).forEach((key) => (def[key] = () => (value[key])));
@@ -163790,7 +162050,7 @@ var NoReactInternals = {
 /******/ 			while(i < definition.length) {
 /******/ 				var key = definition[i++];
 /******/ 				var binding = definition[i++];
-/******/ 				var descriptor = binding === 0 ? { enumerable: true, value: definition[i++] } : { enumerable: true, get: binding };
+/******/ 				var descriptor = binding ? { enumerable: true, get: binding } : { enumerable: true, value: definition[i++] };
 /******/ 				if(!__webpack_require__.o(exports, key)) Object.defineProperty(exports, key, descriptor);
 /******/ 			}
 /******/ 		} else {
@@ -163817,7 +162077,7 @@ var NoReactInternals = {
 /******/ 	__webpack_require__.u = (chunkId) => (chunkId + ".bundle.js");
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
-/******/ 	__webpack_require__.h = () => ("0cc1949e8186fd27");
+/******/ 	__webpack_require__.h = () => ("f4e10ec1f8469a23");
 /******/ 	
 /******/ 	/* webpack/runtime/global */
 /******/ 	__webpack_require__.g = (function() {
@@ -163870,9 +162130,9 @@ var NoReactInternals = {
 /******/ 				doneFns?.forEach((fn) => (fn(event)));
 /******/ 				if(prev) return prev(event);
 /******/ 			}
-/******/ 			const timeout = setTimeout(onScriptComplete.bind(null, undefined, { type: 'timeout', target: script }), 120000);
-/******/ 			script.onerror = onScriptComplete.bind(null, script.onerror);
-/******/ 			script.onload = onScriptComplete.bind(null, script.onload);
+/******/ 			const timeout = setTimeout(onScriptComplete.bind(0, 0, { type: 'timeout', target: script }), 120000);
+/******/ 			script.onerror = onScriptComplete.bind(0, script.onerror);
+/******/ 			script.onload = onScriptComplete.bind(0, script.onload);
 /******/ 			needAttach && document.head.appendChild(script);
 /******/ 		};
 /******/ 	})();
@@ -163880,8 +162140,7 @@ var NoReactInternals = {
 /******/ 	/* webpack/runtime/make namespace object */
 /******/ 	// define __esModule on exports
 /******/ 	__webpack_require__.r = (exports) => {
-/******/ 		Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-/******/ 		Object.defineProperty(exports, '__esModule', { value: true });
+/******/ 		Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } });
 /******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/set anonymous default export name */
@@ -163896,24 +162155,21 @@ var NoReactInternals = {
 /******/ 	/* webpack/runtime/publicPath */
 /******/ 	(() => {
 /******/ 		let scriptUrl;
-/******/ 		if (__webpack_require__.g.importScripts) scriptUrl = __webpack_require__.g.location + "";
-/******/ 		const document = __webpack_require__.g.document;
-/******/ 		if (!scriptUrl && document) {
-/******/ 			if (document.currentScript?.tagName.toUpperCase() === 'SCRIPT')
-/******/ 				scriptUrl = document.currentScript.src;
-/******/ 			if (!scriptUrl) {
-/******/ 				const scripts = document.getElementsByTagName("script");
-/******/ 				if(scripts.length) {
-/******/ 					let i = scripts.length - 1;
-/******/ 					while (i > -1 && (!scriptUrl || !/^https?:/.test(scriptUrl))) scriptUrl = scripts[i--].src;
+/******/ 		if (typeof document !== "undefined") {
+/******/ 			const currentScript = document.currentScript;
+/******/ 			if (!currentScript || /^script$/i.test(currentScript.tagName)) {
+/******/ 				scriptUrl = currentScript?.src;
+/******/ 				if (!scriptUrl) {
+/******/ 					const scripts = document.getElementsByTagName("script");
+/******/ 					let i = scripts.length;
+/******/ 					while (i && (!scriptUrl || !/^https?:/.test(scriptUrl))) scriptUrl = scripts[--i].src;
 /******/ 				}
 /******/ 			}
-/******/ 		}
+/******/ 		} else if (typeof importScripts !== "undefined") scriptUrl = location + "";
 /******/ 		// When supporting browsers where an automatic publicPath is not supported you must specify an output.publicPath manually via configuration
 /******/ 		// or pass an empty string ("") and set the __webpack_public_path__ variable from your code to use your own logic.
 /******/ 		if (!scriptUrl) throw new Error("Automatic publicPath is not supported in this browser");
-/******/ 		scriptUrl = scriptUrl.replace(/^blob:|[?#].*$/g, "").replace(/\/[^/]+$/, "/");
-/******/ 		__webpack_require__.p = scriptUrl;
+/******/ 		__webpack_require__.p = scriptUrl.replace(/^blob:|[?#].*$/g, "").replace(/\/[^/]+$/, "/");
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/jsonp chunk loading */
@@ -163949,7 +162205,7 @@ var NoReactInternals = {
 /******/ 									if(installedChunkData !== 0) installedChunks[chunkId] = undefined;
 /******/ 									if(installedChunkData) {
 /******/ 										const errorType = event && (event.type === 'load' ? 'missing' : event.type);
-/******/ 										const realSrc = event && event.target && event.target.src;
+/******/ 										const realSrc = event?.target?.src;
 /******/ 										error.message = 'Loading chunk ' + chunkId + ' failed.\n(' + errorType + ': ' + realSrc + ')';
 /******/ 										error.name = 'ChunkLoadError';
 /******/ 										error.type = errorType;
@@ -164000,7 +162256,7 @@ var NoReactInternals = {
 /******/ 		
 /******/ 		}
 /******/ 		
-/******/ 		const chunkLoadingGlobal = self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || [];
+/******/ 		const chunkLoadingGlobal = Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = []);
 /******/ 		chunkLoadingGlobal.forEach(webpackJsonpCallback.bind(null, 0));
 /******/ 		chunkLoadingGlobal.push = webpackJsonpCallback.bind(null, chunkLoadingGlobal.push.bind(chunkLoadingGlobal));
 /******/ 	})();

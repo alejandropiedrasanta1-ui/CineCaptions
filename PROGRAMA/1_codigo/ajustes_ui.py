@@ -595,6 +595,11 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.04', [
+        'Resolve arma más rápido en todos los estilos: menos pedidos a Resolve por cada subtítulo, emoji y sonido.',
+        'Los sonidos entran a Resolve de una sola vez y el Puente de Resolve Free responde antes.',
+        'Librerías de voz, IA y efectos al día.',
+    ]),
     ('6.03', [
         'Menos descarga: la instalación ya no baja la IA de texto Qwen3.5-4B (9 GB menos); Gemma 4 E4B sigue siendo la principal.',
         'Instalar o actualizar borra del disco las IA que el programa ya no usa.',

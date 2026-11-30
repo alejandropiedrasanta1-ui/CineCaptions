@@ -71,13 +71,16 @@ local VERSION = "1.0.43"
 -- regla que los tres auxiliares). OJO: no va en el latido — las apps
 -- viejas parten el latido en dos campos y un tercero las haria declarar
 -- INCOMPATIBLE a un Puente sano.
-local PAQUETE = "6.03"
+local PAQUETE = "6.04"
 
 -- El resolve VALIDADO del arranque. Es un local a proposito: si mas tarde
 -- algo pisa el global 'resolve' (el veneno clasico de la sesion), este
 -- sigue apuntando al objeto bueno y se lo podemos prestar a los scripts.
 local RESOLVE_BUENO = nil
-local INTERVALO = 0.25       -- cada cuanto miramos si hay trabajo (ver main)
+local INTERVALO = 0.10       -- cada cuanto miramos si hay trabajo (ver main). v6.04 (el usuario: «baja el tiempo de armado»): 0,25 -> 0,10 s,
+                             -- ~0,1 s menos de espera por paso de GO. Con bmd.wait no gasta CPU; cada vuelta en reposo solo mira si existen
+                             -- dos archivos, y las lecturas caras del Free sin io ya llevan su propio freno (FREE.reintento). Sin primitiva de
+                             -- espera sigue en INTERVALO_SIN_ESPERA (1 s). Gemelo: INTERVALO_S de «CineCaptions - Puente.py».
 local LATIDO_CADA = 2.0      -- cada cuanto reescribimos el latido
 local INACTIVIDAD_MAX = 8 * 60 * 60
 

@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[5146],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[5146],{
 
 /***/ 5146
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -9,15 +9,17 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   snowFall: () => (/* binding */ snowFall),
 /* harmony export */   snowFallSchema: () => (/* binding */ snowFallSchema)
 /* harmony export */ });
-/* harmony import */ var _index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(573);
-/* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3947);
+/* harmony import */ var _index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9243);
+/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2640);
+/* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3947);
+
 
 
 // src/snow-fall.ts
 
-var { createEffect } = remotion__WEBPACK_IMPORTED_MODULE_1__.Internals;
+var { createEffect } = remotion__WEBPACK_IMPORTED_MODULE_2__.Internals;
 var DEFAULTS = {
-  ..._index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .COMMON_WEATHER_DEFAULTS */ .I_,
+  ..._index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .COMMON_WEATHER_DEFAULTS */ .I_,
   size: 3,
   speed: 100,
   wind: 25,
@@ -98,10 +100,10 @@ var snowFallSchema = {
     description: "Wiggle frequency variation",
     hiddenFromList: false
   },
-  ...(0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .createWeatherSchema */ .UX)(DEFAULTS, 5000, 5000)
+  ...(0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .createWeatherSchema */ .UX)(DEFAULTS, 5000, 5000)
 };
 var resolve = (params) => ({
-  ...(0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveWeatherParams */ .r8)(params, DEFAULTS),
+  ...(0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveWeatherParams */ .r8)(params, DEFAULTS),
   count: params.flakes ?? DEFAULTS.flakes,
   sizeVariation: params.sizeVariation ?? DEFAULTS.sizeVariation,
   speedVariation: params.speedVariation ?? DEFAULTS.speedVariation,
@@ -117,12 +119,12 @@ var snowFall = createEffect({
   documentationLink: "https://www.remotion.dev/docs/effects/snow-fall",
   calculateKey: (params) => `snow-fall-${JSON.stringify(resolve(params))}`,
   implementations: {
-    webgpu: remotion__WEBPACK_IMPORTED_MODULE_1__.Internals.createEffectImplementation({
-      setup: _index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWeatherWebGpu */ .Kf,
+    webgpu: remotion__WEBPACK_IMPORTED_MODULE_2__.Internals.createEffectImplementation({
+      setup: _index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWeatherWebGpu */ .Kf,
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for the snow fall effect");
-        (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawWeatherWebGpu */ .Tf)({
+        (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawWeatherWebGpu */ .Tf)({
           source,
           width,
           height,
@@ -132,12 +134,12 @@ var snowFall = createEffect({
           type: "snow"
         });
       },
-      cleanup: _index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWeatherWebGpu */ .Tv
+      cleanup: _index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWeatherWebGpu */ .Tv
     }),
-    webgl2: remotion__WEBPACK_IMPORTED_MODULE_1__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWeather */ .yB)(target, "snow fall"),
+    webgl2: remotion__WEBPACK_IMPORTED_MODULE_2__.Internals.createEffectImplementation({
+      setup: (target) => (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWeather */ .yB)(target, "snow fall"),
       apply: ({ source, width, height, params, state, flipSourceY }) => {
-        (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawWeather */ .tY)({
+        (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawWeather */ .tY)({
           state,
           source,
           width,
@@ -147,19 +149,19 @@ var snowFall = createEffect({
           type: "snow"
         });
       },
-      cleanup: _index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWeather */ .H9
+      cleanup: _index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWeather */ .H9
     })
   },
   schema: snowFallSchema,
   validateParams: (params) => {
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherParams */ .zC)(params, "Snow fall", 5000, 5000);
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.flakes, "flakes", 0, 200000);
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.sizeVariation, "sizeVariation", 0, 1);
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.speedVariation, "speedVariation", 0, 1);
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.wiggleAmount, "wiggleAmount", 0, 100);
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.wiggleAmountVariation, "wiggleAmountVariation", 0, 1);
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.wiggleFrequency, "wiggleFrequency", 0, 20);
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.wiggleFrequencyVariation, "wiggleFrequencyVariation", 0, 1);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherParams */ .zC)(params, "Snow fall", 5000, 5000);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.flakes, "flakes", 0, 200000);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.sizeVariation, "sizeVariation", 0, 1);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.speedVariation, "speedVariation", 0, 1);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.wiggleAmount, "wiggleAmount", 0, 100);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.wiggleAmountVariation, "wiggleAmountVariation", 0, 1);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.wiggleFrequency, "wiggleFrequency", 0, 20);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.wiggleFrequencyVariation, "wiggleFrequencyVariation", 0, 1);
     if (params.flakes !== undefined && !Number.isInteger(params.flakes)) {
       throw new TypeError('"flakes" must be an integer');
     }

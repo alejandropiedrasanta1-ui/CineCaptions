@@ -56,8 +56,9 @@ CARPETA_TRABAJOS = CARPETA_COMPARTIDA / "jobs"
 ARCHIVO_LATIDO = CARPETA_COMPARTIDA / "puente.heartbeat"
 ARCHIVO_STOP = CARPETA_COMPARTIDA / "puente.stop"
 
-# Cada cuanto miramos si hay trabajo nuevo.
-INTERVALO_S = 0.25
+# Cada cuanto miramos si hay trabajo nuevo. v6.04: 0,25 -> 0,10 s (~0,1 s menos de espera por paso de GO; time.sleep no gasta CPU).
+# Gemelo: INTERVALO de CineCaptions_Puente.lua.
+INTERVALO_S = 0.10
 # Cada cuanto reescribimos el latido.
 LATIDO_CADA_S = 2.0
 # Si no llega ningun trabajo en todo este tiempo, el puente se apaga solo

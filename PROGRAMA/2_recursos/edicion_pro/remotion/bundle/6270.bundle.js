@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[6270],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[6270],{
 
 /***/ 4075
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -47,16 +47,84 @@ var assertOptionalBoolean = (value, name) => {
 
 /***/ },
 
-/***/ 4541
+/***/ 2640
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   DS: () => (/* binding */ setupWebGpuSinglePass),
 /* harmony export */   Gl: () => (/* binding */ cleanupWebGpuSinglePass),
+/* harmony export */   JR: () => (/* binding */ getSharedWebGpuResources),
 /* harmony export */   UI: () => (/* binding */ applyWebGpuSinglePass),
 /* harmony export */   fH: () => (/* binding */ WEBGPU_SINGLE_PASS_VERTEX)
 /* harmony export */ });
+/* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3947);
 // src/webgpu-single-pass-runtime.ts
+
+
+// src/shared-webgpu-resources.ts
+var deviceResources = new WeakMap;
+var lostDevices = new WeakSet;
+var getSharedWebGpuResources = ({
+  device,
+  key,
+  create
+}) => {
+  if (lostDevices.has(device)) {
+    throw new Error("Cannot create WebGPU resources with a lost device");
+  }
+  let resources = deviceResources.get(device);
+  if (!resources) {
+    resources = new Map;
+    deviceResources.set(device, resources);
+    const cached = resources;
+    device.lost.then(() => {
+      lostDevices.add(device);
+      cached.clear();
+      deviceResources.delete(device);
+    });
+  }
+  if (resources.has(key)) {
+    return resources.get(key);
+  }
+  const shared = create();
+  resources.set(key, shared);
+  return shared;
+};
+
+// src/webgpu-single-pass-runtime.ts
+var FRAGMENT_ENTRY = "@fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {";
+var FLOAT_OUTPUT = `
+@fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
+	return clamp(effectFragment(input), vec4f(0.0), vec4f(1.0));
+}
+`;
+var DITHERED_OUTPUT = `
+fn ditherHash(pixel: vec2u) -> f32 {
+	var value = pixel.x * 1664525u + pixel.y * 1013904223u;
+	value = value ^ (value >> 16u);
+	value = value * 2246822519u;
+	value = value ^ (value >> 13u);
+	return f32(value & 65535u) / 65535.0;
+}
+
+@fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
+	let color = effectFragment(input);
+	let alpha = clamp(color.a, 0.0, 1.0);
+	// +/- 0.36 of an 8-bit step, so values that are exact 8-bit codes still
+	// round back to themselves after float16 storage.
+	let noise = (ditherHash(vec2u(input.position.xy)) - 0.5) * (0.72 / 255.0);
+	return vec4f(clamp(color.rgb + vec3f(noise), vec3f(0.0), vec3f(alpha)), alpha);
+}
+`;
+var shaderForVariant = (shader, variant) => variant === "plain" ? shader : shader.replace(FRAGMENT_ENTRY, "fn effectFragment(input: VertexOutput) -> vec4f {") + (variant === "float" ? FLOAT_OUTPUT : DITHERED_OUTPUT);
+var floatRejected = new WeakSet;
+var releasePrecise = (resources) => {
+  if (!resources.precise)
+    return;
+  resources.precise.destroyed = true;
+  resources.precise.texture.destroy();
+  resources.precise = null;
+};
 var WEBGPU_SINGLE_PASS_VERTEX = `
 struct VertexOutput {
 	@builtin(position) position: vec4f,
@@ -83,6 +151,8 @@ var cleanupWebGpuSinglePass = (state) => {
   state.resources?.source?.texture.destroy();
   state.resources?.uniforms.destroy();
   state.resources?.auxiliary?.texture.destroy();
+  if (state.resources)
+    releasePrecise(state.resources);
   state.resources = null;
   state.context.unconfigure();
 };
@@ -98,54 +168,62 @@ var applyWebGpuSinglePass = ({
   const width = "displayWidth" in source ? source.displayWidth : ("videoWidth" in source) ? source.videoWidth : ("naturalWidth" in source) ? source.naturalWidth : typeof source.width === "number" ? source.width : source.width.baseVal.value;
   const height = "displayHeight" in source ? source.displayHeight : ("videoHeight" in source) ? source.videoHeight : ("naturalHeight" in source) ? source.naturalHeight : typeof source.height === "number" ? source.height : source.height.baseVal.value;
   const uniformBufferSize = Math.max(16, Math.ceil(uniformData.byteLength / 16) * 16);
+  const target = state.context.canvas;
+  const link = remotion__WEBPACK_IMPORTED_MODULE_0__.Internals.getEffectChainLink(target);
+  const floatCapable = link !== null && shader.split(FRAGMENT_ENTRY).length === 2 && !floatRejected.has(device);
+  const upstreamCandidate = floatCapable ? remotion__WEBPACK_IMPORTED_MODULE_0__.Internals.getEffectChainLink(source)?.precise : null;
+  const upstream = upstreamCandidate && !upstreamCandidate.destroyed && upstreamCandidate.device === device ? upstreamCandidate : null;
+  const float = floatCapable && (!link.final || upstream !== null);
+  const variant = !float ? "plain" : link.final ? "dither" : "float";
   if (state.resources && (state.resources.device !== device || state.resources.shader !== shader || state.resources.uniformBufferSize !== uniformBufferSize || state.resources.sourceFilter !== sourceFilter || (state.resources.auxiliary?.width ?? null) !== (auxiliaryTexture?.width ?? null) || (state.resources.auxiliary?.height ?? null) !== (auxiliaryTexture?.height ?? null) || (state.resources.auxiliary?.format ?? null) !== (auxiliaryTexture?.format ?? null))) {
     cleanupWebGpuSinglePass(state);
   }
   if (!state.resources) {
     const format = navigator.gpu.getPreferredCanvasFormat();
     state.context.configure({ device, format, alphaMode: "premultiplied" });
-    const module = device.createShaderModule({
-      code: shader,
-      label: state.label
-    });
-    const bindGroupLayout = device.createBindGroupLayout({
-      entries: [
-        ...auxiliaryTexture ? [
-          {
-            binding: 3,
-            visibility: GPUShaderStage.FRAGMENT,
-            texture: {
-              sampleType: auxiliaryTexture.format === "rgba32float" ? "unfilterable-float" : "float"
+    const shared = getSharedWebGpuResources({
+      device,
+      key: JSON.stringify([
+        "single-pass-layout",
+        sourceFilter,
+        auxiliaryTexture?.format ?? null
+      ]),
+      create: () => {
+        const bindGroupLayout = device.createBindGroupLayout({
+          entries: [
+            ...auxiliaryTexture ? [
+              {
+                binding: 3,
+                visibility: GPUShaderStage.FRAGMENT,
+                texture: {
+                  sampleType: auxiliaryTexture.format === "rgba32float" ? "unfilterable-float" : "float"
+                }
+              }
+            ] : [],
+            { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+            { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+            {
+              binding: 2,
+              visibility: GPUShaderStage.FRAGMENT,
+              buffer: { type: "uniform" }
             }
-          }
-        ] : [],
-        { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-        {
-          binding: 2,
-          visibility: GPUShaderStage.FRAGMENT,
-          buffer: { type: "uniform" }
-        }
-      ]
-    });
-    const pipeline = device.createRenderPipeline({
-      label: state.label,
-      layout: device.createPipelineLayout({
-        bindGroupLayouts: [bindGroupLayout]
-      }),
-      vertex: { module, entryPoint: "vertex" },
-      fragment: { module, entryPoint: "fragment", targets: [{ format }] },
-      primitive: { topology: "triangle-list" }
+          ]
+        });
+        const pipelineLayout = device.createPipelineLayout({
+          bindGroupLayouts: [bindGroupLayout]
+        });
+        const sampler = device.createSampler({
+          addressModeU: "clamp-to-edge",
+          addressModeV: "clamp-to-edge",
+          magFilter: sourceFilter,
+          minFilter: sourceFilter
+        });
+        return { sampler, bindGroupLayout, pipelineLayout };
+      }
     });
     const uniforms = device.createBuffer({
       size: uniformBufferSize,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-    });
-    const sampler = device.createSampler({
-      addressModeU: "clamp-to-edge",
-      addressModeV: "clamp-to-edge",
-      magFilter: sourceFilter,
-      minFilter: sourceFilter
     });
     const auxiliary = auxiliaryTexture ? {
       texture: device.createTexture({
@@ -164,59 +242,158 @@ var applyWebGpuSinglePass = ({
       uniformBufferSize,
       sourceFilter,
       auxiliary,
-      pipeline,
+      format,
+      pipelines: new Map,
+      pipelineLayout: shared.pipelineLayout,
       uniforms,
-      sampler,
-      bindGroupLayout,
-      source: null
+      sampler: shared.sampler,
+      bindGroupLayout: shared.bindGroupLayout,
+      source: null,
+      upstreamBindGroups: new WeakMap,
+      precise: null
     };
   }
   const { resources } = state;
-  if (resources.source && (resources.source.width !== width || resources.source.height !== height)) {
+  const pipelineFor = (pipelineVariant, targetFormat) => {
+    const cached = resources.pipelines.get(pipelineVariant);
+    if (cached)
+      return cached;
+    const pipeline = getSharedWebGpuResources({
+      device,
+      key: JSON.stringify([
+        "single-pass",
+        shader,
+        targetFormat,
+        pipelineVariant
+      ]),
+      create: () => {
+        const module = device.createShaderModule({
+          code: shaderForVariant(shader, pipelineVariant),
+          label: state.label
+        });
+        return device.createRenderPipeline({
+          label: state.label,
+          layout: resources.pipelineLayout,
+          vertex: { module, entryPoint: "vertex" },
+          fragment: {
+            module,
+            entryPoint: "fragment",
+            targets: [{ format: targetFormat }]
+          },
+          primitive: { topology: "triangle-list" }
+        });
+      }
+    });
+    resources.pipelines.set(pipelineVariant, pipeline);
+    return pipeline;
+  };
+  const createBindGroup = (view) => device.createBindGroup({
+    layout: resources.bindGroupLayout,
+    entries: [
+      ...resources.auxiliary ? [{ binding: 3, resource: resources.auxiliary.texture.createView() }] : [],
+      { binding: 0, resource: view },
+      { binding: 1, resource: resources.sampler },
+      { binding: 2, resource: { buffer: resources.uniforms } }
+    ]
+  });
+  const sourceFormat = float ? "rgba16float" : "rgba8unorm";
+  if (!upstream && resources.source && (resources.source.width !== width || resources.source.height !== height || resources.source.format !== sourceFormat)) {
     resources.source.texture.destroy();
     resources.source = null;
   }
-  if (!resources.source) {
-    const texture = device.createTexture({
-      size: [width, height],
-      format: "rgba8unorm",
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
-    });
-    const bindGroup = device.createBindGroup({
-      layout: resources.bindGroupLayout,
-      entries: [
-        ...resources.auxiliary ? [{ binding: 3, resource: resources.auxiliary.texture.createView() }] : [],
-        { binding: 0, resource: texture.createView() },
-        { binding: 1, resource: resources.sampler },
-        { binding: 2, resource: { buffer: resources.uniforms } }
-      ]
-    });
-    resources.source = { texture, bindGroup, width, height };
+  if (resources.precise && (!float || resources.precise.width !== target.width || resources.precise.height !== target.height)) {
+    releasePrecise(resources);
   }
-  if (auxiliaryTexture && resources.auxiliary && resources.auxiliary.uploadedData !== auxiliaryTexture.data) {
-    device.queue.writeTexture({ texture: resources.auxiliary.texture }, auxiliaryTexture.data, {
-      bytesPerRow: auxiliaryTexture.width * 4 * auxiliaryTexture.data.BYTES_PER_ELEMENT
-    }, [auxiliaryTexture.width, auxiliaryTexture.height]);
-    resources.auxiliary.uploadedData = auxiliaryTexture.data;
+  const upstreamBindGroup = upstream ? resources.upstreamBindGroups.get(upstream) ?? null : null;
+  const canvasVariant = variant === "dither" ? "dither" : "plain";
+  const validationLink = float && ((upstream ? upstreamBindGroup === null : resources.source === null) || variant === "float" && (resources.precise === null || !resources.pipelines.has("float")) || !resources.pipelines.has(canvasVariant)) ? link : null;
+  if (validationLink) {
+    device.pushErrorScope("out-of-memory");
+    device.pushErrorScope("validation");
   }
-  device.queue.copyExternalImageToTexture({ source }, { texture: resources.source.texture, premultipliedAlpha: true }, [width, height]);
-  device.queue.writeBuffer(resources.uniforms, 0, uniformData);
-  const encoder = device.createCommandEncoder();
-  const pass = encoder.beginRenderPass({
-    colorAttachments: [
-      {
-        view: state.context.getCurrentTexture().createView(),
-        clearValue: { r: 0, g: 0, b: 0, a: 0 },
-        loadOp: "clear",
-        storeOp: "store"
+  try {
+    let bindGroup;
+    if (upstream) {
+      bindGroup = upstreamBindGroup ?? createBindGroup(upstream.view);
+      if (!upstreamBindGroup) {
+        resources.upstreamBindGroups.set(upstream, bindGroup);
       }
-    ]
-  });
-  pass.setPipeline(resources.pipeline);
-  pass.setBindGroup(0, resources.source.bindGroup);
-  pass.draw(3);
-  pass.end();
-  device.queue.submit([encoder.finish()]);
+    } else {
+      if (!resources.source) {
+        const texture = device.createTexture({
+          size: [width, height],
+          format: sourceFormat,
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
+        });
+        resources.source = {
+          texture,
+          bindGroup: createBindGroup(texture.createView()),
+          width,
+          height,
+          format: sourceFormat
+        };
+      }
+      device.queue.copyExternalImageToTexture({ source }, { texture: resources.source.texture, premultipliedAlpha: true }, [width, height]);
+      bindGroup = resources.source.bindGroup;
+    }
+    if (auxiliaryTexture && resources.auxiliary && resources.auxiliary.uploadedData !== auxiliaryTexture.data) {
+      device.queue.writeTexture({ texture: resources.auxiliary.texture }, auxiliaryTexture.data, {
+        bytesPerRow: auxiliaryTexture.width * 4 * auxiliaryTexture.data.BYTES_PER_ELEMENT
+      }, [auxiliaryTexture.width, auxiliaryTexture.height]);
+      resources.auxiliary.uploadedData = auxiliaryTexture.data;
+    }
+    device.queue.writeBuffer(resources.uniforms, 0, uniformData);
+    const encoder = device.createCommandEncoder();
+    const draw = (view, pipeline) => {
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [
+          {
+            view,
+            clearValue: { r: 0, g: 0, b: 0, a: 0 },
+            loadOp: "clear",
+            storeOp: "store"
+          }
+        ]
+      });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bindGroup);
+      pass.draw(3);
+      pass.end();
+    };
+    if (variant === "float" && link) {
+      if (!resources.precise) {
+        const texture = device.createTexture({
+          size: [target.width, target.height],
+          format: "rgba16float",
+          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT
+        });
+        resources.precise = {
+          texture,
+          view: texture.createView(),
+          device,
+          width: target.width,
+          height: target.height,
+          destroyed: false
+        };
+      }
+      draw(resources.precise.view, pipelineFor("float", "rgba16float"));
+      link.precise = resources.precise;
+    }
+    draw(state.context.getCurrentTexture().createView(), pipelineFor(canvasVariant, resources.format));
+    device.queue.submit([encoder.finish()]);
+  } finally {
+    if (validationLink) {
+      validationLink.check = Promise.allSettled([
+        device.popErrorScope(),
+        device.popErrorScope()
+      ]).then((results) => {
+        const valid = results.every((result) => result.status === "fulfilled" && result.value === null);
+        if (!valid)
+          floatRejected.add(device);
+        return valid;
+      });
+    }
+  }
 };
 
 
@@ -332,8 +509,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   venetianBlinds: () => (/* binding */ venetianBlinds),
 /* harmony export */   venetianBlindsSchema: () => (/* binding */ venetianBlindsSchema)
 /* harmony export */ });
-/* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8197);
-/* harmony import */ var _index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(4541);
+/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
+/* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3947);
 
@@ -406,11 +583,11 @@ var validatePositiveInteger = (value, name) => {
 };
 var validateVenetianBlindsParams = (params) => {
   (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertEffectParamsObject */ .db)(params, "Venetian blinds");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertOptionalFiniteNumber */ .FC)(params.progress, "progress");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertOptionalFiniteNumber */ .FC)(params.slats, "slats");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.progress, "progress");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.slats, "slats");
   assertOptionalEnum(params.direction, "direction", VENETIAN_BLINDS_DIRECTIONS);
   const r = resolve(params);
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateUnitInterval */ .yk)(r.progress, "progress");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .validateUnitInterval */ .yk)(r.progress, "progress");
   validatePositiveInteger(r.slats, "slats");
 };
 var VENETIAN_BLINDS_VS = `#version 300 es
@@ -575,7 +752,7 @@ var directionToInt = (direction) => {
   }
 };
 var WEBGPU_SHADER = `
-${_index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
+${_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
 struct Params { controls: vec4f, }
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var sourceSampler: sampler;
@@ -601,13 +778,13 @@ var venetianBlinds = createEffect({
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuSinglePass */ .DS)(target, "venetian-blinds"),
+      setup: (target) => (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "venetian-blinds"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice) {
           throw new Error("A WebGPU device is required for the venetian-blinds effect");
         }
         const r = resolve(params);
-        (0,_index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuSinglePass */ .UI)({
+        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
           source,
           width,
           height,
@@ -622,7 +799,7 @@ var venetianBlinds = createEffect({
           ])
         });
       },
-      cleanup: _index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuSinglePass */ .Gl
+      cleanup: _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
       setup: (target) => setupVenetianBlinds(target),

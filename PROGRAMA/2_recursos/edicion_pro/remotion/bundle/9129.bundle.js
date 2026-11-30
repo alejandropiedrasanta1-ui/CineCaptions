@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[9129],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[9129],{
 
 /***/ 9129
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -127,7 +127,7 @@ function isBlobURL( key ) {
 
 }
 
-
+;
 
 ;// ./node_modules/three/src/loaders/LoadingManager.js
 /**
@@ -907,7 +907,7 @@ class ImageLoader extends Loader {
 }
 
 
-
+;
 
 // EXTERNAL MODULE: ./node_modules/three/src/textures/Texture.js + 9 modules
 var Texture = __webpack_require__(5805);
@@ -987,7 +987,7 @@ class TextureLoader extends Loader {
 }
 
 
-
+;
 
 
 /***/ }

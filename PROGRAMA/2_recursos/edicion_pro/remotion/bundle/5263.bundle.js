@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[5263],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[5263],{
 
 /***/ 5263
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -9,15 +9,17 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   rainFall: () => (/* binding */ rainFall),
 /* harmony export */   rainFallSchema: () => (/* binding */ rainFallSchema)
 /* harmony export */ });
-/* harmony import */ var _index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(573);
-/* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3947);
+/* harmony import */ var _index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9243);
+/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2640);
+/* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3947);
+
 
 
 // src/rain-fall.ts
 
-var { createEffect } = remotion__WEBPACK_IMPORTED_MODULE_1__.Internals;
+var { createEffect } = remotion__WEBPACK_IMPORTED_MODULE_2__.Internals;
 var DEFAULTS = {
-  ..._index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .COMMON_WEATHER_DEFAULTS */ .I_,
+  ..._index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .COMMON_WEATHER_DEFAULTS */ .I_,
   size: 1,
   speed: 4000,
   wind: 0,
@@ -39,7 +41,7 @@ var rainFallSchema = {
     description: "Drops",
     hiddenFromList: false
   },
-  ...(0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .createWeatherSchema */ .UX)(DEFAULTS, 20000, 1e4),
+  ...(0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .createWeatherSchema */ .UX)(DEFAULTS, 20000, 1e4),
   appearance: {
     type: "enum",
     variants: { refracting: {}, "soft-solid": {} },
@@ -48,7 +50,7 @@ var rainFallSchema = {
   }
 };
 var resolve = (params) => ({
-  ...(0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveWeatherParams */ .r8)(params, DEFAULTS),
+  ...(0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveWeatherParams */ .r8)(params, DEFAULTS),
   count: params.drops ?? DEFAULTS.drops,
   sizeVariation: 0,
   speedVariation: 0,
@@ -64,12 +66,12 @@ var rainFall = createEffect({
   documentationLink: "https://www.remotion.dev/docs/effects/rain-fall",
   calculateKey: (params) => `rain-fall-${JSON.stringify(resolve(params))}`,
   implementations: {
-    webgpu: remotion__WEBPACK_IMPORTED_MODULE_1__.Internals.createEffectImplementation({
-      setup: _index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWeatherWebGpu */ .Kf,
+    webgpu: remotion__WEBPACK_IMPORTED_MODULE_2__.Internals.createEffectImplementation({
+      setup: _index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWeatherWebGpu */ .Kf,
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for the rain fall effect");
-        (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawWeatherWebGpu */ .Tf)({
+        (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawWeatherWebGpu */ .Tf)({
           source,
           width,
           height,
@@ -79,12 +81,12 @@ var rainFall = createEffect({
           type: "rain"
         });
       },
-      cleanup: _index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWeatherWebGpu */ .Tv
+      cleanup: _index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWeatherWebGpu */ .Tv
     }),
-    webgl2: remotion__WEBPACK_IMPORTED_MODULE_1__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWeather */ .yB)(target, "rain fall"),
+    webgl2: remotion__WEBPACK_IMPORTED_MODULE_2__.Internals.createEffectImplementation({
+      setup: (target) => (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWeather */ .yB)(target, "rain fall"),
       apply: ({ source, width, height, params, state, flipSourceY }) => {
-        (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawWeather */ .tY)({
+        (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawWeather */ .tY)({
           state,
           source,
           width,
@@ -94,13 +96,13 @@ var rainFall = createEffect({
           type: "rain"
         });
       },
-      cleanup: _index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWeather */ .H9
+      cleanup: _index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWeather */ .H9
     })
   },
   schema: rainFallSchema,
   validateParams: (params) => {
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherParams */ .zC)(params, "Rain fall", 20000, 1e4);
-    (0,_index_rswpzmm5_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.drops, "drops", 0, 1e5);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherParams */ .zC)(params, "Rain fall", 20000, 1e4);
+    (0,_index_fg2vw6k0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateWeatherRange */ .Sl)(params.drops, "drops", 0, 1e5);
     if (params.drops !== undefined && !Number.isInteger(params.drops)) {
       throw new TypeError('"drops" must be an integer');
     }

@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[5065],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[5065],{
 
 /***/ 5065
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -8,9 +8,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   fractalNoise: () => (/* binding */ fractalNoise)
 /* harmony export */ });
-/* harmony import */ var _index_4z6pt3ka_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7191);
-/* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8197);
-/* harmony import */ var _index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4541);
+/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
+/* harmony import */ var _index_4z6pt3ka_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7191);
+/* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3947);
 
@@ -46,7 +46,7 @@ uniform int uNoiseType;
 uniform bool uInvert;
 uniform bool uCycleEvolution;
 
-${_index_4z6pt3ka_mjs__WEBPACK_IMPORTED_MODULE_0__/* .VALUE_NOISE_SHADER */ .t}
+${_index_4z6pt3ka_mjs__WEBPACK_IMPORTED_MODULE_1__/* .VALUE_NOISE_SHADER */ .t}
 
 float layer(vec2 p, float z, uint seed) {
   if (!uCycleEvolution) return valueNoise(vec3(p, uEvolution + z), seed);
@@ -114,14 +114,14 @@ void main() {
 
 // src/fractal-noise/webgpu-shader.ts
 var FRACTAL_NOISE_WEBGPU_SHADER = `
-${_index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
+${_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var sourceSampler: sampler;
 @group(0) @binding(2) var<uniform> params: Params;
 
 struct Params { size: vec2f, offset: vec2f, scale: f32, complexity: f32, evolution: f32, subInfluence: f32, subScaling: f32, contrast: f32, brightness: f32, amount: f32, cycle: f32, seed: u32, fractalType: f32, noiseType: f32, invert: f32, cycleEvolution: f32, }
 fn noiseType() -> i32 { return i32(params.noiseType); }
-${_index_4z6pt3ka_mjs__WEBPACK_IMPORTED_MODULE_0__/* .VALUE_NOISE_WEBGPU_SHADER */ .I}
+${_index_4z6pt3ka_mjs__WEBPACK_IMPORTED_MODULE_1__/* .VALUE_NOISE_WEBGPU_SHADER */ .I}
 fn layer(p: vec2f,z: f32,seed: u32) -> f32 {
   if(params.cycleEvolution==0.0) { return valueNoise(vec3f(p,params.evolution+z),seed); }
   let t=params.evolution-floor(params.evolution/params.cycle)*params.cycle;
@@ -362,20 +362,20 @@ var resolve = (params) => ({
 });
 var validateFractalNoiseParams = (params) => {
   (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertEffectParamsObject */ .db)(params, "Fractal noise");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.scale, "scale");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.complexity, "complexity");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.evolution, "evolution");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.contrast, "contrast");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.brightness, "brightness");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.offsetX, "offsetX");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.offsetY, "offsetY");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.subInfluence, "subInfluence");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.subScaling, "subScaling");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.scale, "scale");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.complexity, "complexity");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.evolution, "evolution");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.contrast, "contrast");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.brightness, "brightness");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.offsetX, "offsetX");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.offsetY, "offsetY");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.subInfluence, "subInfluence");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.subScaling, "subScaling");
   (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertOptionalBoolean */ .fX)(params.cycleEvolution, "cycleEvolution");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.cycle, "cycle");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.seed, "seed");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.cycle, "cycle");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.seed, "seed");
   (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertOptionalBoolean */ .fX)(params.invert, "invert");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params.amount, "amount");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.amount, "amount");
   const r = resolve(params);
   if (params.fractalType !== undefined && !FRACTAL_TYPES.includes(params.fractalType)) {
     throw new TypeError("Invalid fractalType: " + JSON.stringify(params.fractalType));
@@ -393,9 +393,9 @@ var validateFractalNoiseParams = (params) => {
     throw new TypeError('"cycle" must be an integer between 1 and 65535');
   if (!Number.isInteger(r.seed) || r.seed < 0 || r.seed > 4294967295)
     throw new TypeError('"seed" must be an unsigned 32-bit integer');
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .validateNonNegative */ .XP)(r.contrast, "contrast");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .validateUnitInterval */ .yk)(r.subInfluence, "subInfluence");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .validateUnitInterval */ .yk)(r.amount, "amount");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateNonNegative */ .XP)(r.contrast, "contrast");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateUnitInterval */ .yk)(r.subInfluence, "subInfluence");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateUnitInterval */ .yk)(r.amount, "amount");
 };
 var VERTEX_SHADER = `#version 300 es
 in vec2 aPos;
@@ -532,7 +532,7 @@ var fractalNoise = createEffect({
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .setupWebGpuSinglePass */ .DS)(target, "index"),
+      setup: (target) => (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "index"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for the index effect");
@@ -560,7 +560,7 @@ var fractalNoise = createEffect({
           0
         ]);
         new Uint32Array(uniformData.buffer)[13] = r.seed;
-        (0,_index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .applyWebGpuSinglePass */ .UI)({
+        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
           state,
           source,
           width,
@@ -570,7 +570,7 @@ var fractalNoise = createEffect({
           uniformData
         });
       },
-      cleanup: _index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .cleanupWebGpuSinglePass */ .Gl
+      cleanup: _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: (target) => setupFractalNoise(target),
@@ -637,444 +637,6 @@ var fractalNoise = createEffect({
   schema: fractalNoiseSchema,
   validateParams: validateFractalNoiseParams
 });
-
-
-
-/***/ },
-
-/***/ 4075
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   b3: () => (/* binding */ assertRequiredColor),
-/* harmony export */   c1: () => (/* binding */ assertRequiredFiniteNumber),
-/* harmony export */   db: () => (/* binding */ assertEffectParamsObject),
-/* harmony export */   fX: () => (/* binding */ assertOptionalBoolean),
-/* harmony export */   gu: () => (/* binding */ assertOptionalColor)
-/* harmony export */ });
-// src/validate-effect-param.ts
-var assertEffectParamsObject = (params, effectLabel) => {
-  if (params === null || typeof params !== "object") {
-    throw new TypeError(`${effectLabel} effect requires a parameters object, but got ${JSON.stringify(params)}`);
-  }
-};
-var assertRequiredFiniteNumber = (value, name) => {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new TypeError(`"${name}" must be a finite number, but got ${JSON.stringify(value)}`);
-  }
-};
-var assertRequiredColor = (value, name) => {
-  if (typeof value !== "string" || value.length === 0) {
-    throw new TypeError(`"${name}" must be a non-empty string, but got ${JSON.stringify(value)}`);
-  }
-};
-var assertOptionalColor = (value, name) => {
-  if (value === undefined) {
-    return;
-  }
-  assertRequiredColor(value, name);
-};
-var assertOptionalBoolean = (value, name) => {
-  if (value === undefined) {
-    return;
-  }
-  if (typeof value !== "boolean") {
-    throw new TypeError(`"${name}" must be a boolean, but got ${JSON.stringify(value)}`);
-  }
-};
-
-
-
-
-/***/ },
-
-/***/ 7191
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   I: () => (/* binding */ VALUE_NOISE_WEBGPU_SHADER),
-/* harmony export */   t: () => (/* binding */ VALUE_NOISE_SHADER)
-/* harmony export */ });
-// src/value-noise-shader.ts
-var VALUE_NOISE_SHADER = `
-float lattice(ivec3 point, uint seed) {
-  // Wrap lattice indices as well as coordinates so interpolation stays continuous
-  // across the period boundary, including negative coordinates.
-  uvec3 p = uvec3(point) & uvec3(65535u);
-  uint h = p.x * 0x27d4eb2du ^ p.y * 0x165667b1u ^ p.z * 0x9e3779b9u ^ seed * 0x85ebca6bu;
-  h ^= h >> 15;
-  h *= 0x2c1b3c6du;
-  h ^= h >> 12;
-  h *= 0x297a2d39u;
-  h ^= h >> 15;
-  return float(h & 65535u) / 65535.0;
-}
-
-float catmull(vec4 p, float t) {
-  return 0.5 * (2.0 * p.y + (p.z - p.x) * t
-    + (2.0 * p.x - 5.0 * p.y + 4.0 * p.z - p.w) * t * t
-    + (3.0 * p.y - p.x - 3.0 * p.z + p.w) * t * t * t);
-}
-
-vec3 bspline(float t) {
-  return vec3(0.5 * (1.0-t) * (1.0-t), 0.5 + t * (1.0-t), 0.5 * t * t);
-}
-
-float sliceNoise(ivec3 p, vec2 t, uint seed) {
-  if (uNoiseType == 0) return lattice(p, seed);
-  if (uNoiseType == 1) {
-    return mix(mix(lattice(p, seed), lattice(p + ivec3(1,0,0), seed), t.x),
-      mix(lattice(p + ivec3(0,1,0), seed), lattice(p + ivec3(1,1,0), seed), t.x), t.y);
-  }
-  if (uNoiseType == 2) {
-    vec3 wx = bspline(t.x);
-    vec3 wy = bspline(t.y);
-    float result = 0.0;
-    for (int y = 0; y < 3; y++) {
-      for (int x = 0; x < 3; x++) {
-        result += wx[x] * wy[y] * lattice(p + ivec3(x-1, y-1, 0), seed);
-      }
-    }
-    return result;
-  }
-  vec4 rows;
-  for (int y = 0; y < 4; y++) {
-    vec4 row;
-    for (int x = 0; x < 4; x++) {
-      row[x] = lattice(p + ivec3(x-1, y-1, 0), seed);
-    }
-    rows[y] = catmull(row, t.x);
-  }
-  return catmull(rows, t.y);
-}
-
-float valueNoise(vec3 point, uint seed) {
-  // A large period keeps conversion to integer coordinates defined at extreme scales.
-  vec3 p = mod(point + vec3(uNoiseType == 2 ? 0.5 : 0.0, uNoiseType == 2 ? 0.5 : 0.0, 0.0), 65536.0);
-  ivec3 cell = ivec3(floor(p));
-  vec3 t = fract(p);
-  float fz = t.z * t.z * t.z * (t.z * (t.z * 6.0 - 15.0) + 10.0);
-  float n = mix(sliceNoise(cell, t.xy, seed), sliceNoise(cell + ivec3(0,0,1), t.xy, seed), fz);
-  return uNoiseType == 2 ? 0.5 + (n - 0.5) * (181.0 / 231.0) / 0.55 : n;
-}
-`;
-
-// src/value-noise-webgpu-shader.ts
-var VALUE_NOISE_WEBGPU_SHADER = `
-fn lattice(point: vec3i, seed: u32) -> f32 {
-  let p = bitcast<vec3u>(point) & vec3u(65535u);
-  var h = (p.x*0x27d4eb2du) ^ (p.y*0x165667b1u) ^ (p.z*0x9e3779b9u) ^ (seed*0x85ebca6bu);
-  h ^= h >> 15u; h *= 0x2c1b3c6du; h ^= h >> 12u; h *= 0x297a2d39u; h ^= h >> 15u;
-  return f32(h & 65535u)/65535.0;
-}
-fn catmull(p: vec4f, t: f32) -> f32 {
-  return 0.5*(2.0*p.y+(p.z-p.x)*t+(2.0*p.x-5.0*p.y+4.0*p.z-p.w)*t*t+(3.0*p.y-p.x-3.0*p.z+p.w)*t*t*t);
-}
-fn bspline(t: f32) -> vec3f { return vec3f(0.5*(1.0-t)*(1.0-t),0.5+t*(1.0-t),0.5*t*t); }
-fn sliceNoise(p: vec3i,t: vec2f,seed: u32) -> f32 {
-  if(noiseType()==0) { return lattice(p,seed); }
-  if(noiseType()==1) { return mix(mix(lattice(p,seed),lattice(p+vec3i(1,0,0),seed),t.x),mix(lattice(p+vec3i(0,1,0),seed),lattice(p+vec3i(1,1,0),seed),t.x),t.y); }
-  if(noiseType()==2) {
-    let wx=bspline(t.x); let wy=bspline(t.y); var result=0.0;
-    for(var y=0;y<3;y++) { for(var x=0;x<3;x++) { result += wx[x]*wy[y]*lattice(p+vec3i(x-1,y-1,0),seed); } }
-    return result;
-  }
-  var rows: vec4f;
-  for(var y=0;y<4;y++) {
-    var row: vec4f;
-    for(var x=0;x<4;x++) { row[x]=lattice(p+vec3i(x-1,y-1,0),seed); }
-    rows[y]=catmull(row,t.x);
-  }
-  return catmull(rows,t.y);
-}
-fn valueNoise(point: vec3f,seed: u32) -> f32 {
-  let offset=select(0.0,0.5,noiseType()==2);
-  let shifted=point+vec3f(offset,offset,0.0);
-  let p=shifted-floor(shifted/65536.0)*65536.0;
-  let cell=vec3i(floor(p)); let t=fract(p);
-  let fz=t.z*t.z*t.z*(t.z*(t.z*6.0-15.0)+10.0);
-  let n=mix(sliceNoise(cell,t.xy,seed),sliceNoise(cell+vec3i(0,0,1),t.xy,seed),fz);
-  return select(n,0.5+(n-0.5)*(181.0/231.0)/0.55,noiseType()==2);
-}
-`;
-
-
-
-
-/***/ },
-
-/***/ 4541
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   DS: () => (/* binding */ setupWebGpuSinglePass),
-/* harmony export */   Gl: () => (/* binding */ cleanupWebGpuSinglePass),
-/* harmony export */   UI: () => (/* binding */ applyWebGpuSinglePass),
-/* harmony export */   fH: () => (/* binding */ WEBGPU_SINGLE_PASS_VERTEX)
-/* harmony export */ });
-// src/webgpu-single-pass-runtime.ts
-var WEBGPU_SINGLE_PASS_VERTEX = `
-struct VertexOutput {
-	@builtin(position) position: vec4f,
-	@location(0) uv: vec2f,
-}
-
-@vertex fn vertex(@builtin(vertex_index) index: u32) -> VertexOutput {
-	let positions = array<vec2f, 3>(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
-	let position = positions[index];
-	var output: VertexOutput;
-	output.position = vec4f(position, 0, 1);
-	output.uv = vec2f(position.x * 0.5 + 0.5, 0.5 - position.y * 0.5);
-	return output;
-}
-`;
-var setupWebGpuSinglePass = (target, label) => {
-  const context = target.getContext("webgpu");
-  if (!context) {
-    throw new Error(`WebGPU is not available for the ${label} effect`);
-  }
-  return { context, label, resources: null };
-};
-var cleanupWebGpuSinglePass = (state) => {
-  state.resources?.source?.texture.destroy();
-  state.resources?.uniforms.destroy();
-  state.resources?.auxiliary?.texture.destroy();
-  state.resources = null;
-  state.context.unconfigure();
-};
-var applyWebGpuSinglePass = ({
-  state,
-  source,
-  device,
-  shader,
-  uniformData
-}, options = null) => {
-  const sourceFilter = options?.sourceFilter ?? "linear";
-  const auxiliaryTexture = options?.auxiliaryTexture ?? null;
-  const width = "displayWidth" in source ? source.displayWidth : ("videoWidth" in source) ? source.videoWidth : ("naturalWidth" in source) ? source.naturalWidth : typeof source.width === "number" ? source.width : source.width.baseVal.value;
-  const height = "displayHeight" in source ? source.displayHeight : ("videoHeight" in source) ? source.videoHeight : ("naturalHeight" in source) ? source.naturalHeight : typeof source.height === "number" ? source.height : source.height.baseVal.value;
-  const uniformBufferSize = Math.max(16, Math.ceil(uniformData.byteLength / 16) * 16);
-  if (state.resources && (state.resources.device !== device || state.resources.shader !== shader || state.resources.uniformBufferSize !== uniformBufferSize || state.resources.sourceFilter !== sourceFilter || (state.resources.auxiliary?.width ?? null) !== (auxiliaryTexture?.width ?? null) || (state.resources.auxiliary?.height ?? null) !== (auxiliaryTexture?.height ?? null) || (state.resources.auxiliary?.format ?? null) !== (auxiliaryTexture?.format ?? null))) {
-    cleanupWebGpuSinglePass(state);
-  }
-  if (!state.resources) {
-    const format = navigator.gpu.getPreferredCanvasFormat();
-    state.context.configure({ device, format, alphaMode: "premultiplied" });
-    const module = device.createShaderModule({
-      code: shader,
-      label: state.label
-    });
-    const bindGroupLayout = device.createBindGroupLayout({
-      entries: [
-        ...auxiliaryTexture ? [
-          {
-            binding: 3,
-            visibility: GPUShaderStage.FRAGMENT,
-            texture: {
-              sampleType: auxiliaryTexture.format === "rgba32float" ? "unfilterable-float" : "float"
-            }
-          }
-        ] : [],
-        { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-        {
-          binding: 2,
-          visibility: GPUShaderStage.FRAGMENT,
-          buffer: { type: "uniform" }
-        }
-      ]
-    });
-    const pipeline = device.createRenderPipeline({
-      label: state.label,
-      layout: device.createPipelineLayout({
-        bindGroupLayouts: [bindGroupLayout]
-      }),
-      vertex: { module, entryPoint: "vertex" },
-      fragment: { module, entryPoint: "fragment", targets: [{ format }] },
-      primitive: { topology: "triangle-list" }
-    });
-    const uniforms = device.createBuffer({
-      size: uniformBufferSize,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-    });
-    const sampler = device.createSampler({
-      addressModeU: "clamp-to-edge",
-      addressModeV: "clamp-to-edge",
-      magFilter: sourceFilter,
-      minFilter: sourceFilter
-    });
-    const auxiliary = auxiliaryTexture ? {
-      texture: device.createTexture({
-        size: [auxiliaryTexture.width, auxiliaryTexture.height],
-        format: auxiliaryTexture.format,
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
-      }),
-      width: auxiliaryTexture.width,
-      height: auxiliaryTexture.height,
-      format: auxiliaryTexture.format,
-      uploadedData: null
-    } : null;
-    state.resources = {
-      device,
-      shader,
-      uniformBufferSize,
-      sourceFilter,
-      auxiliary,
-      pipeline,
-      uniforms,
-      sampler,
-      bindGroupLayout,
-      source: null
-    };
-  }
-  const { resources } = state;
-  if (resources.source && (resources.source.width !== width || resources.source.height !== height)) {
-    resources.source.texture.destroy();
-    resources.source = null;
-  }
-  if (!resources.source) {
-    const texture = device.createTexture({
-      size: [width, height],
-      format: "rgba8unorm",
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
-    });
-    const bindGroup = device.createBindGroup({
-      layout: resources.bindGroupLayout,
-      entries: [
-        ...resources.auxiliary ? [{ binding: 3, resource: resources.auxiliary.texture.createView() }] : [],
-        { binding: 0, resource: texture.createView() },
-        { binding: 1, resource: resources.sampler },
-        { binding: 2, resource: { buffer: resources.uniforms } }
-      ]
-    });
-    resources.source = { texture, bindGroup, width, height };
-  }
-  if (auxiliaryTexture && resources.auxiliary && resources.auxiliary.uploadedData !== auxiliaryTexture.data) {
-    device.queue.writeTexture({ texture: resources.auxiliary.texture }, auxiliaryTexture.data, {
-      bytesPerRow: auxiliaryTexture.width * 4 * auxiliaryTexture.data.BYTES_PER_ELEMENT
-    }, [auxiliaryTexture.width, auxiliaryTexture.height]);
-    resources.auxiliary.uploadedData = auxiliaryTexture.data;
-  }
-  device.queue.copyExternalImageToTexture({ source }, { texture: resources.source.texture, premultipliedAlpha: true }, [width, height]);
-  device.queue.writeBuffer(resources.uniforms, 0, uniformData);
-  const encoder = device.createCommandEncoder();
-  const pass = encoder.beginRenderPass({
-    colorAttachments: [
-      {
-        view: state.context.getCurrentTexture().createView(),
-        clearValue: { r: 0, g: 0, b: 0, a: 0 },
-        loadOp: "clear",
-        storeOp: "store"
-      }
-    ]
-  });
-  pass.setPipeline(resources.pipeline);
-  pass.setBindGroup(0, resources.source.bindGroup);
-  pass.draw(3);
-  pass.end();
-  device.queue.submit([encoder.finish()]);
-};
-
-
-
-
-/***/ },
-
-/***/ 8197
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   $j: () => (/* binding */ DEFAULT_BRIGHTNESS_AMOUNT),
-/* harmony export */   FC: () => (/* binding */ assertOptionalFiniteNumber),
-/* harmony export */   HQ: () => (/* binding */ colorAmountSchema),
-/* harmony export */   J: () => (/* binding */ brightnessAmountSchema),
-/* harmony export */   Oj: () => (/* binding */ clampColorChannel),
-/* harmony export */   PQ: () => (/* binding */ DEFAULT_AMOUNT),
-/* harmony export */   XP: () => (/* binding */ validateNonNegative),
-/* harmony export */   Xb: () => (/* binding */ hueDegreesSchema),
-/* harmony export */   cz: () => (/* binding */ validateSignedUnitInterval),
-/* harmony export */   n7: () => (/* binding */ DEFAULT_HUE_DEGREES),
-/* harmony export */   y0: () => (/* binding */ colorMultiplierSchema),
-/* harmony export */   yk: () => (/* binding */ validateUnitInterval),
-/* harmony export */   zp: () => (/* binding */ parseColorRgba)
-/* harmony export */ });
-/* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4075);
-
-
-// src/color-utils.ts
-var DEFAULT_AMOUNT = 1;
-var DEFAULT_BRIGHTNESS_AMOUNT = 0;
-var DEFAULT_HUE_DEGREES = 0;
-var colorAmountSchema = {
-  type: "number",
-  min: 0,
-  max: 1,
-  step: 0.01,
-  default: DEFAULT_AMOUNT,
-  description: "Amount",
-  hiddenFromList: false
-};
-var colorMultiplierSchema = {
-  type: "number",
-  min: 0,
-  step: 0.01,
-  default: DEFAULT_AMOUNT,
-  description: "Amount",
-  hiddenFromList: false
-};
-var brightnessAmountSchema = {
-  type: "number",
-  min: -1,
-  max: 1,
-  step: 0.01,
-  default: DEFAULT_BRIGHTNESS_AMOUNT,
-  description: "Amount",
-  hiddenFromList: false
-};
-var hueDegreesSchema = {
-  type: "rotation-degrees",
-  step: 1,
-  default: DEFAULT_HUE_DEGREES,
-  description: "Degrees"
-};
-var assertOptionalFiniteNumber = (value, name) => {
-  if (value === undefined) {
-    return;
-  }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
-};
-var validateUnitInterval = (value, name) => {
-  if (value < 0) {
-    throw new TypeError(`"${name}" must be >= 0, but got ${JSON.stringify(value)}`);
-  }
-  if (value > 1) {
-    throw new TypeError(`"${name}" must be <= 1, but got ${JSON.stringify(value)}`);
-  }
-};
-var validateNonNegative = (value, name) => {
-  if (value < 0) {
-    throw new TypeError(`"${name}" must be >= 0, but got ${JSON.stringify(value)}`);
-  }
-};
-var validateSignedUnitInterval = (value, name) => {
-  if (value < -1) {
-    throw new TypeError(`"${name}" must be >= -1, but got ${JSON.stringify(value)}`);
-  }
-  if (value > 1) {
-    throw new TypeError(`"${name}" must be <= 1, but got ${JSON.stringify(value)}`);
-  }
-};
-var clampColorChannel = (value) => {
-  return Math.max(0, Math.min(255, value));
-};
-var parseColorRgba = (ctx, color) => {
-  ctx.clearRect(0, 0, 1, 1);
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 1, 1);
-  const { data } = ctx.getImageData(0, 0, 1, 1);
-  return [data[0], data[1], data[2], data[3]];
-};
-
 
 
 

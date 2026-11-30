@@ -1,64 +1,18 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[8564],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[8564],{
 
-/***/ 4075
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   b3: () => (/* binding */ assertRequiredColor),
-/* harmony export */   c1: () => (/* binding */ assertRequiredFiniteNumber),
-/* harmony export */   db: () => (/* binding */ assertEffectParamsObject),
-/* harmony export */   fX: () => (/* binding */ assertOptionalBoolean),
-/* harmony export */   gu: () => (/* binding */ assertOptionalColor)
-/* harmony export */ });
-// src/validate-effect-param.ts
-var assertEffectParamsObject = (params, effectLabel) => {
-  if (params === null || typeof params !== "object") {
-    throw new TypeError(`${effectLabel} effect requires a parameters object, but got ${JSON.stringify(params)}`);
-  }
-};
-var assertRequiredFiniteNumber = (value, name) => {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new TypeError(`"${name}" must be a finite number, but got ${JSON.stringify(value)}`);
-  }
-};
-var assertRequiredColor = (value, name) => {
-  if (typeof value !== "string" || value.length === 0) {
-    throw new TypeError(`"${name}" must be a non-empty string, but got ${JSON.stringify(value)}`);
-  }
-};
-var assertOptionalColor = (value, name) => {
-  if (value === undefined) {
-    return;
-  }
-  assertRequiredColor(value, name);
-};
-var assertOptionalBoolean = (value, name) => {
-  if (value === undefined) {
-    return;
-  }
-  if (typeof value !== "boolean") {
-    throw new TypeError(`"${name}" must be a boolean, but got ${JSON.stringify(value)}`);
-  }
-};
-
-
-
-
-/***/ },
-
-/***/ 224
+/***/ 991
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   j: () => (/* binding */ GAUSSIAN_BLUR_WEBGPU_SHADER)
 /* harmony export */ });
-/* harmony import */ var _index_kkvzt8b7_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7223);
+/* harmony import */ var _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9992);
 
 
 // src/gaussian-blur-webgpu-shader.ts
 var GAUSSIAN_BLUR_WEBGPU_SHADER = `
-${_index_kkvzt8b7_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
 struct Params { resolution: vec2f, direction: vec2f, values: vec4f, startEnd: vec4f, radial: vec4f, }
 fn radiusAt(uv: vec2f) -> f32 {
  let mode = params.values.y;
@@ -101,394 +55,6 @@ fn radiusAt(uv: vec2f) -> f32 {
  return sum / weightSum;
 }
 `;
-
-
-
-
-/***/ },
-
-/***/ 7223
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   $h: () => (/* binding */ cleanupWebGpuMultipass),
-/* harmony export */   JM: () => (/* binding */ applyWebGpuMultipass),
-/* harmony export */   NK: () => (/* binding */ WEBGPU_MULTIPASS_BINDINGS),
-/* harmony export */   SB: () => (/* binding */ setupWebGpuMultipass)
-/* harmony export */ });
-/* harmony import */ var _index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(4541);
-
-
-// src/webgpu-multipass-runtime.ts
-var WEBGPU_MULTIPASS_BINDINGS = `
-${_index_tvfexb7s_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
-@group(0) @binding(0) var source: texture_2d<f32>;
-@group(0) @binding(1) var sourceSampler: sampler;
-@group(0) @binding(2) var<uniform> params: Params;
-@group(0) @binding(3) var secondary: texture_2d<f32>;
-`;
-var setupWebGpuMultipass = (target, label) => {
-  const context = target.getContext("webgpu");
-  if (!context)
-    throw new Error(`WebGPU is not available for the ${label} effect`);
-  return { context, label, resources: null };
-};
-var cleanupWebGpuMultipass = (state) => {
-  state.resources?.source?.texture.destroy();
-  state.resources?.auxiliary?.texture.destroy();
-  state.resources?.textures.forEach((texture) => texture.destroy());
-  state.resources?.passes.forEach((pass) => pass.uniforms.destroy());
-  state.resources = null;
-  state.context.unconfigure();
-};
-var applyWebGpuMultipass = ({
-  state,
-  source,
-  width,
-  height,
-  device,
-  passes,
-  auxiliarySource
-}) => {
-  if (state.resources && state.resources.device !== device)
-    cleanupWebGpuMultipass(state);
-  if (!state.resources) {
-    const format = navigator.gpu.getPreferredCanvasFormat();
-    state.context.configure({ device, format, alphaMode: "premultiplied" });
-    const layout = device.createBindGroupLayout({
-      entries: [
-        { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-        {
-          binding: 2,
-          visibility: GPUShaderStage.FRAGMENT,
-          buffer: { type: "uniform" }
-        },
-        { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} }
-      ]
-    });
-    state.resources = {
-      device,
-      format,
-      layout,
-      sampler: device.createSampler({ magFilter: "linear", minFilter: "linear" }),
-      passes: [],
-      textures: [],
-      source: null,
-      auxiliary: null,
-      width,
-      height
-    };
-  }
-  const r = state.resources;
-  const sourceWidth = "displayWidth" in source ? source.displayWidth : ("videoWidth" in source) ? source.videoWidth : ("naturalWidth" in source) ? source.naturalWidth : typeof source.width === "number" ? source.width : source.width.baseVal.value;
-  const sourceHeight = "displayHeight" in source ? source.displayHeight : ("videoHeight" in source) ? source.videoHeight : ("naturalHeight" in source) ? source.naturalHeight : typeof source.height === "number" ? source.height : source.height.baseVal.value;
-  if (r.source && (r.source.width !== sourceWidth || r.source.height !== sourceHeight)) {
-    r.source.texture.destroy();
-    r.source = null;
-  }
-  if (!r.source) {
-    r.source = {
-      width: sourceWidth,
-      height: sourceHeight,
-      texture: device.createTexture({
-        size: [sourceWidth, sourceHeight],
-        format: "rgba8unorm",
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
-      })
-    };
-  }
-  device.queue.copyExternalImageToTexture({ source }, { texture: r.source.texture, premultipliedAlpha: true }, [sourceWidth, sourceHeight]);
-  if (r.auxiliary && (!auxiliarySource || r.auxiliary.width !== auxiliarySource.width || r.auxiliary.height !== auxiliarySource.height)) {
-    r.auxiliary.texture.destroy();
-    r.auxiliary = null;
-  }
-  if (auxiliarySource) {
-    if (!r.auxiliary)
-      r.auxiliary = {
-        width: auxiliarySource.width,
-        height: auxiliarySource.height,
-        texture: device.createTexture({
-          size: [auxiliarySource.width, auxiliarySource.height],
-          format: "rgba8unorm",
-          usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
-        })
-      };
-    device.queue.copyExternalImageToTexture({ source: auxiliarySource }, { texture: r.auxiliary.texture, premultipliedAlpha: true }, [auxiliarySource.width, auxiliarySource.height]);
-  }
-  if (r.width !== width || r.height !== height) {
-    r.textures.forEach((texture) => texture.destroy());
-    r.textures.length = 0;
-    r.width = width;
-    r.height = height;
-  }
-  const lastReaders = passes.map((_, index) => index);
-  for (let index = 0;index < passes.length; index++) {
-    for (const input of [passes[index].source, passes[index].secondary]) {
-      if (input >= 0)
-        lastReaders[input] = index;
-    }
-  }
-  const outputSlots = [];
-  const freeAfter = [];
-  for (let index = 0;index < passes.length - 1; index++) {
-    let slot = freeAfter.findIndex((lastReader) => lastReader < index);
-    if (slot === -1)
-      slot = freeAfter.length;
-    freeAfter[slot] = lastReaders[index];
-    outputSlots.push(slot);
-  }
-  while (r.textures.length < freeAfter.length) {
-    r.textures.push(device.createTexture({
-      size: [width, height],
-      format: "rgba8unorm",
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT
-    }));
-  }
-  while (r.textures.length > freeAfter.length)
-    r.textures.pop()?.destroy();
-  while (r.passes.length > passes.length)
-    r.passes.pop()?.uniforms.destroy();
-  const encoder = device.createCommandEncoder();
-  for (let index = 0;index < passes.length; index++) {
-    const pass = passes[index];
-    const format = index === passes.length - 1 ? r.format : "rgba8unorm";
-    const size = Math.max(16, Math.ceil(pass.uniforms.byteLength / 16) * 16);
-    let resources = r.passes[index];
-    if (!resources || resources.shader !== pass.shader || resources.size !== size || resources.format !== format) {
-      resources?.uniforms.destroy();
-      const module = device.createShaderModule({
-        code: pass.shader,
-        label: state.label
-      });
-      resources = {
-        shader: pass.shader,
-        size,
-        format,
-        pipeline: device.createRenderPipeline({
-          label: state.label,
-          layout: device.createPipelineLayout({ bindGroupLayouts: [r.layout] }),
-          vertex: { module, entryPoint: "vertex" },
-          fragment: { module, entryPoint: "fragment", targets: [{ format }] },
-          primitive: { topology: "triangle-list" }
-        }),
-        uniforms: device.createBuffer({
-          size,
-          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-        })
-      };
-      r.passes[index] = resources;
-    }
-    device.queue.writeBuffer(resources.uniforms, 0, pass.uniforms);
-    const bindGroup = device.createBindGroup({
-      layout: r.layout,
-      entries: [
-        {
-          binding: 0,
-          resource: (pass.source === -1 ? r.source.texture : r.textures[outputSlots[pass.source]]).createView()
-        },
-        { binding: 1, resource: r.sampler },
-        { binding: 2, resource: { buffer: resources.uniforms } },
-        {
-          binding: 3,
-          resource: (pass.secondary === -2 && r.auxiliary ? r.auxiliary.texture : pass.secondary === -1 ? r.source.texture : r.textures[outputSlots[pass.secondary]]).createView()
-        }
-      ]
-    });
-    const renderPass = encoder.beginRenderPass({
-      colorAttachments: [
-        {
-          view: (index === passes.length - 1 ? state.context.getCurrentTexture() : r.textures[outputSlots[index]]).createView(),
-          clearValue: { r: 0, g: 0, b: 0, a: 0 },
-          loadOp: "clear",
-          storeOp: "store"
-        }
-      ]
-    });
-    renderPass.setPipeline(resources.pipeline);
-    renderPass.setBindGroup(0, bindGroup);
-    renderPass.draw(3);
-    renderPass.end();
-  }
-  device.queue.submit([encoder.finish()]);
-};
-
-
-
-
-/***/ },
-
-/***/ 4541
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   DS: () => (/* binding */ setupWebGpuSinglePass),
-/* harmony export */   Gl: () => (/* binding */ cleanupWebGpuSinglePass),
-/* harmony export */   UI: () => (/* binding */ applyWebGpuSinglePass),
-/* harmony export */   fH: () => (/* binding */ WEBGPU_SINGLE_PASS_VERTEX)
-/* harmony export */ });
-// src/webgpu-single-pass-runtime.ts
-var WEBGPU_SINGLE_PASS_VERTEX = `
-struct VertexOutput {
-	@builtin(position) position: vec4f,
-	@location(0) uv: vec2f,
-}
-
-@vertex fn vertex(@builtin(vertex_index) index: u32) -> VertexOutput {
-	let positions = array<vec2f, 3>(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
-	let position = positions[index];
-	var output: VertexOutput;
-	output.position = vec4f(position, 0, 1);
-	output.uv = vec2f(position.x * 0.5 + 0.5, 0.5 - position.y * 0.5);
-	return output;
-}
-`;
-var setupWebGpuSinglePass = (target, label) => {
-  const context = target.getContext("webgpu");
-  if (!context) {
-    throw new Error(`WebGPU is not available for the ${label} effect`);
-  }
-  return { context, label, resources: null };
-};
-var cleanupWebGpuSinglePass = (state) => {
-  state.resources?.source?.texture.destroy();
-  state.resources?.uniforms.destroy();
-  state.resources?.auxiliary?.texture.destroy();
-  state.resources = null;
-  state.context.unconfigure();
-};
-var applyWebGpuSinglePass = ({
-  state,
-  source,
-  device,
-  shader,
-  uniformData
-}, options = null) => {
-  const sourceFilter = options?.sourceFilter ?? "linear";
-  const auxiliaryTexture = options?.auxiliaryTexture ?? null;
-  const width = "displayWidth" in source ? source.displayWidth : ("videoWidth" in source) ? source.videoWidth : ("naturalWidth" in source) ? source.naturalWidth : typeof source.width === "number" ? source.width : source.width.baseVal.value;
-  const height = "displayHeight" in source ? source.displayHeight : ("videoHeight" in source) ? source.videoHeight : ("naturalHeight" in source) ? source.naturalHeight : typeof source.height === "number" ? source.height : source.height.baseVal.value;
-  const uniformBufferSize = Math.max(16, Math.ceil(uniformData.byteLength / 16) * 16);
-  if (state.resources && (state.resources.device !== device || state.resources.shader !== shader || state.resources.uniformBufferSize !== uniformBufferSize || state.resources.sourceFilter !== sourceFilter || (state.resources.auxiliary?.width ?? null) !== (auxiliaryTexture?.width ?? null) || (state.resources.auxiliary?.height ?? null) !== (auxiliaryTexture?.height ?? null) || (state.resources.auxiliary?.format ?? null) !== (auxiliaryTexture?.format ?? null))) {
-    cleanupWebGpuSinglePass(state);
-  }
-  if (!state.resources) {
-    const format = navigator.gpu.getPreferredCanvasFormat();
-    state.context.configure({ device, format, alphaMode: "premultiplied" });
-    const module = device.createShaderModule({
-      code: shader,
-      label: state.label
-    });
-    const bindGroupLayout = device.createBindGroupLayout({
-      entries: [
-        ...auxiliaryTexture ? [
-          {
-            binding: 3,
-            visibility: GPUShaderStage.FRAGMENT,
-            texture: {
-              sampleType: auxiliaryTexture.format === "rgba32float" ? "unfilterable-float" : "float"
-            }
-          }
-        ] : [],
-        { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-        {
-          binding: 2,
-          visibility: GPUShaderStage.FRAGMENT,
-          buffer: { type: "uniform" }
-        }
-      ]
-    });
-    const pipeline = device.createRenderPipeline({
-      label: state.label,
-      layout: device.createPipelineLayout({
-        bindGroupLayouts: [bindGroupLayout]
-      }),
-      vertex: { module, entryPoint: "vertex" },
-      fragment: { module, entryPoint: "fragment", targets: [{ format }] },
-      primitive: { topology: "triangle-list" }
-    });
-    const uniforms = device.createBuffer({
-      size: uniformBufferSize,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
-    });
-    const sampler = device.createSampler({
-      addressModeU: "clamp-to-edge",
-      addressModeV: "clamp-to-edge",
-      magFilter: sourceFilter,
-      minFilter: sourceFilter
-    });
-    const auxiliary = auxiliaryTexture ? {
-      texture: device.createTexture({
-        size: [auxiliaryTexture.width, auxiliaryTexture.height],
-        format: auxiliaryTexture.format,
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
-      }),
-      width: auxiliaryTexture.width,
-      height: auxiliaryTexture.height,
-      format: auxiliaryTexture.format,
-      uploadedData: null
-    } : null;
-    state.resources = {
-      device,
-      shader,
-      uniformBufferSize,
-      sourceFilter,
-      auxiliary,
-      pipeline,
-      uniforms,
-      sampler,
-      bindGroupLayout,
-      source: null
-    };
-  }
-  const { resources } = state;
-  if (resources.source && (resources.source.width !== width || resources.source.height !== height)) {
-    resources.source.texture.destroy();
-    resources.source = null;
-  }
-  if (!resources.source) {
-    const texture = device.createTexture({
-      size: [width, height],
-      format: "rgba8unorm",
-      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.RENDER_ATTACHMENT
-    });
-    const bindGroup = device.createBindGroup({
-      layout: resources.bindGroupLayout,
-      entries: [
-        ...resources.auxiliary ? [{ binding: 3, resource: resources.auxiliary.texture.createView() }] : [],
-        { binding: 0, resource: texture.createView() },
-        { binding: 1, resource: resources.sampler },
-        { binding: 2, resource: { buffer: resources.uniforms } }
-      ]
-    });
-    resources.source = { texture, bindGroup, width, height };
-  }
-  if (auxiliaryTexture && resources.auxiliary && resources.auxiliary.uploadedData !== auxiliaryTexture.data) {
-    device.queue.writeTexture({ texture: resources.auxiliary.texture }, auxiliaryTexture.data, {
-      bytesPerRow: auxiliaryTexture.width * 4 * auxiliaryTexture.data.BYTES_PER_ELEMENT
-    }, [auxiliaryTexture.width, auxiliaryTexture.height]);
-    resources.auxiliary.uploadedData = auxiliaryTexture.data;
-  }
-  device.queue.copyExternalImageToTexture({ source }, { texture: resources.source.texture, premultipliedAlpha: true }, [width, height]);
-  device.queue.writeBuffer(resources.uniforms, 0, uniformData);
-  const encoder = device.createCommandEncoder();
-  const pass = encoder.beginRenderPass({
-    colorAttachments: [
-      {
-        view: state.context.getCurrentTexture().createView(),
-        clearValue: { r: 0, g: 0, b: 0, a: 0 },
-        loadOp: "clear",
-        storeOp: "store"
-      }
-    ]
-  });
-  pass.setPipeline(resources.pipeline);
-  pass.setBindGroup(0, resources.source.bindGroup);
-  pass.draw(3);
-  pass.end();
-  device.queue.submit([encoder.finish()]);
-};
 
 
 
@@ -602,11 +168,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   radialProgressiveBlur: () => (/* binding */ radialProgressiveBlur)
 /* harmony export */ });
-/* harmony import */ var _index_kkvzt8b7_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7223);
-/* harmony import */ var _index_618ky75w_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(224);
-/* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
-/* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
-/* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3947);
+/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
+/* harmony import */ var _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9992);
+/* harmony import */ var _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(991);
+/* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8197);
+/* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4075);
+/* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(3947);
+
 
 
 
@@ -713,7 +281,7 @@ void main() {
 };
 
 // src/radial-progressive-blur/radial-progressive-blur-runtime.ts
-var { createWebGL2ContextError } = remotion__WEBPACK_IMPORTED_MODULE_4__.Internals;
+var { createWebGL2ContextError } = remotion__WEBPACK_IMPORTED_MODULE_5__.Internals;
 var compileShader = (gl, type, source) => {
   const shader = gl.createShader(type);
   if (!shader) {
@@ -976,7 +544,7 @@ var applyRadialProgressiveBlur = ({
 };
 
 // src/radial-progressive-blur/index.ts
-var { createEffect } = remotion__WEBPACK_IMPORTED_MODULE_4__.Internals;
+var { createEffect } = remotion__WEBPACK_IMPORTED_MODULE_5__.Internals;
 var DEFAULT_CENTER = [0.5, 0.5];
 var DEFAULT_WIDTH = 1;
 var DEFAULT_HEIGHT = 1;
@@ -1071,17 +639,17 @@ var assertOptionalUvCoordinate = (value, name) => {
   }
 };
 var validateRadialProgressiveBlurParams = (params) => {
-  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertEffectParamsObject */ .db)(params, "Radial progressive blur");
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_4__/* .assertEffectParamsObject */ .db)(params, "Radial progressive blur");
   assertOptionalUvCoordinate(params.center, "center");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.width, "width");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.height, "height");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.rotation, "rotation");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateNonNegative */ .XP)(params.width ?? DEFAULT_WIDTH, "width");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateNonNegative */ .XP)(params.height ?? DEFAULT_HEIGHT, "height");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.start, "start");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateUnitInterval */ .yk)(params.start ?? DEFAULT_START, "start");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.startBlur, "startBlur");
-  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalFiniteNumber */ .FC)(params.endBlur, "endBlur");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertOptionalFiniteNumber */ .FC)(params.width, "width");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertOptionalFiniteNumber */ .FC)(params.height, "height");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertOptionalFiniteNumber */ .FC)(params.rotation, "rotation");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .validateNonNegative */ .XP)(params.width ?? DEFAULT_WIDTH, "width");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .validateNonNegative */ .XP)(params.height ?? DEFAULT_HEIGHT, "height");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertOptionalFiniteNumber */ .FC)(params.start, "start");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .validateUnitInterval */ .yk)(params.start ?? DEFAULT_START, "start");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertOptionalFiniteNumber */ .FC)(params.startBlur, "startBlur");
+  (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertOptionalFiniteNumber */ .FC)(params.endBlur, "endBlur");
 };
 var radialProgressiveBlur = createEffect({
   type: "dev.remotion.effects.radialProgressiveBlur",
@@ -1092,13 +660,13 @@ var radialProgressiveBlur = createEffect({
     return `radial-progressive-blur-${r.center.join(":")}-${r.width}-${r.height}-${r.rotation}-${r.start}-${r.startBlur}-${r.endBlur}`;
   },
   implementations: {
-    webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_kkvzt8b7_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuMultipass */ .SB)(target, "radial-progressive-blur"),
+    webgpu: remotion__WEBPACK_IMPORTED_MODULE_5__.Internals.createEffectImplementation({
+      setup: (target) => (0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "radial-progressive-blur"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for this effect");
         const r = resolveRadialProgressiveBlurParams(params);
-        (0,_index_kkvzt8b7_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuMultipass */ .JM)({
+        (0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
           auxiliarySource: null,
           state,
           source,
@@ -1107,7 +675,7 @@ var radialProgressiveBlur = createEffect({
           device: gpuDevice,
           passes: [
             {
-              shader: _index_618ky75w_mjs__WEBPACK_IMPORTED_MODULE_1__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
+              shader: _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
               uniforms: new Float32Array([
                 width,
                 height,
@@ -1129,7 +697,7 @@ var radialProgressiveBlur = createEffect({
               secondary: -1
             },
             {
-              shader: _index_618ky75w_mjs__WEBPACK_IMPORTED_MODULE_1__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
+              shader: _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
               uniforms: new Float32Array([
                 width,
                 height,
@@ -1153,9 +721,9 @@ var radialProgressiveBlur = createEffect({
           ]
         });
       },
-      cleanup: _index_kkvzt8b7_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuMultipass */ .$h
+      cleanup: _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
     }),
-    webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
+    webgl2: remotion__WEBPACK_IMPORTED_MODULE_5__.Internals.createEffectImplementation({
       setup: (target) => setupRadialProgressiveBlur(target),
       apply: ({ source, width, height, params, state, flipSourceY }) => {
         const r = resolveRadialProgressiveBlurParams(params);

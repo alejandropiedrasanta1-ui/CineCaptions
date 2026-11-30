@@ -12,6 +12,121 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-11-30 02:36  ·  v6.04  ·  (automático)
+    nuevos (94):
+      + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/1980.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1980.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2153.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2153.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2189.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2189.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2219.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2219.bundle.js.map
+      … y 82 más
+    modificados (415):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js.map
+      … y 403 más
+    quitados (42):
+      - 2_recursos/edicion_pro/remotion/bundle/1241.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1241.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/1642.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1642.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/1873.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1873.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/2379.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/2379.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js.map
+      … y 30 más
+
+2026-11-30 02:34  ·  v6.03  ·  cambio explicado
+    Puente más ágil: CineCaptions_Puente.lua y CineCaptions - Puente.py miran si hay trabajo cada 0,10 s (antes 0,25): ~0,1 s menos de espera por paso de GO en Resolve Free, sin gastar CPU (bmd.wait / sleep). Versión del Puente sin subir (mismo protocolo; el instalador copia por contenido).
+    modificados (2):
+      ~ 2_recursos/resolve_scripts/CineCaptions - Puente.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_Puente.lua
+
+2026-11-30 02:32  ·  v6.03  ·  cambio explicado
+    Sonidos de los subtítulos en una sola importación: place_sfx_track importaba cada wav con su propia llamada a ImportMedia; ahora los importa todos de una vez (como colocar_efectos), con una pasada en seco que repite los mismos turnos. Gemelos .py y .lua. Simulado: 17 -> 1 llamadas, colocación idéntica. Sin probar en Resolve real.
+    modificados (2):
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_Subtitulos.lua
+
+2026-11-30 02:27  ·  v6.03  ·  cambio explicado
+    Armado más rápido en todos los estilos: los emojis ya no recorren el Media Pool entero por cada emoji distinto (un índice de rutas por colocación) y la duración de cada sonido se pregunta una vez por archivo; gemelos .py y .lua. Simulado con 300 clips y 12 emojis: ~12 s -> ~1,5 s; mismo resultado. Sin probar en Resolve real.
+    modificados (2):
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_Subtitulos.lua
+
+2026-11-30 02:20  ·  v6.03  ·  cambio explicado
+    Armado en Resolve más rápido: los gemelos CineCaptions.py y CineCaptions_Subtitulos.lua piden el comp de Fusion de cada clip UNA vez (comp_de) en vez de 2-4; GetFusionCompByIndex cuesta 15-45 ms. Simulado: ~2,3-2,4 s menos por minuto de video, mismo resultado. Sin probar en Resolve real.
+
+2026-11-30 02:19  ·  v6.03  ·  (automático)
+    modificados (2):
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_Subtitulos.lua
+
+2026-11-30 02:07  ·  v6.03  ·  cambio explicado
+    Librerías al día (pedido: «actualizar todas»): motor de voz/IA con transformers 5.24.1, accelerate 1.16.0, huggingface_hub 2.5.0 y parches; motor auxiliar con CTranslate2 4.9.1, huggingface_hub 2.5.0 y parches; certifi 2026.11.20 en los tres; Remotion 4.0.547 (su Chrome de prueba sigue siendo 158.0.8127.2) con webpack 5.113.0, rspack 2.3.4, mediabunny 1.66.5 y @babel/types 8.1.3. Se quedan fijas a propósito: av 19.0.2, onnxruntime-directml 1.24.4, faster-whisper 1.2.1; torch 2.15.0 ya era la última. Falta probar en el instalador (--tarea verificar).
+    nuevos (338):
+      + 1_codigo/remotion/node_modules/@babel/generator/lib/generators/util.js
+      + 1_codigo/remotion/node_modules/@babel/generator/lib/generators/util.js.map
+      + 1_codigo/remotion/node_modules/@babel/helpers/lib/helpers/callSpread.js
+      + 1_codigo/remotion/node_modules/@babel/helpers/lib/helpers/callSpread.js.map
+      + 1_codigo/remotion/node_modules/@mediabunny/aac-encoder/licenses/ffmpeg/COPYING.LGPLv2.1
+      + 1_codigo/remotion/node_modules/@mediabunny/aac-encoder/licenses/ffmpeg/LICENSE.md
+      + 1_codigo/remotion/node_modules/@mediabunny/flac-encoder/licenses/libflac/COPYING.Xiph
+      + 1_codigo/remotion/node_modules/@mediabunny/mp3-encoder/licenses/lame/COPYING
+      + 1_codigo/remotion/node_modules/@mediabunny/mp3-encoder/licenses/lame/LICENSE
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/apply-composition-import.d.ts
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/apply-composition-import.js
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/config-reload.d.ts
+      … y 326 más
+    modificados (2189):
+      ~ 1_codigo/remotion/node_modules/.bin/webpack
+      ~ 1_codigo/remotion/node_modules/.bin/webpack.cmd
+      ~ 1_codigo/remotion/node_modules/.package-lock.json
+      ~ 1_codigo/remotion/node_modules/@babel/core/lib/config/validation/plugins.js.map
+      ~ 1_codigo/remotion/node_modules/@babel/core/lib/index.js
+      ~ 1_codigo/remotion/node_modules/@babel/core/node_modules/@babel/parser/lib/index.js
+      ~ 1_codigo/remotion/node_modules/@babel/core/node_modules/@babel/parser/lib/index.js.map
+      ~ 1_codigo/remotion/node_modules/@babel/core/node_modules/@babel/parser/package.json
+      ~ 1_codigo/remotion/node_modules/@babel/core/node_modules/@babel/parser/typings/babel-parser.d.ts
+      ~ 1_codigo/remotion/node_modules/@babel/core/package.json
+      ~ 1_codigo/remotion/node_modules/@babel/generator/lib/buffer.js
+      ~ 1_codigo/remotion/node_modules/@babel/generator/lib/buffer.js.map
+      … y 2177 más
+    quitados (41):
+      - 1_codigo/remotion/node_modules/@babel/types/lib/index-legacy.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/api/create-composition.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/api/create-composition.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/ElementLibrariesSettings.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/ElementLibrariesSettings.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/NewComposition/get-open-timeline-frame-rate.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/NewComposition/get-open-timeline-frame-rate.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/CaptionQueueProcessor-szvaerbb.mjs
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/LazyModels-e73pkt7r.mjs
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/LazyModels-erztbc42.mjs
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/TranscriptionModal-5sjzs34k.mjs
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/VideoMattingModal-xsman9y7.mjs
+      … y 29 más
+
 2026-11-29 17:00  ·  v6.03  ·  cambio explicado
     Cuenta de GitHub nueva: las actualizaciones (manifiesto, version.json, Publicar_Version, espejo de Mac y workflows) apuntan a alejandropiedrasanta1-ui. Los repositorios se transfirieron desde AlejandroPiedrasanta (GitHub redirige los enlaces viejos). version.json re-firmado.
     modificados (2):
@@ -429,249 +544,6 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
       ~ 2_recursos/locales/en.json
       ~ 2_recursos/locales/fr.json
       … y 7 más
-
-2026-11-19 16:15  ·  v5.96  ·  cambio explicado
-    v5.97 (probado en Premiere real con los 9 estilos): brillo y halo siempre en PNG (la sombra de Premiere no los dibuja), secuencia de CineCaptions sin «color lineal» (panel rev 17; los PNG salían 2-3 veces más fuertes) y carriles que respetan el orden de dibujo (la palabra roja del Estilo 7 quedaba tapada por la blanca).
-    modificados (2):
-      ~ 1_codigo/premiere_textos.py
-      ~ 2_recursos/premiere/com.cinecaptions.premiere/jsx/colocar.jsx
-
-2026-11-19 15:07  ·  v5.96  ·  cambio explicado
-    v5.97 (pedido «los estilos fallan en Premiere… más rápido y menos recursos»): Premiere elige para la sombra de su texto el efecto que más se parece y pone en PNG solo lo que se nota (Estilos 2, 4 y 6 casi idénticos a Resolve, medido); tipo_vista dibuja en el recorte de la tinta (Estilo 5: 28 s → 4 s, idéntico); numpy 2.5.5 y parches del motor de voz (transformers y accelerate sin subir hasta probarlos).
-    modificados (7):
-      ~ 1_codigo/premiere_textos.py
-      ~ 1_codigo/render_temas.py
-      ~ 1_codigo/salud.py
-      ~ 1_codigo/tipo_vista.py
-      ~ 2_recursos/motor_compat/requirements.txt
-      ~ 2_recursos/motor_qwen/requisitos_motor_qwen.txt
-      ~ 3_compilar/requirements.txt
-
-2026-11-18 05:45  ·  v5.96  ·  (automático)
-    modificados (20):
-      ~ 1_codigo/version.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
-      ~ 2_recursos/resolve_scripts/CineCaptions.py
-      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
-      … y 8 más
-
-2026-11-18 05:42  ·  v5.95  ·  cambio explicado
-    v5.96: Mac, «me piden la licencia otra vez» tras actualizarse (captura: Permission denied en /Library/Application Support/CineCaptions/actualizar/casa/DaVinciSubtitles/licencia). El servicio de root (instalaciones 5.87-5.90) y el postinstall del paquete reabrían el programa con sudo -u SIN -H: macOS conserva el HOME del servicio. Arreglo: arranque_seguro.casa_del_usuario() al arrancar, -H en actualizar_fondo._abrir_como_usuario y en el postinstall, y licencia.id_equipo ya no cae a la tarjeta de red si hay una licencia guardada.
-    modificados (16):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/actualizar_fondo.py
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/arranque_seguro.py
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 1_codigo/licencia.py
-      ~ 2_recursos/locales/de.json
-      ~ 2_recursos/locales/en.json
-      ~ 2_recursos/locales/fr.json
-      ~ 2_recursos/locales/it.json
-      ~ 2_recursos/locales/ja.json
-      ~ 2_recursos/locales/ko.json
-      … y 4 más
-
-2026-11-18 00:01  ·  v5.95  ·  (automático)
-    modificados (14):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 1_codigo/herramientas_dev/verificar_mac.py
-      ~ 1_codigo/premiere.py
-      ~ 2_recursos/locales/de.json
-      ~ 2_recursos/locales/en.json
-      ~ 2_recursos/locales/fr.json
-      ~ 2_recursos/locales/it.json
-      ~ 2_recursos/locales/ja.json
-      ~ 2_recursos/locales/ko.json
-      ~ 2_recursos/locales/pt.json
-      ~ 2_recursos/locales/ru.json
-      … y 2 más
-
-2026-11-17 23:11  ·  v5.95  ·  (automático)
-    modificados (2):
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 1_codigo/premiere.py
-
-2026-11-17 22:46  ·  v5.95  ·  cambio explicado
-    v5.95 (sin recompilar): informe del autor «No pude preparar los subtítulos para Premiere Pro (¿el video tiene voz?)» con los bloques ya hechos: el video soltado estaba en la Papelera desde el minuto del GO. El programa no borra videos; la sospecha es el arrastre aceptado como «mover» (Windows borra el original). Ahora soltar un video responde siempre «copiar» (qt_kit.ZonaSoltar y la ventana) y, si el archivo desaparece a mitad de GO, el error lo dice (_go_video_perdido) en vez de preguntar por la voz.
-    modificados (2):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/qt_kit.py
-
-2026-11-17 21:03  ·  v5.95  ·  (automático)
-    modificados (31):
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/version.py
-      ~ 2_recursos/locales/de.json
-      ~ 2_recursos/locales/en.json
-      ~ 2_recursos/locales/fr.json
-      ~ 2_recursos/locales/it.json
-      ~ 2_recursos/locales/ja.json
-      ~ 2_recursos/locales/ko.json
-      ~ 2_recursos/locales/pt.json
-      ~ 2_recursos/locales/ru.json
-      ~ 2_recursos/locales/zh.json
-      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
-      … y 19 más
-
-2026-11-17 20:23  ·  v5.94  ·  cambio explicado
-    v5.95 (sin compilar): «Aplicar correcciones en DaVinci» (pedido de un cliente: que al corregir lo haga en DaVinci sin generar). El editor compara lo colocado con lo que saldría hoy y, si la forma de los bloques no cambia, retoca en Resolve solo los clips de las palabras corregidas (retoque_resolve + acción retocar de CineCaptions_Vista.lua). Estilos 2 al 9; sin probar en Resolve real.
-    nuevos (1):
-      + 1_codigo/retoque_resolve.py
-    modificados (3):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 2_recursos/resolve_scripts/CineCaptions_Vista.lua
-
-2026-11-17 19:56  ·  v5.94  ·  cambio explicado
-    v5.95 (sin compilar): Premiere, video de un cliente (5.94 + Premiere 2027): Inicio pedía «reinícialo para estrenar el panel nuevo» sin fin y GO pedía arrastrar un video con la secuencia abierta. El panel solo se copiaba a Adobe en Ajustes o al colocar; ahora premiere.poner_al_dia() lo copia al abrir CineCaptions, Inicio dice la secuencia que usará GO y GO explica por qué no la usa.
-    modificados (4):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/guion_planificador.py
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 1_codigo/premiere.py
-
-2026-11-17 18:59  ·  v5.94  ·  cambio explicado
-    v5.95 (sin compilar): cada estilo de fábrica con su propio juego de sonidos (clave, acento, paso) hecho con Higgsfield a pedido del usuario («los sonidos están fatales»), en 5_SFX/01_SFX/21_ESTILOS; sonido_skill.pools_de(pack) los usa solo con su estilo. Estilo 2: _juntar_cortos mide lo que el bloque se ve de verdad (antes sumaba el respiro entero y nunca contaba como corto un bloque de 0,6 s con voz rápida).
-    nuevos (49):
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_1/ESTILO_1 - acento 1.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_1/ESTILO_1 - clave 1.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_1/ESTILO_1 - clave 2.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_1/ESTILO_1 - clave 3.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_1/ESTILO_1 - paso 1.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_2/ESTILO_2 - acento 1.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_2/ESTILO_2 - acento 2.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_2/ESTILO_2 - clave 1.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_2/ESTILO_2 - clave 2.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_2/ESTILO_2 - clave 3.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_2/ESTILO_2 - paso 1.wav
-      + 2_recursos/biblioteca_sonido/01_SFX/21_ESTILOS/ESTILO_3/ESTILO_3 - acento 1.wav
-      … y 37 más
-    modificados (4):
-      ~ 1_codigo/guion_planificador.py
-      ~ 1_codigo/sonido_skill.py
-      ~ 2_recursos/biblioteca_sonido/catalogo_sfx.json
-      ~ 3_compilar/empaquetar_sonidos.py
-
-2026-11-17 15:22  ·  v5.94  ·  (automático)
-    modificados (32):
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 1_codigo/version.py
-      ~ 2_recursos/locales/de.json
-      ~ 2_recursos/locales/en.json
-      ~ 2_recursos/locales/fr.json
-      ~ 2_recursos/locales/it.json
-      ~ 2_recursos/locales/ja.json
-      ~ 2_recursos/locales/ko.json
-      ~ 2_recursos/locales/pt.json
-      ~ 2_recursos/locales/ru.json
-      ~ 2_recursos/locales/zh.json
-      … y 20 más
-
-2026-11-17 14:13  ·  v5.93  ·  cambio explicado
-    Premiere: GO sin video trabaja con la secuencia abierta (panel rev 16, protocolo 3): el panel exporta su audio a WAV, GO transcribe y coloca textos y sonidos en una COPIA de la secuencia; la del usuario no se toca. Antes GO usaba el video que quedó elegido de un GO anterior (cliente: «agarra un audio que no es»). Aviso propio cuando falta la plantilla Basic Title.
-    modificados (16):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 1_codigo/premiere.py
-      ~ 1_codigo/premiere_textos.py
-      ~ 1_codigo/render_sin_resolve.py
-      ~ 2_recursos/locales/de.json
-      ~ 2_recursos/locales/en.json
-      ~ 2_recursos/locales/fr.json
-      ~ 2_recursos/locales/it.json
-      ~ 2_recursos/locales/ja.json
-      ~ 2_recursos/locales/ko.json
-      ~ 2_recursos/locales/pt.json
-      … y 4 más
-
-2026-11-17 13:55  ·  v5.93  ·  cambio explicado
-    Premiere: si el panel se instaló con Premiere ya abierto (Ajustes o un GO anterior), GO lo sabe (marca panel_instalado.json frente a la hora de arranque de Premiere: premiere.falta_reiniciar) y pide reiniciarlo en vez de esperar 4 min y decir «Premiere Pro no contestó» (informe 5.93, causa sin_panel). El informe del error lleva ahora el detalle: Premiere abierto/cerrado, versión, último latido y rev del panel.
-    modificados (2):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/premiere.py
-
-2026-11-17 08:12  ·  v5.93  ·  (automático)
-    modificados (11):
-      ~ 1_codigo/ajustes_ui.py
-      ~ 2_recursos/locales/de.json
-      ~ 2_recursos/locales/en.json
-      ~ 2_recursos/locales/fr.json
-      ~ 2_recursos/locales/it.json
-      ~ 2_recursos/locales/ja.json
-      ~ 2_recursos/locales/ko.json
-      ~ 2_recursos/locales/pt.json
-      ~ 2_recursos/locales/ru.json
-      ~ 2_recursos/locales/zh.json
-      ~ 3_compilar/traducciones_extra.json
-
-2026-11-17 08:10  ·  v5.93  ·  cambio explicado
-    5.93: página Efectos «Escenario» (el usuario eligió la propuesta A entre tres reales: pestañas arriba con los iconos animados, «GO usará» y «Personaliza» en filas a la izquierda con «Dónde va en tu video», el ejemplo en grande en el centro con «Usar …» y las opciones en tarjetas verticales a la derecha). SeccionEstilo en modo panel se reparte en dos columnas (info y opciones) que coloca la página; Ritmo a todo el ancho. Arreglado de paso: una hoja «background: transparent» sin selector dejaba sin fondo el botón «Usar …».
-    modificados (14):
-      ~ 1_codigo/efectos_pagina.py
-      ~ 1_codigo/efectos_panel_ui.py
-      ~ 1_codigo/efectos_pro_ui.py
-      ~ 1_codigo/herramientas_dev/hacer_videos_tutorial.py
-      ~ 2_recursos/locales/de.json
-      ~ 2_recursos/locales/en.json
-      ~ 2_recursos/locales/fr.json
-      ~ 2_recursos/locales/it.json
-      ~ 2_recursos/locales/ja.json
-      ~ 2_recursos/locales/ko.json
-      ~ 2_recursos/locales/pt.json
-      ~ 2_recursos/locales/ru.json
-      … y 2 más
-
-2026-11-17 07:37  ·  v5.93  ·  cambio explicado
-    5.93 (ronda 2, pedido «pule más y crea todo lo que necesites en Higgsfield para mejorar iconos y animaciones»): iconos y animaciones nuevos de la página Efectos hechos con Higgsfield (degradado esmeralda → cian), animaciones generadas sobre negro y guardadas como tiras PNG con transparencia suave (los GIF de la ronda 1 tenían bordes dentados), icono quieto = el cuadro más lleno de su animación (quieto y animado iguales), confirmación de «Usar», fundido en la vista grande, rebote del check, «En uso» con su check y barra lateral con iconos apagados en gris; todo con el reloj de la página.
-    nuevos (13):
-      + 2_recursos/efectos/iconos_ui/b_posicion.png
-      + 2_recursos/efectos/iconos_ui/broll_anim.png
-      + 2_recursos/efectos/iconos_ui/detras_anim.png
-      + 2_recursos/efectos/iconos_ui/emoji_anim.png
-      + 2_recursos/efectos/iconos_ui/escenas_anim.png
-      + 2_recursos/efectos/iconos_ui/gancho_anim.png
-      + 2_recursos/efectos/iconos_ui/graficos_anim.png
-      + 2_recursos/efectos/iconos_ui/kit_anim.png
-      + 2_recursos/efectos/iconos_ui/motions_completo_anim.png
-      + 2_recursos/efectos/iconos_ui/ok_anim.png
-      + 2_recursos/efectos/iconos_ui/pildora_anim.png
-      + 2_recursos/efectos/iconos_ui/ritmo.png
-      … y 1 más
-    modificados (18):
-      ~ 1_codigo/efectos_pagina.py
-      ~ 1_codigo/efectos_panel_ui.py
-      ~ 1_codigo/efectos_pro_ui.py
-      ~ 2_recursos/efectos/iconos_ui/b_color_luz.png
-      ~ 2_recursos/efectos/iconos_ui/b_otra_vez.png
-      ~ 2_recursos/efectos/iconos_ui/b_segundo_color.png
-      ~ 2_recursos/efectos/iconos_ui/b_sonido.png
-      ~ 2_recursos/efectos/iconos_ui/b_usar.png
-      ~ 2_recursos/efectos/iconos_ui/b_zoom.png
-      ~ 2_recursos/efectos/iconos_ui/broll.png
-      ~ 2_recursos/efectos/iconos_ui/detras.png
-      ~ 2_recursos/efectos/iconos_ui/emoji.png
-      … y 6 más
-    quitados (9):
-      - 2_recursos/efectos/iconos_ui/broll.gif
-      - 2_recursos/efectos/iconos_ui/detras.gif
-      - 2_recursos/efectos/iconos_ui/emoji.gif
-      - 2_recursos/efectos/iconos_ui/escenas.gif
-      - 2_recursos/efectos/iconos_ui/gancho.gif
-      - 2_recursos/efectos/iconos_ui/graficos.gif
-      - 2_recursos/efectos/iconos_ui/kit.gif
-      - 2_recursos/efectos/iconos_ui/motions_completo.gif
-      - 2_recursos/efectos/iconos_ui/pildora.gif
 
 
 (Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)

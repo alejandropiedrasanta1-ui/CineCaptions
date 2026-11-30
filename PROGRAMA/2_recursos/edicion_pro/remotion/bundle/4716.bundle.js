@@ -1,5 +1,5 @@
 "use strict";
-(self["webpackChunkcinecaptions_pro_remotion"] = self["webpackChunkcinecaptions_pro_remotion"] || []).push([[4716],{
+(Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[4716],{
 
 /***/ 7553
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
@@ -59,9 +59,9 @@ class Bitstream {
             return this.readBit();
         }
         let result = 0;
+        // Arithmetic instead of bit shifts, since those would overflow for values of 32 bits and wider
         for (let i = 0; i < n; i++) {
-            result <<= 1;
-            result |= this.readBit();
+            result = 2 * result + this.readBit();
         }
         return result;
     }
@@ -71,8 +71,9 @@ class Bitstream {
             const byteIndex = Math.floor(i / 8);
             let byte = this.bytes[byteIndex];
             const bitIndex = 0b111 - (i & 0b111);
+            const bit = Math.floor(value / 2 ** (end - i - 1)) & 1;
             byte &= ~(1 << bitIndex);
-            byte |= ((value & (1 << (end - i - 1))) >> (end - i - 1)) << bitIndex;
+            byte |= bit << bitIndex;
             this.bytes[byteIndex] = byte;
         }
         this.pos = end;
@@ -148,7 +149,8 @@ const TRUEHD_CHANNEL_COUNTS = (/* unused pure expression or super */ null && ([1
 /* harmony import */ var _misc_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3912);
 /* harmony import */ var _packet_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(3936);
 /* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(7735);
-/* harmony import */ var _adts_reader_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(8475);
+/* harmony import */ var _logging_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(6103);
+/* harmony import */ var _adts_reader_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(8475);
 /*!
  * Copyright (c) 2026-present, Vanilagy and contributors
  *
@@ -164,12 +166,14 @@ const TRUEHD_CHANNEL_COUNTS = (/* unused pure expression or super */ null && ([1
 
 
 
+
 const SAMPLES_PER_AAC_FRAME = 1024;
 class AdtsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_1__/* .Demuxer */ .B {
     constructor(input) {
         super(input);
         this.metadataPromise = null;
         this.firstFrameHeader = null;
+        this.numberOfChannels = null;
         this.loadedSamples = [];
         this.metadataTags = null;
         this.trackBackings = [];
@@ -186,37 +190,52 @@ class AdtsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_1__/* .Demuxer */
                 await this.advanceReader();
             }
             // There has to be a frame if this demuxer got selected
-            ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(this.firstFrameHeader);
+            const header = this.firstFrameHeader;
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(header);
+            if (header.channelConfiguration === 0) {
+                // The channel layout comes from the PCE at the start of the frame's raw data block
+                const headerSize = header.crcCheck === null ? _adts_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .MIN_ADTS_FRAME_HEADER_SIZE */ .gc : _adts_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .MAX_ADTS_FRAME_HEADER_SIZE */ .Y$;
+                let slice = this.reader.requestSlice(header.startPos + headerSize, header.frameLength - headerSize);
+                if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(slice))
+                    slice = await slice;
+                if (!slice) {
+                    throw new Error('Invalid ADTS file: the first frame is cut off.');
+                }
+                const result = (0,_shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .readAdtsProgramConfigElement */ .Zf)((0,_reader_js__WEBPACK_IMPORTED_MODULE_6__/* .readBytes */ .io)(slice, header.frameLength - headerSize));
+                if (!result) {
+                    throw new Error('Invalid ADTS file: frames with channel configuration 0 must begin with a program config'
+                        + ' element.');
+                }
+                this.numberOfChannels = (0,_shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .getAacProgramConfigElementChannelCount */ .Yc)(result.programConfigElement);
+            }
+            else {
+                this.numberOfChannels = _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .aacChannelMap */ .Ti[header.channelConfiguration];
+            }
             // Create the single audio track
             this.trackBackings = [new AdtsAudioTrackBacking(this)];
         })();
     }
     async advanceReader() {
+        let header;
         if (this.lastLoadedPos === 0) {
-            // Skip all ID3v2 tags at the start of the file
-            while (true) {
-                let slice = this.reader.requestSlice(this.lastLoadedPos, _id3_js__WEBPACK_IMPORTED_MODULE_2__/* .ID3_V2_HEADER_SIZE */ .sY);
-                if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(slice))
-                    slice = await slice;
-                if (!slice) {
-                    this.lastSampleLoaded = true;
-                    return;
-                }
-                const id3V2Header = (0,_id3_js__WEBPACK_IMPORTED_MODULE_2__/* .readId3V2Header */ .IX)(slice);
-                if (!id3V2Header) {
-                    break;
-                }
-                this.lastLoadedPos = slice.filePos + id3V2Header.size;
+            // Start at the first confirmed frame, not at a false sync word in junk before it
+            const startPos = await (0,_id3_js__WEBPACK_IMPORTED_MODULE_2__/* .skipId3V2Tags */ .Rg)(this.reader, 0);
+            header = await (0,_adts_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readConfirmedAdtsFrameHeader */ .Ct)(this.reader, startPos, 4096, null);
+        }
+        else {
+            // The next frame starts where the previous one ended
+            let slice = this.reader.requestSliceRange(this.lastLoadedPos, _adts_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .MIN_ADTS_FRAME_HEADER_SIZE */ .gc, _adts_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .MAX_ADTS_FRAME_HEADER_SIZE */ .Y$);
+            if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(slice))
+                slice = await slice;
+            header = slice && (0,_adts_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readAdtsFrameHeader */ .lh)(slice);
+            if (!header) {
+                // Something else follows, like ID3v2 tags (timed metadata in HLS packed audio) or junk, so let's resync
+                // on the next confirmed frame of the stream
+                (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(this.firstFrameHeader);
+                const startPos = await (0,_id3_js__WEBPACK_IMPORTED_MODULE_2__/* .skipId3V2Tags */ .Rg)(this.reader, this.lastLoadedPos);
+                header = await (0,_adts_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readConfirmedAdtsFrameHeader */ .Ct)(this.reader, startPos, 2 ** 16, this.firstFrameHeader);
             }
         }
-        let slice = this.reader.requestSliceRange(this.lastLoadedPos, _adts_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .MIN_ADTS_FRAME_HEADER_SIZE */ .gc, _adts_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .MAX_ADTS_FRAME_HEADER_SIZE */ .Y$);
-        if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(slice))
-            slice = await slice;
-        if (!slice) {
-            this.lastSampleLoaded = true;
-            return;
-        }
-        const header = (0,_adts_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readAdtsFrameHeader */ .lh)(slice);
         if (!header) {
             this.lastSampleLoaded = true;
             return;
@@ -226,15 +245,20 @@ class AdtsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_1__/* .Demuxer */
             this.lastSampleLoaded = true;
             return;
         }
-        if (!this.firstFrameHeader) {
-            this.firstFrameHeader = header;
-        }
-        const sampleRate = _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .aacFrequencyTable */ .Im[header.samplingFrequencyIndex];
+        this.firstFrameHeader ??= header;
+        const sampleRate = _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .aacFrequencyTable */ .Im[this.firstFrameHeader.samplingFrequencyIndex];
         (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(sampleRate !== undefined);
-        const sampleDuration = SAMPLES_PER_AAC_FRAME / sampleRate;
+        if (header.samplingFrequencyIndex !== this.firstFrameHeader.samplingFrequencyIndex) {
+            // Since a track can only have one sample rate, the stream ends here
+            _logging_js__WEBPACK_IMPORTED_MODULE_7__/* .Logging */ .y._warn(`The sample rate changes mid-stream (from ${sampleRate} Hz to`
+                + ` ${_shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .aacFrequencyTable */ .Im[header.samplingFrequencyIndex]} Hz), which isn't properly supported or`
+                + ` handled by Mediabunny.`);
+            this.lastSampleLoaded = true;
+            return;
+        }
         const sample = {
             timestamp: this.nextTimestampInSamples / sampleRate,
-            duration: sampleDuration,
+            duration: SAMPLES_PER_AAC_FRAME / sampleRate,
             dataStart: header.startPos,
             dataSize: header.frameLength,
         };
@@ -290,9 +314,6 @@ class AdtsAudioTrackBacking {
     getType() {
         return 'audio';
     }
-    getId() {
-        return 1;
-    }
     getNumber() {
         return 1;
     }
@@ -334,10 +355,8 @@ class AdtsAudioTrackBacking {
         return this.demuxer.firstFrameHeader.objectType;
     }
     getNumberOfChannels() {
-        ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(this.demuxer.firstFrameHeader);
-        const numberOfChannels = _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .aacChannelMap */ .Ti[this.demuxer.firstFrameHeader.channelConfiguration];
-        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(numberOfChannels !== undefined);
-        return numberOfChannels;
+        ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(this.demuxer.numberOfChannels !== null);
+        return this.demuxer.numberOfChannels;
     }
     getSampleRate() {
         ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(this.demuxer.firstFrameHeader);
@@ -365,6 +384,10 @@ class AdtsAudioTrackBacking {
         const rawSample = this.demuxer.loadedSamples[sampleIndex];
         if (!rawSample) {
             return null;
+        }
+        const fileSize = this.demuxer.reader.fileSize;
+        if (fileSize !== null && rawSample.dataStart + rawSample.dataSize > fileSize) {
+            return null; // Data definitely doesn't fit
         }
         let data;
         if (options.metadataOnly) {
@@ -406,8 +429,10 @@ class AdtsAudioTrackBacking {
     async getPacket(timestamp, options) {
         const release = await this.demuxer.readingMutex.acquire();
         try {
+            const sampleRate = this.getSampleRate();
+            const snappedTimestamp = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .roundIfAlmostInteger */ .aI)(timestamp * sampleRate) / sampleRate;
             while (true) {
-                const index = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .binarySearchLessOrEqual */ .eE)(this.demuxer.loadedSamples, timestamp, x => x.timestamp);
+                const index = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .binarySearchLessOrEqual */ .eE)(this.demuxer.loadedSamples, snappedTimestamp, x => x.timestamp);
                 if (index === -1 && this.demuxer.loadedSamples.length > 0) {
                     // We're before the first sample
                     return null;
@@ -443,13 +468,15 @@ class AdtsAudioTrackBacking {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Ct: () => (/* binding */ readConfirmedAdtsFrameHeader),
 /* harmony export */   Y$: () => (/* binding */ MAX_ADTS_FRAME_HEADER_SIZE),
 /* harmony export */   gc: () => (/* binding */ MIN_ADTS_FRAME_HEADER_SIZE),
 /* harmony export */   lh: () => (/* binding */ readAdtsFrameHeader)
 /* harmony export */ });
 /* harmony import */ var _shared_bitstream_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1390);
 /* harmony import */ var _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(1299);
-/* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(7735);
+/* harmony import */ var _misc_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3912);
+/* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(7735);
 /*!
  * Copyright (c) 2026-present, Vanilagy and contributors
  *
@@ -460,15 +487,52 @@ class AdtsAudioTrackBacking {
 
 
 
+
 const MIN_ADTS_FRAME_HEADER_SIZE = 7;
 const MAX_ADTS_FRAME_HEADER_SIZE = 9;
+const readConfirmedAdtsFrameHeader = async (reader, startPos, searchLength, ref) => {
+    const headersMatch = (a, b) => a.objectType === b.objectType
+        && a.samplingFrequencyIndex === b.samplingFrequencyIndex
+        && a.channelConfiguration === b.channelConfiguration;
+    let slice = reader.requestSliceRange(startPos, MIN_ADTS_FRAME_HEADER_SIZE, searchLength + MAX_ADTS_FRAME_HEADER_SIZE);
+    if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(slice))
+        slice = await slice;
+    if (!slice) {
+        return null;
+    }
+    // A header is only confirmed by what follows it, since sync words show up in junk all the time
+    for (let pos = startPos; pos < Math.min(startPos + searchLength, slice.end); pos++) {
+        slice.filePos = pos;
+        if ((0,_reader_js__WEBPACK_IMPORTED_MODULE_3__/* .readU8 */ .eo)(slice) !== 0xff) {
+            continue;
+        }
+        slice.filePos = pos;
+        const header = readAdtsFrameHeader(slice);
+        if (!header || (ref && !headersMatch(header, ref))) {
+            continue;
+        }
+        const frameEndPos = pos + header.frameLength;
+        if (frameEndPos === reader.fileSize) {
+            // The frame ends the file
+            return header;
+        }
+        let nextSlice = reader.requestSliceRange(frameEndPos, MIN_ADTS_FRAME_HEADER_SIZE, MAX_ADTS_FRAME_HEADER_SIZE);
+        if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(nextSlice))
+            nextSlice = await nextSlice;
+        const nextHeader = nextSlice && readAdtsFrameHeader(nextSlice);
+        if (nextHeader && headersMatch(header, nextHeader)) {
+            return header;
+        }
+    }
+    return null;
+};
 const readAdtsFrameHeader = (slice) => {
     // https://wiki.multimedia.cx/index.php/ADTS (last visited: 2025/08/17)
     const startPos = slice.filePos;
     if (slice.remainingLength < MIN_ADTS_FRAME_HEADER_SIZE) {
         return null;
     }
-    const bytes = (0,_reader_js__WEBPACK_IMPORTED_MODULE_2__/* .readBytes */ .io)(slice, MIN_ADTS_FRAME_HEADER_SIZE);
+    const bytes = (0,_reader_js__WEBPACK_IMPORTED_MODULE_3__/* .readBytes */ .io)(slice, MIN_ADTS_FRAME_HEADER_SIZE);
     const bitstream = new _shared_bitstream_js__WEBPACK_IMPORTED_MODULE_0__/* .Bitstream */ ._(bytes);
     const syncword = bitstream.readBits(12);
     if (syncword !== 0b1111_11111111) {
@@ -487,9 +551,6 @@ const readAdtsFrameHeader = (slice) => {
     }
     bitstream.skipBits(1); // Private bit
     const channelConfiguration = bitstream.readBits(3);
-    if (channelConfiguration === 0) {
-        throw new Error('ADTS frames with channel configuration 0 are not supported.');
-    }
     bitstream.skipBits(1); // Originality
     bitstream.skipBits(1); // Home
     bitstream.skipBits(1); // Copyright ID bit
@@ -498,14 +559,14 @@ const readAdtsFrameHeader = (slice) => {
     bitstream.skipBits(11); // Buffer fullness
     const numberOfAacFrames = bitstream.readBits(2) + 1;
     if (numberOfAacFrames !== 1) {
-        throw new Error('ADTS frames with more than one AAC frame are not supported.');
+        return null; // Not supported
     }
     let crcCheck = null;
     if (protectionAbsence === 0) { // CRC
         if (slice.remainingLength < 2) {
             return null;
         }
-        crcCheck = (0,_reader_js__WEBPACK_IMPORTED_MODULE_2__/* .readU16Be */ .mH)(slice);
+        crcCheck = (0,_reader_js__WEBPACK_IMPORTED_MODULE_3__/* .readU16Be */ .mH)(slice);
     }
     if (frameLength < slice.filePos - startPos) {
         return null; // The frame must at least contain its own header
@@ -750,10 +811,8 @@ const createAes128CbcDecryptStream = (reader, getInit, close) => {
     return new ReadableStream({
         pull: async (controller) => {
             try {
-                if (!initted) {
-                    aesContext.init(await getInit());
-                    initted = true;
-                }
+                const initPromise = initted ? null : Promise.resolve(getInit());
+                void initPromise?.catch(() => { }); // Awaited below
                 const requestedLength = CHUNK_SIZE + BLOCK_SIZE;
                 let nextSlice = reader.requestSliceRange(pos, 0, requestedLength);
                 if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .isThenable */ .Qg)(nextSlice))
@@ -771,6 +830,10 @@ const createAes128CbcDecryptStream = (reader, getInit, close) => {
                     : sliceLength;
                 const input = (0,_reader_js__WEBPACK_IMPORTED_MODULE_1__/* .readBytes */ .io)(nextSlice, bytesToRead);
                 const output = new Uint8Array(bytesToRead);
+                if (initPromise) {
+                    aesContext.init(await initPromise);
+                    initted = true;
+                }
                 for (let i = 0; i < bytesToRead; i += 16) {
                     aesContext.in.set(input.subarray(i, i + 16));
                     aesContext.decrypt();
@@ -1121,6 +1184,7 @@ class FlacDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_1__/* .Demuxer */
                 }
                 // Ensure the frameOrSampleNum is consecutive.
                 // https://github.com/Vanilagy/mediabunny/issues/194
+                // Concatenated files that restart their numbering therefore end at the join, which is intended.
                 if (this.blockingBit === 0) {
                     // Case A: If the stream is fixed block size, this is the frame number, which increments by 1
                     if (nextFrameHeader.num - frameHeader.num !== 1) {
@@ -1261,9 +1325,6 @@ class FlacAudioTrackBacking {
     getType() {
         return 'audio';
     }
-    getId() {
-        return 1;
-    }
     getNumber() {
         return 1;
     }
@@ -1337,8 +1398,9 @@ class FlacAudioTrackBacking {
         }
         const release = await this.demuxer.readingMutex.acquire();
         try {
+            const timestampInSamples = (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .roundIfAlmostInteger */ .aI)(timestamp * this.demuxer.audioInfo.sampleRate);
             while (true) {
-                const packetIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .binarySearchLessOrEqual */ .eE)(this.demuxer.loadedSamples, timestamp, x => x.blockOffset / this.demuxer.audioInfo.sampleRate);
+                const packetIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .binarySearchLessOrEqual */ .eE)(this.demuxer.loadedSamples, timestampInSamples, x => x.blockOffset);
                 if (packetIndex === -1) {
                     if (this.demuxer.lastSampleLoaded) {
                         return null; // There are no packets at all
@@ -1347,9 +1409,7 @@ class FlacAudioTrackBacking {
                     continue;
                 }
                 const packet = this.demuxer.loadedSamples[packetIndex];
-                const sampleTimestamp = packet.blockOffset / this.demuxer.audioInfo.sampleRate;
-                const sampleDuration = packet.blockSize / this.demuxer.audioInfo.sampleRate;
-                if (sampleTimestamp + sampleDuration <= timestamp) {
+                if (packet.blockOffset + packet.blockSize <= timestampInSamples) {
                     if (this.demuxer.lastSampleLoaded) {
                         return this.getPacketAtIndex(this.demuxer.loadedSamples.length - 1, options);
                     }
@@ -1412,12 +1472,18 @@ class FlacAudioTrackBacking {
         return new _packet_js__WEBPACK_IMPORTED_MODULE_3__/* .EncodedPacket */ .Z(data, 'key', timestamp, duration, sampleIndex, rawSample.byteSize);
     }
     async getFirstPacket(options) {
-        // Ensure the next sample exists
-        while (this.demuxer.loadedSamples.length === 0
-            && !this.demuxer.lastSampleLoaded) {
-            await this.demuxer.advanceReader();
+        const release = await this.demuxer.readingMutex.acquire();
+        try {
+            // Ensure the next sample exists
+            while (this.demuxer.loadedSamples.length === 0
+                && !this.demuxer.lastSampleLoaded) {
+                await this.demuxer.advanceReader();
+            }
+            return this.getPacketAtIndex(0, options);
         }
-        return this.getPacketAtIndex(0, options);
+        finally {
+            release();
+        }
     }
 }
 
@@ -1519,8 +1585,9 @@ const readCodedNumber = (fileSlice) => {
             bitArray.unshift(val);
         }
     }
+    // Arithmetic instead of bit operations, since sample numbers can reach 36 bits
     const encoded = bitArray.reduce((acc, bit, index) => {
-        return acc | (bit << index);
+        return acc + bit * 2 ** index;
     }, 0);
     return encoded;
 };
@@ -1547,7 +1614,7 @@ const readSampleRate = (slice, sampleRateOrUncommon) => {
         return (0,_reader_js__WEBPACK_IMPORTED_MODULE_2__/* .readU16Be */ .mH)(slice) * 10;
     }
     if (sampleRateOrUncommon === 'uncommon-u8') {
-        return (0,_reader_js__WEBPACK_IMPORTED_MODULE_2__/* .readU8 */ .eo)(slice);
+        return 1000 * (0,_reader_js__WEBPACK_IMPORTED_MODULE_2__/* .readU8 */ .eo)(slice);
     }
     if (typeof sampleRateOrUncommon === 'number') {
         return sampleRateOrUncommon;
@@ -1588,7 +1655,7 @@ __webpack_require__.d(__webpack_exports__, {
 });
 
 // EXTERNAL MODULE: ./node_modules/mediabunny/dist/modules/src/codec.js
-var codec = __webpack_require__(1188);
+var src_codec = __webpack_require__(1188);
 // EXTERNAL MODULE: ./node_modules/mediabunny/dist/modules/src/demuxer.js
 var demuxer = __webpack_require__(7202);
 // EXTERNAL MODULE: ./node_modules/mediabunny/dist/modules/src/metadata.js
@@ -1618,6 +1685,7 @@ class SegmentedInput {
         this.inputCache = [];
         this.trackBackingsPromise = null;
         this.firstSegment = null;
+        this.hasOnlyKeyPackets = false;
         // Roughly maps local segment timestamps onto actual packet timestamps
         this.learnedSegmentTimestampOffset = null;
         this.segmentMediaOffsets = new WeakMap();
@@ -1635,7 +1703,8 @@ class SegmentedInput {
         return (lastSegment.timestamp + await this.getFirstSegmentTimestampOffset()) + lastSegment.duration;
     }
     async getUnixTimeForTimestamp(timestamp) {
-        let segment = await this.getSegmentAt(timestamp, {});
+        // Past the live edge, the last known segment's mapping extrapolates just as precisely, so no need to wait
+        let segment = await this.getSegmentAt(timestamp, { skipLiveWait: true });
         segment ??= await this.getFirstSegment({});
         if (!segment || segment.unixEpochTimestamp === null) {
             return null;
@@ -1664,22 +1733,16 @@ class SegmentedInput {
                 if (!this.firstSegment) {
                     return [];
                 }
-                const input = this.getInputForSegment(this.firstSegment);
+                const input = this.getInputForSegment(this.firstSegment.initSegment ?? this.firstSegment);
                 const inputTracks = await input.getTracks();
                 for (const track of inputTracks) {
                     if (track.type === 'video') {
                         const number = (0,misc/* arrayCount */.v$)(backings, x => x.getType() === 'video') + 1;
-                        backings.push(new SegmentedInputInputVideoTrackBacking(this, {
-                            id: backings.length + 1,
-                            type: 'video',
-                        }, number));
+                        backings.push(new SegmentedInputInputVideoTrackBacking(this, { type: 'video' }, number));
                     }
                     else if (track.type === 'audio') {
                         const number = (0,misc/* arrayCount */.v$)(backings, x => x.getType() === 'audio') + 1;
-                        backings.push(new SegmentedInputInputAudioTrackBacking(this, {
-                            id: backings.length + 1,
-                            type: 'audio',
-                        }, number));
+                        backings.push(new SegmentedInputInputAudioTrackBacking(this, { type: 'audio' }, number));
                     }
                 }
             }
@@ -1706,11 +1769,11 @@ class SegmentedInput {
                 // shift the media timestamps by multiples of the period length so that the first timestamp is closest
                 // to the segment's timestamp (which DOES rise monotonically). This even works correctly for
                 // non-wrapping formats like fMP4 because for them it's just a noop (or a constant shift for all media).
-                const tracks = await input.getTracks();
-                const track = tracks.find(x => x.type === 'video') ?? tracks[0];
-                (0,misc/* assert */.vA)(track);
-                const mediaStart = await track.getFirstTimestamp() + mediaOffset;
-                mediaOffset += period * Math.round((segment.timestamp - mediaStart) / period);
+                const firstTimestamp = await getReferenceFirstTimestamp(input);
+                if (firstTimestamp !== null) {
+                    const mediaStart = firstTimestamp + mediaOffset;
+                    mediaOffset += period * Math.round((segment.timestamp - mediaStart) / period);
+                }
             }
             return mediaOffset;
         })();
@@ -1724,44 +1787,58 @@ class SegmentedInput {
         this.inputCache.length = 0;
     }
 }
+const getReferenceFirstTimestamp = async (input) => {
+    // Prefer video over audio
+    const tracks = await input.getTracks();
+    const orderedTracks = [
+        ...tracks.filter(x => x.type === 'video'),
+        ...tracks.filter(x => x.type !== 'video'),
+    ];
+    for (const track of orderedTracks) {
+        const firstTimestamp = await track.getFirstTimestampOrNull();
+        if (firstTimestamp !== null) {
+            return firstTimestamp;
+        }
+    }
+    return null;
+};
 class SegmentedInputInputTrackBacking {
     constructor(segmentedInput, decl, number) {
         this.packetInfos = new WeakMap();
         this.hydrationPromise = null;
-        this.firstInputTrack = null;
-        this.firstSegment = null;
+        this.metadataInputTrack = null;
         this.segmentedInput = segmentedInput;
         this.decl = decl;
         this.number = number;
     }
     hydrate() {
         return this.hydrationPromise ??= (async () => {
-            this.segmentedInput.firstSegment ??= await this.segmentedInput.getFirstSegment({});
-            if (!this.segmentedInput.firstSegment) {
-                throw new Error('Missing first segment, can\'t retrieve track.');
-            }
-            let currentSegment = this.segmentedInput.firstSegment;
+            const firstSegment = await this.getFirstSegment();
             let track = null;
-            // For playlists with sparse tracks (rare af!!), not every segment has every track, so we need to loop to
-            // find the first segment that actually contains the track we want.
-            while (currentSegment) {
-                const input = this.segmentedInput.getInputForSegment(currentSegment);
-                const inputTracks = await input.getTracks();
+            if (firstSegment.initSegment) {
+                // The init segment holds all the metadata, so there's no need to fetch any actual media
+                const inputTracks = await this.segmentedInput.getInputForSegment(firstSegment.initSegment).getTracks();
                 track = inputTracks.find(x => x.type === this.decl.type && x.number === this.number) ?? null;
-                if (track) {
-                    break;
+            }
+            else {
+                // For playlists with sparse tracks (rare af!!), not every segment has every track, so we need to loop
+                // to find the first segment that actually contains the track we want.
+                let currentSegment = firstSegment;
+                while (currentSegment) {
+                    const input = this.segmentedInput.getInputForSegment(currentSegment);
+                    const inputTracks = await input.getTracks();
+                    track = inputTracks.find(x => x.type === this.decl.type && x.number === this.number) ?? null;
+                    if (track) {
+                        break;
+                    }
+                    currentSegment = await this.segmentedInput.getNextSegment(currentSegment, {});
                 }
-                currentSegment = await this.segmentedInput.getNextSegment(currentSegment, {});
             }
             if (!track) {
                 throw new Error('No matching track found in underlying media data.');
             }
-            this.firstInputTrack = track;
-            this.firstSegment = currentSegment;
+            this.metadataInputTrack = track;
         })();
-    }
-    getId() {
-        return this.decl.id;
     }
     getType() {
         return this.decl.type;
@@ -1771,51 +1848,53 @@ class SegmentedInputInputTrackBacking {
     }
     /** If the backing track is already present, delegate synchronously; otherwise, hydrate first. */
     delegate(fn) {
-        if (this.firstInputTrack) {
+        if (this.metadataInputTrack) {
             return fn();
         }
         return this.hydrate().then(fn);
     }
     async getDecoderConfig() {
-        return this.delegate(() => this.firstInputTrack._backing.getDecoderConfig());
+        return this.delegate(() => this.metadataInputTrack._backing.getDecoderConfig());
     }
     getHasOnlyKeyPackets() {
-        return this.delegate(() => this.firstInputTrack._backing.getHasOnlyKeyPackets?.() ?? null);
+        return this.delegate(() => {
+            return this.segmentedInput.hasOnlyKeyPackets
+                || (this.metadataInputTrack._backing.getHasOnlyKeyPackets?.() ?? null);
+        });
     }
     getPairingMask() {
         return 1n;
     }
     getCodec() {
-        return this.delegate(() => this.firstInputTrack._backing.getCodec());
+        return this.delegate(() => this.metadataInputTrack._backing.getCodec());
     }
     getInternalCodecId() {
-        return this.delegate(() => this.firstInputTrack._backing.getInternalCodecId());
+        return this.delegate(() => this.metadataInputTrack._backing.getInternalCodecId());
     }
     getDisposition() {
-        return this.delegate(() => this.firstInputTrack._backing.getDisposition());
+        return this.delegate(() => this.metadataInputTrack._backing.getDisposition());
     }
     getLanguageCode() {
-        return this.delegate(() => this.firstInputTrack._backing.getLanguageCode());
+        return this.delegate(() => this.metadataInputTrack._backing.getLanguageCode());
     }
     getName() {
-        return this.delegate(() => this.firstInputTrack._backing.getName());
+        return this.delegate(() => this.metadataInputTrack._backing.getName());
     }
     getTimeResolution() {
-        return this.delegate(() => this.firstInputTrack._backing.getTimeResolution());
+        return this.delegate(() => this.metadataInputTrack._backing.getTimeResolution());
     }
     async isRelativeToUnixEpoch() {
-        await this.hydrate();
-        (0,misc/* assert */.vA)(this.segmentedInput.firstSegment);
-        return this.segmentedInput.firstSegment.unixEpochTimestamp === this.segmentedInput.firstSegment.timestamp;
+        const firstSegment = await this.getFirstSegment();
+        return firstSegment.unixEpochTimestamp === firstSegment.timestamp;
     }
     getUnixTimeForTimestamp(timestamp) {
         return this.segmentedInput.getUnixTimeForTimestamp(timestamp);
     }
     getBitrate() {
-        return this.delegate(() => this.firstInputTrack._backing.getBitrate());
+        return this.delegate(() => this.metadataInputTrack._backing.getBitrate());
     }
     getAverageBitrate() {
-        return this.delegate(() => this.firstInputTrack._backing.getAverageBitrate());
+        return this.delegate(() => this.metadataInputTrack._backing.getAverageBitrate());
     }
     getDurationFromMetadata(options) {
         return this.segmentedInput.getDurationFromMetadata(options);
@@ -1825,10 +1904,10 @@ class SegmentedInputInputTrackBacking {
     }
     async createAdjustedPacket(packet, segment, track) {
         ;(0,misc/* assert */.vA)(packet.sequenceNumber >= 0);
-        (0,misc/* assert */.vA)(this.segmentedInput.firstSegment);
+        const firstSegment = await this.getFirstSegment();
         const mediaOffset = await this.segmentedInput.getMediaOffset(segment, track.input);
         // If we didn't do this then sequence numbers would exceed Number.MAX_SAFE_INTEGER for Unix-timestamped segments
-        const segmentTimestampRelativeToFirst = segment.timestamp - this.segmentedInput.firstSegment.timestamp;
+        const segmentTimestampRelativeToFirst = segment.timestamp - firstSegment.timestamp;
         const modified = packet.clone({
             timestamp: (0,misc/* roundToDivisor */.gl)(packet.timestamp + mediaOffset, await track.getTimeResolution()),
             // The 1e8 assumes a max of 100 MB per second, highly unlikely to be hit, so this should guarantee
@@ -1843,30 +1922,33 @@ class SegmentedInputInputTrackBacking {
         return modified;
     }
     async getFirstPacket(options) {
-        await this.hydrate();
-        (0,misc/* assert */.vA)(this.firstInputTrack);
-        (0,misc/* assert */.vA)(this.firstSegment);
-        let currentTrack = this.firstInputTrack;
-        let currentSegment = this.firstSegment;
+        const firstSegment = await this.getFirstSegment();
+        // Kick this off early so it runs in parallel to loading our own media
+        void this.segmentedInput.getMediaOffsetForDiscontinuity(firstSegment.discontinuityNumber).catch(() => { });
         // Loop until we found a segment with a packet (segments may contain zero packets in rare cases)
-        while (true) {
-            if (currentTrack) {
-                const packet = await currentTrack._backing.getFirstPacket(options);
+        let currentSegment = firstSegment;
+        while (currentSegment) {
+            const input = this.segmentedInput.getInputForSegment(currentSegment);
+            const tracks = await input.getTracks();
+            const track = tracks.find(t => t.type === this.decl.type && t.number === this.number);
+            if (track) {
+                const packet = await track._backing.getFirstPacket(options);
                 if (packet) {
-                    return this.createAdjustedPacket(packet, currentSegment, currentTrack);
+                    return this.createAdjustedPacket(packet, currentSegment, track);
                 }
             }
             currentSegment = await this.segmentedInput.getNextSegment(currentSegment, {
                 skipLiveWait: options.skipLiveWait,
             });
-            if (!currentSegment) {
-                break;
-            }
-            const nextInput = this.segmentedInput.getInputForSegment(currentSegment);
-            const nextTracks = await nextInput.getTracks();
-            currentTrack = nextTracks.find(t => (t.type === this.firstInputTrack.type && t.number === this.firstInputTrack.number)) ?? null;
         }
         return null;
+    }
+    async getFirstSegment() {
+        this.segmentedInput.firstSegment ??= await this.segmentedInput.getFirstSegment({});
+        if (!this.segmentedInput.firstSegment) {
+            throw new Error('Missing first segment, can\'t retrieve track.');
+        }
+        return this.segmentedInput.firstSegment;
     }
     getNextPacket(packet, options) {
         return this._getNextInternal(packet, options, false);
@@ -1922,14 +2004,17 @@ class SegmentedInputInputTrackBacking {
         let currentSegment = await this.segmentedInput.getSegmentAt(timestamp, {
             skipLiveWait: options.skipLiveWait,
         });
+        // The media may start before the first segment's timestamp
+        currentSegment ??= await this.segmentedInput.getFirstSegment({});
         if (!currentSegment) {
             return null;
         }
-        await this.hydrate();
+        // Kick this off early so it runs in parallel to loading our own media
+        void this.segmentedInput.getMediaOffsetForDiscontinuity(currentSegment.discontinuityNumber).catch(() => { });
         while (currentSegment) {
             const input = this.segmentedInput.getInputForSegment(currentSegment);
             const tracks = await input.getTracks();
-            const track = tracks.find(t => (t.type === this.firstInputTrack.type && t.number === this.firstInputTrack.number));
+            const track = tracks.find(t => t.type === this.decl.type && t.number === this.number);
             if (!track) {
                 // Search the previous segment
                 currentSegment = await this.segmentedInput.getPreviousSegment(currentSegment, {
@@ -1960,7 +2045,7 @@ class SegmentedInputInputTrackBacking {
                     }
                 }
             }
-            const offsetTimestamp = timestamp - mediaOffset;
+            const offsetTimestamp = toSegmentTimestamp(timestamp, mediaOffset, await track.getTimeResolution());
             const packet = keyframesOnly
                 ? await track._backing.getKeyPacket(offsetTimestamp, options)
                 : await track._backing.getPacket(offsetTimestamp, options);
@@ -1984,7 +2069,7 @@ class SegmentedInputInputTrackBacking {
                 if (nextSegment) {
                     const nextInput = this.segmentedInput.getInputForSegment(nextSegment);
                     const nextTracks = await nextInput.getTracks();
-                    const nextTrack = nextTracks.find(t => (t.type === this.firstInputTrack.type && t.number === this.firstInputTrack.number));
+                    const nextTrack = nextTracks.find(t => t.type === this.decl.type && t.number === this.number);
                     let nextPacket = nextTrack
                         ? await nextTrack._backing.getFirstPacket({ ...options, metadataOnly: true })
                         : null;
@@ -1996,7 +2081,8 @@ class SegmentedInputInputTrackBacking {
                     }
                     if (nextPacket) {
                         const nextMediaOffset = await this.segmentedInput.getMediaOffset(nextSegment, nextInput);
-                        if (nextPacket.timestamp + nextMediaOffset <= timestamp) {
+                        const nextOffsetTimestamp = toSegmentTimestamp(timestamp, nextMediaOffset, await nextTrack.getTimeResolution());
+                        if (nextPacket.timestamp <= nextOffsetTimestamp) {
                             currentSegment = nextSegment;
                             continue;
                         }
@@ -2008,36 +2094,41 @@ class SegmentedInputInputTrackBacking {
         return null;
     }
 }
+const toSegmentTimestamp = (timestamp, mediaOffset, timeResolution) => {
+    // Mirrors the rounding in createAdjustedPacket
+    const tick = Math.floor((0,misc/* roundIfAlmostInteger */.aI)(timeResolution * timestamp));
+    return (tick - Math.round(timeResolution * mediaOffset)) / timeResolution;
+};
 class SegmentedInputInputVideoTrackBacking extends SegmentedInputInputTrackBacking {
     getType() {
         return 'video';
     }
     getCodec() {
-        return this.delegate(() => this.firstInputTrack._backing.getCodec());
+        return this.delegate(() => this.metadataInputTrack._backing.getCodec());
     }
     getCodedWidth() {
-        return this.delegate(() => this.firstInputTrack._backing.getCodedWidth());
+        return this.delegate(() => this.metadataInputTrack._backing.getCodedWidth());
     }
     getCodedHeight() {
-        return this.delegate(() => this.firstInputTrack._backing.getCodedHeight());
+        return this.delegate(() => this.metadataInputTrack._backing.getCodedHeight());
     }
     getSquarePixelWidth() {
-        return this.delegate(() => this.firstInputTrack._backing.getSquarePixelWidth());
+        return this.delegate(() => this.metadataInputTrack._backing.getSquarePixelWidth());
     }
     getSquarePixelHeight() {
-        return this.delegate(() => this.firstInputTrack._backing.getSquarePixelHeight());
+        return this.delegate(() => this.metadataInputTrack._backing.getSquarePixelHeight());
     }
     getTransformationMatrix() {
-        return this.delegate(() => this.firstInputTrack._backing.getTransformationMatrix());
+        return this.delegate(() => this.metadataInputTrack._backing.getTransformationMatrix());
     }
     async getColorSpace() {
-        return this.delegate(() => this.firstInputTrack._backing.getColorSpace());
+        return this.delegate(() => this.metadataInputTrack._backing.getColorSpace());
     }
     async canBeTransparent() {
-        return this.delegate(() => this.firstInputTrack._backing.canBeTransparent());
+        return this.delegate(() => this.metadataInputTrack._backing.canBeTransparent());
     }
     async getDecoderConfig() {
-        return this.delegate(() => this.firstInputTrack._backing.getDecoderConfig());
+        return this.delegate(() => this.metadataInputTrack._backing.getDecoderConfig());
     }
 }
 class SegmentedInputInputAudioTrackBacking extends SegmentedInputInputTrackBacking {
@@ -2045,16 +2136,16 @@ class SegmentedInputInputAudioTrackBacking extends SegmentedInputInputTrackBacki
         return 'audio';
     }
     getCodec() {
-        return this.delegate(() => this.firstInputTrack._backing.getCodec());
+        return this.delegate(() => this.metadataInputTrack._backing.getCodec());
     }
     getNumberOfChannels() {
-        return this.delegate(() => this.firstInputTrack._backing.getNumberOfChannels());
+        return this.delegate(() => this.metadataInputTrack._backing.getNumberOfChannels());
     }
     getSampleRate() {
-        return this.delegate(() => this.firstInputTrack._backing.getSampleRate());
+        return this.delegate(() => this.metadataInputTrack._backing.getSampleRate());
     }
     async getDecoderConfig() {
-        return this.delegate(() => this.firstInputTrack._backing.getDecoderConfig());
+        return this.delegate(() => this.metadataInputTrack._backing.getDecoderConfig());
     }
 }
 
@@ -2219,7 +2310,9 @@ class HlsSegmentedInput extends SegmentedInput {
                 __disposeResources(env_1);
             }
         }
-        const offsetTimestampsByDateTime = this.input._formatOptions.hls?.offsetTimestampsByDateTime !== false;
+        // Only do this if we know no segments yet or if we already had datetime-offset segments
+        const offsetTimestampsByDateTime = this.input._formatOptions.hls?.offsetTimestampsByDateTime !== false
+            && (this.segments.length === 0 || this.segments[0].unixEpochTimestamp === this.segments[0].timestamp);
         const variables = new hls_misc/* HlsPlaylistVariables */.H$(this.rootPath, this.demuxer.hasMasterPlaylist ? this.demuxer.masterPlaylistVariables : null);
         let headerRead = false;
         let accumulatedTime = 0;
@@ -2256,13 +2349,15 @@ class HlsSegmentedInput extends SegmentedInput {
                 (0,misc/* assert */.vA)(prevLastSegment.sequenceNumber !== null);
                 if (prevLastSegment.sequenceNumber < number) {
                     // The sequence number has finally exceeded the last sequence number we knew, meaning we can now
-                    // continue the segment list from there. Set some data to continue where we left off.
-                    accumulatedTime = prevLastSegment.timestamp + prevLastSegment.duration;
-                    currentFirstSegment = prevLastSegment.firstSegment;
+                    // continue the segment list from there. Set some data to continue where we left off. Segments that
+                    // dropped out of the playlist before we ever saw them still took up time, so estimate it.
+                    const elapsed = (number - prevLastSegment.sequenceNumber) * prevLastSegment.duration;
+                    accumulatedTime = prevLastSegment.timestamp + elapsed;
+                    currentFirstSegment = prevLastSegment.firstSegment ?? prevLastSegment;
                     currentInitSegment = prevLastSegment.initSegment;
                     lastProgramDateTimeSeconds = prevLastSegment.lastProgramDateTimeSeconds;
                     accumulatedUnixTime = prevLastSegment.unixEpochTimestamp !== null
-                        ? prevLastSegment.unixEpochTimestamp + prevLastSegment.duration
+                        ? prevLastSegment.unixEpochTimestamp + elapsed
                         : null;
                     prevLastSegment = null;
                 }
@@ -2299,6 +2394,10 @@ class HlsSegmentedInput extends SegmentedInput {
                         offset: nextByteRange?.offset ?? 0,
                         length: nextByteRange?.length ?? null,
                     };
+                    if (currentFirstSegment && currentFirstSegment.discontinuityNumber !== nextDiscontinuityNumber) {
+                        // A discontinuity happened in segments that dropped out before we ever saw them
+                        currentFirstSegment = null;
+                    }
                     const segment = {
                         index: this.segments.length,
                         timestamp: accumulatedTime,
@@ -2390,13 +2489,6 @@ class HlsSegmentedInput extends SegmentedInput {
                 }
                 else {
                     // We're still seeing segments we already know about
-                }
-                nextSegmentDuration = null;
-                if (nextByteRange === null) {
-                    lastByteRangeEnd = null;
-                }
-                else {
-                    nextByteRange = null;
                 }
             }
             else if (line.startsWith(hls_misc/* TAG_KEY */.L2)) {
@@ -2509,9 +2601,7 @@ class HlsSegmentedInput extends SegmentedInput {
                     // one or more Media Segment URIs, the client SHOULD extrapolate
                     // backward from that tag (using EXTINF durations and/or media
                     // timestamps) to associate dates with those segments."
-                    const lastSegment = (0,misc/* last */._g)(this.segments);
-                    const lastSegmentEnd = lastSegment.timestamp + lastSegment.duration;
-                    const offset = dateTimeSeconds - lastSegmentEnd;
+                    const offset = dateTimeSeconds - accumulatedTime;
                     for (const segment of this.segments) {
                         segment.unixEpochTimestamp = segment.timestamp + offset;
                         if (offsetTimestampsByDateTime) {
@@ -2549,6 +2639,9 @@ class HlsSegmentedInput extends SegmentedInput {
                 }
                 this.refreshInterval = (0,misc/* clamp */.qE)(duration, 0.5, 3600); // Clamped for safety
             }
+            else if (line === hls_misc/* TAG_I_FRAMES_ONLY */.DT) {
+                this.hasOnlyKeyPackets = true;
+            }
             else if (line === hls_misc/* TAG_ENDLIST */.dY) {
                 this.streamHasEnded = true;
                 break; // No need to keep reading after this
@@ -2570,13 +2663,15 @@ class HlsSegmentedInput extends SegmentedInput {
         }
     }
     async getFirstSegment() {
-        if (this.segments.length === 0) {
+        if (this.segments.length === 0 && !this.streamHasEnded) {
             await this.runUpdateSegments();
         }
         return this.segments[0] ?? null;
     }
     async getSegmentAt(timestamp, options) {
-        if (this.segments.length === 0) {
+        if (this.segments.length === 0
+            && !this.streamHasEnded
+            && !(options.skipLiveWait && this.getRemainingWaitTimeMs() > 0)) {
             await this.runUpdateSegments();
         }
         const playlistTimestamp = timestamp - (this.learnedSegmentTimestampOffset ?? 0);
@@ -2632,8 +2727,16 @@ class HlsSegmentedInput extends SegmentedInput {
             return cacheEntry.input;
         }
         let initInput = null;
-        if (hlsSegment.initSegment || hlsSegment.firstSegment) {
-            initInput = this.getInputForSegment((hlsSegment.initSegment ?? hlsSegment.firstSegment));
+        if (hlsSegment.initSegment) {
+            initInput = this.getInputForSegment(hlsSegment.initSegment);
+            // Fetch the init input's data immediately to avoid the serial request chain of first having to go through
+            // the segment before the init section is even requested. Reduces latency.
+            void initInput.getTracks().catch(() => { });
+        }
+        else if (hlsSegment.firstSegment) {
+            // Don't prefetch this one. It's only needed in rare cases, like MPEG-TS segments that are missing media
+            // initialization, so it's not generally worth it to prefetch this.
+            initInput = this.getInputForSegment(hlsSegment.firstSegment);
         }
         const formatOptions = {
             ...this.input._formatOptions,
@@ -2759,15 +2862,17 @@ class HlsSegmentedInput extends SegmentedInput {
     }
     getFirstSegmentTimestampOffset() {
         return this.segmentTimestampOffsetPromise ??= (async () => {
-            const firstSegment = await this.getFirstSegment();
-            (0,misc/* assert */.vA)(firstSegment);
             const referenceSegmentedInput = this.demuxer.getReferenceSegmentedInput();
             if (this === referenceSegmentedInput) {
                 return 0;
             }
+            const [firstSegment, referenceFirstSegment] = await Promise.all([
+                this.getFirstSegment(),
+                referenceSegmentedInput.getFirstSegment(),
+            ]);
+            (0,misc/* assert */.vA)(firstSegment);
             // An offset of 0 is only safe (= close enough) if we start at the same point as the reference: either both
             // of us list all segments since the presentation's start, or both of us are on date-time-based timelines
-            const referenceFirstSegment = await referenceSegmentedInput.getFirstSegment();
             if (referenceFirstSegment
                 && ((this.listsAllSegments() && referenceSegmentedInput.listsAllSegments())
                     || (firstSegment.unixEpochTimestamp === firstSegment.timestamp
@@ -2777,16 +2882,17 @@ class HlsSegmentedInput extends SegmentedInput {
             // Otherwise, we must fetch the actual media timestamp of the first segment to properly deduce the offset
             // that we need
             const input = this.getInputForSegment(firstSegment);
+            // Kick this off early so it runs in parallel to loading our own media
+            void this.getMediaOffsetForDiscontinuity(firstSegment.discontinuityNumber).catch(() => { });
             if (await this.getRawTimestampOffset(input) === null) {
                 return 0;
             }
-            const tracks = await input.getTracks();
-            const track = tracks.find(x => x.type === 'video') ?? tracks[0];
-            if (!track) {
-                throw new Error('The playlist\'s first segment contains no tracks.');
+            const firstTimestamp = await getReferenceFirstTimestamp(input);
+            if (firstTimestamp === null) {
+                throw new Error('The playlist\'s first segment contains no media.');
             }
             const mediaOffset = await this.getMediaOffset(firstSegment, input);
-            const offset = await track.getFirstTimestamp() + mediaOffset - firstSegment.timestamp;
+            const offset = firstTimestamp + mediaOffset - firstSegment.timestamp;
             // Set it if it isn't already
             this.learnedSegmentTimestampOffset ??= offset;
             return offset;
@@ -2838,6 +2944,7 @@ class HlsSegmentedInput extends SegmentedInput {
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
+
 
 
 
@@ -2934,9 +3041,6 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                     }
                     mediaTags.push({ fullPath, attributes, lineNumber: i });
                 }
-                else if (line === hls_misc/* TAG_I_FRAMES_ONLY */.DT) {
-                    // iFramesOnlyTagFound = true;
-                }
                 else if (line.startsWith(hls_misc/* TAG_EXTINF */.e9)) {
                     // This is a media playlist, not a master playlist
                     const segmentedInput = new HlsSegmentedInput(this, rootPath, null, lines);
@@ -2969,8 +3073,8 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                 }
                 const videoGroupId = variantStream.attributes.get('video');
                 const audioGroupId = variantStream.attributes.get('audio');
-                const containsVideoCodecs = codecStrings.some(x => codec/* VIDEO_CODECS */.WN.includes((0,codec/* inferCodecFromCodecString */.oU)(x)));
-                const containsAudioCodecs = codecStrings.some(x => codec/* AUDIO_CODECS */.PP.includes((0,codec/* inferCodecFromCodecString */.oU)(x)));
+                const containsVideoCodecs = codecStrings.some(x => src_codec/* VIDEO_CODECS */.WN.includes((0,src_codec/* inferCodecFromCodecString */.oU)(x)));
+                const containsAudioCodecs = codecStrings.some(x => src_codec/* AUDIO_CODECS */.PP.includes((0,src_codec/* inferCodecFromCodecString */.oU)(x)));
                 if (videoGroupId !== null && !containsVideoCodecs) {
                     // A video group is linked but no video codec is listed, sigh. Let's resolve the video codec.
                     // We only need to look at the first matching tag, since all tags are required to have the same
@@ -3025,26 +3129,49 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                 }
                 // Unique that shit
                 codecStrings = [...new Set(codecStrings)];
-                let videoCodecString = null;
-                let audioCodecString = null;
                 const bandwidth = variantStream.attributes.getAsNumber('bandwidth');
                 (0,misc/* assert */.vA)(bandwidth !== null);
                 const averageBandwidth = variantStream.attributes.getAsNumber('average-bandwidth');
                 const name = variantStream.attributes.get('name');
-                // Now, finally, loop over each codec string for the variant and resolve each one to one or more tracks.
-                for (const codecString of codecStrings) {
-                    const inferredCodec = (0,codec/* inferCodecFromCodecString */.oU)(codecString);
-                    if (inferredCodec === null) {
-                        continue;
+                // CODECS lists every codec of any rendition in a group, so it says which codecs there are, but not
+                // which rendition has which. As long as they're all the same codec, that's fine; otherwise, we need to
+                // look at each rendition's media.
+                const resolveCodec = async (typeCodecStrings, fullPath, type) => {
+                    const codecs = new Set(typeCodecStrings.map(x => (0,src_codec/* inferCodecFromCodecString */.oU)(x)));
+                    if (codecs.size === 1) {
+                        const [codec] = codecs;
+                        (0,misc/* assert */.vA)(codec);
+                        return {
+                            codec,
+                            // With several strings for the same codec, we can't tell which one belongs to this track
+                            fullCodecString: typeCodecStrings.length === 1 ? typeCodecStrings[0] : null,
+                        };
                     }
-                    if (codec/* VIDEO_CODECS */.WN.includes(inferredCodec)) {
-                        if (videoCodecString !== null) {
-                            throw new Error('Unsupported M3U8 file; multiple video codecs found in the CODECS attribute of a'
-                                + ' variant stream.');
-                        }
-                        videoCodecString = codecString;
-                        const videoGroupId = variantStream.attributes.get('video');
-                        if (videoGroupId === null) {
+                    const segmentedInput = this.getSegmentedInputForPath(fullPath);
+                    const trackBackings = (await segmentedInput.getTrackBackings()).filter(x => x.getType() === type);
+                    if (trackBackings.length !== 1) {
+                        throw new Error(`Unsupported M3U8 file; a variant stream lists several ${type} codecs, but its media`
+                            + ` doesn't contain exactly one ${type} track.`);
+                    }
+                    const codec = await trackBackings[0].getCodec();
+                    if (codec === null) {
+                        return null;
+                    }
+                    const decoderConfig = await trackBackings[0].getDecoderConfig();
+                    (0,misc/* assert */.vA)(decoderConfig);
+                    return {
+                        codec,
+                        fullCodecString: decoderConfig.codec,
+                    };
+                };
+                const videoCodecStrings = codecStrings.filter(x => src_codec/* VIDEO_CODECS */.WN.includes((0,src_codec/* inferCodecFromCodecString */.oU)(x)));
+                const audioCodecStrings = codecStrings.filter(x => src_codec/* AUDIO_CODECS */.PP.includes((0,src_codec/* inferCodecFromCodecString */.oU)(x)));
+                // Each type's tracks get resolved at its first codec string, keeping the order of CODECS
+                for (const codecString of codecStrings) {
+                    if (codecString === videoCodecStrings[0]) {
+                        const referencedVideoMediaTags = mediaTags.filter(mediaTag => (mediaTag.attributes.get('group-id') === videoGroupId
+                            && mediaTag.attributes.get('type').toLowerCase() === 'video'));
+                        if (referencedVideoMediaTags.length === 0) {
                             const resolution = variantStream.attributes.get('resolution');
                             let width = null;
                             let height = null;
@@ -3055,33 +3182,37 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                                     height = Number(match[2]);
                                 }
                             }
-                            result.push({
-                                id: -1,
-                                demuxer: this,
-                                backingTrack: null,
-                                default: true,
-                                autoselect: true,
-                                languageCode: misc/* UNDETERMINED_LANGUAGE */.IR,
-                                lineNumber: variantStream.lineNumber,
-                                fullPath: variantStream.fullPath,
-                                fullCodecString: videoCodecString,
-                                pairingMask: 1n << BigInt(i),
-                                peakBitrate: bandwidth,
-                                averageBitrate: averageBandwidth,
-                                name,
-                                hasOnlyKeyPackets: variantStream.hasOnlyKeyPackets,
-                                info: {
-                                    type: 'video',
-                                    width,
-                                    height,
-                                },
-                            });
+                            const resolvedCodec = await resolveCodec(videoCodecStrings, variantStream.fullPath, 'video');
+                            if (resolvedCodec) {
+                                result.push({
+                                    demuxer: this,
+                                    backingTrack: null,
+                                    default: true,
+                                    autoselect: true,
+                                    languageCode: misc/* UNDETERMINED_LANGUAGE */.IR,
+                                    lineNumber: variantStream.lineNumber,
+                                    fullPath: variantStream.fullPath,
+                                    codec: resolvedCodec.codec,
+                                    fullCodecString: resolvedCodec.fullCodecString,
+                                    pairingMask: 1n << BigInt(i),
+                                    peakBitrate: bandwidth,
+                                    averageBitrate: averageBandwidth,
+                                    name,
+                                    hasOnlyKeyPackets: variantStream.hasOnlyKeyPackets,
+                                    info: {
+                                        type: 'video',
+                                        width,
+                                        height,
+                                    },
+                                });
+                            }
                         }
                         else {
-                            for (const mediaTag of mediaTags) {
-                                const groupId = mediaTag.attributes.get('group-id');
-                                const type = mediaTag.attributes.get('type');
-                                if (groupId !== videoGroupId || type.toLowerCase() !== 'video') {
+                            const resolvedCodecs = await Promise.all(referencedVideoMediaTags.map(mediaTag => resolveCodec(videoCodecStrings, mediaTag.fullPath ?? variantStream.fullPath, 'video')));
+                            for (let j = 0; j < referencedVideoMediaTags.length; j++) {
+                                const mediaTag = referencedVideoMediaTags[j];
+                                const resolvedCodec = resolvedCodecs[j];
+                                if (!resolvedCodec) {
                                     continue;
                                 }
                                 const resolution = mediaTag.attributes.get('resolution')
@@ -3096,7 +3227,6 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                                     }
                                 }
                                 result.push({
-                                    id: -1,
                                     demuxer: this,
                                     backingTrack: null,
                                     default: getMediaTagDefault(mediaTag.attributes),
@@ -3106,7 +3236,8 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                                     languageCode: preprocessLanguageCode(mediaTag.attributes.get('language')),
                                     lineNumber: mediaTag.lineNumber,
                                     fullPath: mediaTag.fullPath ?? variantStream.fullPath,
-                                    fullCodecString: videoCodecString,
+                                    codec: resolvedCodec.codec,
+                                    fullCodecString: resolvedCodec.fullCodecString,
                                     pairingMask: 1n << BigInt(i),
                                     peakBitrate: mediaTag.fullPath === null ? bandwidth : null,
                                     averageBitrate: mediaTag.fullPath === null ? averageBandwidth : null,
@@ -3121,57 +3252,46 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                             }
                         }
                     }
-                    else if (codec/* AUDIO_CODECS */.PP.includes(inferredCodec)) {
-                        if (audioCodecString !== null) {
-                            throw new Error('Unsupported M3U8 file; multiple audio codecs found in the CODECS attribute of a'
-                                + ' variant stream.');
-                        }
-                        audioCodecString = codecString;
-                        const audioGroupId = variantStream.attributes.get('audio');
-                        if (audioGroupId === null) {
-                            const channels = variantStream.attributes.get('channels');
-                            const parsedChannels = channels !== null
-                                ? Number(channels.split('/')[0])
-                                : null;
-                            result.push({
-                                id: -1,
-                                demuxer: this,
-                                backingTrack: null,
-                                default: true,
-                                autoselect: true,
-                                languageCode: misc/* UNDETERMINED_LANGUAGE */.IR,
-                                lineNumber: variantStream.lineNumber,
-                                fullPath: variantStream.fullPath,
-                                fullCodecString: audioCodecString,
-                                pairingMask: 1n << BigInt(i),
-                                peakBitrate: bandwidth,
-                                averageBitrate: averageBandwidth,
-                                name,
-                                hasOnlyKeyPackets: variantStream.hasOnlyKeyPackets,
-                                info: {
-                                    type: 'audio',
-                                    numberOfChannels: parsedChannels !== null
-                                        && Number.isInteger(parsedChannels)
-                                        && parsedChannels > 0
-                                        ? parsedChannels
-                                        : null,
-                                },
-                            });
+                    else if (codecString === audioCodecStrings[0]) {
+                        const referencedAudioMediaTags = mediaTags.filter(mediaTag => (mediaTag.attributes.get('group-id') === audioGroupId
+                            && mediaTag.attributes.get('type').toLowerCase() === 'audio'));
+                        if (referencedAudioMediaTags.length === 0) {
+                            const resolvedCodec = await resolveCodec(audioCodecStrings, variantStream.fullPath, 'audio');
+                            if (resolvedCodec) {
+                                const channels = variantStream.attributes.get('channels');
+                                result.push({
+                                    demuxer: this,
+                                    backingTrack: null,
+                                    default: true,
+                                    autoselect: true,
+                                    languageCode: misc/* UNDETERMINED_LANGUAGE */.IR,
+                                    lineNumber: variantStream.lineNumber,
+                                    fullPath: variantStream.fullPath,
+                                    codec: resolvedCodec.codec,
+                                    fullCodecString: resolvedCodec.fullCodecString,
+                                    pairingMask: 1n << BigInt(i),
+                                    peakBitrate: bandwidth,
+                                    averageBitrate: averageBandwidth,
+                                    name,
+                                    hasOnlyKeyPackets: variantStream.hasOnlyKeyPackets,
+                                    info: {
+                                        type: 'audio',
+                                        numberOfChannels: parseChannelCount(channels),
+                                    },
+                                });
+                            }
                         }
                         else {
-                            for (const mediaTag of mediaTags) {
-                                const groupId = mediaTag.attributes.get('group-id');
-                                const type = mediaTag.attributes.get('type');
-                                if (groupId !== audioGroupId || type.toLowerCase() !== 'audio') {
+                            const resolvedCodecs = await Promise.all(referencedAudioMediaTags.map(mediaTag => resolveCodec(audioCodecStrings, mediaTag.fullPath ?? variantStream.fullPath, 'audio')));
+                            for (let j = 0; j < referencedAudioMediaTags.length; j++) {
+                                const mediaTag = referencedAudioMediaTags[j];
+                                const resolvedCodec = resolvedCodecs[j];
+                                if (!resolvedCodec) {
                                     continue;
                                 }
                                 const channels = mediaTag.attributes.get('channels')
                                     ?? variantStream.attributes.get('channels');
-                                const parsedChannels = channels !== null
-                                    ? Number(channels.split('/')[0])
-                                    : null;
                                 result.push({
-                                    id: -1,
                                     demuxer: this,
                                     backingTrack: null,
                                     default: getMediaTagDefault(mediaTag.attributes),
@@ -3181,7 +3301,8 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                                     languageCode: preprocessLanguageCode(mediaTag.attributes.get('language')),
                                     lineNumber: mediaTag.lineNumber,
                                     fullPath: mediaTag.fullPath ?? variantStream.fullPath,
-                                    fullCodecString: audioCodecString,
+                                    codec: resolvedCodec.codec,
+                                    fullCodecString: resolvedCodec.fullCodecString,
                                     pairingMask: 1n << BigInt(i),
                                     peakBitrate: mediaTag.fullPath === null ? bandwidth : null,
                                     averageBitrate: mediaTag.fullPath === null ? averageBandwidth : null,
@@ -3189,11 +3310,7 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                                     hasOnlyKeyPackets: variantStream.hasOnlyKeyPackets,
                                     info: {
                                         type: 'audio',
-                                        numberOfChannels: parsedChannels !== null
-                                            && Number.isInteger(parsedChannels)
-                                            && parsedChannels > 0
-                                            ? parsedChannels
-                                            : null,
+                                        numberOfChannels: parseChannelCount(channels),
                                     },
                                 });
                             }
@@ -3221,7 +3338,6 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
                     }
                 }
                 else {
-                    track.id = internalTracks.length + 1;
                     internalTracks.push(track);
                 }
             };
@@ -3271,12 +3387,11 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
             }
             const input = referenceSegmentedInput.getInputForSegment(segment);
             const rawTimestampOffset = await referenceSegmentedInput.getRawTimestampOffset(input) ?? 0;
-            const tracks = await input.getTracks();
-            const track = tracks.find(x => x.type === 'video') ?? tracks[0];
-            if (!track) {
-                throw new Error('The reference playlist\'s segment contains no tracks.');
+            const firstTimestamp = await getReferenceFirstTimestamp(input);
+            if (firstTimestamp === null) {
+                throw new Error('The reference playlist\'s segment contains no media.');
             }
-            return segment.timestamp - (rawTimestampOffset + await track.getFirstTimestamp());
+            return segment.timestamp - (rawTimestampOffset + firstTimestamp);
         })();
         this.mediaOffsets.set(discontinuityNumber, promise);
         return promise;
@@ -3287,8 +3402,9 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
         }
         ;(0,misc/* assert */.vA)(this.internalTracks);
         // Prefer the cheapest video track, since video timestamps are straightforward and its segments are
-        // cheap to load
-        const candidates = this.internalTracks.filter(x => !x.hasOnlyKeyPackets);
+        // cheap to load. I-frame variants are a last resort.
+        const regularTracks = this.internalTracks.filter(x => !x.hasOnlyKeyPackets);
+        const candidates = regularTracks.length > 0 ? regularTracks : this.internalTracks;
         const videoCandidates = candidates.filter(x => x.info.type === 'video');
         const pool = videoCandidates.length > 0 ? videoCandidates : candidates;
         const index = (0,misc/* arrayArgmin */.Yg)(pool, x => x.peakBitrate ?? Infinity);
@@ -3303,10 +3419,7 @@ class HlsDemuxer extends demuxer/* Demuxer */.B {
         let decls = null;
         if (this.internalTracks) {
             const tracks = this.internalTracks.filter(x => x.fullPath === path);
-            decls = tracks.map(x => ({
-                id: x.id,
-                type: x.info.type,
-            }));
+            decls = tracks.map(x => ({ type: x.info.type }));
         }
         segmentedInput = new HlsSegmentedInput(this, path, decls, null);
         this.segmentedInputs.push(segmentedInput);
@@ -3385,9 +3498,6 @@ class HlsInputTrackBacking {
             primary: this.internalTrack.default,
         };
     }
-    getId() {
-        return this.internalTrack.id;
-    }
     getPairingMask() {
         return this.internalTrack.pairingMask;
     }
@@ -3441,14 +3551,17 @@ class HlsInputTrackBacking {
         return this.internalTrack.hasOnlyKeyPackets || null;
     }
     async getFirstPacket(options) {
+        this.prefetchReferencePlaylist();
         await this.hydrate();
         return this.internalTrack.backingTrack.getFirstPacket(options);
     }
     async getPacket(timestamp, options) {
+        this.prefetchReferencePlaylist();
         await this.hydrate();
         return this.internalTrack.backingTrack.getPacket(timestamp, options);
     }
     async getKeyPacket(timestamp, options) {
+        this.prefetchReferencePlaylist();
         await this.hydrate();
         return this.internalTrack.backingTrack.getKeyPacket(timestamp, options);
     }
@@ -3459,6 +3572,9 @@ class HlsInputTrackBacking {
     async getNextKeyPacket(packet, options) {
         await this.hydrate();
         return this.internalTrack.backingTrack.getNextKeyPacket(packet, options);
+    }
+    prefetchReferencePlaylist() {
+        void this.internalTrack.demuxer.getReferenceSegmentedInput().getFirstSegment().catch(() => { });
     }
 }
 class HlsInputVideoTrackBacking extends HlsInputTrackBacking {
@@ -3472,8 +3588,7 @@ class HlsInputVideoTrackBacking extends HlsInputTrackBacking {
         return 'video';
     }
     getCodec() {
-        const inferredCodec = (0,codec/* inferCodecFromCodecString */.oU)(this.internalTrack.fullCodecString);
-        return inferredCodec;
+        return this.internalTrack.codec;
     }
     getCodedWidth() {
         return this.delegate(() => this.backingVideoTrack.getCodedWidth());
@@ -3536,8 +3651,7 @@ class HlsInputAudioTrackBacking extends HlsInputTrackBacking {
         return 'audio';
     }
     getCodec() {
-        const inferredCodec = (0,codec/* inferCodecFromCodecString */.oU)(this.internalTrack.fullCodecString);
-        return inferredCodec;
+        return this.internalTrack.codec;
     }
     getNumberOfChannels() {
         if (this.internalTrack.info.numberOfChannels !== null) {
@@ -3605,6 +3719,18 @@ const preprocessLanguageCode = (code) => {
     // cleaned up in the future by defining languageCode to be BCP 47 instead.
     return languageSubtag;
 };
+const parseChannelCount = (channels) => {
+    if (channels === null) {
+        return null;
+    }
+    const [count, objectCodingIdentifiers] = channels.split('/');
+    if (objectCodingIdentifiers !== undefined && objectCodingIdentifiers !== '-') {
+        // For object-based audio (like Dolby Atmos' "16/JOC"), the count isn't the output number of channels
+        return null;
+    }
+    const number = Number(count);
+    return Number.isInteger(number) && number > 0 ? number : null;
+};
 
 
 /***/ },
@@ -3613,6 +3739,10 @@ const preprocessLanguageCode = (code) => {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   $j: () => (/* binding */ TIMESTAMP_PRIV_OWNER),
+/* harmony export */   Bp: () => (/* binding */ TAG_DEFINE),
+/* harmony export */   DT: () => (/* binding */ TAG_I_FRAMES_ONLY),
+/* harmony export */   EF: () => (/* binding */ TAG_MEDIA),
 /* harmony export */   H$: () => (/* binding */ HlsPlaylistVariables),
 /* harmony export */   Hw: () => (/* binding */ AttributeList)
 /* harmony export */ });
@@ -3791,10 +3921,6 @@ class HlsPlaylistVariables {
 }
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "$j", 0, /* binding */ TIMESTAMP_PRIV_OWNER,
-/* harmony export */   "Bp", 0, /* binding */ TAG_DEFINE,
-/* harmony export */   "DT", 0, /* binding */ TAG_I_FRAMES_ONLY,
-/* harmony export */   "EF", 0, /* binding */ TAG_MEDIA,
 /* harmony export */   "L2", 0, /* binding */ TAG_KEY,
 /* harmony export */   "_2", 0, /* binding */ TAG_MEDIA_SEQUENCE,
 /* harmony export */   "bW", 0, /* binding */ TAG_PROGRAM_DATE_TIME,
@@ -3869,9 +3995,16 @@ class InputTrack {
     isAudioTrack() {
         return this instanceof InputAudioTrack;
     }
-    /** The unique ID of this track in the input file. */
+    /**
+     * The unique ID of this track in the input file, which is its 1-based index in the list of tracks returned by
+     * {@link Input.getTracks}.
+     */
     get id() {
-        return this._backing.getId();
+        const backings = this.input._trackBackingsCache;
+        (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .assert */ .vA)(backings);
+        const index = backings.indexOf(this._backing);
+        (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .assert */ .vA)(index !== -1);
+        return index + 1;
     }
     /**
      * The 1-based index of this track among all tracks of the same type in the input file. For example, the first
@@ -4000,10 +4133,19 @@ class InputTrack {
      * Returns the start timestamp of the first packet of this track, in seconds. While often near zero, this value
      * may be positive or even negative. A negative starting timestamp means the track's timing has been offset. Samples
      * with a negative timestamp should not be presented.
+     *
+     * Returns 0 if the track has no packets. Use {@link InputTrack.getFirstTimestampOrNull} to have it
+     * return `null` instead.
      */
     async getFirstTimestamp() {
+        return (await this.getFirstTimestampOrNull()) ?? 0;
+    }
+    /**
+     * Like {@link InputTrack.getFirstTimestamp}, but returns `null` when the track has no packets.
+     */
+    async getFirstTimestampOrNull() {
         const firstPacket = await this._backing.getFirstPacket({ metadataOnly: true });
-        return firstPacket?.timestamp ?? 0;
+        return firstPacket?.timestamp ?? null;
     }
     /**
      * Returns the end timestamp of the last packet of this track, in seconds.
@@ -4011,11 +4153,22 @@ class InputTrack {
      * By default, when the underlying media is live, this method will only resolve once the live stream ends. If you
      * want to query the current end timestamp of the stream, set {@link PacketRetrievalOptions.skipLiveWait} to `true`
      * in the options.
+     *
+     * Returns 0 if the track has no packets. Use {@link InputTrack.computeDurationOrNull} to have it
+     * return `null` instead.
      */
     async computeDuration(options) {
+        return (await this.computeDurationOrNull(options)) ?? 0;
+    }
+    /**
+     * Like {@link InputTrack.computeDuration}, but returns `null` when the track has no packets.
+     */
+    async computeDurationOrNull(options) {
         const lastPacket = await this._backing.getPacket(Infinity, { metadataOnly: true, ...options });
-        const result = (lastPacket?.timestamp ?? 0) + (lastPacket?.duration ?? 0);
-        return (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .roundToDivisor */ .gl)(result, await this.getTimeResolution());
+        if (!lastPacket) {
+            return null;
+        }
+        return (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .roundToDivisor */ .gl)(lastPacket.timestamp + lastPacket.duration, await this.getTimeResolution());
     }
     /**
      * Gets the duration (end timestamp) in seconds of this track from metadata stored in the file. This value may be
@@ -4051,7 +4204,9 @@ class InputTrack {
         for await (const packet of sink.packets(undefined, undefined, { metadataOnly: true, ...options })) {
             if (packetCount >= targetPacketCount
                 // This additional condition is needed to produce correct results with out-of-presentation-order packets
-                && packet.timestamp >= endTimestamp) {
+                && packet.timestamp >= endTimestamp
+                // Rates over a zero time span would be infinite, so let's keep going until there's a span
+                && endTimestamp > startTimestamp) {
                 break;
             }
             startTimestamp = Math.min(startTimestamp, packet.timestamp);
@@ -4059,13 +4214,14 @@ class InputTrack {
             packetCount++;
             totalPacketBytes += packet.byteLength;
         }
+        const timeSpan = endTimestamp - startTimestamp;
         return {
             packetCount,
-            averagePacketRate: packetCount
-                ? Number((packetCount / (endTimestamp - startTimestamp)).toPrecision(16))
+            averagePacketRate: packetCount > 0
+                ? Number((packetCount / timeSpan).toPrecision(16)) // Intentionally Infinity if the span is 0
                 : 0,
-            averageBitrate: packetCount
-                ? Number((8 * totalPacketBytes / (endTimestamp - startTimestamp)).toPrecision(16))
+            averageBitrate: totalPacketBytes > 0
+                ? Number((8 * totalPacketBytes / timeSpan).toPrecision(16)) // Intentionally Infinity if the span is 0
                 : 0,
         };
     }
@@ -4381,9 +4537,8 @@ class InputVideoTrack extends InputTrack {
     /** If this method returns true, the track's samples use a high dynamic range (HDR). */
     async hasHighDynamicRange() {
         const colorSpace = await this._backing.getColorSpace();
-        return colorSpace.primaries === 'bt2020' || colorSpace.primaries === 'smpte432'
-            || colorSpace.transfer === 'pq' || colorSpace.transfer === 'hlg'
-            || colorSpace.matrix === 'bt2020-ncl';
+        // Only the transfer function makes it HDR
+        return colorSpace.transfer === 'pq' || colorSpace.transfer === 'hlg';
     }
     /** Checks if this track may contain transparent samples with alpha data. */
     async canBeTransparent() {
@@ -4893,6 +5048,9 @@ const findUnderlyingFrameRate = (ticks, resolution) => {
     const sortedGaps = gaps.slice();
     sortedGaps.sort();
     let period = sortedGaps[Math.floor(sortedGaps.length * 0.05)];
+    // The period estimate is only accurate to about a tick across the frames it was measured over, and that error adds
+    // up for each frame a gap spans. Ignoring it turns gaps with a tick of jitter into outliers, biasing the estimate.
+    let periodUncertainty = 1;
     // Repeatedly infer how many frame periods each gap spans and refine the underlying period from the locally
     // consistent gaps.
     for (let iteration = 0; iteration < 6; iteration++) {
@@ -4900,7 +5058,7 @@ const findUnderlyingFrameRate = (ticks, resolution) => {
         let totalFrames = 0;
         for (const gap of gaps) {
             const multiple = Math.max(1, Math.round(gap / period));
-            if (Math.abs(gap - multiple * period) >= DELTA_TOLERANCE) {
+            if (Math.abs(gap - multiple * period) >= DELTA_TOLERANCE + multiple * periodUncertainty) {
                 continue;
             }
             totalTicks += gap;
@@ -4910,6 +5068,7 @@ const findUnderlyingFrameRate = (ticks, resolution) => {
             return null;
         }
         const refinedPeriod = totalTicks / totalFrames;
+        periodUncertainty = 1 / Math.min(totalFrames, MAX_EFFECTIVE_FRAME_SPAN);
         if (Math.abs(refinedPeriod - period)
             <= 1e-12 * Math.max(1, period)) {
             period = refinedPeriod;
@@ -4922,7 +5081,7 @@ const findUnderlyingFrameRate = (ticks, resolution) => {
     let totalFrames = 0;
     for (const gap of gaps) {
         const multiple = Math.max(1, Math.round(gap / period));
-        if (Math.abs(gap - multiple * period) >= DELTA_TOLERANCE) {
+        if (Math.abs(gap - multiple * period) >= DELTA_TOLERANCE + multiple * periodUncertainty) {
             continue;
         }
         inlierCount++;
@@ -5098,6 +5257,8 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
         /** @internal */
         this._disposed = false;
         /** @internal */
+        this._disposeCallbacks = new Set();
+        /** @internal */
         this._nextSourceCacheAge = 0;
         /** @internal */
         this._sourceRefs = [];
@@ -5138,6 +5299,9 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
     }
     /** @internal */
     get _rootSource() {
+        if (this._disposed) {
+            throw new InputDisposedError();
+        }
         return this._rootRef.source;
     }
     /** @internal */
@@ -5151,7 +5315,7 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
     _getSourceCached(request, cacheGroup = DEFAULT_SOURCE_CACHE_GROUP) {
         const cachedEntry = this._sourceCache.find(x => x.cacheGroup === cacheGroup && (0,_source_js__WEBPACK_IMPORTED_MODULE_4__/* .sourceRequestsAreEqual */ .SM)(x.request, request));
         if (cachedEntry) {
-            cachedEntry.age++;
+            cachedEntry.age = this._nextSourceCacheAge++;
             return Promise.resolve(cachedEntry.sourceRef.source.ref());
         }
         const cachedPromiseEntry = this._sourceCachePromises.find(x => x.cacheGroup === cacheGroup && (0,_source_js__WEBPACK_IMPORTED_MODULE_4__/* .sourceRequestsAreEqual */ .SM)(x.request, request));
@@ -5159,7 +5323,16 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
             return cachedPromiseEntry.promise.then(x => x.sourceRef.source.ref());
         }
         const promise = (async () => {
-            const sourceRef = await this._getSourceUncached(request);
+            let sourceRef;
+            try {
+                sourceRef = await this._getSourceUncached(request);
+            }
+            finally {
+                // Also on failure, so that later requests for this source can try again
+                const promiseIndex = this._sourceCachePromises.findIndex(x => x.request === request);
+                (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .assert */ .vA)(promiseIndex !== -1);
+                this._sourceCachePromises.splice(promiseIndex, 1);
+            }
             if (this._disposed) {
                 sourceRef.free();
                 throw new InputDisposedError();
@@ -5175,9 +5348,6 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
                 (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .removeItem */ .Ai)(this._sourceRefs, entry.sourceRef);
             }
             this._sourceRefs.push(sourceRef);
-            const promiseIndex = this._sourceCachePromises.findIndex(x => x.request === request);
-            (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .assert */ .vA)(promiseIndex !== -1);
-            this._sourceCachePromises.splice(promiseIndex, 1);
             const cacheEntry = {
                 request,
                 sourceRef,
@@ -5203,15 +5373,25 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
         return this._demuxerPromise ??= (async () => {
             this._reader = new _reader_js__WEBPACK_IMPORTED_MODULE_3__/* .Reader */ .mP(this._rootSource);
             this._emit('source', { source: this._rootSource, request: null, isRoot: true });
+            // The format whose data starts earliest wins
+            let bestFormat = null;
+            let bestMatchPosition = Infinity;
             for (const format of this._formats) {
-                const canRead = await format._canReadInput(this);
-                if (canRead) {
-                    this._format = format;
-                    this._onFormatDetermined?.(format);
-                    return format._createDemuxer(this);
+                const matchPosition = await format._getMatchPosition(this);
+                if (matchPosition !== null && matchPosition < bestMatchPosition) {
+                    bestFormat = format;
+                    bestMatchPosition = matchPosition;
+                    if (matchPosition === 0) {
+                        break; // Nothing can beat this
+                    }
                 }
             }
-            throw new UnsupportedInputFormatError();
+            if (!bestFormat) {
+                throw new UnsupportedInputFormatError();
+            }
+            this._format = bestFormat;
+            this._onFormatDetermined?.(bestFormat);
+            return bestFormat._createDemuxer(this);
         })();
     }
     /**
@@ -5259,8 +5439,8 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
             return 0;
         }
         // Only count the timestamps of tracks that have at least one packet
-        const firstPackets = await Promise.all(filtered.map(x => x._backing.getFirstPacket({ metadataOnly: true })));
-        const result = Math.min(...firstPackets.map(x => x?.timestamp ?? Infinity));
+        const firstTimestamps = await Promise.all(filtered.map(x => x.getFirstTimestampOrNull()));
+        const result = Math.min(...firstTimestamps.map(x => x ?? Infinity));
         return result === Infinity ? 0 : result;
     }
     /**
@@ -5283,8 +5463,10 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
         if (filtered.length === 0) {
             return 0;
         }
-        const tracksDurations = await Promise.all(filtered.map(x => x.computeDuration(options)));
-        return Math.max(...tracksDurations);
+        // Only count the durations of tracks that have at least one packet
+        const tracksDurations = await Promise.all(filtered.map(x => x.computeDurationOrNull(options)));
+        const result = Math.max(...tracksDurations.map(x => x ?? -Infinity));
+        return result === -Infinity ? 0 : result;
     }
     /**
      * Gets the duration (end timestamp) in seconds of the input file from metadata stored in the file. This value may
@@ -5414,10 +5596,15 @@ class Input extends _misc_js__WEBPACK_IMPORTED_MODULE_2__/* .EventEmitter */ .bk
             return;
         }
         this._disposed = true;
+        for (const callback of this._disposeCallbacks) {
+            callback();
+        }
+        this._disposeCallbacks.clear();
         for (const ref of this._sourceRefs) {
             ref.free();
         }
         this._sourceRefs.length = 0;
+        this._sourceCache.length = 0;
         if (this._demuxerPromise) {
             // The demuxer promise may already be rejected after failed format detection.
             void this._demuxerPromise
@@ -5524,6 +5711,7 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
         this.psshBoxes = [];
         this.currentFragment = null;
         this.isReadingTraf = false;
+        this.currentFragmentTrackState = null;
         /**
          * Caches the last fragment that was read. Based on the assumption that there will be multiple reads to the
          * same fragment in quick succession.
@@ -5585,11 +5773,24 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                     if (this.movieTimescale === -1) {
                         throw new Error('Invalid moov box: missing mvhd box.');
                     }
+                    // A special metadata tag used by iTunes to communicate priming delay and other things
+                    const iTunSmpb = this.metadataTags.raw?.['iTunSMPB'];
                     for (const track of this.tracks) {
-                        // Modify the edit list offset based on the previous segment durations. They are in different
-                        // timescales, so we first convert to seconds and then into the track timescale.
+                        if (typeof iTunSmpb === 'string'
+                            && track.info?.type === 'audio'
+                            && track.info.codec === 'aac'
+                            && track.timestampOffset === 0 // Only apply it if we don't already have an offset
+                        ) {
+                            const priming = Number.parseInt(iTunSmpb.trim().split(/\s+/)[1] ?? '', 16);
+                            if (priming > 0) {
+                                const primingInSeconds = priming / track.info.sampleRate;
+                                track.timestampOffset = Math.round(primingInSeconds * track.timescale);
+                            }
+                        }
+                        // Modify the timestamp offset based on the previous edit list segment durations. They are in
+                        // different timescales, so we first convert to seconds and then into the track timescale.
                         const previousSegmentDurationsInSeconds = track.editListPreviousSegmentDurations / this.movieTimescale;
-                        track.editListOffset -= Math.round(previousSegmentDurationsInSeconds * track.timescale);
+                        track.timestampOffset -= Math.round(previousSegmentDurationsInSeconds * track.timescale);
                     }
                     lookForMfraBox = this.isFragmented
                         && this.reader.fileSize !== null
@@ -5610,7 +5811,10 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                 }
                 currentPos = startPos + boxInfo.totalSize;
             }
-            if (!foundMovieBoxes && this.input._initInput) {
+            if (!foundMovieBoxes) {
+                if (!this.input._initInput) {
+                    throw new Error('No "moov" box found; the file is invalid or incomplete.');
+                }
                 // A segment file is allowed to hold zero fragments, in which case there's no moof box to key off of.
                 // It's still a perfectly valid segment, so let's take the tracks from the init input.
                 await this.copyMetadataFromInitInput(this.input._initInput);
@@ -5686,10 +5890,9 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                 sampleTableByteOffset: null,
                 sampleTable: null,
                 fragmentLookupTable: [],
-                currentFragmentState: null,
                 fragmentPositionCache: [],
                 editListPreviousSegmentDurations: foreignTrack.editListPreviousSegmentDurations,
-                editListOffset: foreignTrack.editListOffset,
+                timestampOffset: foreignTrack.timestampOffset,
                 encryptionInfo: foreignTrack.encryptionInfo,
                 encryptionAuxInfo: null,
                 frmaCodecString: null,
@@ -5808,12 +6011,12 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                         });
                     }
                     // Instead of determining the chunk's size by looping over the samples sizes in the sample table, we
-                    // can directly compute it as we know how many PCM frames are in this chunk, and the size of each
-                    // PCM frame. This also improves compatibility with some files which fail to write proper sample
-                    // size values into their sample tables in the PCM case.
-                    const chunkSize = chunkEntry.samplesPerChunk
-                        * pcmInfo.sampleSize
-                        * internalTrack.info.numberOfChannels;
+                    // can directly compute it as we know how many PCM frames are in this chunk (from its duration, as a
+                    // sample may span more than one frame), and the size of each PCM frame. This also improves
+                    // compatibility with some files which fail to write proper sample size values into their sample
+                    // tables in the PCM case.
+                    const frameCount = Math.round(delta * internalTrack.info.sampleRate / internalTrack.timescale);
+                    const chunkSize = frameCount * pcmInfo.sampleSize * internalTrack.info.numberOfChannels;
                     newSampleSizes.push(chunkSize);
                 }
                 // The new samples are numbered consecutively, even if the chunks don't start at the first one
@@ -5876,95 +6079,117 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
         }
         return sampleTable;
     }
-    async readFragment(startPos) {
+    readFragment(startPos) {
         if (this.lastReadFragment?.moofOffset === startPos) {
-            return this.lastReadFragment;
+            // Also covers reads still in progress, so concurrent reads of the same fragment share all the work
+            return this.lastReadFragment.promise;
         }
-        let headerSlice = this.reader.requestSliceRange(startPos, _isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .MIN_BOX_HEADER_SIZE */ .ZM, _isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .MAX_BOX_HEADER_SIZE */ .Xk);
-        if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(headerSlice))
-            headerSlice = await headerSlice;
-        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(headerSlice);
-        const moofBoxInfo = (0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readBoxHeader */ .Vl)(headerSlice);
-        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(moofBoxInfo?.name === 'moof');
-        let entireSlice = this.reader.requestSlice(startPos, moofBoxInfo.totalSize);
-        if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(entireSlice))
-            entireSlice = await entireSlice;
-        if (!entireSlice)
-            return null; // The moof box is cut off
-        this.traverseBox(entireSlice);
-        const fragment = this.lastReadFragment;
-        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(fragment && fragment.moofOffset === startPos);
-        this.fragmentSummaries.set(startPos, {
-            moofSize: fragment.moofSize,
-            trackIds: new Set(fragment.trackData.keys()),
-        });
-        for (const [, trackData] of fragment.trackData) {
-            const track = trackData.track;
-            const { fragmentPositionCache } = track;
-            if (!trackData.startTimestampIsFinal) {
-                // It may be that some tracks don't define the base decode time, i.e. when the fragment begins. This
-                // we'll need to figure out the start timestamp another way. We'll compute the timestamp by accessing
-                // the lookup entries and fragment cache, which works out nicely with the lookup algorithm: If these
-                // exist, then the lookup will automatically start at the furthest possible point. If they don't, the
-                // lookup starts sequentially from the start, incrementally summing up all fragment durations. It's sort
-                // of implicit, but it ends up working nicely.
-                // The table is sorted by timestamp, which for any sane file means it's also sorted by offset
-                const lookupEntryIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .binarySearchExact */ .pl)(track.fragmentLookupTable, fragment.moofOffset, x => x.moofOffset);
-                const lookupEntry = track.fragmentLookupTable[lookupEntryIndex];
-                const lookupEntryIsValid = lookupEntry
-                    && trackData.trunSampleCounts.length >= lookupEntry.trunNumber
-                    && trackData.trunSampleCounts[lookupEntry.trunNumber - 1] >= lookupEntry.sampleNumber;
-                if (lookupEntryIsValid) {
-                    // We ignore traf number here, since we've already matched based on track ID
-                    let sampleIndex = 0;
-                    for (let i = 1; i < lookupEntry.trunNumber; i++) {
-                        sampleIndex += trackData.trunSampleCounts[i - 1];
-                    }
-                    sampleIndex += lookupEntry.sampleNumber - 1;
-                    const sample = trackData.samples[sampleIndex];
-                    (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(sample); // Must hold due to the above range checks
-                    // The timestamp in the lookup entry describes the timestamp of the referenced sample
-                    const timestampOffset = lookupEntry.timestamp - sample.presentationTimestamp;
-                    offsetFragmentTrackDataByTimestamp(trackData, timestampOffset);
-                }
-                else {
-                    const lastCacheIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .binarySearchLessOrEqual */ .eE)(fragmentPositionCache, fragment.moofOffset - 1, x => x.moofOffset);
-                    if (lastCacheIndex !== -1) {
-                        // Let's use the end timestamp of the previous fragment in the cache
-                        const lastCache = fragmentPositionCache[lastCacheIndex];
-                        offsetFragmentTrackDataByTimestamp(trackData, lastCache.endTimestamp);
+        const promise = (async () => {
+            let headerSlice = this.reader.requestSliceRange(startPos, _isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .MIN_BOX_HEADER_SIZE */ .ZM, _isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .MAX_BOX_HEADER_SIZE */ .Xk);
+            if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(headerSlice))
+                headerSlice = await headerSlice;
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(headerSlice);
+            const moofBoxInfo = (0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readBoxHeader */ .Vl)(headerSlice);
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(moofBoxInfo?.name === 'moof');
+            let entireSlice = this.reader.requestSlice(startPos, moofBoxInfo.totalSize);
+            if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(entireSlice))
+                entireSlice = await entireSlice;
+            if (!entireSlice)
+                return null; // The moof box is cut off
+            this.traverseBox(entireSlice);
+            // The moof box case leaves the parsed fragment for us to pick up
+            const fragment = this.currentFragment;
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(fragment && fragment.moofOffset === startPos);
+            this.currentFragment = null;
+            this.fragmentSummaries.set(startPos, {
+                moofSize: fragment.moofSize,
+                trackIds: new Set(fragment.trackData.keys()),
+            });
+            for (const [, trackData] of fragment.trackData) {
+                const track = trackData.track;
+                const { fragmentPositionCache } = track;
+                if (!trackData.startTimestampIsFinal) {
+                    // It may be that some tracks don't define the base decode time, i.e. when the fragment begins. This
+                    // we'll need to figure out the start timestamp another way. We'll compute the timestamp by
+                    // accessing the lookup entries and fragment cache, which works out nicely with the lookup
+                    // algorithm: If these exist, then the lookup will automatically start at the furthest possible
+                    // point. If they don't, the lookup starts sequentially from the start, incrementally summing up all
+                    // fragment durations. It's sort of implicit, but it ends up working nicely.
+                    // The table is sorted by timestamp, which for any sane file means it's also sorted by offset
+                    const lookupEntryIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .binarySearchExact */ .pl)(track.fragmentLookupTable, fragment.moofOffset, x => x.moofOffset);
+                    const lookupEntry = track.fragmentLookupTable[lookupEntryIndex];
+                    const lookupEntryIsValid = lookupEntry
+                        && trackData.trunSampleCounts.length >= lookupEntry.trunNumber
+                        && trackData.trunSampleCounts[lookupEntry.trunNumber - 1] >= lookupEntry.sampleNumber;
+                    if (lookupEntryIsValid) {
+                        // We ignore traf number here, since we've already matched based on track ID
+                        let sampleIndex = 0;
+                        for (let i = 1; i < lookupEntry.trunNumber; i++) {
+                            sampleIndex += trackData.trunSampleCounts[i - 1];
+                        }
+                        sampleIndex += lookupEntry.sampleNumber - 1;
+                        const sample = trackData.samples[sampleIndex];
+                        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(sample); // Must hold due to the above range checks
+                        // The timestamp in the lookup entry describes the timestamp of the referenced sample
+                        const timestampOffset = lookupEntry.timestamp - sample.presentationTimestamp;
+                        offsetFragmentTrackDataByTimestamp(trackData, timestampOffset);
                     }
                     else {
-                        // We're the first fragment I guess, "offset by 0"
+                        const lastCacheIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .binarySearchLessOrEqual */ .eE)(fragmentPositionCache, fragment.moofOffset - 1, x => x.moofOffset);
+                        if (lastCacheIndex !== -1) {
+                            // Let's continue decoding where the previous fragment in the cache left off
+                            const lastCache = fragmentPositionCache[lastCacheIndex];
+                            offsetFragmentTrackDataByTimestamp(trackData, lastCache.endDecodeTimestamp);
+                        }
+                        else {
+                            // We're the first fragment, so we continue where the samples in the moov box end (which is
+                            // at 0 if there are none)
+                            const lastTimingEntry = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .last */ ._g)(this.getSampleTableForTrack(track).sampleTimingEntries);
+                            if (lastTimingEntry) {
+                                const { startDecodeTimestamp, count, delta } = lastTimingEntry;
+                                offsetFragmentTrackDataByTimestamp(trackData, startDecodeTimestamp + count * delta);
+                            }
+                        }
+                    }
+                    trackData.startTimestampIsFinal = true;
+                }
+                // Let's remember that a fragment with a given timestamp is here, speeding up future lookups if no
+                // lookup table exists
+                const insertionIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .binarySearchLessOrEqual */ .eE)(fragmentPositionCache, trackData.startTimestamp, x => x.startTimestamp);
+                const previousEntry = fragmentPositionCache[insertionIndex];
+                const nextEntry = fragmentPositionCache[insertionIndex + 1];
+                // Only remember it if the timestamp order matches the moof offset order
+                if ((!previousEntry || previousEntry.moofOffset < fragment.moofOffset)
+                    && (!nextEntry || nextEntry.moofOffset > fragment.moofOffset)) {
+                    fragmentPositionCache.splice(insertionIndex + 1, 0, {
+                        moofOffset: fragment.moofOffset,
+                        startTimestamp: trackData.startTimestamp,
+                        endDecodeTimestamp: trackData.endDecodeTimestamp,
+                        hasKeyFrame: trackData.firstKeyFrameTimestamp !== null,
+                    });
+                }
+                // If senc wasn't parsed but saiz+saio were, fetch the aux info now and stamp each sample with it
+                if (trackData.encryptionAuxInfo && track.encryptionInfo) {
+                    const entries = await resolveEncryptionAuxInfo(this.reader, track.encryptionInfo, trackData.encryptionAuxInfo);
+                    for (let i = 0; i < Math.min(trackData.samples.length, entries.length); i++) {
+                        const entry = entries[i];
+                        trackData.samples[i].encryption = entry;
                     }
                 }
-                trackData.startTimestampIsFinal = true;
             }
-            // Let's remember that a fragment with a given timestamp is here, speeding up future lookups if no
-            // lookup table exists
-            const insertionIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .binarySearchLessOrEqual */ .eE)(fragmentPositionCache, trackData.startTimestamp, x => x.startTimestamp);
-            const previousEntry = fragmentPositionCache[insertionIndex];
-            const nextEntry = fragmentPositionCache[insertionIndex + 1];
-            // Only remember it if the timestamp order matches the moof offset order
-            if ((!previousEntry || previousEntry.moofOffset < fragment.moofOffset)
-                && (!nextEntry || nextEntry.moofOffset > fragment.moofOffset)) {
-                fragmentPositionCache.splice(insertionIndex + 1, 0, {
-                    moofOffset: fragment.moofOffset,
-                    startTimestamp: trackData.startTimestamp,
-                    endTimestamp: trackData.endTimestamp,
-                    hasKeyFrame: trackData.firstKeyFrameTimestamp !== null,
-                });
+            return fragment;
+        })();
+        this.lastReadFragment = {
+            moofOffset: startPos,
+            promise,
+        };
+        // A failed read shouldn't stick around
+        promise.catch(() => {
+            if (this.lastReadFragment?.promise === promise) {
+                this.lastReadFragment = null;
             }
-            // If senc wasn't parsed but saiz+saio were, fetch the aux info now and stamp each sample with it
-            if (trackData.encryptionAuxInfo && track.encryptionInfo) {
-                const entries = await resolveEncryptionAuxInfo(this.reader, track.encryptionInfo, trackData.encryptionAuxInfo);
-                for (let i = 0; i < Math.min(trackData.samples.length, entries.length); i++) {
-                    const entry = entries[i];
-                    trackData.samples[i].encryption = entry;
-                }
-            }
-        }
-        return fragment;
+        });
+        return promise;
     }
     readContiguousBoxes(slice) {
         if (this.boxNestingDepth === MAX_BOX_NESTING_DEPTH) {
@@ -6073,10 +6298,9 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                         sampleTableByteOffset: -1,
                         sampleTable: null,
                         fragmentLookupTable: [],
-                        currentFragmentState: null,
                         fragmentPositionCache: [],
                         editListPreviousSegmentDurations: 0,
-                        editListOffset: 0,
+                        timestampOffset: 0,
                         encryptionInfo: null,
                         encryptionAuxInfo: null,
                         frmaCodecString: null,
@@ -6173,7 +6397,7 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             break;
                         }
                         track.editListPreviousSegmentDurations = previousSegmentDurations;
-                        track.editListOffset = mediaTime;
+                        track.timestampOffset = mediaTime;
                         relevantEntryFound = true;
                     }
                 }
@@ -6196,6 +6420,10 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                         slice.skip(16);
                         track.timescale = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
                         track.durationInMediaTimescale = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU64Be */ .th)(slice);
+                    }
+                    if (track.durationInMediaTimescale === 2 ** (version === 1 ? 64 : 32) - 1) {
+                        // All ones means the duration is unknown
+                        track.durationInMediaTimescale = -1;
                     }
                     if (track.timescale === 0) {
                         throw new Error('Invalid mdhd box: timescale must not be 0.');
@@ -6235,6 +6463,7 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             colorSpace: { ..._misc_js__WEBPACK_IMPORTED_MODULE_4__/* .EMPTY_COLOR_SPACE */ .jW },
                             avcType: null,
                             avcCodecInfo: null,
+                            hevcType: null,
                             hevcCodecInfo: null,
                             vp9CodecInfo: null,
                             av1CodecInfo: null,
@@ -6308,6 +6537,7 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             }
                             else if (codecName === 'hvc1' || codecName === 'hev1') {
                                 track.info.codec = 'hevc';
+                                track.info.hevcType = codecName;
                             }
                             else if (codecName === 'vp08') {
                                 track.info.codec = 'vp8';
@@ -6357,7 +6587,8 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                                 }
                             }
                             track.info.numberOfChannels = channelCount;
-                            track.info.sampleRate = sampleRate;
+                            // A sample rate that doesn't fit is written as 0, making the media timescale our best guess
+                            track.info.sampleRate = sampleRate || track.timescale;
                             track.frmaCodecString = null;
                             this.readContiguousBoxes(slice.slice(slice.filePos, (sampleBoxStartPos + sampleBoxInfo.totalSize) - slice.filePos));
                             const codecName = lowercaseBoxName === 'enca'
@@ -6367,6 +6598,9 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             // developer.apple.com/documentation/quicktime-file-format/sound_sample_descriptions/
                             if (codecName === 'mp4a') {
                                 // The codec is set by the esds box
+                            }
+                            else if (codecName === '.mp3') {
+                                track.info.codec = 'mp3';
                             }
                             else if (codecName === 'opus') {
                                 track.info.codec = 'opus';
@@ -6502,6 +6736,9 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                                     if (isFloat) {
                                         if (sampleSize === 32) {
                                             track.info.codec = isBigEndian ? 'pcm-f32be' : 'pcm-f32';
+                                        }
+                                        else if (sampleSize === 64) {
+                                            track.info.codec = isBigEndian ? 'pcm-f64be' : 'pcm-f64';
                                         }
                                     }
                                     else {
@@ -6862,6 +7099,17 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                 }
                 ;
                 break;
+            case 'srat':
+                {
+                    const track = this.currentTrack;
+                    if (!track || track.info?.type !== 'audio') {
+                        break;
+                    }
+                    slice.skip(4); // Version + flags
+                    track.info.sampleRate = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
+                }
+                ;
+                break;
             case 'dOps':
                 { // Used for Opus audio
                     const track = this.currentTrack;
@@ -6875,13 +7123,10 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                     const inputSampleRate = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
                     const outputGain = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readI16Be */ .iH)(slice);
                     const channelMappingFamily = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU8 */ .eo)(slice);
-                    let channelMappingTable;
-                    if (channelMappingFamily !== 0) {
-                        channelMappingTable = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readBytes */ .io)(slice, 2 + outputChannelCount);
-                    }
-                    else {
-                        channelMappingTable = new Uint8Array(0);
-                    }
+                    // Taking all of the rest also keeps the demixing matrix of family 3, which replaces the channel mapping
+                    const channelMappingTable = channelMappingFamily !== 0
+                        ? (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readBytes */ .io)(slice, boxInfo.contentSize - 11)
+                        : new Uint8Array(0);
                     // https://datatracker.ietf.org/doc/html/draft-ietf-codec-oggopus-06
                     const description = new Uint8Array(8 + 1 + 1 + 2 + 4 + 2 + 1 + channelMappingTable.byteLength);
                     const view = new DataView(description.buffer);
@@ -7336,11 +7581,14 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                     };
                     try {
                         this.readContiguousBoxes(slice.slice(contentStartPos, boxInfo.contentSize));
-                        this.lastReadFragment = this.currentFragment;
+                    }
+                    catch (error) {
+                        this.currentFragment = null;
+                        throw error;
                     }
                     finally {
-                        this.currentFragment = null;
                         this.currentTrack = null;
+                        this.currentFragmentTrackState = null;
                     }
                 }
                 ;
@@ -7357,9 +7605,12 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                     finally {
                         this.isReadingTraf = false;
                     }
+                    const fragmentTrackState = this.currentFragmentTrackState;
+                    this.currentFragmentTrackState = null;
                     // It is possible that there is no current track, for example when we don't care about the track
                     // referenced in the track fragment header.
                     if (this.currentTrack) {
+                        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(fragmentTrackState);
                         const trackData = this.currentFragment.trackData.get(this.currentTrack.id);
                         cond: if (trackData) {
                             if (trackData.samples.length === 0) {
@@ -7388,19 +7639,17 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             const lastSample = trackData.samples[(0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .last */ ._g)(trackData.presentationTimestamps).sampleIndex];
                             trackData.startTimestamp = firstSample.presentationTimestamp;
                             trackData.endTimestamp = lastSample.presentationTimestamp + lastSample.duration;
-                            const { currentFragmentState } = this.currentTrack;
-                            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(currentFragmentState);
-                            if (currentFragmentState.startTimestamp !== null) {
-                                offsetFragmentTrackDataByTimestamp(trackData, currentFragmentState.startTimestamp);
+                            trackData.endDecodeTimestamp = fragmentTrackState.currentTimestamp;
+                            if (fragmentTrackState.startTimestamp !== null) {
+                                offsetFragmentTrackDataByTimestamp(trackData, fragmentTrackState.startTimestamp);
                                 trackData.startTimestampIsFinal = true;
                             }
                             // Transfer the buffered saiz+saio state onto the track data, so readFragment can resolve it
                             // once all boxes are parsed. Only relevant if senc wasn't already used to populate samples.
-                            if (currentFragmentState.encryptionAuxInfo && !trackData.samples[0].encryption) {
-                                trackData.encryptionAuxInfo = currentFragmentState.encryptionAuxInfo;
+                            if (fragmentTrackState.encryptionAuxInfo && !trackData.samples[0].encryption) {
+                                trackData.encryptionAuxInfo = fragmentTrackState.encryptionAuxInfo;
                             }
                         }
-                        this.currentTrack.currentFragmentState = null;
                         this.currentTrack = null;
                     }
                 }
@@ -7424,7 +7673,7 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
             case 'tfhd':
                 {
                     // Only the first tfhd of a traf counts; anywhere else, there'd be no traf to finish the track data
-                    if (!this.currentFragment || !this.isReadingTraf || this.currentTrack) {
+                    if (!this.currentFragment || !this.isReadingTraf || this.currentFragmentTrackState) {
                         break;
                     }
                     slice.skip(1); // Version
@@ -7437,18 +7686,9 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                     const durationIsEmpty = Boolean(flags & 0x010000);
                     const defaultBaseIsMoof = Boolean(flags & 0x020000);
                     const trackId = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
-                    const track = this.idToTrack.get(trackId);
-                    if (!track) {
-                        // We don't care about this track
-                        break;
-                    }
-                    if (this.currentFragment.trackData.has(trackId)) {
-                        _logging_js__WEBPACK_IMPORTED_MODULE_13__/* .Logging */ .y._warn(`Multiple traf boxes for track ${trackId} in the same moof box; skipping.`);
-                        break;
-                    }
                     const defaults = this.fragmentTrackDefaults.get(trackId);
-                    this.currentTrack = track;
-                    track.currentFragmentState = {
+                    // Even tracks we ignore get this state, since their data still shifts the implicit base data offset
+                    const fragmentTrackState = {
                         baseDataOffset: this.currentFragment.implicitBaseDataOffset,
                         sampleDescriptionIndex: defaults?.defaultSampleDescriptionIndex ?? null,
                         defaultSampleDuration: defaults?.defaultSampleDuration ?? null,
@@ -7456,50 +7696,67 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                         defaultSampleFlags: defaults?.defaultSampleFlags ?? null,
                         startTimestamp: null,
                         encryptionAuxInfo: null,
+                        currentOffset: null,
+                        currentTimestamp: 0,
                     };
+                    this.currentFragmentTrackState = fragmentTrackState;
                     if (baseDataOffsetPresent) {
-                        track.currentFragmentState.baseDataOffset = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU64Be */ .th)(slice);
+                        fragmentTrackState.baseDataOffset = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU64Be */ .th)(slice);
                     }
                     else if (defaultBaseIsMoof) {
-                        track.currentFragmentState.baseDataOffset = this.currentFragment.moofOffset;
+                        fragmentTrackState.baseDataOffset = this.currentFragment.moofOffset;
                     }
                     if (sampleDescriptionIndexPresent) {
-                        track.currentFragmentState.sampleDescriptionIndex = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
+                        fragmentTrackState.sampleDescriptionIndex = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
                     }
                     if (defaultSampleDurationPresent) {
-                        track.currentFragmentState.defaultSampleDuration = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
+                        fragmentTrackState.defaultSampleDuration = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
                     }
                     if (defaultSampleSizePresent) {
-                        track.currentFragmentState.defaultSampleSize = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
+                        fragmentTrackState.defaultSampleSize = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
                     }
                     if (defaultSampleFlagsPresent) {
-                        track.currentFragmentState.defaultSampleFlags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
+                        fragmentTrackState.defaultSampleFlags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
                     }
                     if (durationIsEmpty) {
-                        track.currentFragmentState.defaultSampleDuration = 0;
+                        fragmentTrackState.defaultSampleDuration = 0;
                     }
+                    const track = this.idToTrack.get(trackId);
+                    if (!track) {
+                        // We don't care about this track
+                        break;
+                    }
+                    if (this.currentFragment.trackData.has(trackId)) {
+                        // Note that we don't actually skip the parsing of the trun. We can't, because it's necessary for
+                        // incrementing the data offset.
+                        _logging_js__WEBPACK_IMPORTED_MODULE_13__/* .Logging */ .y._warn(`Multiple traf boxes for track ${trackId} in the same moof box; ignoring the samples of all but`
+                            + ' the first.');
+                        break;
+                    }
+                    this.currentTrack = track;
                 }
                 ;
                 break;
             case 'tfdt':
                 {
-                    const track = this.currentTrack;
-                    if (!track?.currentFragmentState) {
+                    if (!this.currentFragmentTrackState) {
                         break;
                     }
                     const version = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU8 */ .eo)(slice);
                     slice.skip(3); // Flags
                     const baseMediaDecodeTime = version === 0 ? (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice) : (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU64Be */ .th)(slice);
-                    track.currentFragmentState.startTimestamp = baseMediaDecodeTime;
+                    this.currentFragmentTrackState.startTimestamp = baseMediaDecodeTime;
                 }
                 ;
                 break;
             case 'trun':
                 {
-                    const track = this.currentTrack;
-                    if (!track?.currentFragmentState || !this.currentFragment) {
+                    const fragmentTrackState = this.currentFragmentTrackState;
+                    if (!fragmentTrackState || !this.currentFragment) {
                         break;
                     }
+                    // Can be null if we don't care about the track (still needs parsing tho)
+                    const track = this.currentTrack;
                     slice.skip(1); // Version
                     const flags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU24Be */ .n2)(slice);
                     const dataOffsetPresent = Boolean(flags & 0x000001);
@@ -7509,7 +7766,7 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                     const sampleFlagsPresent = Boolean(flags & 0x000400);
                     const sampleCompositionTimeOffsetsPresent = Boolean(flags & 0x000800);
                     const sampleCount = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
-                    const { defaultSampleDuration, defaultSampleSize, defaultSampleFlags } = track.currentFragmentState;
+                    const { defaultSampleDuration, defaultSampleSize, defaultSampleFlags } = fragmentTrackState;
                     if (sampleCount > 0
                         && ((!sampleDurationPresent && defaultSampleDuration === null)
                             || (!sampleSizePresent && defaultSampleSize === null)
@@ -7529,34 +7786,32 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                     if (firstSampleFlagsPresent) {
                         firstSampleFlags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
                     }
-                    let trackData;
-                    if (this.currentFragment.trackData.has(track.id)) {
-                        trackData = this.currentFragment.trackData.get(track.id);
-                        if (dataOffset !== null) {
-                            trackData.currentOffset = track.currentFragmentState.baseDataOffset + dataOffset;
+                    // "If the data-offset is not present, then the data for this run starts immediately after the data of
+                    // the previous run, or at the base-data-offset defined by the track fragment header if this is the
+                    // first run in a track fragment"
+                    let currentOffset = dataOffset !== null
+                        ? fragmentTrackState.baseDataOffset + dataOffset
+                        : fragmentTrackState.currentOffset ?? fragmentTrackState.baseDataOffset;
+                    let trackData = null;
+                    if (track) {
+                        trackData = this.currentFragment.trackData.get(track.id) ?? null;
+                        if (!trackData) {
+                            trackData = {
+                                track,
+                                startTimestamp: 0,
+                                endTimestamp: 0,
+                                endDecodeTimestamp: 0,
+                                firstKeyFrameTimestamp: null,
+                                samples: [],
+                                presentationTimestamps: [],
+                                startTimestampIsFinal: false,
+                                trunSampleCounts: [],
+                                encryptionAuxInfo: null,
+                            };
+                            this.currentFragment.trackData.set(track.id, trackData);
                         }
-                        else {
-                            // "If the data-offset is not present, then the data for this run starts immediately after the
-                            // data of the previous run"
-                        }
+                        trackData.trunSampleCounts.push(sampleCount);
                     }
-                    else {
-                        trackData = {
-                            track,
-                            currentTimestamp: 0,
-                            currentOffset: track.currentFragmentState.baseDataOffset + (dataOffset ?? 0),
-                            startTimestamp: 0,
-                            endTimestamp: 0,
-                            firstKeyFrameTimestamp: null,
-                            samples: [],
-                            presentationTimestamps: [],
-                            startTimestampIsFinal: false,
-                            trunSampleCounts: [],
-                            encryptionAuxInfo: null,
-                        };
-                        this.currentFragment.trackData.set(track.id, trackData);
-                    }
-                    trackData.trunSampleCounts.push(sampleCount);
                     for (let i = 0; i < sampleCount; i++) {
                         let sampleDuration;
                         if (sampleDurationPresent) {
@@ -7589,19 +7844,19 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             // safe to do this.
                             sampleCompositionTimeOffset = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readI32Be */ .Ar)(slice);
                         }
-                        const isKeyFrame = !(sampleFlags & 0x00010000);
-                        trackData.samples.push({
-                            presentationTimestamp: trackData.currentTimestamp + sampleCompositionTimeOffset,
+                        trackData?.samples.push({
+                            presentationTimestamp: fragmentTrackState.currentTimestamp + sampleCompositionTimeOffset,
                             duration: sampleDuration,
-                            byteOffset: trackData.currentOffset,
+                            byteOffset: currentOffset,
                             byteSize: sampleSize,
-                            isKeyFrame,
+                            isKeyFrame: !(sampleFlags & 0x00010000),
                             encryption: null,
                         });
-                        trackData.currentOffset += sampleSize;
-                        trackData.currentTimestamp += sampleDuration;
+                        currentOffset += sampleSize;
+                        fragmentTrackState.currentTimestamp += sampleDuration;
                     }
-                    this.currentFragment.implicitBaseDataOffset = trackData.currentOffset;
+                    fragmentTrackState.currentOffset = currentOffset;
+                    this.currentFragment.implicitBaseDataOffset = currentOffset;
                 }
                 ;
                 break;
@@ -7628,7 +7883,7 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                     if (defaultSampleInfoSize === 0 && sampleCount > 0) {
                         sampleSizes = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readBytes */ .io)(slice, sampleCount);
                     }
-                    const aux = getOrCreateEncryptionAuxInfo(track);
+                    const aux = getOrCreateEncryptionAuxInfo(track, this.currentFragmentTrackState);
                     aux.defaultSampleInfoSize = defaultSampleInfoSize;
                     aux.sampleSizes = sampleSizes;
                     aux.sampleCount = sampleCount;
@@ -7659,11 +7914,12 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                         _logging_js__WEBPACK_IMPORTED_MODULE_13__/* .Logging */ .y._warn('Multiple saio entries are not supported; using the first offset only.');
                     }
                     let offset = version === 0 ? (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice) : Number((0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU64Be */ .th)(slice));
-                    // Per ISO/IEC 23001-7: when saio is inside a moof, offsets are relative to the start of the moof box.
+                    // Per ISO/IEC 14496-12: when saio is inside a traf, offsets are relative to its base data offset
                     if (this.currentFragment) {
-                        offset += this.currentFragment.moofOffset;
+                        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(this.currentFragmentTrackState);
+                        offset += this.currentFragmentTrackState.baseDataOffset;
                     }
-                    const aux = getOrCreateEncryptionAuxInfo(track);
+                    const aux = getOrCreateEncryptionAuxInfo(track, this.currentFragmentTrackState);
                     aux.offset = offset;
                 }
                 ;
@@ -7747,6 +8003,17 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                                 ;
                                 break;
                             case '©nam':
+                                {
+                                    // Unlike name, ©nam holds international text
+                                    if (this.currentTrack) {
+                                        this.currentTrack.name = (0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readMetadataStringShort */ .$L)(slice);
+                                    }
+                                    else {
+                                        this.metadataTags.title ??= (0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readMetadataStringShort */ .$L)(slice);
+                                    }
+                                }
+                                ;
+                                break;
                             case 'name':
                                 {
                                     if (this.currentTrack) {
@@ -7801,8 +8068,8 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             case '©day':
                                 {
                                     if (!this.currentTrack) {
-                                        const date = new Date((0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readMetadataStringShort */ .$L)(slice));
-                                        if (!Number.isNaN(date.getTime())) {
+                                        const date = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .parseIsoSuffix */ .G4)((0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readMetadataStringShort */ .$L)(slice));
+                                        if (date) {
                                             this.metadataTags.date ??= date;
                                         }
                                     }
@@ -7886,7 +8153,33 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             // An entry exists for this number
                             metadataKey = this.currentMetadataKeys.get(nameAsNumber);
                         }
-                        const data = (0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readDataBox */ .Cp)(slice);
+                        let data = null;
+                        if (metadataKey === '----') {
+                            // Freeform atom, made up of a 'mean' (namespace), a 'name' and a 'data' atom
+                            let name = null;
+                            const freeformSlice = slice.slice(slice.filePos, boxInfo.contentSize);
+                            const childIterator = this.iterateContiguousBoxes(freeformSlice);
+                            for (const { boxInfo: childBoxInfo, slice: childSlice } of childIterator) {
+                                if (childBoxInfo.name === 'name' && name === null) {
+                                    if (childBoxInfo.contentSize < 4) {
+                                        throw new Error('Invalid \'name\' box: too small.');
+                                    }
+                                    childSlice.skip(4); // Version + flags
+                                    name = _misc_js__WEBPACK_IMPORTED_MODULE_4__/* .textDecoder */ .su.decode((0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readBytes */ .io)(childSlice, childBoxInfo.contentSize - 4));
+                                }
+                                else if (childBoxInfo.name === 'data' && data === null) {
+                                    childSlice.filePos -= childBoxInfo.headerSize;
+                                    data = (0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readDataBox */ .Cp)(childSlice);
+                                }
+                            }
+                            if (name === null) {
+                                continue;
+                            }
+                            metadataKey = name;
+                        }
+                        else {
+                            data = (0,_isobmff_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readDataBox */ .Cp)(slice);
+                        }
                         this.metadataTags.raw ??= {};
                         this.metadataTags.raw[metadataKey] ??= data;
                         switch (metadataKey) {
@@ -7979,8 +8272,8 @@ class IsobmffDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_3__/* .Demuxer
                             case 'date':
                                 {
                                     if (typeof data === 'string') {
-                                        const date = new Date(data);
-                                        if (!Number.isNaN(date.getTime())) {
+                                        const date = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .parseIsoSuffix */ .G4)(data);
+                                        if (date) {
                                             this.metadataTags.date ??= date;
                                         }
                                     }
@@ -8084,9 +8377,7 @@ class IsobmffTrackBacking {
         this.internalTrack = internalTrack;
         this.packetToSampleIndex = new WeakMap();
         this.packetToFragmentLocation = new WeakMap();
-    }
-    getId() {
-        return this.internalTrack.id;
+        this.nextEac3Frames = new WeakMap();
     }
     getNumber() {
         const demuxer = this.internalTrack.demuxer;
@@ -8142,6 +8433,10 @@ class IsobmffTrackBacking {
             // must be computed instead.
             return null;
         }
+        if (track.demuxer.isFragmented && track.demuxer.getSampleTableForTrack(track).sampleCount > 0) {
+            // The duration only covers the samples in the moov box and not the fragments that follow
+            return null;
+        }
         ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(track.trackBacking);
         const firstPacket = await track.trackBacking.getFirstPacket({ metadataOnly: true });
         return (firstPacket?.timestamp ?? 0) + track.durationInMediaTimescale / track.timescale;
@@ -8155,37 +8450,23 @@ class IsobmffTrackBacking {
             // If there's a non-fragmented packet, always prefer that
             return regularPacket;
         }
-        return this.performFragmentedLookup(null, (fragment) => {
-            const trackData = fragment.trackData.get(this.internalTrack.id);
-            if (trackData) {
-                return {
-                    sampleIndex: 0,
-                    correctSampleFound: true,
-                };
-            }
-            return {
-                sampleIndex: -1,
-                correctSampleFound: false,
-            };
-        }, -Infinity, // Use -Infinity as a search timestamp to avoid using the lookup entries
-        Infinity, options);
+        return this.fetchFirstFragmentedPacket(false, options);
     }
     mapTimestampIntoTimescale(timestamp) {
         // Do a little rounding to catch cases where the result is very close to an integer. If it is, it's likely
         // that the number was originally an integer divided by the timescale. For stability, it's best
         // to return the integer in this case.
-        return (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .roundIfAlmostInteger */ .aI)(timestamp * this.internalTrack.timescale) + this.internalTrack.editListOffset;
+        return (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .roundIfAlmostInteger */ .aI)(timestamp * this.internalTrack.timescale) + this.internalTrack.timestampOffset;
     }
     async getPacket(timestamp, options) {
         const timestampInTimescale = this.mapTimestampIntoTimescale(timestamp);
         const sampleTable = this.internalTrack.demuxer.getSampleTableForTrack(this.internalTrack);
         const sampleIndex = getSampleIndexForTimestamp(sampleTable, timestampInTimescale);
-        const regularPacket = await this.fetchPacketForSampleIndex(sampleIndex, options);
-        if (!sampleTableIsEmpty(sampleTable) || !this.internalTrack.demuxer.isFragmented) {
-            // Prefer the non-fragmented packet
+        const regularPacket = await this.fetchPacketForSampleIndex(sampleIndex, options, timestampInTimescale);
+        if (!this.internalTrack.demuxer.isFragmented) {
             return regularPacket;
         }
-        return this.performFragmentedLookup(null, (fragment) => {
+        const fragmentedPacket = await this.performFragmentedLookup(null, (fragment) => {
             const trackData = fragment.trackData.get(this.internalTrack.id);
             if (!trackData) {
                 return { sampleIndex: -1, correctSampleFound: false };
@@ -8195,12 +8476,26 @@ class IsobmffTrackBacking {
             const correctSampleFound = index !== -1 && timestampInTimescale < trackData.endTimestamp;
             return { sampleIndex, correctSampleFound };
         }, timestampInTimescale, timestampInTimescale, options);
+        if (!regularPacket || !fragmentedPacket) {
+            return regularPacket ?? fragmentedPacket;
+        }
+        // The closer one wins
+        return regularPacket.timestamp > fragmentedPacket.timestamp ? regularPacket : fragmentedPacket;
     }
     async getNextPacket(packet, options) {
+        const nextEac3Frame = this.nextEac3Frames.get(packet);
+        if (nextEac3Frame) {
+            return nextEac3Frame;
+        }
         const regularSampleIndex = this.packetToSampleIndex.get(packet);
         if (regularSampleIndex !== undefined) {
             // Prefer the non-fragmented packet
-            return this.fetchPacketForSampleIndex(regularSampleIndex + 1, options);
+            const regularPacket = await this.fetchPacketForSampleIndex(regularSampleIndex + 1, options);
+            if (regularPacket || !this.internalTrack.demuxer.isFragmented) {
+                return regularPacket;
+            }
+            // The fragments come after the non-fragmented samples
+            return this.fetchFirstFragmentedPacket(false, options);
         }
         const locationInFragment = this.packetToFragmentLocation.get(packet);
         if (locationInFragment === undefined) {
@@ -8237,12 +8532,11 @@ class IsobmffTrackBacking {
         const timestampInTimescale = this.mapTimestampIntoTimescale(timestamp);
         const sampleTable = this.internalTrack.demuxer.getSampleTableForTrack(this.internalTrack);
         const sampleIndex = getKeyframeSampleIndexForTimestamp(sampleTable, timestampInTimescale);
-        const regularPacket = await this.fetchPacketForSampleIndex(sampleIndex, options);
-        if (!sampleTableIsEmpty(sampleTable) || !this.internalTrack.demuxer.isFragmented) {
-            // Prefer the non-fragmented packet
+        const regularPacket = await this.fetchPacketForSampleIndex(sampleIndex, options, timestampInTimescale);
+        if (!this.internalTrack.demuxer.isFragmented) {
             return regularPacket;
         }
-        return this.performFragmentedLookup(null, (fragment) => {
+        const fragmentedPacket = await this.performFragmentedLookup(null, (fragment) => {
             const trackData = fragment.trackData.get(this.internalTrack.id);
             if (!trackData) {
                 return { sampleIndex: -1, correctSampleFound: false };
@@ -8255,14 +8549,28 @@ class IsobmffTrackBacking {
             const correctSampleFound = index !== -1 && timestampInTimescale < trackData.endTimestamp;
             return { sampleIndex, correctSampleFound };
         }, timestampInTimescale, timestampInTimescale, options, true);
+        if (!regularPacket || !fragmentedPacket) {
+            return regularPacket ?? fragmentedPacket;
+        }
+        // The closer one wins
+        return regularPacket.timestamp > fragmentedPacket.timestamp ? regularPacket : fragmentedPacket;
     }
     async getNextKeyPacket(packet, options) {
+        const nextEac3Frame = this.nextEac3Frames.get(packet); // E-AC-3 frames are all key packets
+        if (nextEac3Frame) {
+            return nextEac3Frame;
+        }
         const regularSampleIndex = this.packetToSampleIndex.get(packet);
         if (regularSampleIndex !== undefined) {
             // Prefer the non-fragmented packet
             const sampleTable = this.internalTrack.demuxer.getSampleTableForTrack(this.internalTrack);
             const nextKeyFrameSampleIndex = getNextKeyframeIndexForSample(sampleTable, regularSampleIndex);
-            return this.fetchPacketForSampleIndex(nextKeyFrameSampleIndex, options);
+            const regularPacket = await this.fetchPacketForSampleIndex(nextKeyFrameSampleIndex, options);
+            if (regularPacket || !this.internalTrack.demuxer.isFragmented) {
+                return regularPacket;
+            }
+            // The fragments come after the non-fragmented samples
+            return this.fetchFirstFragmentedPacket(true, options);
         }
         const locationInFragment = this.packetToFragmentLocation.get(packet);
         if (locationInFragment === undefined) {
@@ -8299,7 +8607,18 @@ class IsobmffTrackBacking {
         }, -Infinity, // Use -Infinity as a search timestamp to avoid using the lookup entries
         Infinity, options);
     }
-    async fetchPacketForSampleIndex(sampleIndex, options) {
+    fetchFirstFragmentedPacket(keyPacketsOnly, options) {
+        return this.performFragmentedLookup(null, (fragment) => {
+            const trackData = fragment.trackData.get(this.internalTrack.id);
+            const sampleIndex = trackData?.samples.findIndex(x => !keyPacketsOnly || x.isKeyFrame) ?? -1;
+            return {
+                sampleIndex,
+                correctSampleFound: sampleIndex !== -1,
+            };
+        }, -Infinity, // Use -Infinity as a search timestamp to avoid using the lookup entries
+        Infinity, options);
+    }
+    async fetchPacketForSampleIndex(sampleIndex, options, searchTimestamp = -Infinity) {
         if (sampleIndex === -1) {
             return null;
         }
@@ -8308,8 +8627,12 @@ class IsobmffTrackBacking {
         if (!sampleInfo) {
             return null;
         }
+        const fileSize = this.internalTrack.demuxer.reader.fileSize;
+        if (fileSize !== null && sampleInfo.sampleOffset + sampleInfo.sampleSize > fileSize) {
+            return null; // Data is definitely outside
+        }
         let data;
-        if (options.metadataOnly) {
+        if (options.metadataOnly && this.internalTrack.info?.codec !== 'eac3') { // E-AC-3 is split by its data
             data = _packet_js__WEBPACK_IMPORTED_MODULE_5__/* .PLACEHOLDER_DATA */ .T;
         }
         else {
@@ -8334,22 +8657,29 @@ class IsobmffTrackBacking {
                 }
             }
         }
-        const timestamp = (sampleInfo.presentationTimestamp - this.internalTrack.editListOffset)
+        const timestamp = (sampleInfo.presentationTimestamp - this.internalTrack.timestampOffset)
             / this.internalTrack.timescale;
         const duration = sampleInfo.duration / this.internalTrack.timescale;
         const packet = new _packet_js__WEBPACK_IMPORTED_MODULE_5__/* .EncodedPacket */ .Z(data, sampleInfo.isKeyFrame ? 'key' : 'delta', timestamp, duration, sampleIndex, sampleInfo.sampleSize);
+        if (this.internalTrack.info?.codec === 'eac3') {
+            return this.splitEac3Sample(packet, options, searchTimestamp, this.packetToSampleIndex, sampleIndex);
+        }
         this.packetToSampleIndex.set(packet, sampleIndex);
         return packet;
     }
-    async fetchPacketInFragment(fragment, sampleIndex, options) {
+    async fetchPacketInFragment(fragment, sampleIndex, options, searchTimestamp) {
         if (sampleIndex === -1) {
             return null;
         }
         const trackData = fragment.trackData.get(this.internalTrack.id);
         const fragmentSample = trackData.samples[sampleIndex];
         (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(fragmentSample);
+        const fileSize = this.internalTrack.demuxer.reader.fileSize;
+        if (fileSize !== null && fragmentSample.byteOffset + fragmentSample.byteSize > fileSize) {
+            return null; // Data is definitely outside
+        }
         let data;
-        if (options.metadataOnly) {
+        if (options.metadataOnly && this.internalTrack.info?.codec !== 'eac3') { // E-AC-3 is split by its data
             data = _packet_js__WEBPACK_IMPORTED_MODULE_5__/* .PLACEHOLDER_DATA */ .T;
         }
         else {
@@ -8368,10 +8698,16 @@ class IsobmffTrackBacking {
                 }
             }
         }
-        const timestamp = (fragmentSample.presentationTimestamp - this.internalTrack.editListOffset)
+        const timestamp = (fragmentSample.presentationTimestamp - this.internalTrack.timestampOffset)
             / this.internalTrack.timescale;
         const duration = fragmentSample.duration / this.internalTrack.timescale;
         const packet = new _packet_js__WEBPACK_IMPORTED_MODULE_5__/* .EncodedPacket */ .Z(data, fragmentSample.isKeyFrame ? 'key' : 'delta', timestamp, duration, fragment.moofOffset + sampleIndex, fragmentSample.byteSize);
+        if (this.internalTrack.info?.codec === 'eac3') {
+            return this.splitEac3Sample(packet, options, searchTimestamp, this.packetToFragmentLocation, {
+                fragment,
+                sampleIndex,
+            });
+        }
         this.packetToFragmentLocation.set(packet, { fragment, sampleIndex });
         return packet;
     }
@@ -8393,7 +8729,7 @@ class IsobmffTrackBacking {
         if (startFragment) {
             const { sampleIndex, correctSampleFound } = getMatchInFragment(startFragment);
             if (correctSampleFound) {
-                return this.fetchPacketInFragment(startFragment, sampleIndex, options);
+                return this.fetchPacketInFragment(startFragment, sampleIndex, options, searchTimestamp);
             }
             if (sampleIndex !== -1) {
                 bestFragment = startFragment;
@@ -8468,7 +8804,7 @@ class IsobmffTrackBacking {
                     }
                     const { sampleIndex, correctSampleFound } = getMatchInFragment(currentFragment);
                     if (correctSampleFound) {
-                        return this.fetchPacketInFragment(currentFragment, sampleIndex, options);
+                        return this.fetchPacketInFragment(currentFragment, sampleIndex, options, searchTimestamp);
                     }
                     if (sampleIndex !== -1) {
                         bestFragment = currentFragment;
@@ -8487,9 +8823,43 @@ class IsobmffTrackBacking {
         }
         if (bestFragment) {
             // If we finished looping but didn't find a perfect match, still return the best match we found
-            return this.fetchPacketInFragment(bestFragment, bestSampleIndex, options);
+            return this.fetchPacketInFragment(bestFragment, bestSampleIndex, options, searchTimestamp);
         }
         return null;
+    }
+    splitEac3Sample(samplePacket, options, searchTimestamp, locations, location) {
+        // An MP4 sample holds six blocks' worth of E-AC-3 frames (ETSI TS 102 366, Annex F), but a packet is one frame
+        const info = this.internalTrack.info;
+        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(info?.type === 'audio');
+        const frames = (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_2__/* .splitEac3AudioFrames */ .J)(samplePacket.data) ?? [{
+                offset: 0,
+                size: samplePacket.data.byteLength,
+                blockCount: 6,
+            }];
+        const searchTimestampInSeconds = (searchTimestamp - this.internalTrack.timestampOffset)
+            / this.internalTrack.timescale;
+        let match = null;
+        let previousPacket = null;
+        let blocksBefore = 0;
+        for (let i = 0; i < frames.length; i++) {
+            const frame = frames[i];
+            const timestamp = samplePacket.timestamp + 256 * blocksBefore / info.sampleRate;
+            const duration = frames.length === 1 ? samplePacket.duration : 256 * frame.blockCount / info.sampleRate;
+            const packet = new _packet_js__WEBPACK_IMPORTED_MODULE_5__/* .EncodedPacket */ .Z(options.metadataOnly
+                ? _packet_js__WEBPACK_IMPORTED_MODULE_5__/* .PLACEHOLDER_DATA */ .T
+                : samplePacket.data.subarray(frame.offset, frame.offset + frame.size), 'key', timestamp, duration, 8 * samplePacket.sequenceNumber + i, frame.size);
+            locations.set(packet, location);
+            if (previousPacket) {
+                this.nextEac3Frames.set(previousPacket, packet);
+            }
+            if (i === 0 || timestamp <= searchTimestampInSeconds) {
+                match = packet;
+            }
+            previousPacket = packet;
+            blocksBefore += frame.blockCount;
+        }
+        ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(match);
+        return match;
     }
 }
 class IsobmffVideoTrackBacking extends IsobmffTrackBacking {
@@ -8805,6 +9175,7 @@ const getNextKeyframeIndexForSample = (sampleTable, sampleIndex) => {
 const offsetFragmentTrackDataByTimestamp = (trackData, timestamp) => {
     trackData.startTimestamp += timestamp;
     trackData.endTimestamp += timestamp;
+    trackData.endDecodeTimestamp += timestamp;
     for (const sample of trackData.samples) {
         sample.presentationTimestamp += timestamp;
     }
@@ -8843,9 +9214,6 @@ const applySpsPixelAspectRatio = (track, pixelAspectRatio) => {
         info.squarePixelHeight = Math.round(info.height * den / num);
     }
 };
-const sampleTableIsEmpty = (sampleTable) => {
-    return sampleTable.sampleSizes.length === 0;
-};
 const capEntryCounts = (entries, sampleCount) => {
     while (entries.length > 0 && (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .last */ ._g)(entries).startIndex >= sampleCount) {
         entries.pop();
@@ -8855,9 +9223,9 @@ const capEntryCounts = (entries, sampleCount) => {
         lastEntry.count = Math.min(lastEntry.count, sampleCount - lastEntry.startIndex);
     }
 };
-const getOrCreateEncryptionAuxInfo = (track) => {
-    if (track.currentFragmentState) {
-        return track.currentFragmentState.encryptionAuxInfo ??= {
+const getOrCreateEncryptionAuxInfo = (track, fragmentTrackState) => {
+    if (fragmentTrackState) {
+        return fragmentTrackState.encryptionAuxInfo ??= {
             defaultSampleInfoSize: 0,
             sampleSizes: null,
             sampleCount: 0,
@@ -9185,8 +9553,17 @@ const parsePsshBoxContents = (contents) => {
         data: contents.slice(pos, pos + dataSize),
     };
 };
-const psshBoxesAreEqual = (a, b) => (a.systemId === b.systemId
-    && (0,_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .uint8ArraysAreEqual */ .ju)(a.data, b.data));
+const psshBoxesAreEqual = (a, b) => {
+    if (a.systemId !== b.systemId || !(0,_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .uint8ArraysAreEqual */ .ju)(a.data, b.data)) {
+        return false;
+    }
+    const aKeyIds = a.keyIds;
+    const bKeyIds = b.keyIds;
+    if (!aKeyIds || !bKeyIds) {
+        return aKeyIds === bKeyIds;
+    }
+    return aKeyIds.length === bKeyIds.length && aKeyIds.every((keyId, i) => keyId === bKeyIds[i]);
+};
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "MG", 0, /* binding */ psshBoxesAreEqual,
@@ -9446,7 +9823,8 @@ Logging._emitterInstance = null;
 /* harmony import */ var _packet_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(3936);
 /* harmony import */ var _ebml_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(6411);
 /* harmony import */ var _matroska_misc_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(3616);
-/* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(7735);
+/* harmony import */ var _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(1299);
+/* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(7735);
 /*!
  * Copyright (c) 2026-present, Vanilagy and contributors
  *
@@ -9454,6 +9832,7 @@ Logging._emitterInstance = null;
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
+
 
 
 
@@ -9504,6 +9883,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
         this.currentBlockAdditional = null;
         this.currentCueTime = null;
         this.currentDecodingInstruction = null;
+        this.currentProjection = null;
         this.currentTagTargetIsMovie = true;
         this.currentSimpleTagName = null;
         this.currentAttachedFile = null;
@@ -9608,6 +9988,9 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 }
                 ;(0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .assertDefinedSize */ .p)(size);
                 currentPos = dataStartPos + size;
+            }
+            if (this.segments.length === 0) {
+                throw new Error('No Segment element found; the file is invalid or incomplete.');
             }
         })();
     }
@@ -9839,8 +10222,8 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
             const nextElementPos = await (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .searchForNextElementId */ .IQ)(this.reader, dataStartPos, _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .LEVEL_0_AND_1_EBML_IDS */ .K9, segment.elementEndPos);
             size = nextElementPos.pos - dataStartPos;
         }
-        // Load the entire cluster
-        let dataSlice = this.reader.requestSlice(dataStartPos, size);
+        // Load the entire cluster, or whatever's left of it in case the file got cut off
+        let dataSlice = this.reader.requestSliceRange(dataStartPos, 0, size);
         if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .isThenable */ .Qg)(dataSlice))
             dataSlice = await dataSlice;
         const cluster = {
@@ -9880,9 +10263,6 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
             for (let i = 0; i < trackData.presentationTimestamps.length; i++) {
                 const currentEntry = trackData.presentationTimestamps[i];
                 const currentBlock = trackData.blocks[currentEntry.blockIndex];
-                if (trackData.firstKeyFrameTimestamp === null && currentBlock.isKeyFrame) {
-                    trackData.firstKeyFrameTimestamp = currentBlock.timestamp;
-                }
                 if (i < trackData.presentationTimestamps.length - 1) {
                     // Update block durations based on presentation order
                     const nextEntry = trackData.presentationTimestamps[i + 1];
@@ -9891,7 +10271,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 else if (currentBlock.duration === 0) {
                     if (track.defaultDuration != null) {
                         if (currentBlock.lacing === BlockLacing.None) {
-                            currentBlock.duration = track.defaultDuration;
+                            currentBlock.duration = Math.round(track.defaultDuration);
                         }
                         else {
                             // Handled by the lace resolution code
@@ -9908,6 +10288,23 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 trackData.presentationTimestamps = trackData.blocks
                     .map((block, i) => ({ timestamp: block.timestamp, blockIndex: i }))
                     .sort((a, b) => a.timestamp - b.timestamp);
+            }
+            if (track.info?.type === 'audio' && track.info.codec) {
+                // The container's key flags can't be trusted for audio: some files don't mark their packets as key
+                // packets (I'm looking at you, Firefox, https://github.com/Vanilagy/mediabunny/issues/192), and laced
+                // frames all inherit their block's flag. So the frames decide themselves (unless they still need to
+                // be decoded).
+                const hasDeltaPackets = _codec_js__WEBPACK_IMPORTED_MODULE_1__/* .AUDIO_CODECS_WITH_DELTA_PACKETS */ .rp.includes(track.info.codec);
+                for (const block of trackData.blocks) {
+                    if (block.decoded || !hasDeltaPackets) {
+                        block.isKeyFrame = (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_0__/* .determineAudioPacketType */ .Qb)(track.info.codec, block.data) === 'key';
+                    }
+                }
+            }
+            const firstKeyEntry = trackData.presentationTimestamps
+                .find(x => trackData.blocks[x.blockIndex].isKeyFrame);
+            if (firstKeyEntry) {
+                trackData.firstKeyFrameTimestamp = firstKeyEntry.timestamp;
             }
             const firstBlock = trackData.blocks[trackData.presentationTimestamps[0].blockIndex];
             const lastBlock = trackData.blocks[(0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .last */ ._g)(trackData.presentationTimestamps).blockIndex];
@@ -9962,12 +10359,12 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 continue;
             }
             // Content encodings apply to each frame, excluding the lacing data, so the frames get decoded lazily later
-            const slice = _reader_js__WEBPACK_IMPORTED_MODULE_9__/* .FileSlice */ .x$.tempFromBytes(originalBlock.data);
+            const slice = _reader_js__WEBPACK_IMPORTED_MODULE_10__/* .FileSlice */ .x$.tempFromBytes(originalBlock.data);
             if (slice.length === 0) {
                 throw new Error('Invalid laced block: no data.');
             }
             const frameSizes = [];
-            const frameCount = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readU8 */ .eo)(slice) + 1;
+            const frameCount = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readU8 */ .eo)(slice) + 1;
             switch (originalBlock.lacing) {
                 case BlockLacing.Xiph:
                     {
@@ -9976,7 +10373,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                         for (let i = 0; i < frameCount - 1; i++) {
                             let frameSize = 0;
                             while (slice.bufferPos < slice.length) {
-                                const value = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readU8 */ .eo)(slice);
+                                const value = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readU8 */ .eo)(slice);
                                 frameSize += value;
                                 if (value < 255) {
                                     frameSizes.push(frameSize);
@@ -10003,6 +10400,11 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                     break;
                 case BlockLacing.Ebml:
                     {
+                        if (frameCount === 1) {
+                            // The only frame is also the last one, whose size is never coded
+                            frameSizes.push(slice.length - slice.bufferPos);
+                            break;
+                        }
                         // EBML lacing: first size absolute, subsequent ones are coded as signed differences from the last
                         const firstResult = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readVarInt */ .pT)(slice);
                         if (firstResult === null) {
@@ -10036,17 +10438,17 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
             if (frameSizes.length !== frameCount || frameSizes.some(x => x <= 0)) {
                 throw new Error('Invalid block lacing: frame sizes don\'t match the block.');
             }
-            const blockDuration = originalBlock.duration || frameCount * (track.defaultDuration ?? 0);
+            const blockDuration = originalBlock.duration || Math.round(frameCount * (track.defaultDuration ?? 0));
             // Now, let's replace the block with one block per frame
             for (let i = 0; i < frameCount; i++) {
                 const frameSize = frameSizes[i];
-                const frameData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readBytes */ .io)(slice, frameSize);
-                // Distribute timestamps evenly across the block duration
-                const frameTimestamp = originalBlock.timestamp + (blockDuration * i / frameCount);
-                const frameDuration = blockDuration / frameCount;
+                const frameData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readBytes */ .io)(slice, frameSize);
+                // Distribute timestamps evenly across the block duration while staying on the tick grid
+                const frameStart = Math.floor(blockDuration * i / frameCount);
+                const frameEnd = Math.floor(blockDuration * (i + 1) / frameCount);
                 expandedBlocks.push({
-                    timestamp: frameTimestamp,
-                    duration: frameDuration,
+                    timestamp: originalBlock.timestamp + frameStart,
+                    duration: frameEnd - frameStart,
                     isKeyFrame: originalBlock.isKeyFrame,
                     data: frameData,
                     lacing: BlockLacing.None,
@@ -10187,7 +10589,8 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentSegment)
                         break;
-                    const timestampScale = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    // Empty elements take their default value
+                    const timestampScale = size === 0 ? 1e6 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                     if (timestampScale === 0) {
                         throw new Error('Invalid TimestampScale element: must not be 0.');
                     }
@@ -10210,6 +10613,14 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                         break;
                     const nanoseconds = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readSignedBigInt */ .ss)(slice, size);
                     this.currentSegment.metadataTags.creationTime = new Date(_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBML_DATE_EPOCH */ .O9 + Number(nanoseconds / 1000000n));
+                }
+                ;
+                break;
+            case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.Title:
+                {
+                    if (!this.currentSegment)
+                        break;
+                    this.currentSegment.metadataTags.title ??= (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnicodeString */ .jR)(slice, size);
                 }
                 ;
                 break;
@@ -10271,10 +10682,26 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                             && this.currentTrack.info.height !== -1) {
                             this.currentTrack.info.squarePixelWidth = this.currentTrack.info.width;
                             this.currentTrack.info.squarePixelHeight = this.currentTrack.info.height;
-                            if (this.currentTrack.info.displayWidth !== null
-                                && this.currentTrack.info.displayHeight !== null) {
-                                const num = this.currentTrack.info.displayWidth * this.currentTrack.info.height;
-                                const den = this.currentTrack.info.displayHeight * this.currentTrack.info.width;
+                            let displayWidth = this.currentTrack.info.displayWidth;
+                            let displayHeight = this.currentTrack.info.displayHeight;
+                            // With two views packed into one frame, the display size is that of a single view instead.
+                            // See https://www.matroska.org/technical/notes.html#multi-planar-and-3d-videos
+                            const stereoMode = this.currentTrack.info.stereoMode;
+                            if (displayWidth !== null && [1, 8, 9, 11].includes(stereoMode)) {
+                                displayWidth *= 2; // Side by side or column interleaved
+                            }
+                            if (displayHeight !== null && [2, 3, 6, 7].includes(stereoMode)) {
+                                displayHeight *= 2; // Top-bottom or row interleaved
+                            }
+                            if (this.currentTrack.info.displayUnit === 0) {
+                                displayWidth ??= this.currentTrack.info.width;
+                                displayHeight ??= this.currentTrack.info.height;
+                            }
+                            if (this.currentTrack.info.displayUnit !== 4 // "unknown"
+                                && displayWidth !== null
+                                && displayHeight !== null) {
+                                const num = displayWidth * this.currentTrack.info.height;
+                                const den = displayHeight * this.currentTrack.info.width;
                                 if (num > 0 && den > 0) {
                                     if (num > den) {
                                         this.currentTrack.info.squarePixelWidth = Math.round(this.currentTrack.info.width * num / den);
@@ -10320,6 +10747,9 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                             this.currentSegment.idToTrack.set(this.currentTrack.id, this.currentTrack);
                         }
                         else if (this.currentTrack.info.type === 'audio') {
+                            if (this.currentTrack.info.outputSampleRate !== null) {
+                                this.currentTrack.info.sampleRate = this.currentTrack.info.outputSampleRate;
+                            }
                             if (codecIdWithoutSuffix === _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .CODEC_STRING_MAP */ .oo.aac) {
                                 this.currentTrack.info.codec = 'aac';
                                 this.currentTrack.info.aacCodecInfo = {
@@ -10327,6 +10757,25 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                                     objectType: null,
                                 };
                                 this.currentTrack.info.codecDescription = this.currentTrack.codecPrivate;
+                                if (!this.currentTrack.codecPrivate
+                                    && this.currentTrack.codecId !== _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .CODEC_STRING_MAP */ .oo.aac) {
+                                    // Legacy codec IDs like A_AAC/MPEG4/LC/SBR name the profile instead of a CodecPrivate
+                                    const profile = this.currentTrack.codecId.split('/')[2] ?? '';
+                                    const objectType = ['MAIN', 'LC', 'SSR', 'LTP'].indexOf(profile) + 1;
+                                    if (objectType === 0) {
+                                        throw new Error(`Unknown Matroska AAC codec ID '${this.currentTrack.codecId}'.`);
+                                    }
+                                    const usesSbr = this.currentTrack.codecId.endsWith('/SBR');
+                                    if (usesSbr && this.currentTrack.info.outputSampleRate === null) {
+                                        this.currentTrack.info.sampleRate *= 2;
+                                    }
+                                    this.currentTrack.info.codecDescription = (0,_shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_9__/* .buildAacAudioSpecificConfig */ .Wz)({
+                                        objectType: usesSbr ? 5 : objectType,
+                                        outputSampleRate: this.currentTrack.info.sampleRate,
+                                        outputNumberOfChannels: this.currentTrack.info.numberOfChannels,
+                                        programConfigElement: null,
+                                    });
+                                }
                             }
                             else if (this.currentTrack.codecId === _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .CODEC_STRING_MAP */ .oo.mp3) {
                                 this.currentTrack.info.codec = 'mp3';
@@ -10430,7 +10879,8 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                             height: -1,
                             displayWidth: null,
                             displayHeight: null,
-                            displayUnit: null,
+                            displayUnit: 0, // Pixels
+                            stereoMode: 0, // Mono
                             squarePixelWidth: -1,
                             squarePixelHeight: -1,
                             horizontalScale: 1,
@@ -10448,6 +10898,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                             type: 'audio',
                             numberOfChannels: 1, // Default value
                             sampleRate: 8000, // Default value
+                            outputSampleRate: null,
                             bitDepth: -1,
                             codec: null,
                             codecDescription: null,
@@ -10462,7 +10913,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentTrack)
                         break;
-                    const enabled = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    const enabled = size === 0 ? 1 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                     if (!enabled) {
                         this.currentTrack = null;
                     }
@@ -10473,7 +10924,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentTrack)
                         break;
-                    this.currentTrack.disposition.default = !!(0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    this.currentTrack.disposition.default = size === 0 || !!(0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                 }
                 ;
                 break;
@@ -10529,7 +10980,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentTrack)
                         break;
-                    this.currentTrack.codecPrivate = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readBytes */ .io)(slice, size);
+                    this.currentTrack.codecPrivate = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readBytes */ .io)(slice, size);
                 }
                 ;
                 break;
@@ -10565,7 +11016,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                         // LanguageBCP47 was present, which takes precedence
                         break;
                     }
-                    this.currentTrack.languageCode = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readAsciiString */ .IX)(slice, size);
+                    this.currentTrack.languageCode = size === 0 ? 'eng' : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readAsciiString */ .IX)(slice, size);
                     if (!(0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .isIso639Dash2LanguageCode */ .Nu)(this.currentTrack.languageCode)) {
                         this.currentTrack.languageCode = _misc_js__WEBPACK_IMPORTED_MODULE_5__/* .UNDETERMINED_LANGUAGE */ .IR;
                     }
@@ -10640,6 +11091,14 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 }
                 ;
                 break;
+            case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.StereoMode:
+                {
+                    if (this.currentTrack?.info?.type !== 'video')
+                        break;
+                    this.currentTrack.info.stereoMode = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                }
+                ;
+                break;
             case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.AlphaMode:
                 {
                     if (this.currentTrack?.info?.type !== 'video')
@@ -10660,7 +11119,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (this.currentTrack?.info?.type !== 'video')
                         break;
-                    const matrixCoefficients = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    const matrixCoefficients = size === 0 ? 2 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                     const mapped = _misc_js__WEBPACK_IMPORTED_MODULE_5__/* .MATRIX_COEFFICIENTS_MAP_INVERSE */ .fl[matrixCoefficients];
                     this.currentTrack.info.colorSpace.matrix = mapped;
                 }
@@ -10681,7 +11140,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (this.currentTrack?.info?.type !== 'video')
                         break;
-                    const transferCharacteristics = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    const transferCharacteristics = size === 0 ? 2 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                     const mapped = _misc_js__WEBPACK_IMPORTED_MODULE_5__/* .TRANSFER_CHARACTERISTICS_MAP_INVERSE */ .x_[transferCharacteristics];
                     this.currentTrack.info.colorSpace.transfer = mapped;
                 }
@@ -10691,7 +11150,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (this.currentTrack?.info?.type !== 'video')
                         break;
-                    const primaries = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    const primaries = size === 0 ? 2 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                     const mapped = _misc_js__WEBPACK_IMPORTED_MODULE_5__/* .COLOR_PRIMARIES_MAP_INVERSE */ .BL[primaries];
                     this.currentTrack.info.colorSpace.primaries = mapped;
                 }
@@ -10701,54 +11160,69 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (this.currentTrack?.info?.type !== 'video')
                         break;
+                    const info = this.currentTrack.info;
+                    const projection = {
+                        type: 0, // Rectangular
+                        yaw: 0,
+                        pitch: 0,
+                        roll: 0,
+                    };
+                    this.currentProjection = projection;
                     this.readContiguousElements(slice.slice(dataStartPos, size));
-                }
-                ;
-                break;
-            // Yaw and pitch rotate the frame in 3D space about the vertical and horizontal axis respectively. When
-            // snapped to multiples of 90 degrees, that amounts to scaling each axis by the cosine, which models flips.
-            case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.ProjectionPoseYaw:
-                {
-                    if (this.currentTrack?.info?.type !== 'video')
+                    this.currentProjection = null;
+                    if (projection.type !== 0)
                         break;
-                    const yaw = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
+                    // Yaw and pitch rotate the frame in 3D space about the vertical and horizontal axis respectively. When
+                    // snapped to multiples of 90 degrees, that amounts to scaling each axis by the cosine, which models
+                    // flips.
+                    const angleToScale = (angle) => {
+                        try {
+                            return Math.round(Math.cos((0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .normalizeRotation */ .qT)(angle) * _misc_js__WEBPACK_IMPORTED_MODULE_5__/* .DEG_TO_RAD */ .Td));
+                        }
+                        catch {
+                            return 1; // It wasn't a valid rotation
+                        }
+                    };
+                    info.horizontalScale = angleToScale(projection.yaw);
+                    info.verticalScale = angleToScale(projection.pitch);
                     try {
-                        const normalized = (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .normalizeRotation */ .qT)(yaw);
-                        this.currentTrack.info.horizontalScale = Math.round(Math.cos(normalized * _misc_js__WEBPACK_IMPORTED_MODULE_5__/* .DEG_TO_RAD */ .Td));
+                        info.rotation = (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .normalizeRotation */ .qT)(-projection.roll); // Convert counter-clockwise to clockwise
                     }
                     catch {
                         // It wasn't a valid rotation
                     }
+                }
+                ;
+                break;
+            case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.ProjectionType:
+                {
+                    if (!this.currentProjection)
+                        break;
+                    this.currentProjection.type = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                }
+                ;
+                break;
+            case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.ProjectionPoseYaw:
+                {
+                    if (!this.currentProjection)
+                        break;
+                    this.currentProjection.yaw = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
                 }
                 ;
                 break;
             case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.ProjectionPosePitch:
                 {
-                    if (this.currentTrack?.info?.type !== 'video')
+                    if (!this.currentProjection)
                         break;
-                    const pitch = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
-                    try {
-                        const normalized = (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .normalizeRotation */ .qT)(pitch);
-                        this.currentTrack.info.verticalScale = Math.round(Math.cos(normalized * _misc_js__WEBPACK_IMPORTED_MODULE_5__/* .DEG_TO_RAD */ .Td));
-                    }
-                    catch {
-                        // It wasn't a valid rotation
-                    }
+                    this.currentProjection.pitch = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
                 }
                 ;
                 break;
             case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.ProjectionPoseRoll:
                 {
-                    if (this.currentTrack?.info?.type !== 'video')
+                    if (!this.currentProjection)
                         break;
-                    const rotation = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
-                    const flippedRotation = -rotation; // Convert counter-clockwise to clockwise
-                    try {
-                        this.currentTrack.info.rotation = (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .normalizeRotation */ .qT)(flippedRotation);
-                    }
-                    catch {
-                        // It wasn't a valid rotation
-                    }
+                    this.currentProjection.roll = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
                 }
                 ;
                 break;
@@ -10764,7 +11238,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (this.currentTrack?.info?.type !== 'audio')
                         break;
-                    const sampleRate = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
+                    const sampleRate = size === 0 ? 8000 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
                     if (!(sampleRate > 0) || !Number.isFinite(sampleRate)) {
                         throw new Error('Invalid SamplingFrequency element: must be a positive, finite number.');
                     }
@@ -10772,11 +11246,23 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 }
                 ;
                 break;
+            case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.OutputSamplingFrequency:
+                {
+                    if (this.currentTrack?.info?.type !== 'audio')
+                        break;
+                    const outputSampleRate = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readFloat */ .zH)(slice, size);
+                    if (!(outputSampleRate > 0) || !Number.isFinite(outputSampleRate)) {
+                        throw new Error('Invalid OutputSamplingFrequency element: must be a positive, finite number.');
+                    }
+                    this.currentTrack.info.outputSampleRate = outputSampleRate;
+                }
+                ;
+                break;
             case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.Channels:
                 {
                     if (this.currentTrack?.info?.type !== 'audio')
                         break;
-                    const numberOfChannels = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    const numberOfChannels = size === 0 ? 1 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                     if (numberOfChannels === 0) {
                         throw new Error('Invalid Channels element: must not be 0.');
                     }
@@ -10858,20 +11344,11 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                     const trackData = this.getTrackDataInCluster(this.currentCluster, trackNumber);
                     if (!trackData)
                         break; // Not a track we care about
-                    const relativeTimestamp = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readI16Be */ .iH)(blockSlice);
-                    const flags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readU8 */ .eo)(blockSlice);
+                    const relativeTimestamp = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readI16Be */ .iH)(blockSlice);
+                    const flags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readU8 */ .eo)(blockSlice);
                     const lacing = (flags >> 1) & 0x3; // If the block is laced, we'll expand it later
-                    let isKeyFrame = !!(flags & 0x80);
-                    if (trackData.track.info?.type === 'audio'
-                        && trackData.track.info.codec
-                        && !_codec_js__WEBPACK_IMPORTED_MODULE_1__/* .AUDIO_CODECS_WITH_DELTA_PACKETS */ .rp.includes(trackData.track.info.codec)) {
-                        // Some files don't mark their audio packets as key packets (I'm looking at you, Firefox). But, we
-                        // can fix this in most cases: if we recognize the codec of the track and it has no delta packets,
-                        // then we know every packet is necessarily a key packet, no matter what the container says.
-                        // https://github.com/Vanilagy/mediabunny/issues/192
-                        isKeyFrame = true;
-                    }
-                    const blockData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readBytes */ .io)(blockSlice, blockSlice.remainingLength);
+                    const isKeyFrame = !!(flags & 0x80);
+                    const blockData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readBytes */ .io)(blockSlice, blockSlice.remainingLength);
                     const hasDecodingInstructions = trackData.track.decodingInstructions.length > 0;
                     trackData.blocks.push({
                         timestamp: relativeTimestamp, // We'll add the cluster's timestamp to this later
@@ -10906,10 +11383,10 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                     const trackData = this.getTrackDataInCluster(this.currentCluster, trackNumber);
                     if (!trackData)
                         break;
-                    const relativeTimestamp = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readI16Be */ .iH)(blockSlice);
-                    const flags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readU8 */ .eo)(blockSlice);
+                    const relativeTimestamp = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readI16Be */ .iH)(blockSlice);
+                    const flags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readU8 */ .eo)(blockSlice);
                     const lacing = (flags >> 1) & 0x3; // If the block is laced, we'll expand it later
-                    const blockData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readBytes */ .io)(blockSlice, blockSlice.remainingLength);
+                    const blockData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readBytes */ .io)(blockSlice, blockSlice.remainingLength);
                     const hasDecodingInstructions = trackData.track.decodingInstructions.length > 0;
                     this.currentBlock = {
                         timestamp: relativeTimestamp, // We'll add the cluster's timestamp to this later
@@ -10954,7 +11431,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentBlockAdditional)
                         break;
-                    this.currentBlockAdditional.data = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readBytes */ .io)(slice, size);
+                    this.currentBlockAdditional.data = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readBytes */ .io)(slice, size);
                 }
                 ;
                 break;
@@ -10962,7 +11439,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentBlockAdditional)
                         break;
-                    this.currentBlockAdditional.addId = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    this.currentBlockAdditional.addId = size === 0 ? 1 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                 }
                 ;
                 break;
@@ -10999,7 +11476,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 break;
             case _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.TargetTypeValue:
                 {
-                    const targetTypeValue = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    const targetTypeValue = size === 0 ? 50 : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                     if (targetTypeValue !== 50) {
                         this.currentTagTargetIsMovie = false;
                     }
@@ -11043,7 +11520,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentSimpleTagName)
                         break;
-                    const value = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readBytes */ .io)(slice, size);
+                    const value = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readBytes */ .io)(slice, size);
                     this.processTagValue(this.currentSimpleTagName, value);
                 }
                 ;
@@ -11120,7 +11597,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentAttachedFile)
                         break;
-                    this.currentAttachedFile.fileData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readBytes */ .io)(slice, size);
+                    this.currentAttachedFile.fileData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readBytes */ .io)(slice, size);
                 }
                 ;
                 break;
@@ -11175,7 +11652,9 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (!this.currentDecodingInstruction)
                         break;
-                    this.currentDecodingInstruction.scope = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
+                    this.currentDecodingInstruction.scope = size === 0
+                        ? ContentEncodingScope.Block
+                        : (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readUnsignedInt */ .dl)(slice, size);
                 }
                 ;
                 break;
@@ -11204,7 +11683,7 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                 {
                     if (this.currentDecodingInstruction?.data?.type !== 'decompress')
                         break;
-                    this.currentDecodingInstruction.data.settings = (0,_reader_js__WEBPACK_IMPORTED_MODULE_9__/* .readBytes */ .io)(slice, size);
+                    this.currentDecodingInstruction.data.settings = (0,_reader_js__WEBPACK_IMPORTED_MODULE_10__/* .readBytes */ .io)(slice, size);
                 }
                 ;
                 break;
@@ -11328,8 +11807,8 @@ class MatroskaDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxe
                     break;
                 case 'date':
                     {
-                        const date = new Date(value);
-                        if (!Number.isNaN(date.getTime())) {
+                        const date = (0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .parseIsoSuffix */ .G4)(value);
+                        if (date) {
                             metadataTags.date ??= date;
                         }
                     }
@@ -11383,9 +11862,6 @@ class MatroskaTrackBacking {
         this.internalTrack = internalTrack;
         this.packetToClusterLocation = new WeakMap();
     }
-    getId() {
-        return this.internalTrack.id;
-    }
     getNumber() {
         const demuxer = this.internalTrack.demuxer;
         const trackType = this.internalTrack.trackBacking.getType();
@@ -11396,11 +11872,11 @@ class MatroskaTrackBacking {
                     number++;
                 }
                 if (track === this.internalTrack) {
-                    break;
+                    return number;
                 }
             }
         }
-        return number;
+        ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .assert */ .vA)(false);
     }
     getCodec() {
         throw new Error('Not implemented on base class.');
@@ -11693,6 +12169,13 @@ class MatroskaTrackBacking {
                     break;
                 const elementStartPos = currentPos;
                 const elementHeader = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readElementHeader */ .ur)(slice);
+                if (segment.elementEndPos === null && elementHeader && _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .LEVEL_0_EBML_IDS */ .i.includes(elementHeader.id)) {
+                    // A new file or segment begins here, so we now know where this segment ends. The new segment is
+                    // just ignored, since we're likely in a livestreamed file and thus only care about the first
+                    // segment.
+                    segment.elementEndPos = elementStartPos;
+                    break;
+                }
                 if (!elementHeader
                     || (!_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .LEVEL_1_EBML_IDS */ .VE.includes(elementHeader.id) && elementHeader.id !== _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.Void)) {
                     // There's an element here that shouldn't be here. Might be garbage. In this case, let's
@@ -11731,23 +12214,7 @@ class MatroskaTrackBacking {
                     const nextElementPos = await (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .searchForNextElementId */ .IQ)(demuxer.reader, dataStartPos, _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .LEVEL_0_AND_1_EBML_IDS */ .K9, segment.elementEndPos);
                     size = nextElementPos.pos - dataStartPos;
                 }
-                const endPos = dataStartPos + size;
-                if (segment.elementEndPos === null) {
-                    // Check the next element. If it's a new segment, we know this segment ends here. The new
-                    // segment is just ignored, since we're likely in a livestreamed file and thus only care about
-                    // the first segment.
-                    let slice = demuxer.reader.requestSliceRange(endPos, _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .MIN_HEADER_SIZE */ .De, _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .MAX_HEADER_SIZE */ .r1);
-                    if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_5__/* .isThenable */ .Qg)(slice))
-                        slice = await slice;
-                    if (!slice)
-                        break;
-                    const elementId = (0,_ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .readElementId */ .SR)(slice);
-                    if (elementId === _ebml_js__WEBPACK_IMPORTED_MODULE_7__/* .EBMLId */ .Cl.Segment) {
-                        segment.elementEndPos = endPos; // We now know the segment's size
-                        break;
-                    }
-                }
-                currentPos = endPos;
+                currentPos = dataStartPos + size;
             }
             if (lookupEntryPosition === null || (bestCluster && bestCluster.elementStartPos >= lookupEntryPosition)) {
                 break;
@@ -11818,9 +12285,15 @@ class MatroskaVideoTrackBacking extends MatroskaTrackBacking {
             return null;
         }
         return this.decoderConfigPromise ??= (async () => {
+            const codecPrivate = this.internalTrack.codecPrivate;
+            // CodecPrivate holds 4 bytes like those of the AV1CodecConfigurationRecord, optionally followed by OBUs
+            // starting with the sequence header. Only that one has all the codec info, including the color.
+            let av1CodecInfo = this.internalTrack.info.codec === 'av1' && codecPrivate
+                ? (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_0__/* .extractAv1CodecInfoFromPacket */ .UU)(codecPrivate.subarray(4))
+                : null;
             let firstPacket = null;
             const needsPacketForAdditionalInfo = this.internalTrack.info.codec === 'vp9'
-                || this.internalTrack.info.codec === 'av1'
+                || (this.internalTrack.info.codec === 'av1' && !av1CodecInfo)
                 || this.internalTrack.info.codec === 'prores'
                 // Packets are in Annex B format:
                 || (this.internalTrack.info.codec === 'avc' && !this.internalTrack.info.codecDescription)
@@ -11828,6 +12301,9 @@ class MatroskaVideoTrackBacking extends MatroskaTrackBacking {
                 || (this.internalTrack.info.codec === 'hevc' && !this.internalTrack.info.codecDescription);
             if (needsPacketForAdditionalInfo) {
                 firstPacket = await this.getFirstPacket({});
+            }
+            if (this.internalTrack.info.codec === 'av1' && firstPacket) {
+                av1CodecInfo = (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_0__/* .extractAv1CodecInfoFromPacket */ .UU)(firstPacket.data);
             }
             const codecInfo = {
                 width: this.internalTrack.info.width,
@@ -11839,15 +12315,14 @@ class MatroskaVideoTrackBacking extends MatroskaTrackBacking {
                 avcCodecInfo: this.internalTrack.info.codec === 'avc' && firstPacket
                     ? (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_0__/* .extractAvcDecoderConfigurationRecord */ .fH)(firstPacket.data)
                     : null,
+                hevcType: 'hev1', // Matroska doesn't promise that parameter sets stay out of the blocks
                 hevcCodecInfo: this.internalTrack.info.codec === 'hevc' && firstPacket
                     ? (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_0__/* .extractHevcDecoderConfigurationRecord */ .D5)(firstPacket.data)
                     : null,
                 vp9CodecInfo: this.internalTrack.info.codec === 'vp9' && firstPacket
                     ? (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_0__/* .extractVp9CodecInfoFromPacket */ .bs)(firstPacket.data)
                     : null,
-                av1CodecInfo: this.internalTrack.info.codec === 'av1' && firstPacket
-                    ? (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_0__/* .extractAv1CodecInfoFromPacket */ .UU)(firstPacket.data)
-                    : null,
+                av1CodecInfo,
                 proresCodecInfo: this.internalTrack.info.codec === 'prores' && firstPacket
                     ? (0,_codec_data_js__WEBPACK_IMPORTED_MODULE_0__/* .extractProresCodecInfoFromPacket */ .RU)(firstPacket.data)
                     : null,
@@ -11966,7 +12441,8 @@ const buildMatroskaMimeType = (info) => {
 /* harmony import */ var _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(2788);
 /* harmony import */ var _id3_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(7576);
 /* harmony import */ var _mp3_reader_js__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(6757);
-/* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(7735);
+/* harmony import */ var _logging_js__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(6103);
+/* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(7735);
 /*!
  * Copyright (c) 2026-present, Vanilagy and contributors
  *
@@ -11982,6 +12458,8 @@ const buildMatroskaMimeType = (info) => {
 
 
 
+
+const APE_TAG_FOOTER_SIZE = 32;
 class Mp3Demuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .Demuxer */ .B {
     constructor(input) {
         super(input);
@@ -12020,36 +12498,55 @@ class Mp3Demuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .Demuxer */ 
         })();
     }
     async advanceReader() {
+        let result;
         if (this.lastLoadedPos === 0) {
-            // Let's skip all ID3v2 tags at the start of the file
-            while (true) {
-                let slice = this.reader.requestSlice(this.lastLoadedPos, _id3_js__WEBPACK_IMPORTED_MODULE_5__/* .ID3_V2_HEADER_SIZE */ .sY);
-                if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(slice))
-                    slice = await slice;
-                if (!slice) {
-                    this.lastSampleLoaded = true;
-                    return;
+            // Start at the first confirmed frame, not at a false sync word in junk before it
+            const startPos = await (0,_id3_js__WEBPACK_IMPORTED_MODULE_5__/* .skipId3V2Tags */ .Rg)(this.reader, 0);
+            result = await (0,_mp3_reader_js__WEBPACK_IMPORTED_MODULE_6__/* .readConfirmedMp3FrameHeader */ .A)(this.reader, startPos, 4096, null);
+        }
+        else {
+            // The next frame starts where the previous one ended (or a byte earlier, in case it was a byte too short)
+            result = await (0,_mp3_reader_js__WEBPACK_IMPORTED_MODULE_6__/* .readNextMp3FrameHeader */ .W)(this.reader, this.lastLoadedPos, this.lastLoadedPos + 2, this.firstFrameHeader);
+            if (!result) {
+                if (this.firstFrameHeader) {
+                    // If that's because the frame there has a different sample rate, the stream ends here, since a
+                    // track can only have one sample rate
+                    let slice = this.reader.requestSlice(this.lastLoadedPos, (/* inlined export .MP3_FRAME_HEADER_SIZE */4) + 1);
+                    if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(slice))
+                        slice = await slice;
+                    if (slice) {
+                        for (let i = 0; i < 2; i++) {
+                            slice.filePos = this.lastLoadedPos + i;
+                            const { header } = (0,_shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .readMp3FrameHeader */ .P8)((0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice), null);
+                            if (header && header.sampleRate !== this.firstFrameHeader.sampleRate) {
+                                _logging_js__WEBPACK_IMPORTED_MODULE_7__/* .Logging */ .y._warn(`The sample rate changes mid-stream (from ${this.firstFrameHeader.sampleRate} Hz to`
+                                    + ` ${header.sampleRate} Hz), which isn't properly supported or handled by`
+                                    + ` Mediabunny.`);
+                                this.lastSampleLoaded = true;
+                                return;
+                            }
+                        }
+                    }
                 }
-                const id3V2Header = (0,_id3_js__WEBPACK_IMPORTED_MODULE_5__/* .readId3V2Header */ .IX)(slice);
-                if (!id3V2Header) {
-                    break;
-                }
-                this.lastLoadedPos = slice.filePos + id3V2Header.size;
+                // Something else follows, so let's resync on the next confirmed frame of the stream
+                const startPos = await (0,_id3_js__WEBPACK_IMPORTED_MODULE_5__/* .skipId3V2Tags */ .Rg)(this.reader, this.lastLoadedPos + 1);
+                result = await (0,_mp3_reader_js__WEBPACK_IMPORTED_MODULE_6__/* .readConfirmedMp3FrameHeader */ .A)(this.reader, startPos, 2 ** 16, this.firstFrameHeader);
             }
         }
-        const result = await (0,_mp3_reader_js__WEBPACK_IMPORTED_MODULE_6__/* .readNextMp3FrameHeader */ .W)(this.reader, this.lastLoadedPos, this.reader.fileSize, this.firstFrameHeader);
         if (!result) {
             this.lastSampleLoaded = true;
             return;
         }
         const header = result.header;
         this.lastLoadedPos = result.startPos + header.totalSize - 1; // -1 in case the frame is 1 byte too short
+        // Header frames are checked for on every frame, not just the first, since concatenated MP3 files can have them
+        // mid-stream too
         const xingOffset = (0,_shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .getXingOffset */ .EZ)(header.mpegVersionId, header.channel);
         let slice = this.reader.requestSlice(result.startPos + xingOffset, 4);
         if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(slice))
             slice = await slice;
         if (slice) {
-            const word = (0,_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readU32Be */ .cN)(slice);
+            const word = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(slice);
             const isXing = word === _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .XING */ .hY || word === _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .INFO */ .rD;
             if (isXing) {
                 // There's no actual audio data in this frame, so let's skip it
@@ -12058,11 +12555,11 @@ class Mp3Demuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .Demuxer */ 
                     this.xingFrameHeaderPos = result.startPos;
                 }
                 if (!this.xingData) {
-                    let xingDataSlice = this.reader.requestSlice(result.startPos + xingOffset + 4, 12);
+                    let xingDataSlice = this.reader.requestSlice(result.startPos + xingOffset + 4, 8);
                     if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(xingDataSlice))
                         xingDataSlice = await xingDataSlice;
                     if (xingDataSlice) {
-                        const xingData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readBytes */ .io)(xingDataSlice, 12);
+                        const xingData = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readBytes */ .io)(xingDataSlice, 8);
                         const view = (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .toDataView */ .Zc)(xingData);
                         const flags = view.getUint32(0, false);
                         this.xingData = {
@@ -12070,9 +12567,6 @@ class Mp3Demuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .Demuxer */ 
                             isVbr: word === _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .XING */ .hY,
                             frameCount: (flags & _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .XingFlags */ .MJ.FrameCount)
                                 ? view.getUint32(4, false)
-                                : null,
-                            fileSize: (flags & _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .XingFlags */ .MJ.FileSize)
-                                ? view.getUint32(8, false)
                                 : null,
                         };
                         const lameOffset = result.startPos + xingOffset + 8
@@ -12085,7 +12579,7 @@ class Mp3Demuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .Demuxer */ 
                             if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(lameSlice))
                                 lameSlice = await lameSlice;
                             if (lameSlice) {
-                                const lame = (0,_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readBytes */ .io)(lameSlice, 24);
+                                const lame = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readBytes */ .io)(lameSlice, 24);
                                 const encoder = String.fromCharCode(...lame.subarray(0, 4));
                                 if (encoder === 'LAME' || encoder === 'Lavf' || encoder === 'Lavc') {
                                     this.primingDelay = (lame[21] << 4 | lame[22] >> 4) + (/* inlined export .MP3_DECODER_DELAY */529);
@@ -12094,6 +12588,32 @@ class Mp3Demuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .Demuxer */ 
                             }
                         }
                     }
+                }
+                return;
+            }
+        }
+        // Fraunhofer's Layer III encoder writes a VBRI header instead, which always sits 32 bytes past the frame header
+        let vbriSlice = header.layer === 1
+            ? this.reader.requestSlice(result.startPos + (/* inlined export .MP3_FRAME_HEADER_SIZE */4) + 32, 18)
+            : null;
+        if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(vbriSlice))
+            vbriSlice = await vbriSlice;
+        if (vbriSlice) {
+            const word = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(vbriSlice);
+            const version = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU16Be */ .mH)(vbriSlice);
+            if (word === _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .VBRI */ .mo && version === 1) {
+                // Just like with Xing, there's no actual audio data in this frame
+                if (!this.xingFrameHeader) {
+                    this.xingFrameHeader = header;
+                    this.xingFrameHeaderPos = result.startPos;
+                }
+                if (!this.xingData) {
+                    vbriSlice.skip(8); // Delay, quality and byte count
+                    const frameCount = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Be */ .cN)(vbriSlice);
+                    this.xingData = {
+                        isVbr: true,
+                        frameCount,
+                    };
                 }
                 return;
             }
@@ -12155,7 +12675,7 @@ class Mp3Demuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .Demuxer */ 
                 if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(slice))
                     slice = await slice;
                 (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .assert */ .vA)(slice);
-                const tag = (0,_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readAscii */ .IT)(slice, 3);
+                const tag = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readAscii */ .IT)(slice, 3);
                 if (tag === 'TAG') {
                     (0,_id3_js__WEBPACK_IMPORTED_MODULE_5__/* .parseId3V1Tag */ .p_)(slice, this.metadataTags);
                 }
@@ -12173,9 +12693,6 @@ class Mp3AudioTrackBacking {
     }
     getType() {
         return 'audio';
-    }
-    getId() {
-        return 1;
     }
     getNumber() {
         return 1;
@@ -12209,8 +12726,37 @@ class Mp3AudioTrackBacking {
         else if (!demuxer.xingData?.isVbr) {
             // Not tagged as VBR, assuming CBR
             if (demuxer.reader.fileSize !== null) {
+                // Tags trailing the audio data mustn't count toward it
+                let audioEndPos = demuxer.reader.fileSize;
+                if (audioEndPos - demuxer.firstFrameHeaderPos >= _id3_js__WEBPACK_IMPORTED_MODULE_5__/* .ID3_V1_TAG_SIZE */ .aU) {
+                    let slice = demuxer.reader.requestSlice(audioEndPos - _id3_js__WEBPACK_IMPORTED_MODULE_5__/* .ID3_V1_TAG_SIZE */ .aU, 3);
+                    if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(slice))
+                        slice = await slice;
+                    (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .assert */ .vA)(slice);
+                    if ((0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readAscii */ .IT)(slice, 3) === 'TAG') {
+                        audioEndPos -= _id3_js__WEBPACK_IMPORTED_MODULE_5__/* .ID3_V1_TAG_SIZE */ .aU;
+                    }
+                }
+                // APEv2 tags sit before any ID3v1 tag
+                if (audioEndPos - demuxer.firstFrameHeaderPos >= APE_TAG_FOOTER_SIZE) {
+                    let slice = demuxer.reader.requestSlice(audioEndPos - APE_TAG_FOOTER_SIZE, APE_TAG_FOOTER_SIZE);
+                    if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(slice))
+                        slice = await slice;
+                    (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .assert */ .vA)(slice);
+                    if ((0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readAscii */ .IT)(slice, 8) === 'APETAGEX') {
+                        slice.skip(4); // Version
+                        const tagSize = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Le */ .aJ)(slice); // Includes the footer, but not the header
+                        slice.skip(4); // Item count
+                        const flags = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readU32Le */ .aJ)(slice);
+                        const hasHeader = (flags & (1 << 31)) !== 0;
+                        audioEndPos -= tagSize + (hasHeader ? APE_TAG_FOOTER_SIZE : 0);
+                        if (audioEndPos < demuxer.firstFrameHeaderPos) {
+                            throw new Error('Invalid APE tag size.');
+                        }
+                    }
+                }
                 const averageFrameSize = (0,_shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .computeAverageMp3FrameSize */ .hD)(demuxer.firstFrameHeader.lowSamplingFrequency, demuxer.firstFrameHeader.layer, demuxer.firstFrameHeader.bitrate, demuxer.firstFrameHeader.sampleRate);
-                const frameCount = (demuxer.reader.fileSize - demuxer.firstFrameHeaderPos) / averageFrameSize;
+                const frameCount = (audioEndPos - demuxer.firstFrameHeaderPos) / averageFrameSize;
                 return (Math.round(frameCount) * demuxer.firstFrameHeader.audioSamplesInFrame - demuxer.primingDelay) / demuxer.firstFrameHeader.sampleRate;
             }
         }
@@ -12260,6 +12806,10 @@ class Mp3AudioTrackBacking {
         if (!rawSample) {
             return null;
         }
+        const fileSize = this.demuxer.reader.fileSize;
+        if (fileSize !== null && rawSample.dataStart + rawSample.dataSize > fileSize) {
+            return null; // Data definitely doesn't fit
+        }
         let data;
         if (options.metadataOnly) {
             data = _packet_js__WEBPACK_IMPORTED_MODULE_3__/* .PLACEHOLDER_DATA */ .T;
@@ -12271,7 +12821,7 @@ class Mp3AudioTrackBacking {
             if (!slice) {
                 return null; // Data didn't fit into the rest of the file
             }
-            data = (0,_reader_js__WEBPACK_IMPORTED_MODULE_7__/* .readBytes */ .io)(slice, rawSample.dataSize);
+            data = (0,_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readBytes */ .io)(slice, rawSample.dataSize);
         }
         return new _packet_js__WEBPACK_IMPORTED_MODULE_3__/* .EncodedPacket */ .Z(data, 'key', rawSample.timestamp, rawSample.duration, sampleIndex, rawSample.dataSize);
     }
@@ -12300,8 +12850,10 @@ class Mp3AudioTrackBacking {
     async getPacket(timestamp, options) {
         const release = await this.demuxer.readingMutex.acquire();
         try {
+            const sampleRate = this.getSampleRate();
+            const snappedTimestamp = (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .roundIfAlmostInteger */ .aI)(timestamp * sampleRate) / sampleRate;
             while (true) {
-                const index = (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .binarySearchLessOrEqual */ .eE)(this.demuxer.loadedSamples, timestamp, x => x.timestamp);
+                const index = (0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .binarySearchLessOrEqual */ .eE)(this.demuxer.loadedSamples, snappedTimestamp, x => x.timestamp);
                 if (index === -1 && this.demuxer.loadedSamples.length > 0) {
                     // We're before the first sample
                     return null;
@@ -12337,11 +12889,13 @@ class Mp3AudioTrackBacking {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   A: () => (/* binding */ readConfirmedMp3FrameHeader),
 /* harmony export */   W: () => (/* binding */ readNextMp3FrameHeader)
 /* harmony export */ });
 /* harmony import */ var _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2788);
-/* harmony import */ var _misc_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3912);
-/* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(7735);
+/* harmony import */ var _id3_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7576);
+/* harmony import */ var _misc_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3912);
+/* harmony import */ var _reader_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(7735);
 /*!
  * Copyright (c) 2026-present, Vanilagy and contributors
  *
@@ -12352,6 +12906,49 @@ class Mp3AudioTrackBacking {
 
 
 
+
+const readConfirmedMp3FrameHeader = async (reader, startPos, searchLength, ref) => {
+    let currentPos = startPos;
+    // Loop because the first frame we find may not actually be a frame (it's confirmed with what follows it)
+    while (true) {
+        const result = await readNextMp3FrameHeader(reader, currentPos, startPos + searchLength, ref);
+        if (!result) {
+            return null;
+        }
+        const { header } = result;
+        const xingOffset = (0,_shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .getXingOffset */ .EZ)(header.mpegVersionId, header.channel);
+        let xingSlice = reader.requestSlice(result.startPos + xingOffset, 4);
+        if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(xingSlice))
+            xingSlice = await xingSlice;
+        if (xingSlice) {
+            const word = (0,_reader_js__WEBPACK_IMPORTED_MODULE_3__/* .readU32Be */ .cN)(xingSlice);
+            if (word === _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .XING */ .hY || word === _shared_mp3_misc_js__WEBPACK_IMPORTED_MODULE_0__/* .INFO */ .rD) {
+                return result;
+            }
+        }
+        const frameEndPos = result.startPos + header.totalSize;
+        if (frameEndPos === reader.fileSize) {
+            // The frame ends the file
+            return result;
+        }
+        if (frameEndPos + _id3_js__WEBPACK_IMPORTED_MODULE_1__/* .ID3_V1_TAG_SIZE */ .aU === reader.fileSize) {
+            // The frame is followed by nothing but an ID3v1 tag
+            let tagSlice = reader.requestSlice(frameEndPos, 3);
+            if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(tagSlice))
+                tagSlice = await tagSlice;
+            if (tagSlice && (0,_reader_js__WEBPACK_IMPORTED_MODULE_3__/* .readAscii */ .IT)(tagSlice, 3) === 'TAG') {
+                return result;
+            }
+        }
+        const nextResult = await readNextMp3FrameHeader(reader, frameEndPos, frameEndPos + (/* inlined export .MP3_FRAME_HEADER_SIZE */4));
+        if (nextResult
+            && nextResult.header.channel === header.channel
+            && nextResult.header.sampleRate === header.sampleRate) {
+            return result;
+        }
+        currentPos = result.startPos + 1;
+    }
+};
 const readNextMp3FrameHeader = async (reader, startPos, until, ref = null) => {
     const CHUNK_SIZE = 2 ** 16; // So we don't need to grab thousands of slices
     let currentPos = startPos;
@@ -12360,13 +12957,13 @@ const readNextMp3FrameHeader = async (reader, startPos, until, ref = null) => {
             ? Math.min(CHUNK_SIZE, until - currentPos)
             : CHUNK_SIZE;
         let slice = reader.requestSliceRange(currentPos, (/* inlined export .MP3_FRAME_HEADER_SIZE */4), maxLength);
-        if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_1__/* .isThenable */ .Qg)(slice))
+        if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .isThenable */ .Qg)(slice))
             slice = await slice;
         if (!slice || slice.length < (/* inlined export .MP3_FRAME_HEADER_SIZE */4))
             break;
         while (slice.remainingLength >= (/* inlined export .MP3_FRAME_HEADER_SIZE */4)) {
             const posBeforeRead = slice.filePos;
-            const word = (0,_reader_js__WEBPACK_IMPORTED_MODULE_2__/* .readU32Be */ .cN)(slice);
+            const word = (0,_reader_js__WEBPACK_IMPORTED_MODULE_3__/* .readU32Be */ .cN)(slice);
             const remainingBytes = reader.fileSize !== null
                 ? reader.fileSize - currentPos
                 : null;
@@ -12499,6 +13096,7 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
             // Some files contain these multiple times, but we only care about their first appearance
             let hasProgramAssociationTable = false;
             let hasProgramMap = false;
+            let initDemuxer = null;
             while (true) {
                 const packetHeader = await this.readPacketHeader(currentPos);
                 if (!packetHeader) {
@@ -12515,16 +13113,19 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                     currentPos += this.packetStride;
                     continue;
                 }
-                const section = await this.readSection(currentPos, true, !hasProgramMap);
+                const isElementaryStreamPid = this.elementaryStreams.some(x => x.pid === packetHeader.pid);
+                const section = await this.readSection(currentPos, !isElementaryStreamPid, !hasProgramMap);
                 if (!section) {
                     break;
                 }
-                const BYTES_BEFORE_SECTION_LENGTH = 3;
                 const BITS_IN_CRC_32 = 32; // Duh
-                // Some streams don't contain a PAT for some reason, so we must do some guesswork to figure out where
-                // the PMT is.
-                let isProbablyProgramMap = false;
-                if (!hasProgramMap && section.pid !== 0) {
+                // Some streams don't contain a PAT for some reason, so as long as we haven't seen one, we must do some
+                // guesswork to figure out where the PMT is. Either way, the PMT PID may also carry private sections, so
+                // the table ID tells us it's the PMT.
+                let isProgramMap = false;
+                if (!hasProgramMap
+                    && section.pid !== 0
+                    && (programMapPid === null || section.pid === programMapPid)) {
                     const isPesPacket = section.payload[0] === 0x00 && section.payload[1] === 0x00 && section.payload[2] === 0x01;
                     if (!isPesPacket) {
                         // Assume it's a PSI
@@ -12532,7 +13133,7 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                         const pointerField = bitstream.readAlignedByte();
                         bitstream.skipBits(8 * pointerField);
                         const tableId = bitstream.readBits(8);
-                        isProbablyProgramMap = tableId === 0x02; // 0x02 == TS_program_map_section
+                        isProgramMap = tableId === 0x02; // 0x02 == TS_program_map_section
                     }
                 }
                 if (section.pid === 0 && !hasProgramAssociationTable) {
@@ -12541,8 +13142,9 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                     bitstream.skipBits(8 * pointerField);
                     bitstream.skipBits(14);
                     const sectionLength = bitstream.readBits(10);
+                    const sectionEndPos = bitstream.pos + 8 * sectionLength;
                     bitstream.skipBits(40);
-                    while (8 * (sectionLength + BYTES_BEFORE_SECTION_LENGTH) - bitstream.pos > BITS_IN_CRC_32) {
+                    while (sectionEndPos - bitstream.pos > BITS_IN_CRC_32) {
                         const programNumber = bitstream.readBits(16);
                         bitstream.skipBits(3); // Reserved
                         const id = bitstream.readBits(13);
@@ -12560,12 +13162,13 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                     }
                     hasProgramAssociationTable = true;
                 }
-                else if ((section.pid === programMapPid || isProbablyProgramMap) && !hasProgramMap) {
+                else if (isProgramMap) {
                     const bitstream = new _shared_bitstream_js__WEBPACK_IMPORTED_MODULE_14__/* .Bitstream */ ._(section.payload);
                     const pointerField = bitstream.readAlignedByte();
                     bitstream.skipBits(8 * pointerField);
                     bitstream.skipBits(12);
                     const sectionLength = bitstream.readBits(12);
+                    const sectionEndPos = bitstream.pos + 8 * sectionLength;
                     bitstream.skipBits(43);
                     // eslint-disable-next-line @typescript-eslint/no-unused-vars
                     const pcrPid = bitstream.readBits(13);
@@ -12589,7 +13192,7 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                         bitstream.pos = descriptorEndPos;
                     }
                     bitstream.pos = programInfoEndPos;
-                    while (8 * (sectionLength + BYTES_BEFORE_SECTION_LENGTH) - bitstream.pos > BITS_IN_CRC_32) {
+                    while (sectionEndPos - bitstream.pos > BITS_IN_CRC_32) {
                         const streamType = bitstream.readBits(8);
                         bitstream.skipBits(3);
                         const elementaryPid = bitstream.readBits(13);
@@ -12755,25 +13358,37 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                 else {
                     const elementaryStream = this.elementaryStreams.find(x => x.pid === section.pid);
                     outer: if (elementaryStream && !elementaryStream.initialized) {
-                        const pesPacket = readPesPacket(this, section, true);
-                        if (!pesPacket) {
+                        const pesPacketHeader = readPesPacketHeader(this, section, true);
+                        if (!pesPacketHeader) {
                             throw new Error(`Couldn't read first PES packet for Elementary Stream with PID ${elementaryStream.pid}`);
                         }
                         elementaryStream.firstSection = section;
                         elementaryStream.canBeTrustedWithKeyPackets = section.randomAccessIndicator === 1;
-                        if (this.input._initInput) {
-                            const initDemuxer = (await this.input._initInput._getDemuxer());
-                            const matchingStream = initDemuxer.elementaryStreams.find(x => (x.pid === section.pid && x.info.codec === elementaryStream.info.codec && x.initialized));
-                            if (matchingStream) {
-                                elementaryStream.info = matchingStream.info;
-                                elementaryStream.initialized = true;
-                                break outer; // We have the stream info, we're done
-                            }
-                        }
-                        const context = new PacketReadingContext(elementaryStream, pesPacket);
+                        const context = new PacketReadingContext(elementaryStream, section.startPos);
                         if (elementaryStream.info.type === 'video') {
+                            let packetCount = 0;
                             // We loop because in some files, the video parameters are not in the first packet
                             while (true) {
+                                if (packetCount === 1 && this.input._initInput) {
+                                    // The parameters aren't in the first packet, so instead of searching further (which
+                                    // may take long), get them from the init input
+                                    if (!initDemuxer) {
+                                        initDemuxer = (await this.input._initInput._getDemuxer());
+                                        if (initDemuxer.constructor !== MpegTsDemuxer) {
+                                            throw new Error('Init input must match the input\'s format.');
+                                        }
+                                        await initDemuxer.readMetadata();
+                                    }
+                                    const matchingStream = initDemuxer.elementaryStreams.find(x => (x.pid === section.pid
+                                        && x.info.codec === elementaryStream.info.codec
+                                        && x.initialized));
+                                    if (matchingStream) {
+                                        elementaryStream.info = matchingStream.info;
+                                        elementaryStream.initialized = true;
+                                        break outer; // We have the stream info, we're done
+                                    }
+                                }
+                                packetCount++;
                                 const contextAlias = context; // TyyyyypeScript 😩
                                 contextAlias.suppliedPacket = null;
                                 await context.markNextPacket();
@@ -12863,6 +13478,7 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                                     colorSpace: elementaryStream.info.colorSpace,
                                     avcType: 1,
                                     avcCodecInfo: elementaryStream.info.avcCodecInfo,
+                                    hevcType: 'hev1',
                                     hevcCodecInfo: elementaryStream.info.hevcCodecInfo,
                                     vp9CodecInfo: null,
                                     av1CodecInfo: null,
@@ -12897,8 +13513,23 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                                     isMpeg2: false,
                                     objectType: header.objectType,
                                 };
-                                elementaryStream.info.numberOfChannels
-                                    = _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .aacChannelMap */ .Ti[header.channelConfiguration];
+                                if (header.channelConfiguration === 0) {
+                                    // The channel layout comes from the PCE at the start of the frame's raw data block
+                                    const headerSize = header.crcCheck === null
+                                        ? _adts_adts_reader_js__WEBPACK_IMPORTED_MODULE_1__/* .MIN_ADTS_FRAME_HEADER_SIZE */ .gc
+                                        : _adts_adts_reader_js__WEBPACK_IMPORTED_MODULE_1__/* .MAX_ADTS_FRAME_HEADER_SIZE */ .Y$;
+                                    const result = (0,_shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .readAdtsProgramConfigElement */ .Zf)(context.suppliedPacket.data.subarray(headerSize, header.frameLength));
+                                    if (!result) {
+                                        throw new Error('Invalid AAC audio stream; ADTS frames with channel configuration 0 must'
+                                            + ' begin with a program config element.');
+                                    }
+                                    elementaryStream.info.numberOfChannels
+                                        = (0,_shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .getAacProgramConfigElementChannelCount */ .Yc)(result.programConfigElement);
+                                }
+                                else {
+                                    elementaryStream.info.numberOfChannels
+                                        = _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .aacChannelMap */ .Ti[header.channelConfiguration];
+                                }
                                 elementaryStream.info.sampleRate
                                     = _shared_aac_misc_js__WEBPACK_IMPORTED_MODULE_2__/* .aacFrequencyTable */ .Im[header.samplingFrequencyIndex];
                             }
@@ -12969,7 +13600,13 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                 if (isDone) {
                     break;
                 }
-                currentPos += this.packetStride;
+                if (isProgramMap) {
+                    // Media data may already start before the PMT, so jump back to the start of the file
+                    currentPos = this.packetOffset;
+                }
+                else {
+                    currentPos += this.packetStride;
+                }
             }
             if (!hasProgramMap) {
                 if (!hasProgramAssociationTable) {
@@ -13018,15 +13655,15 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
                 break;
             }
             if (!firstPacket) {
-                if (packet.payloadUnitStartIndicator === 0) {
-                    break;
-                }
+                (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(packet.payloadUnitStartIndicator === 1); // Callers only start sections at such packets
                 firstPacket = packet;
             }
             else {
                 if (packet.pid !== firstPacket.pid) {
                     if (contiguous) {
-                        break; // End of section
+                        // The section may well continue after the foreign packets, so this isn't necessarily its end
+                        mustAddSectionEnd = false;
+                        break;
                     }
                     else {
                         continue; // Ignore this packet
@@ -13091,7 +13728,6 @@ class MpegTsDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_5__/* .Demuxer 
         }
         return {
             startPos,
-            endPos: full ? endPos : null,
             pid: firstPacket.pid,
             payload: merged,
             randomAccessIndicator,
@@ -13210,37 +13846,8 @@ const readPesPacketHeader = (demuxer, section, expectPts) => {
     }
     return {
         sectionStartPos: section.startPos,
-        sectionEndPos: section.endPos,
         pts,
         randomAccessIndicator: section.randomAccessIndicator,
-    };
-};
-const readPesPacket = (demuxer, section, expectPts) => {
-    (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(section.endPos !== null); // Can only read full PES packets from fully read sections
-    const header = readPesPacketHeader(demuxer, section, expectPts);
-    if (!header) {
-        return null;
-    }
-    const bitstream = new _shared_bitstream_js__WEBPACK_IMPORTED_MODULE_14__/* .Bitstream */ ._(section.payload);
-    bitstream.skipBits(32);
-    const pesPacketLength = bitstream.readBits(16);
-    const BYTES_UNTIL_END_OF_PES_PACKET_LENGTH = 6;
-    bitstream.skipBits(16);
-    const pesHeaderDataLength = bitstream.readBits(8);
-    const pesHeaderEndPos = bitstream.pos + 8 * pesHeaderDataLength;
-    bitstream.pos = pesHeaderEndPos;
-    const bytePos = pesHeaderEndPos / 8;
-    (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(Number.isInteger(bytePos));
-    const data = section.payload.subarray(bytePos, 
-    // "A value of 0 indicates that the PES packet length is neither specified nor bounded and is allowed only in
-    // PES packets whose payload consists of bytes from a video elementary stream contained in
-    // transport stream packets."
-    pesPacketLength > 0
-        ? BYTES_UNTIL_END_OF_PES_PACKET_LENGTH + pesPacketLength
-        : section.payload.byteLength);
-    return {
-        ...header,
-        data,
     };
 };
 class MpegTsTrackBacking {
@@ -13249,9 +13856,6 @@ class MpegTsTrackBacking {
         this.packetBuffers = new WeakMap();
         /** Used for recreating PacketBuffers if necessary. */
         this.packetSectionStarts = new WeakMap();
-    }
-    getId() {
-        return this.elementaryStream.pid;
     }
     getNumber() {
         const demuxer = this.elementaryStream.demuxer;
@@ -13325,9 +13929,7 @@ class MpegTsTrackBacking {
     async getFirstPacket(options) {
         const section = this.elementaryStream.firstSection;
         (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(section);
-        const pesPacket = readPesPacket(this.elementaryStream.demuxer, section, true);
-        (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(pesPacket);
-        const context = new PacketReadingContext(this.elementaryStream, pesPacket);
+        const context = new PacketReadingContext(this.elementaryStream, section.startPos);
         const buffer = new PacketBuffer(this, context);
         const result = await buffer.readNext();
         if (!result) {
@@ -13341,13 +13943,13 @@ class MpegTsTrackBacking {
     async getNextPacket(packet, options) {
         let buffer = this.packetBuffers.get(packet);
         if (buffer) {
-            // Fast path
+            // Remove PacketBuffer access from the old packet, it belongs to the next packet now. Remove it before any
+            // async to prevent races
+            this.packetBuffers.delete(packet);
             const result = await buffer.readNext();
             if (!result) {
                 return null;
             }
-            // Remove PacketBuffer access from the old packet, it belongs to the next packet now
-            this.packetBuffers.delete(packet);
             const newPacket = this.createEncodedPacket(result.packet, result.duration, options);
             this.packetBuffers.set(newPacket, buffer);
             this.packetSectionStarts.set(newPacket, result.packet.sectionStartPos);
@@ -13359,11 +13961,26 @@ class MpegTsTrackBacking {
             throw new Error('Packet was not created from this track.');
         }
         const demuxer = this.elementaryStream.demuxer;
-        const section = await demuxer.readSection(sectionStartPos, true);
-        (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(section);
-        const pesPacket = readPesPacket(demuxer, section, true);
-        (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(pesPacket);
-        const context = new PacketReadingContext(this.elementaryStream, pesPacket);
+        // Rewind by reorderSize PES packets, since the reordering (and with it the packet durations) depends on the
+        // packets decoded before this one
+        let startPos = sectionStartPos;
+        let pesPacketsToRewind = this.getReorderSize();
+        let pos = sectionStartPos - demuxer.packetStride;
+        while (pesPacketsToRewind > 0 && pos >= demuxer.packetOffset) {
+            const packetHeader = await demuxer.readPacketHeader(pos);
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(packetHeader);
+            if (packetHeader.pid === this.elementaryStream.pid && packetHeader.payloadUnitStartIndicator === 1) {
+                const pesSection = await demuxer.readSection(pos, false);
+                (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(pesSection);
+                const pesHeader = readPesPacketHeader(demuxer, pesSection, false);
+                if (pesHeader && pesHeader.pts !== null) {
+                    startPos = pos;
+                    pesPacketsToRewind--;
+                }
+            }
+            pos -= demuxer.packetStride;
+        }
+        const context = new PacketReadingContext(this.elementaryStream, startPos);
         buffer = new PacketBuffer(this, context);
         // Advance until we pass the current packet's sequence number
         const targetSequenceNumber = packet.sequenceNumber;
@@ -13410,7 +14027,7 @@ class MpegTsTrackBacking {
         const demuxer = this.elementaryStream.demuxer;
         const { reader, seekChunkSize } = demuxer;
         const pid = this.elementaryStream.pid;
-        const findFirstPesPacketHeaderInChunk = async (startPos, endPos, readSectionInFull) => {
+        const findFirstPesPacketHeaderInChunk = async (startPos, endPos) => {
             let currentPos = startPos;
             while (currentPos < endPos) {
                 const packetHeader = await demuxer.readPacketHeader(currentPos);
@@ -13418,16 +14035,13 @@ class MpegTsTrackBacking {
                     return null;
                 }
                 if (packetHeader.pid === pid && packetHeader.payloadUnitStartIndicator === 1) {
-                    const section = await demuxer.readSection(currentPos, readSectionInFull);
+                    const section = await demuxer.readSection(currentPos, false);
                     if (!section) {
                         return null;
                     }
                     const pesPacketHeader = readPesPacketHeader(demuxer, section, false);
                     if (pesPacketHeader && pesPacketHeader.pts !== null) {
-                        return {
-                            pesPacketHeader: pesPacketHeader,
-                            section,
-                        };
+                        return pesPacketHeader;
                     }
                 }
                 currentPos += demuxer.packetStride;
@@ -13439,10 +14053,6 @@ class MpegTsTrackBacking {
         (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(firstSection);
         const firstPesPacketHeader = readPesPacketHeader(demuxer, firstSection, true);
         (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(firstPesPacketHeader);
-        if (searchPts < firstPesPacketHeader.pts) {
-            // We're before the first packet, definitely nothing here
-            return null;
-        }
         let scanStartPos;
         const referencePesPackets = this.elementaryStream.referencePesPackets;
         const referencePointIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .binarySearchLessOrEqual */ .eE)(referencePesPackets, searchPts, x => x.pts);
@@ -13453,7 +14063,10 @@ class MpegTsTrackBacking {
         }
         else {
             let startChunkIndex = 0;
-            if (reader.fileSize !== null) {
+            if (reader.fileSize !== null
+                // Packets presented before the first PES packet can only be leading frames right after it (think open
+                // GOPs), so those don't need any searching
+                && searchPts >= firstPesPacketHeader.pts) {
                 const numChunks = Math.ceil(reader.fileSize / seekChunkSize);
                 if (numChunks > 1) {
                     // Binary search to find the chunk with highest index whose first PES has pts <= searchPts
@@ -13465,13 +14078,13 @@ class MpegTsTrackBacking {
                         const chunkStartPos = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .floorToMultiple */ .Q5)(mid * seekChunkSize, demuxer.packetStride)
                             + firstPesPacketHeader.sectionStartPos;
                         const chunkEndPos = chunkStartPos + seekChunkSize;
-                        const result = await findFirstPesPacketHeaderInChunk(chunkStartPos, chunkEndPos, false);
-                        if (!result) {
+                        const pesPacketHeader = await findFirstPesPacketHeaderInChunk(chunkStartPos, chunkEndPos);
+                        if (!pesPacketHeader) {
                             // No PES packet found in this chunk, search left
                             high = mid - 1;
                             continue;
                         }
-                        if (result.pesPacketHeader.pts <= searchPts) {
+                        if (pesPacketHeader.pts <= searchPts) {
                             // This chunk's first PES is <= searchPts, it's a candidate
                             startChunkIndex = mid;
                             low = mid + 1; // Search right
@@ -13486,20 +14099,14 @@ class MpegTsTrackBacking {
             scanStartPos = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .floorToMultiple */ .Q5)(startChunkIndex * seekChunkSize, demuxer.packetStride) + firstPesPacketHeader.sectionStartPos;
         }
         // Find the first PES packet at or after scanStartPos
-        const result = await findFirstPesPacketHeaderInChunk(scanStartPos, reader.fileSize ?? Infinity, false);
-        let currentPesHeader = result?.pesPacketHeader ?? null;
+        let currentPesHeader = await findFirstPesPacketHeaderInChunk(scanStartPos, reader.fileSize ?? Infinity);
         if (!currentPesHeader) {
             // Fall back to first packet
             currentPesHeader = firstPesPacketHeader;
         }
         const reorderSize = this.getReorderSize();
         const retrieveEncodedPacket = async (sectionStartPos, predicate) => {
-            // Load the relevant section in full
-            const section = await demuxer.readSection(sectionStartPos, true);
-            (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(section);
-            const pesPacket = readPesPacket(demuxer, section, true);
-            (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(pesPacket);
-            const context = new PacketReadingContext(this.elementaryStream, pesPacket);
+            const context = new PacketReadingContext(this.elementaryStream, sectionStartPos);
             const buffer = new PacketBuffer(this, context);
             // Advance until the top-most presentation timestamp crosses or equals searchPts
             while (true) {
@@ -13517,12 +14124,8 @@ class MpegTsTrackBacking {
                 return null;
             }
             const targetPacket = buffer.presentationOrderPackets[targetIndex];
-            const lastDuration = targetIndex === 0
-                ? 0
-                : targetPacket.pts - buffer.presentationOrderPackets[targetIndex - 1].pts;
             // Pop packets in decode order until we hit the target packet
             buffer.decodeOrderPackets.splice(0, buffer.decodeOrderPackets.indexOf(targetPacket));
-            buffer.lastDuration = lastDuration; // Kinda ugly but necessary fix
             const result = await buffer.readNext();
             (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(result);
             const packet = this.createEncodedPacket(result.packet, result.duration, options);
@@ -13559,10 +14162,11 @@ class MpegTsTrackBacking {
                     currentPos += demuxer.packetStride;
                 }
             }
-            // Rewind by reorderSize + 1 PES packets (even for audio! To ensure proper durations)
+            // Rewind by reorderSize + 1 PES packets (even for audio! To ensure proper durations), but never past the
+            // track's first PES packet, since anything before it isn't part of the track
             outer: for (let i = 0; i < reorderSize + 1; i++) {
                 let pos = currentPesHeader.sectionStartPos - demuxer.packetStride;
-                while (pos >= demuxer.packetOffset) {
+                while (pos >= firstPesPacketHeader.sectionStartPos) {
                     const packetHeader = await demuxer.readPacketHeader(pos);
                     if (!packetHeader) {
                         break outer;
@@ -13579,8 +14183,8 @@ class MpegTsTrackBacking {
                     }
                     pos -= demuxer.packetStride;
                 }
-                if (pos < demuxer.packetOffset) {
-                    break; // We've hit the start of the file, there's nothing more to rewind
+                if (pos < firstPesPacketHeader.sectionStartPos) {
+                    break; // We've hit the track's first PES packet, there's nothing more to rewind
                 }
             }
             return retrieveEncodedPacket(currentPesHeader.sectionStartPos, p => p.pts <= searchPts);
@@ -13590,20 +14194,15 @@ class MpegTsTrackBacking {
             // means we might need to search the previous chunks until we find something.
             let currentChunkStartPos = scanStartPos;
             let nextChunkStartPos = null; // "next" as in later in the file, even tho we scan backwards
-            const readSectionsInFull = !this.elementaryStream.canBeTrustedWithKeyPackets;
             while (true) {
                 let bestKeyPesHeader = null;
                 const isFirstChunk = currentChunkStartPos <= firstPesPacketHeader.sectionStartPos;
                 let pesHeader;
-                let pesHeaderSection = null;
                 if (isFirstChunk) {
                     pesHeader = firstPesPacketHeader;
-                    pesHeaderSection = firstSection;
                 }
                 else {
-                    const result = await findFirstPesPacketHeaderInChunk(currentChunkStartPos, nextChunkStartPos ?? reader.fileSize ?? Infinity, readSectionsInFull);
-                    pesHeader = result?.pesPacketHeader ?? null;
-                    pesHeaderSection = result?.section ?? null;
+                    pesHeader = await findFirstPesPacketHeaderInChunk(currentChunkStartPos, nextChunkStartPos ?? reader.fileSize ?? Infinity);
                 }
                 let passedSearchPts = false;
                 let lookaheadCount = 0;
@@ -13619,12 +14218,7 @@ class MpegTsTrackBacking {
                             isKeyPacket = pesHeader.randomAccessIndicator === 1;
                         }
                         else {
-                            if (!context) {
-                                (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(pesHeaderSection);
-                                const pesPacket = readPesPacket(demuxer, pesHeaderSection, true);
-                                (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(pesPacket);
-                                context = new PacketReadingContext(this.elementaryStream, pesPacket);
-                            }
+                            context ??= new PacketReadingContext(this.elementaryStream, pesHeader.sectionStartPos);
                             // Advance to the first packet that starts in this PES packet
                             while (!context.suppliedPacket
                                 || context.suppliedPacket.sectionStartPos < pesHeader.sectionStartPos) {
@@ -13659,12 +14253,11 @@ class MpegTsTrackBacking {
                             break outer; // End of file
                         }
                         if (packetHeader.pid === pid && packetHeader.payloadUnitStartIndicator === 1) {
-                            const section = await demuxer.readSection(currentPos, readSectionsInFull);
+                            const section = await demuxer.readSection(currentPos, false);
                             if (section) {
                                 const nextPesHeader = readPesPacketHeader(demuxer, section, false);
                                 if (nextPesHeader && nextPesHeader.pts !== null) {
                                     pesHeader = nextPesHeader;
-                                    pesHeaderSection = section;
                                     maybeInsertReferencePacket(this.elementaryStream, pesHeader);
                                     break;
                                 }
@@ -13677,15 +14270,15 @@ class MpegTsTrackBacking {
                     let startPesHeader = bestKeyPesHeader;
                     if (lookaheadCount === 0) {
                         // Packet is at the end of stream, let's rewind a little to obtain the correct packet duration
-                        outer: for (let i = 0; i < reorderSize; i++) {
+                        outer: for (let i = 0; i < reorderSize + 1; i++) {
                             let pos = startPesHeader.sectionStartPos - demuxer.packetStride;
-                            while (pos >= demuxer.packetOffset) {
+                            while (pos >= firstPesPacketHeader.sectionStartPos) {
                                 const packetHeader = await demuxer.readPacketHeader(pos);
                                 if (!packetHeader) {
                                     break outer;
                                 }
                                 if (packetHeader.pid === pid && packetHeader.payloadUnitStartIndicator === 1) {
-                                    const section = await demuxer.readSection(pos, readSectionsInFull);
+                                    const section = await demuxer.readSection(pos, false);
                                     if (section) {
                                         const header = readPesPacketHeader(demuxer, section, false);
                                         if (header && header.pts !== null) {
@@ -13696,8 +14289,8 @@ class MpegTsTrackBacking {
                                 }
                                 pos -= demuxer.packetStride;
                             }
-                            if (pos < demuxer.packetOffset) {
-                                break; // We've hit the start of the file, there's nothing more to rewind
+                            if (pos < firstPesPacketHeader.sectionStartPos) {
+                                break; // We've hit the track's first PES packet, there's nothing more to rewind
                             }
                         }
                     }
@@ -13786,6 +14379,7 @@ class MpegTsAudioTrackBacking extends MpegTsTrackBacking {
 const maybeInsertReferencePacket = (elementaryStream, pesPacketHeader) => {
     const referencePesPackets = elementaryStream.referencePesPackets;
     const index = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .binarySearchLessOrEqual */ .eE)(referencePesPackets, pesPacketHeader.sectionStartPos, x => x.sectionStartPos);
+    const minByteDistance = elementaryStream.demuxer.minReferencePointByteDistance;
     if (index >= 0) {
         // Since pts and file position don't necessarily have a monotonic relationship (since pts can go crazy),
         // let's see if inserting at the given index would violate the pts order. If so, return.
@@ -13793,27 +14387,24 @@ const maybeInsertReferencePacket = (elementaryStream, pesPacketHeader) => {
         if (pesPacketHeader.pts <= entry.pts) {
             return false;
         }
-        const minByteDistance = elementaryStream.demuxer.minReferencePointByteDistance;
         if (pesPacketHeader.sectionStartPos - entry.sectionStartPos < minByteDistance) {
             // Too close
             return false;
         }
-        if (index < referencePesPackets.length - 1) {
-            const nextEntry = referencePesPackets[index + 1];
-            if (nextEntry.pts < pesPacketHeader.pts) {
-                // Out of order
-                return false;
-            }
-            if (nextEntry.sectionStartPos - pesPacketHeader.sectionStartPos < minByteDistance) {
-                // Too close
-                return false;
-            }
+    }
+    if (index < referencePesPackets.length - 1) {
+        const nextEntry = referencePesPackets[index + 1];
+        if (nextEntry.pts < pesPacketHeader.pts) {
+            // Out of order
+            return false;
+        }
+        if (nextEntry.sectionStartPos - pesPacketHeader.sectionStartPos < minByteDistance) {
+            // Too close
+            return false;
         }
     }
-    // Copy only the header fields (callers may pass a whole PES packet)
     referencePesPackets.splice(index + 1, 0, {
         sectionStartPos: pesPacketHeader.sectionStartPos,
-        sectionEndPos: pesPacketHeader.sectionEndPos,
         pts: pesPacketHeader.pts,
         randomAccessIndicator: pesPacketHeader.randomAccessIndicator,
     });
@@ -13821,19 +14412,25 @@ const maybeInsertReferencePacket = (elementaryStream, pesPacketHeader) => {
 };
 /** Stateful context used to extract exact encoded packets from the underlying data stream. */
 class PacketReadingContext {
-    constructor(elementaryStream, startingPesPacket) {
-        this.currentPos = 0; // Relative to the data in startingPesPacket
-        this.pesPackets = [];
-        this.currentPesPacketIndex = 0;
-        this.currentPesPacketPos = 0;
+    constructor(elementaryStream, pesPacketStartPos) {
+        this.reachedEnd = false;
+        this.isInPesPacket = false;
+        this.pesHeaderBytesLeft = 0;
+        this.pesDataBytesLeft = 0;
+        // Positions are relative to `pesPacketStartPos`
+        this.currentPos = 0;
         this.endPos = 0;
+        this.scratch = new Uint8Array(2 ** 16);
+        this.scratchStartPos = 0;
+        this.pesPackets = [];
+        this.pesPacketDataStartPositions = [];
         this.lastSuppliedPesPacket = null;
         this.nextPts = null;
         this.suppliedPacket = null;
         this.elementaryStream = elementaryStream;
         this.pid = elementaryStream.pid;
         this.demuxer = elementaryStream.demuxer;
-        this.startingPesPacket = startingPesPacket;
+        this.nextTsPacketPos = pesPacketStartPos;
     }
     ensureBuffered(length) {
         const remaining = this.endPos - this.currentPos;
@@ -13843,117 +14440,84 @@ class PacketReadingContext {
         return this.bufferData(length - remaining)
             .then(() => Math.min(this.endPos - this.currentPos, length));
     }
-    getCurrentPesPacket() {
-        const packet = this.pesPackets[this.currentPesPacketIndex];
-        (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(packet);
-        return packet;
-    }
     async bufferData(length) {
         const targetEndPos = this.endPos + length;
-        while (this.endPos < targetEndPos) {
-            let pesPacket;
-            if (this.pesPackets.length === 0) {
-                pesPacket = this.startingPesPacket;
+        // Data is taken in one TS packet at a time
+        while (this.endPos < targetEndPos && !this.reachedEnd) {
+            const pos = this.nextTsPacketPos;
+            const packet = await this.demuxer.readPacket(pos);
+            if (!packet) {
+                this.reachedEnd = true;
+                break;
             }
-            else {
-                // Find the next PES packet
-                let currentPos = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .last */ ._g)(this.pesPackets).sectionEndPos;
-                (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(currentPos !== null);
-                while (true) {
-                    const packetHeader = await this.demuxer.readPacketHeader(currentPos);
-                    if (!packetHeader) {
-                        return;
-                    }
-                    if (packetHeader.pid === this.pid) {
-                        const nextSection = await this.demuxer.readSection(currentPos, true);
-                        if (!nextSection) {
-                            return;
-                        }
-                        const nextPesPacket = readPesPacket(this.demuxer, nextSection, false);
-                        if (nextPesPacket) {
-                            pesPacket = nextPesPacket;
-                            break;
-                        }
-                    }
-                    currentPos += this.demuxer.packetStride;
+            this.nextTsPacketPos += this.demuxer.packetStride;
+            if (packet.pid !== this.pid) {
+                continue;
+            }
+            if (packet.payloadUnitStartIndicator === 1) {
+                this.isInPesPacket = false;
+                const section = await this.demuxer.readSection(pos, false);
+                (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(section);
+                const header = readPesPacketHeader(this.demuxer, section, false);
+                if (!header) {
+                    continue; // Not a PES packet we can use, so skip over its whole section
                 }
+                const bitstream = new _shared_bitstream_js__WEBPACK_IMPORTED_MODULE_14__/* .Bitstream */ ._(section.payload);
+                bitstream.skipBits(32);
+                const pesPacketLength = bitstream.readBits(16);
+                const BYTES_UNTIL_END_OF_PES_PACKET_LENGTH = 6;
+                bitstream.skipBits(16);
+                const pesHeaderDataLength = bitstream.readBits(8);
+                this.pesHeaderBytesLeft = bitstream.pos / 8 + pesHeaderDataLength;
+                // "A value of 0 indicates that the PES packet length is neither specified nor bounded and is allowed
+                // only in PES packets whose payload consists of bytes from a video elementary stream contained in
+                // transport stream packets."
+                this.pesDataBytesLeft = pesPacketLength > 0
+                    ? Math.max(BYTES_UNTIL_END_OF_PES_PACKET_LENGTH + pesPacketLength - this.pesHeaderBytesLeft, 0)
+                    : Infinity;
+                this.isInPesPacket = true;
+                this.pesPackets.push(header);
+                this.pesPacketDataStartPositions.push(this.endPos);
             }
-            this.pesPackets.push(pesPacket);
-            this.endPos += pesPacket.data.byteLength;
+            if (!this.isInPesPacket || !(packet.adaptationFieldControl & 0b01)) {
+                continue;
+            }
+            const body = packet.body;
+            let start = packet.adaptationFieldControl & 0b10 ? 1 + body[0] : 0;
+            const skippedHeaderBytes = Math.min(this.pesHeaderBytesLeft, Math.max(body.byteLength - start, 0));
+            this.pesHeaderBytesLeft -= skippedHeaderBytes;
+            start += skippedHeaderBytes;
+            // Anything past the declared PES packet length is stuffing
+            const end = Math.min(body.byteLength, start + this.pesDataBytesLeft);
+            if (end <= start) {
+                continue;
+            }
+            const byteCount = end - start;
+            this.pesDataBytesLeft -= byteCount;
+            const scratchLength = this.endPos - this.scratchStartPos;
+            if (scratchLength + byteCount > this.scratch.byteLength) {
+                const scratch = new Uint8Array(2 * this.scratch.byteLength);
+                scratch.set(this.scratch.subarray(0, scratchLength));
+                this.scratch = scratch;
+            }
+            this.scratch.set(body.subarray(start, end), scratchLength);
+            this.endPos += byteCount;
         }
     }
     readBytes(length) {
-        const currentPesPacket = this.getCurrentPesPacket();
-        const relativeStartOffset = this.currentPos - this.currentPesPacketPos;
-        const relativeEndOffset = relativeStartOffset + length;
+        const start = this.currentPos - this.scratchStartPos;
         this.currentPos += length;
-        if (relativeEndOffset <= currentPesPacket.data.byteLength) {
-            // Request can be satisfied with one PES packet
-            return currentPesPacket.data.subarray(relativeStartOffset, relativeEndOffset);
-        }
-        // Data spans multiple PES packets, we must do some merging
-        const result = new Uint8Array(length);
-        result.set(currentPesPacket.data.subarray(relativeStartOffset));
-        let offset = currentPesPacket.data.byteLength - relativeStartOffset;
-        while (true) {
-            this.advanceCurrentPacket();
-            const currentPesPacket = this.getCurrentPesPacket();
-            const relativeEndOffset = length - offset;
-            if (relativeEndOffset <= currentPesPacket.data.byteLength) {
-                result.set(currentPesPacket.data.subarray(0, relativeEndOffset), offset);
-                break;
-            }
-            result.set(currentPesPacket.data, offset);
-            offset += currentPesPacket.data.byteLength;
-        }
-        return result;
+        return this.scratch.subarray(start, start + length);
     }
     readU8() {
-        let currentPesPacket = this.getCurrentPesPacket();
-        const relativeOffset = this.currentPos - this.currentPesPacketPos;
-        this.currentPos++;
-        if (relativeOffset < currentPesPacket.data.byteLength) {
-            return currentPesPacket.data[relativeOffset];
-        }
-        // Skip over PES packets without any data
-        do {
-            this.advanceCurrentPacket();
-            currentPesPacket = this.getCurrentPesPacket();
-        } while (currentPesPacket.data.byteLength === 0);
-        return currentPesPacket.data[0];
+        return this.scratch[this.currentPos++ - this.scratchStartPos];
     }
     seekTo(pos) {
-        if (pos === this.currentPos) {
-            return;
-        }
-        if (pos < this.currentPos) {
-            while (pos < this.currentPesPacketPos) {
-                // Move to the previous PES packet
-                this.currentPesPacketIndex--;
-                const currentPacket = this.getCurrentPesPacket();
-                this.currentPesPacketPos -= currentPacket.data.byteLength;
-            }
-        }
-        else {
-            while (true) {
-                // Move to the next PES packet
-                const currentPesPacket = this.getCurrentPesPacket();
-                const currentEndPos = this.currentPesPacketPos + currentPesPacket.data.byteLength;
-                if (pos < currentEndPos) {
-                    break;
-                }
-                this.currentPesPacketPos += currentPesPacket.data.byteLength;
-                this.currentPesPacketIndex++;
-            }
-        }
+        ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(pos >= this.scratchStartPos);
         this.currentPos = pos;
     }
     skip(n) {
         this.seekTo(this.currentPos + n);
-    }
-    advanceCurrentPacket() {
-        this.currentPesPacketPos += this.getCurrentPesPacket().data.byteLength;
-        this.currentPesPacketIndex++;
     }
     async markNextPacket() {
         ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(!this.suppliedPacket);
@@ -14016,13 +14580,9 @@ class PacketReadingContext {
                     packetStartPos ??= startCodePos;
                     const nalHeaderStart = i + startCodeLength;
                     const payloadStart = nalHeaderStart + nalHeaderSize;
-                    // Bytes peeked from the start of a slice header to decode first_mb_in_slice. Six bytes (48 bits)
-                    // comfortably covers the exp-Golomb code for any realistic macroblock count
-                    const AVC_SLICE_HEADER_PEEK_SIZE = 6;
                     // We read the NAL header plus, for slices, the start of the slice header to decode the
-                    // first_mb_in_slice / first_slice_segment_in_pic_flag. Make sure all of it is buffered.
-                    const bytesNeeded = payloadStart + (codec === 'avc' ? AVC_SLICE_HEADER_PEEK_SIZE : 1);
-                    if (bytesNeeded > length) {
+                    // first_mb_in_slice / first_slice_segment_in_pic_flag. Make sure at least a byte of it is there.
+                    if (payloadStart + 1 > length) {
                         this.seekTo(posBeforeZero);
                         break;
                     }
@@ -14053,8 +14613,8 @@ class PacketReadingContext {
                         // VCL slices: 0..RASL_R, plus the IRAP range BLA_W_LP..CRA_NUT
                         isSlice = nalUnitType <= _codec_data_js__WEBPACK_IMPORTED_MODULE_4__/* .HevcNalUnitType */ .iJ.RASL_R
                             || (nalUnitType >= _codec_data_js__WEBPACK_IMPORTED_MODULE_4__/* .HevcNalUnitType */ .iJ.BLA_W_LP && nalUnitType <= 21);
-                        // VPS..FD, prefix SEI, and the reserved/unspecified non-VCL ranges
-                        isAccessUnitStart = (nalUnitType >= _codec_data_js__WEBPACK_IMPORTED_MODULE_4__/* .HevcNalUnitType */ .iJ.VPS_NUT && nalUnitType <= 37)
+                        // VPS..AUD, prefix SEI, and the reserved/unspecified non-VCL ranges
+                        isAccessUnitStart = (nalUnitType >= _codec_data_js__WEBPACK_IMPORTED_MODULE_4__/* .HevcNalUnitType */ .iJ.VPS_NUT && nalUnitType <= 35)
                             || nalUnitType === _codec_data_js__WEBPACK_IMPORTED_MODULE_4__/* .HevcNalUnitType */ .iJ.PREFIX_SEI_NUT
                             || (nalUnitType >= 41 && nalUnitType <= 44)
                             || (nalUnitType >= 48 && nalUnitType <= 55);
@@ -14064,8 +14624,20 @@ class PacketReadingContext {
                     if (isSlice) {
                         let startsNewPicture;
                         if (codec === 'avc') {
-                            const headerBytes = chunk.subarray(payloadStart, payloadStart + AVC_SLICE_HEADER_PEEK_SIZE);
-                            const firstMacroblockInSlice = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .readExpGolomb */ .IP)(new _shared_bitstream_js__WEBPACK_IMPORTED_MODULE_14__/* .Bitstream */ ._(headerBytes));
+                            // first_mb_in_slice may not be fully buffered yet, in which case reading it either runs
+                            // past the end (where Bitstream reads zeros) or throws from all those zeros
+                            const bitstream = new _shared_bitstream_js__WEBPACK_IMPORTED_MODULE_14__/* .Bitstream */ ._(chunk.subarray(payloadStart));
+                            let firstMacroblockInSlice;
+                            try {
+                                firstMacroblockInSlice = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .readExpGolomb */ .IP)(bitstream);
+                            }
+                            catch {
+                                firstMacroblockInSlice = null;
+                            }
+                            if (firstMacroblockInSlice === null || bitstream.getBitsLeft() < 0) {
+                                this.seekTo(posBeforeZero);
+                                break;
+                            }
                             startsNewPicture = !frameStartFound || firstMacroblockInSlice <= lastFirstMacroblockInSlice;
                             lastFirstMacroblockInSlice = firstMacroblockInSlice;
                         }
@@ -14139,7 +14711,7 @@ class PacketReadingContext {
                             let remaining = this.ensureBuffered(header.frameLength);
                             if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .isThenable */ .Qg)(remaining))
                                 remaining = await remaining;
-                            return this.supplyPacket(remaining, Math.round(_adts_adts_demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .SAMPLES_PER_AAC_FRAME */ .s * (/* inlined export .MPEG_TS_TIMESCALE */90000) / elementaryStream.info.sampleRate));
+                            return this.supplyPacket(remaining, _adts_adts_demuxer_js__WEBPACK_IMPORTED_MODULE_0__/* .SAMPLES_PER_AAC_FRAME */ .s * (/* inlined export .MPEG_TS_TIMESCALE */90000) / elementaryStream.info.sampleRate);
                         }
                         else {
                             this.seekTo(possibleHeaderStartPos + 1);
@@ -14167,7 +14739,7 @@ class PacketReadingContext {
                                 remaining = await remaining;
                             const duration = result.header.audioSamplesInFrame * (/* inlined export .MPEG_TS_TIMESCALE */90000)
                                 / elementaryStream.info.sampleRate;
-                            return this.supplyPacket(remaining, Math.round(duration));
+                            return this.supplyPacket(remaining, duration);
                         }
                         else {
                             this.seekTo(possibleHeaderStartPos + 1);
@@ -14205,7 +14777,7 @@ class PacketReadingContext {
                         remaining = this.ensureBuffered(frameSize);
                         if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .isThenable */ .Qg)(remaining))
                             remaining = await remaining;
-                        const duration = Math.round(_codec_data_js__WEBPACK_IMPORTED_MODULE_4__/* .AC3_SAMPLES_PER_FRAME */ .Ir * (/* inlined export .MPEG_TS_TIMESCALE */90000) / elementaryStream.info.sampleRate);
+                        const duration = _codec_data_js__WEBPACK_IMPORTED_MODULE_4__/* .AC3_SAMPLES_PER_FRAME */ .Ir * (/* inlined export .MPEG_TS_TIMESCALE */90000) / elementaryStream.info.sampleRate;
                         return this.supplyPacket(remaining, duration);
                     }
                     else if (codec === 'eac3') {
@@ -14227,17 +14799,38 @@ class PacketReadingContext {
                             continue;
                         }
                         const frmsiz = ((headerBytes[2] & 0x07) << 8) | headerBytes[3];
-                        const frameSize = (frmsiz + 1) * 2;
+                        let frameSize = (frmsiz + 1) * 2;
                         const fscod = headerBytes[4] >> 6;
                         const numblkscod = fscod === 3 ? 3 : (headerBytes[4] >> 4) & 0x03;
                         const numblks = _codec_data_js__WEBPACK_IMPORTED_MODULE_4__/* .EAC3_NUMBLKS_TABLE */ .FY[numblkscod];
+                        // Dependent substreams extend the frame before them to more channels, so they're part of its
+                        // access unit
+                        while (true) {
+                            this.seekTo(possibleSyncPos);
+                            const neededBytes = frameSize + 4;
+                            let remaining = this.ensureBuffered(neededBytes);
+                            if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .isThenable */ .Qg)(remaining))
+                                remaining = await remaining;
+                            if (remaining < neededBytes) {
+                                break;
+                            }
+                            this.seekTo(possibleSyncPos + frameSize);
+                            const nextHeaderBytes = this.readBytes(4);
+                            if (nextHeaderBytes[0] !== 0x0b
+                                || nextHeaderBytes[1] !== 0x77
+                                || (nextHeaderBytes[2] >> 6) !== 1 // strmtyp of a dependent substream
+                            ) {
+                                break;
+                            }
+                            frameSize += 2 * ((((nextHeaderBytes[2] & 0x07) << 8) | nextHeaderBytes[3]) + 1);
+                        }
                         this.seekTo(possibleSyncPos);
                         remaining = this.ensureBuffered(frameSize);
                         if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .isThenable */ .Qg)(remaining))
                             remaining = await remaining;
                         // Duration = numblks * 256 samples per block
                         const samplesPerFrame = numblks * 256;
-                        const duration = Math.round(samplesPerFrame * (/* inlined export .MPEG_TS_TIMESCALE */90000) / elementaryStream.info.sampleRate);
+                        const duration = samplesPerFrame * (/* inlined export .MPEG_TS_TIMESCALE */90000) / elementaryStream.info.sampleRate;
                         return this.supplyPacket(remaining, duration);
                     }
                     else if (codec === 'dts') {
@@ -14303,7 +14896,7 @@ class PacketReadingContext {
                         remaining = this.ensureBuffered(frameSize);
                         if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .isThenable */ .Qg)(remaining))
                             remaining = await remaining;
-                        const duration = Math.round(sampleCount * (/* inlined export .MPEG_TS_TIMESCALE */90000) / elementaryStream.info.sampleRate);
+                        const duration = sampleCount * (/* inlined export .MPEG_TS_TIMESCALE */90000) / elementaryStream.info.sampleRate;
                         return this.supplyPacket(remaining, duration);
                     }
                     else {
@@ -14318,7 +14911,10 @@ class PacketReadingContext {
     }
     /** Supplies the context with a new encoded packet, beginning at the current position. */
     supplyPacket(packetLength, intrinsicDuration) {
-        const currentPesPacket = this.getCurrentPesPacket();
+        const pesPacketIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .findLastIndex */ .Kl)(this.pesPacketDataStartPositions, x => x <= this.currentPos);
+        (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(pesPacketIndex !== -1);
+        const currentPesPacket = this.pesPackets[pesPacketIndex];
+        const currentPesPacketDataStartPos = this.pesPacketDataStartPositions[pesPacketIndex];
         let pts;
         if (this.lastSuppliedPesPacket === currentPesPacket) {
             (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .assert */ .vA)(this.nextPts !== null);
@@ -14336,8 +14932,8 @@ class PacketReadingContext {
         const sectionStartPos = currentPesPacket.sectionStartPos;
         // The sequence number is the starting position of the section the PES packet is in, PLUS the offset within the
         // PES packet where the packet starts.
-        const sequenceNumber = sectionStartPos + (this.currentPos - this.currentPesPacketPos);
-        const data = this.readBytes(packetLength);
+        const sequenceNumber = sectionStartPos + (this.currentPos - currentPesPacketDataStartPos);
+        const data = this.readBytes(packetLength).slice();
         let randomAccessIndicator = currentPesPacket.randomAccessIndicator;
         if (randomAccessIndicator === 0 && !this.elementaryStream.canBeTrustedWithKeyPackets) {
             if (this.elementaryStream.info.type === 'audio') {
@@ -14353,15 +14949,22 @@ class PacketReadingContext {
                 }
             }
         }
+        const roundedPts = Math.round(pts);
         this.suppliedPacket = {
-            pts,
+            pts: roundedPts,
+            intrinsicDuration: Math.round(pts + intrinsicDuration) - roundedPts,
             data,
             sequenceNumber,
             sectionStartPos,
             randomAccessIndicator,
         };
-        this.pesPackets.splice(0, this.currentPesPacketIndex);
-        this.currentPesPacketIndex = 0;
+        // Nothing before the end of the packet is needed anymore
+        const keptStart = this.currentPos - this.scratchStartPos;
+        this.scratch.copyWithin(0, keptStart, this.endPos - this.scratchStartPos);
+        this.scratchStartPos = this.currentPos;
+        const keptPesPacketIndex = (0,_misc_js__WEBPACK_IMPORTED_MODULE_8__/* .findLastIndex */ .Kl)(this.pesPacketDataStartPositions, x => x <= this.currentPos);
+        this.pesPackets.splice(0, keptPesPacketIndex);
+        this.pesPacketDataStartPositions.splice(0, keptPesPacketIndex);
     }
 }
 /**
@@ -14394,14 +14997,22 @@ class PacketBuffer {
         // Let's compute the duration
         const presentationIndex = this.presentationOrderPackets.indexOf(packet);
         let duration;
-        if (presentationIndex === -1 || presentationIndex === this.presentationOrderPackets.length - 1) {
-            // The packet has no known successor (or isn't even placed yet when timestamps are messed up)
-            duration = this.lastDuration; // Reasonable heuristic
-        }
-        else {
+        if (presentationIndex !== -1 && presentationIndex < this.presentationOrderPackets.length - 1) {
             const nextPacket = this.presentationOrderPackets[presentationIndex + 1];
             duration = nextPacket.pts - packet.pts;
             this.lastDuration = duration;
+        }
+        else if (packet.intrinsicDuration > 0) {
+            // The packet has no known successor (or isn't even placed yet when timestamps are messed up), but the codec
+            // tells us how long it lasts
+            duration = packet.intrinsicDuration;
+        }
+        else if (presentationIndex > 0) {
+            // Let's say it lasts as long as the packet presented before it
+            duration = packet.pts - this.presentationOrderPackets[presentationIndex - 1].pts;
+        }
+        else {
+            duration = this.lastDuration; // Reasonable heuristic
         }
         this.decodeOrderPackets.shift();
         // Shrink the presentation array as much as possible
@@ -14740,7 +15351,7 @@ class OggDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxer */ 
         }
         const totalPacketSize = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
         if (totalPacketSize === 0) {
-            return null; // Invalid packet, treat it as end of stream
+            throw new Error('Invalid Ogg stream: empty packets are only allowed at the very end of a stream.');
         }
         const packetData = new Uint8Array(totalPacketSize);
         let offset = 0;
@@ -14756,33 +15367,46 @@ class OggDemuxer extends _demuxer_js__WEBPACK_IMPORTED_MODULE_2__/* .Demuxer */ 
         };
     }
     async findNextPacketStart(lastPacket) {
-        // If there's another segment in the same page, return it
-        if (lastPacket.endSegmentIndex < lastPacket.endPage.lacingValues.length - 1) {
-            return { startPage: lastPacket.endPage, startSegmentIndex: lastPacket.endSegmentIndex + 1 };
+        let startPage = lastPacket.endPage;
+        let startSegmentIndex = lastPacket.endSegmentIndex + 1;
+        if (startSegmentIndex === startPage.lacingValues.length) {
+            const isEos = !!(startPage.headerType & 0x04);
+            if (isEos) {
+                // The page is marked as the last page of the logical bitstream, so we won't find anything beyond it
+                return null;
+            }
+            // Search for the next page belonging to the same bitstream
+            let currentPos = startPage.headerStartPos + startPage.totalSize;
+            while (true) {
+                let slice = this.reader.requestSliceRange(currentPos, _ogg_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .MIN_PAGE_HEADER_SIZE */ .b0, _ogg_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .MAX_PAGE_HEADER_SIZE */ .H9);
+                if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(slice))
+                    slice = await slice;
+                if (!slice) {
+                    return null;
+                }
+                const nextPage = (0,_ogg_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readPageHeader */ .BF)(slice);
+                if (!nextPage) {
+                    return null;
+                }
+                if (nextPage.serialNumber === startPage.serialNumber) {
+                    startPage = nextPage;
+                    startSegmentIndex = 0;
+                    break;
+                }
+                currentPos = nextPage.headerStartPos + nextPage.totalSize;
+            }
         }
-        const isEos = !!(lastPacket.endPage.headerType & 0x04);
-        if (isEos) {
-            // The page is marked as the last page of the logical bitstream, so we won't find anything beyond it
+        // VLC ends streams with an empty packet, which carries nothing, so there's no next packet then
+        const isFinalEmptyPacket = !!(startPage.headerType & 0x04)
+            && startSegmentIndex === startPage.lacingValues.length - 1
+            && startPage.lacingValues[startSegmentIndex] === 0;
+        if (isFinalEmptyPacket) {
             return null;
         }
-        // Otherwise, search for the next page belonging to the same bitstream
-        let currentPos = lastPacket.endPage.headerStartPos + lastPacket.endPage.totalSize;
-        while (true) {
-            let slice = this.reader.requestSliceRange(currentPos, _ogg_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .MIN_PAGE_HEADER_SIZE */ .b0, _ogg_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .MAX_PAGE_HEADER_SIZE */ .H9);
-            if ((0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .isThenable */ .Qg)(slice))
-                slice = await slice;
-            if (!slice) {
-                return null;
-            }
-            const nextPage = (0,_ogg_reader_js__WEBPACK_IMPORTED_MODULE_8__/* .readPageHeader */ .BF)(slice);
-            if (!nextPage) {
-                return null;
-            }
-            if (nextPage.serialNumber === lastPacket.endPage.serialNumber) {
-                return { startPage: nextPage, startSegmentIndex: 0 };
-            }
-            currentPos = nextPage.headerStartPos + nextPage.totalSize;
-        }
+        return {
+            startPage,
+            startSegmentIndex,
+        };
     }
     async getMimeType() {
         await this.readMetadata();
@@ -14808,16 +15432,22 @@ class OggAudioTrackBacking {
         this.sequentialScanCache = [];
         this.sequentialScanMutex = new _misc_js__WEBPACK_IMPORTED_MODULE_4__/* .AsyncMutex */ .aD();
         this.firstTimestampInSamplesPromise = null;
-        // Opus always uses a fixed sample rate for its internal calculations, even if the actual rate is different
-        this.internalSampleRate = bitstream.codecInfo.codec === 'opus'
-            ? _codec_js__WEBPACK_IMPORTED_MODULE_0__/* .OPUS_SAMPLE_RATE */ .yo
-            : bitstream.sampleRate;
+        const codec = bitstream.codecInfo.codec;
+        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(codec);
+        if (codec === 'vorbis') {
+            this.internalSampleRate = bitstream.sampleRate;
+        }
+        else if (codec === 'opus') {
+            // Opus always uses a fixed sample rate for its internal calculations, even if the actual rate is different
+            this.internalSampleRate = _codec_js__WEBPACK_IMPORTED_MODULE_0__/* .OPUS_SAMPLE_RATE */ .yo;
+        }
+        else {
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assertNever */ .xb)(codec);
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(false);
+        }
     }
     getType() {
         return 'audio';
-    }
-    getId() {
-        return this.bitstream.serialNumber;
     }
     getNumber() {
         // All Ogg tracks are audio, so the track's index + 1 is its number
@@ -14883,26 +15513,25 @@ class OggAudioTrackBacking {
         };
     }
     granulePositionToTimestampInSamples(granulePosition) {
-        if (this.bitstream.codecInfo.codec === 'opus') {
+        const codec = this.bitstream.codecInfo.codec;
+        (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(codec);
+        if (codec === 'vorbis') {
+            return granulePosition;
+        }
+        else if (codec === 'opus') {
             (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(this.bitstream.codecInfo.opusInfo);
             return granulePosition - this.bitstream.codecInfo.opusInfo.preSkip;
         }
-        return granulePosition;
+        else {
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assertNever */ .xb)(codec);
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(false);
+        }
     }
     createEncodedPacketFromOggPacket(packet, additional, options) {
         if (!packet) {
             return null;
         }
-        const sampleMetadata = (0,_ogg_misc_js__WEBPACK_IMPORTED_MODULE_7__/* .extractSampleMetadata */ .nL)(packet.data, this.bitstream.codecInfo, additional.vorbisLastBlocksize);
-        const { vorbisBlockSize } = sampleMetadata;
-        let { durationInSamples } = sampleMetadata;
-        const isEos = !!(packet.endPage.headerType & 0x04);
-        if (isEos && packet.endSegmentIndex === packet.endPage.lacingValues.length - 1) {
-            // This is the last packet of the bitstream. The final page's granule position may be smaller than what
-            // the packet durations imply, in which case the excess samples at the end are to be trimmed.
-            const endTimestampInSamples = this.granulePositionToTimestampInSamples(packet.endPage.granulePosition);
-            durationInSamples = (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .clamp */ .qE)(endTimestampInSamples - additional.timestampInSamples, 0, durationInSamples);
-        }
+        const { durationInSamples, vorbisBlockSize } = (0,_ogg_misc_js__WEBPACK_IMPORTED_MODULE_7__/* .extractSampleMetadata */ .nL)(packet.data, this.bitstream.codecInfo, additional.vorbisLastBlocksize);
         const encodedPacket = new _packet_js__WEBPACK_IMPORTED_MODULE_5__/* .EncodedPacket */ .Z(options.metadataOnly ? _packet_js__WEBPACK_IMPORTED_MODULE_5__/* .PLACEHOLDER_DATA */ .T : packet.data, 'key', additional.timestampInSamples / this.internalSampleRate, durationInSamples / this.internalSampleRate, packet.endPage.headerStartPos + packet.endSegmentIndex, packet.data.byteLength);
         this.encodedPacketToMetadata.set(encodedPacket, {
             packet,
@@ -14921,9 +15550,9 @@ class OggAudioTrackBacking {
             if (!position) {
                 return defaultTimestampInSamples;
             }
-            // The first page on which a packet completes may have a granule position larger than the number of
-            // samples in the packets completing on it, meaning the stream starts at a later time. So, let's sum up the
-            // durations of these packets and compare.
+            // The first page on which any packet completes may have a granule position larger or smaller than the
+            // number of samples in the packets completing on it, meaning the stream starts at a different time. So,
+            // let's sum up the durations of these packets and compare.
             let firstEndPage = null;
             let totalDurationInSamples = 0;
             let firstPacketDurationInSamples = null;
@@ -14947,13 +15576,24 @@ class OggAudioTrackBacking {
                 return defaultTimestampInSamples;
             }
             ;(0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(firstPacketDurationInSamples !== null);
-            // A smaller granule position is only legal on the final page, where it signals end trimming. The Vorbis
-            // priming packet decodes to nothing though, so it's allowed to precede the granule position's origin.
-            const minStartInSamples = this.bitstream.codecInfo.codec === 'vorbis'
-                ? -firstPacketDurationInSamples
-                : 0;
-            return defaultTimestampInSamples
-                + Math.max(firstEndPage.granulePosition - totalDurationInSamples, minStartInSamples);
+            const startInSamples = firstEndPage.granulePosition - totalDurationInSamples;
+            if (firstEndPage.granulePosition !== -1 && !(firstEndPage.headerType & 0x04)) {
+                return defaultTimestampInSamples + startInSamples;
+            }
+            const codec = this.bitstream.codecInfo.codec;
+            (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(codec);
+            let minStartInSamples;
+            if (codec === 'vorbis') {
+                minStartInSamples = -firstPacketDurationInSamples;
+            }
+            else if (codec === 'opus') {
+                minStartInSamples = 0;
+            }
+            else {
+                (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assertNever */ .xb)(codec);
+                (0,_misc_js__WEBPACK_IMPORTED_MODULE_4__/* .assert */ .vA)(false);
+            }
+            return defaultTimestampInSamples + Math.max(startInSamples, minStartInSamples);
         })();
     }
     async getFirstPacket(options) {
@@ -15050,8 +15690,9 @@ class OggAudioTrackBacking {
                     continue;
                 }
                 // The page is valid and belongs to our bitstream; let's check its granule position to see where we
-                // need to take the bisection search.
-                if (this.granulePositionToTimestampInSamples(page.granulePosition) > timestampInSamples) {
+                // need to take the bisection search. A page cut off by the end of the file counts as too late.
+                if (this.granulePositionToTimestampInSamples(page.granulePosition) > timestampInSamples
+                    || page.headerStartPos + page.totalSize > this.demuxer.reader.fileSize) {
                     high = page.headerStartPos;
                 }
                 else {
@@ -15150,6 +15791,8 @@ class OggAudioTrackBacking {
                     // The page chain is broken, so we can't step back; let's just start at the next packet then
                     currentPage = nextPosition.startPage;
                     currentSegmentIndex = nextPosition.startSegmentIndex;
+                    currentTimestampInSamples = this.granulePositionToTimestampInSamples(endPage.granulePosition);
+                    currentTimestampIsCorrect = true;
                 }
             }
             else {
@@ -15200,7 +15843,7 @@ class OggAudioTrackBacking {
                     && packet.endPage.headerStartPos === endPage.headerStartPos
                     && packet.endSegmentIndex === endSegmentIndex) {
                     // We know this packet end timestamp can be derived from the page's granule position
-                    currentTimestampInSamples = this.granulePositionToTimestampInSamples(currentPage.granulePosition);
+                    currentTimestampInSamples = this.granulePositionToTimestampInSamples(endPage.granulePosition);
                     currentTimestampIsCorrect = true;
                     // Let's backpatch the packet we just created with the correct timestamp
                     encodedPacket = this.createEncodedPacketFromOggPacket(packet, {
@@ -15441,6 +16084,7 @@ const findNextPageHeader = (slice, until, serialNumber) => {
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   T: () => (/* binding */ PLACEHOLDER_DATA),
 /* harmony export */   Z: () => (/* binding */ EncodedPacket)
 /* harmony export */ });
 /* harmony import */ var _misc_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3912);
@@ -15638,13 +16282,9 @@ class EncodedPacket {
         if (options?.sideData !== undefined && (typeof options.sideData !== 'object' || options.sideData === null)) {
             throw new TypeError('options.sideData, when provided, must be an object.');
         }
-        return new EncodedPacket(options?.data ?? this.data, options?.type ?? this.type, options?.timestamp ?? this.timestamp, options?.duration ?? this.duration, options?.sequenceNumber ?? this.sequenceNumber, this.byteLength, options?.sideData ?? this.sideData);
+        return new EncodedPacket(options?.data ?? this.data, options?.type ?? this.type, options?.timestamp ?? this.timestamp, options?.duration ?? this.duration, options?.sequenceNumber ?? this.sequenceNumber, options?.data?.byteLength ?? this.byteLength, options?.sideData ?? this.sideData);
     }
 }
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, [
-/* harmony export */   "T", 0, /* binding */ PLACEHOLDER_DATA
-/* harmony export */ ]);
 
 
 /***/ },

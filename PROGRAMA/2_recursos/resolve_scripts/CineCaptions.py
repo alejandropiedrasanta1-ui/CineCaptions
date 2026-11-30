@@ -46,7 +46,7 @@ TEMPLATE_CLIP_NAME = "Subtitle Template"
 # coincide con la del programa (ver version.py). Se estampa en
 # ultimo_resultado.json: hasta la v1.0.28 este archivo no tenia version
 # ninguna y no habia forma de saber que build habia colocado los subtitulos.
-VERSION = "6.03 (subtitulos)"
+VERSION = "6.04 (subtitulos)"
 
 # Donde se escribe el resultado para que la app lo lea. Hasta la v1.0.26 este
 # script no escribia nada aca -a diferencia del de Importar Estilos, que si
@@ -857,12 +857,39 @@ def find_base_template(media_pool):
     return _buscar_base(media_pool)
 
 
+# v6.04 (el usuario: «baja el tiempo de armado en Resolve»): GetFusionCompByIndex cuesta 15-45 ms (medido, v5.54) y cada clip lo pedía 2-4 veces
+# (texto, agrandar, barrido, cargar el .setting, fundidos). Se recuerda el comp (y su Text+) del ÚLTIMO clip: los clips se trabajan de uno en uno y
+# el mismo objeto `item` viaja por todas esas funciones. Un clip nuevo (otro objeto) lo pide otra vez; ImportFusionComp lo olvida. Gemelo: NOMBRES.comp_de del .lua.
+_COMP_CLIP = {"item": None, "comp": None, "tool": False}
+
+
+def comp_de(item):
+    """El comp de Fusion del clip (GetFusionCompByIndex(1)), pedido a Resolve una sola vez por clip."""
+    if item is None:
+        return None
+    if _COMP_CLIP["item"] is item and _COMP_CLIP["comp"]:
+        return _COMP_CLIP["comp"]
+    comp = item.GetFusionCompByIndex(1)
+    _COMP_CLIP["item"], _COMP_CLIP["comp"], _COMP_CLIP["tool"] = item, comp, False
+    return comp
+
+
+def olvidar_comp():
+    """El comp del clip cambió (ImportFusionComp): la próxima vez se pide a Resolve."""
+    _COMP_CLIP["item"], _COMP_CLIP["comp"], _COMP_CLIP["tool"] = None, None, False
+
+
 def get_text_plus_tool(timeline_item):
     """Devuelve el nodo Text+ dentro de un clip del timeline, o None."""
-    comp = timeline_item.GetFusionCompByIndex(1)
+    comp = comp_de(timeline_item)
     if not comp:
         return None
-    return text_plus_de_comp(comp)
+    if _COMP_CLIP["item"] is timeline_item and _COMP_CLIP["tool"] is not False:
+        return _COMP_CLIP["tool"]
+    tool = text_plus_de_comp(comp)
+    if _COMP_CLIP["item"] is timeline_item:
+        _COMP_CLIP["tool"] = tool
+    return tool
 
 
 def text_plus_de_comp(comp):
@@ -922,7 +949,7 @@ def ajustar_barrido(item, visible_s, salto_s=0.0, ancho_rel=None):
     salga: dura lo que la palabra permite (0,16-0,50 s). Usa las entradas inputOffset / inputLength del macro; si el clip no es un Luxe Shine (presets de Amro) no hace nada.
     Gemela de ajustar_barrido del .lua. Devuelve True si pudo."""
     try:
-        comp = item.GetFusionCompByIndex(1)
+        comp = comp_de(item)
         if not comp:
             return False
         macro = comp.FindTool("LuxeShine")
@@ -960,7 +987,7 @@ def agrandar_sin_zoom(item, z):
     """Dibuja la palabra grande del macro Luxe z veces más grande DENTRO del comp (en vez del zoom del clip). Devuelve True si lo hizo; False y nada tocado
     si el clip no es un macro Luxe (presets de Amro: sin sizeCtrl) o no aceptó el tamaño: entonces va el zoom de siempre. Gemela de BARRIDO.agrandar del .lua."""
     try:
-        comp = item.GetFusionCompByIndex(1)
+        comp = comp_de(item)
         tam = comp.FindTool("sizeCtrl") if comp else None
         if tam is None:
             return False
@@ -3478,11 +3505,11 @@ def apply_fades(timeline_item, entrada_frames, salida_frames):
     if _FADE_VIA is False:
         return False, False
 
-    comp = timeline_item.GetFusionCompByIndex(1)
+    comp = comp_de(timeline_item)
     if not comp:
         return False, False
 
-    tool = text_plus_de_comp(comp)          # v5.57: el «Template», como el .lua (con el macro primero, el primer Text+ de la lista puede ser otro)
+    tool = get_text_plus_tool(timeline_item)          # v5.57: el «Template», como el .lua (v6.04: el ya encontrado para este clip)
     if tool is None:
         return False, False
 
@@ -3652,7 +3679,7 @@ def cargar_setting(item, tool, ruta, estilo=None):
     # Reponer lo que el .setting trae de su timeline de origen.
     comp = None
     try:
-        comp = item.GetFusionCompByIndex(1)
+        comp = comp_de(item)
     except Exception:                          # noqa: BLE001
         comp = None
     if comp:
@@ -5465,31 +5492,55 @@ FACTOR_EMOJI_LINEA = 1.15
 HUECO_EMOJI_LINEA = 0.3
 
 
-def _importar_emoji(media_pool, ruta):
-    """El PNG del emoji en el Media Pool: la MISMA ruta se reusa, otro clip
-    con el mismo nombre no (la leccion de los SFX desconectados)."""
-    buscada = os.path.normcase(os.path.normpath(str(ruta)))
+# v6.04 (el usuario: «mejora el rendimiento de armado para cualquier estilo»): cada emoji DISTINTO recorria el Media Pool ENTERO preguntando la ruta de
+# cada clip (GetClipProperty por clip; los bins de los packs tienen cientos). Ahora se recorre UNA vez por colocacion de emojis (colocar_emojis lo vacia
+# al empezar), en el mismo orden y con el mismo «gana el primero que case»; lo que se importa se anota. Gemelo: NOMBRES.rutas_del_pool del .lua.
+_POOL_RUTAS = {"indice": None}
 
-    def buscar(carpeta):
+
+def _ruta_comparable(r):
+    return os.path.normcase(os.path.normpath(str(r)))
+
+
+def _rutas_del_pool(media_pool):
+    """{ruta comparable: clip} de todo el Media Pool (carpeta por carpeta: primero sus clips y luego sus subcarpetas, como la busqueda de antes)."""
+    if _POOL_RUTAS["indice"] is not None:
+        return _POOL_RUTAS["indice"]
+    indice = {}
+
+    def recorrer(carpeta):
         for clip in carpeta.GetClipList() or []:
             try:
                 r = clip.GetClipProperty("File Path") or ""
             except Exception:
                 continue
-            if r and os.path.normcase(os.path.normpath(r)) == buscada:
-                return clip
+            if r:
+                indice.setdefault(_ruta_comparable(r), clip)
         for sub in carpeta.GetSubFolderList() or []:
-            x = buscar(sub)
-            if x is not None:
-                return x
-        return None
+            recorrer(sub)
 
     try:
-        ya = buscar(media_pool.GetRootFolder())
-        if ya is not None:
-            return ya
+        recorrer(media_pool.GetRootFolder())
     except Exception:
-        pass
+        return indice                          # (a medias no se guarda: la proxima vez se recorre otra vez)
+    _POOL_RUTAS["indice"] = indice
+    return indice
+
+
+def _anotar_en_pool(ruta_comparable, clip):
+    """El clip recien importado entra en el indice (si lo hay)."""
+    if clip is not None and _POOL_RUTAS["indice"] is not None:
+        _POOL_RUTAS["indice"].setdefault(ruta_comparable, clip)
+    return clip
+
+
+def _importar_emoji(media_pool, ruta):
+    """El PNG del emoji en el Media Pool: la MISMA ruta se reusa, otro clip
+    con el mismo nombre no (la leccion de los SFX desconectados)."""
+    buscada = _ruta_comparable(ruta)
+    ya = _rutas_del_pool(media_pool).get(buscada)
+    if ya is not None:
+        return ya
     previa = None
     try:
         previa = media_pool.GetCurrentFolder()
@@ -5505,7 +5556,7 @@ def _importar_emoji(media_pool, ruta):
             media_pool.SetCurrentFolder(previa)
         except Exception:
             pass
-    return nuevos[0] if nuevos else None
+    return _anotar_en_pool(buscada, nuevos[0] if nuevos else None)
 
 
 def _importar_secuencia(media_pool, datos):
@@ -5514,28 +5565,10 @@ def _importar_secuencia(media_pool, datos):
         patron, n = str(datos["patron"]), int(datos["n"])
     except (KeyError, TypeError, ValueError):
         return None
-    buscada = os.path.normcase(os.path.normpath(patron.replace("%04d", "[0001-%04d]" % n)))
-
-    def buscar(carpeta):
-        for clip in carpeta.GetClipList() or []:
-            try:
-                r = clip.GetClipProperty("File Path") or ""
-            except Exception:
-                continue
-            if r and os.path.normcase(os.path.normpath(r)) == buscada:
-                return clip
-        for sub in carpeta.GetSubFolderList() or []:
-            x = buscar(sub)
-            if x is not None:
-                return x
-        return None
-
-    try:
-        ya = buscar(media_pool.GetRootFolder())
-        if ya is not None:
-            return ya
-    except Exception:
-        pass
+    buscada = _ruta_comparable(patron.replace("%04d", "[0001-%04d]" % n))
+    ya = _rutas_del_pool(media_pool).get(buscada)
+    if ya is not None:
+        return ya
     previa = None
     try:
         previa = media_pool.GetCurrentFolder()
@@ -5551,7 +5584,7 @@ def _importar_secuencia(media_pool, datos):
             media_pool.SetCurrentFolder(previa)
         except Exception:
             pass
-    return nuevos[0] if nuevos else None
+    return _anotar_en_pool(buscada, nuevos[0] if nuevos else None)
 
 
 def _comp_animacion_emoji(largo, entrada, salida):
@@ -5598,6 +5631,7 @@ def _animar_emoji(colocado, largo, entrada, salida):
         if not os.path.isfile(ruta):          # la comp depende solo de (largo, entrada, salida): se escribe una vez
             with open(ruta, "w", encoding="utf-8") as fh:
                 fh.write(_comp_animacion_emoji(largo, entrada, salida))
+        olvidar_comp()                        # v6.04: su comp cambia
         return bool(colocado.ImportFusionComp(ruta))
     except Exception:
         return False
@@ -5610,6 +5644,7 @@ def colocar_emojis(timeline, media_pool, track_info, planes, fps):
         _MEZCLA_ACUM["fps_emojis"] = fps
         _MEZCLA_ACUM.setdefault("planes", []).extend(planes or [])
         return 0
+    _POOL_RUTAS["indice"] = None               # v6.04: el Media Pool se lee de nuevo en cada colocacion de emojis
     L = str(track_info.get("language") or "??").upper()
     rutas = track_info.get("emojis") or {}
     if not isinstance(rutas, dict):
@@ -5644,6 +5679,7 @@ def colocar_emojis(timeline, media_pool, track_info, planes, fps):
     razon = alto / ancho
     ajustar = getattr(resolve, "SCALE_FIT", 2) if "resolve" in globals() else 2
     items, puestos, sin_poner, sin_mover = {}, 0, 0, 0
+    ruta_sec = {}
     junto = encima = en_slot = 0
     for p in con:
         if p["emoji"] not in items:
@@ -5663,11 +5699,13 @@ def colocar_emojis(timeline, media_pool, track_info, planes, fps):
         if item is not None:
             largo_plan = p["fin"] - p["ini"]
             sec = secuencias.get(p["emoji"])
-            es_secuencia = False
-            try:
-                es_secuencia = bool(sec) and "[" in str(item.GetClipProperty("File Path") or "")
-            except Exception:
-                es_secuencia = False
+            es_secuencia = ruta_sec.get(p["emoji"])          # v6.04: una pregunta por emoji, no por cada vez que se coloca
+            if es_secuencia is None:
+                try:
+                    es_secuencia = bool(sec) and "[" in str(item.GetClipProperty("File Path") or "")
+                except Exception:
+                    es_secuencia = False
+                ruta_sec[p["emoji"]] = es_secuencia
             if es_secuencia:
                 # secuencia animada: se repite (en bucle) hasta cubrir el bloque; la entrada va en el 1.o y la salida en el ultimo
                 cuadros = max(2, int(sec.get("n") or 2))
@@ -6493,7 +6531,23 @@ def audios_de_categoria(carpeta_libreria, categoria, sfx_archivos=None):
                   if a.is_file() and a.suffix.lower() in EXTENSIONES_SFX)
 
 
+# v6.04: el mismo sonido sale en muchos bloques (un clip del Media Pool por archivo): su duracion se pregunta UNA vez (eran dos
+# GetClipProperty por efecto colocado). {id(clip): (clip, fps, fotogramas)}; el clip se guarda para que su id no se reutilice. Gemelo: FRAMES_AUDIO del .lua.
+_FRAMES_AUDIO = {}
+
+
 def _frames_de_audio(item, fps):
+    """Duracion de un clip de audio del Media Pool en fotogramas (recordada por clip)."""
+    ya = _FRAMES_AUDIO.get(id(item))
+    if ya is not None and ya[0] is item and ya[1] == fps:
+        return ya[2]
+    n = _frames_de_audio_resolve(item, fps)
+    if n >= 1:
+        _FRAMES_AUDIO[id(item)] = (item, fps, n)
+    return n
+
+
+def _frames_de_audio_resolve(item, fps):
     """Duracion de un clip de audio del Media Pool en fotogramas. v5.4: Resolve 21 deja VACIA la propiedad 'Frames' en los
     clips de audio (solo da 'Duration', HH:MM:SS:FF): sin esto todo sonido se cortaba a 0,5 s (riser, boom, recortes)."""
     try:
@@ -6511,6 +6565,46 @@ def _frames_de_audio(item, fps):
         pass
     return 0
 
+
+
+def _importar_sfx_en_tanda(media_pool, importados, rutas):
+    """v6.04: importa en UNA llamada (en la raiz del Media Pool, como item_de) los archivos aun no importados y los deja en `importados`
+    ({str(ruta): clip}), casados por su ruta. Nunca falla: lo que no llegue lo importa item_de uno a uno."""
+    claves, vistas = [], set()
+    for r in rutas:
+        k = str(r)
+        if k not in importados and k not in vistas:
+            vistas.add(k)
+            claves.append(k)
+    if len(claves) < 2:
+        return 0
+    por_ruta = {_ruta_comparable(k): k for k in claves}
+    previa = None
+    try:
+        previa = media_pool.GetCurrentFolder()
+        media_pool.SetCurrentFolder(media_pool.GetRootFolder())
+    except Exception:
+        previa = None
+    try:
+        nuevos = media_pool.ImportMedia(claves) or []
+    except Exception:
+        nuevos = []
+    finally:
+        if previa is not None:
+            try:
+                media_pool.SetCurrentFolder(previa)
+            except Exception:
+                pass
+    casados = 0
+    for clip in nuevos:
+        try:
+            k = por_ruta.get(_ruta_comparable(clip.GetClipProperty("File Path") or ""))
+        except Exception:
+            k = None
+        if k is not None and k not in importados:
+            importados[k] = clip
+            casados += 1
+    return casados
 
 
 def place_sfx_track(timeline, media_pool, cues, track_info, fps,
@@ -6696,6 +6790,27 @@ def place_sfx_track(timeline, media_pool, cues, track_info, fps,
 
     print(f"\nEfectos de sonido: {len(con_efecto)} bloques con efecto "
           f"-> pista '{nombre_pista}'")
+
+    # v6.04 (el usuario: «sigue mejorando el rendimiento»): los archivos que va a usar el bucle de abajo (el MISMO recorrido y los mismos
+    # turnos, sin gastarlos) se importan en UNA llamada a ImportMedia, como colocar_efectos (v5.47); antes, una llamada por archivo. Lo que
+    # no llegue en la tanda lo importa item_de uno a uno, como siempre. Gemelo: el mismo bloque en place_sfx del .lua.
+    por_importar = []
+    siguiente = {c: t["siguiente"] for c, t in turnos.items()}
+    for cue in con_efecto:
+        if cue.get("sfx_eventos"):
+            for ev in cue["sfx_eventos"]:
+                r = ev.get("sfx_archivo")
+                if r and Path(r).is_file():
+                    por_importar.append(Path(r))
+            continue
+        directo = cue.get("sfx_archivo")
+        if directo and Path(directo).is_file():
+            por_importar.append(Path(directo))
+        elif cue["sfx"] in turnos:
+            t = turnos[cue["sfx"]]
+            por_importar.append(t["archivos"][t["orden"][siguiente[cue["sfx"]]]])
+            siguiente[cue["sfx"]] += 1
+    _importar_sfx_en_tanda(media_pool, importados, por_importar)
 
     colocados = 0
     uso = {}
