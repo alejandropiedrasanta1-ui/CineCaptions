@@ -2309,6 +2309,7 @@
     "sfx_rules.py"
    ],
    "simbolos": [
+    "lanzar_hilo",
     "leer_json_cediendo",
     "congelar_gc",
     "_medir_entrada",

@@ -393,12 +393,19 @@ def correr_en_hilo(contexto, trabajo, al_terminar, baja=False):
 # v5.46: hilos que se reutilizan. Thread.start() espera a que el hilo nuevo arranque y, con el equipo ocupado (la página Efectos
 # dejando la GPU y la CPU a tope), la vuelta a Inicio pasaba 50-90 ms parada ahí. Un hilo libre recibe el trabajo al instante;
 # si no hay ninguno libre se crea otro (nunca se hace cola: un render largo no retrasa lo demás) y el que lleva 60 s sin uso se va.
-_HILOS = {'libres': 0, 'cerrojo': threading.Lock(), 'cola': None}
+#
+# v6.05 (el usuario: «que no tenga nada lagueado o trabado»): quien pide el hilo NUNCA espera a que arranque. Medido con el equipo
+# cargado (otro programa con 4 núcleos al 100 %): Thread.start() dejaba parada la interfaz 100-700 ms cada vez (entrar a Estilo o
+# al Editor, volver a Inicio, la precarga de emojis). Sin obrero libre el trabajo pasa al hilo «cc-arrancador», que es quien crea el
+# obrero; y siempre quedan RESERVA obreros vivos esperando (un hilo dormido en la cola no cuesta nada).
+_HILOS = {'libres': 0, 'cerrojo': threading.Lock(), 'cola': None, 'nuevos': None}
+_HILOS_RESERVA = 3
 
 
 def _lanzar_en_hilo(fn):
     import queue
     h = _HILOS
+    crear_arrancador = False
     with h['cerrojo']:
         if h['cola'] is None:
             h['cola'] = queue.SimpleQueue()
@@ -406,7 +413,25 @@ def _lanzar_en_hilo(fn):
             h['libres'] -= 1
             h['cola'].put(fn)
             return
-    threading.Thread(target=_obrero, args=(fn,), daemon=True, name='cc-obrero').start()
+        if h['nuevos'] is None:
+            h['nuevos'] = queue.SimpleQueue()
+            crear_arrancador = True
+        h['nuevos'].put(fn)
+    if crear_arrancador:                      # (una sola vez en la vida del programa: al abrir)
+        threading.Thread(target=_arrancador, daemon=True, name='cc-arrancador').start()
+
+
+def _arrancador():
+    nuevos = _HILOS['nuevos']
+    while True:
+        fn = nuevos.get()
+        try:
+            threading.Thread(target=_obrero, args=(fn,), daemon=True, name='cc-obrero').start()
+        except BaseException:                 # (sin memoria para otro hilo: el trabajo se hace aquí antes que perderlo)
+            try:
+                fn()
+            except BaseException:
+                pass
 
 
 def _obrero(fn):
@@ -419,16 +444,54 @@ def _obrero(fn):
             pass
         with h['cerrojo']:
             h['libres'] += 1
+        while True:
+            try:
+                fn = h['cola'].get(timeout=60)
+                break
+            except queue.Empty:
+                with h['cerrojo']:
+                    # (entre el get vencido y este cerrojo alguien pudo dar el trabajo a «un libre»: entonces se recoge)
+                    try:
+                        fn = h['cola'].get_nowait()
+                        break
+                    except queue.Empty:
+                        if h['libres'] > _HILOS_RESERVA:
+                            h['libres'] -= 1
+                            return
+
+
+class _HiloLanzado:
+    """Lo que devuelve lanzar_hilo: se usa como un Thread ya arrancado (is_alive, join, name)."""
+    __slots__ = ('name', '_fin')
+
+    def __init__(self, nombre):
+        self.name = nombre or 'cc-obrero'
+        self._fin = threading.Event()
+
+    def is_alive(self):
+        return not self._fin.is_set()
+
+    def join(self, timeout=None):
+        self._fin.wait(timeout)
+
+
+def lanzar_hilo(target, args=(), name=None):
+    """Como threading.Thread(target=…, args=…, daemon=True).start(), pero SIN esperar a que el hilo arranque (ver _HILOS): para todo
+    lo que se lanza desde la interfaz. Corre a prioridad normal en un obrero reutilizado, con ese nombre mientras dura."""
+    hilo = _HiloLanzado(name)
+
+    def correr():
+        actual = threading.current_thread()
+        prioridad_hilo(0)                      # (el obrero pudo quedar a -1 de un correr_en_hilo anterior)
+        if name:
+            actual.name = name
         try:
-            fn = h['cola'].get(timeout=60)
-        except queue.Empty:
-            with h['cerrojo']:
-                # (entre el get vencido y este cerrojo alguien pudo dar el trabajo a «un libre»: entonces se recoge)
-                try:
-                    fn = h['cola'].get_nowait()
-                except queue.Empty:
-                    h['libres'] -= 1
-                    return
+            target(*args)
+        finally:
+            actual.name = 'cc-obrero'
+            hilo._fin.set()
+    _lanzar_en_hilo(correr)
+    return hilo
 
 
 # ---------------------------------------------------------------------------

@@ -12,6 +12,39 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-11-30 15:41  ·  v6.05  ·  (automático)
+    modificados (146):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1660.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1685.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1788.bundle.js
+      … y 134 más
+
+2026-11-30 15:14  ·  v6.04  ·  cambio explicado
+    Interfaz sin parones al crear hilos (pedido: «mejora el rendimiento, que no tenga nada lagueado o trabado, mejora las animaciones»): Thread.start() espera a que el hilo arranque y, con el equipo cargado, dejaba la interfaz parada 100-700 ms al entrar al Editor o a Estilo, al volver a Inicio y en la precarga de emojis. Nuevo qt_kit.lanzar_hilo (y correr_en_hilo) que nunca espera: sin obrero libre lo crea el hilo cc-arrancador y quedan 3 de reserva. ir_a('editor') 513 -> 14 ms, ir_a('estilos') 293 -> 86 ms (medido con el equipo cargado). El catalogo de motions del panel PRO se importa antes, a trozos. La entrada animada de las tarjetas pide su imagen cada 0,12 s como mucho: una tarjeta con video dentro ya no se rasteriza entera en cada cuadro (64 -> 5 pintados). Humo de ventanas: 0 fallos. Sin probar en el .exe.
+    modificados (153):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/cola_trabajos.py
+      ~ 1_codigo/emojis_animados.py
+      ~ 1_codigo/mograf_ui.py
+      ~ 1_codigo/orbe_mecanica.py
+      ~ 1_codigo/qt_kit.py
+      ~ 1_codigo/remotion/package-lock.json
+      ~ 1_codigo/remotion/package.json
+      ~ 1_codigo/ritmo_ui.py
+      ~ 1_codigo/un_clic_ui.py
+      ~ 1_codigo/version.py
+      ~ 1_codigo/vistas_slider.py
+      … y 141 más
+
 2026-11-30 02:36  ·  v6.04  ·  (automático)
     nuevos (94):
       + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js

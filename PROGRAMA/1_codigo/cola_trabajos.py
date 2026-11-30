@@ -70,9 +70,13 @@ def lanzar_bajo(funcion, nombre='fondo'):
                 _ESTADO['corriendo'] -= 1
                 _ESTADO['hechos'] += 1
             _SEMAFORO.release()
-    h = threading.Thread(target=correr, daemon=True, name=f'fondo-{nombre}')
-    h.start()
-    return h
+    try:                                      # v6.05: sin esperar a que el hilo arranque (se llama desde la interfaz)
+        import qt_kit
+        return qt_kit.lanzar_hilo(correr, name=f'fondo-{nombre}')
+    except Exception:
+        h = threading.Thread(target=correr, daemon=True, name=f'fondo-{nombre}')
+        h.start()
+        return h
 
 
 def estado():

@@ -595,6 +595,10 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.05', [
+        'Más fluido: entrar al Editor, a Estilo o volver a Inicio ya no se traba aunque el equipo esté ocupado con otros programas.',
+        'Las tarjetas entran suaves también cuando llevan un video de ejemplo dentro.',
+    ]),
     ('6.04', [
         'Resolve arma más rápido en todos los estilos: menos pedidos a Resolve por cada subtítulo, emoji y sonido.',
         'Los sonidos entran a Resolve de una sola vez y el Puente de Resolve Free responde antes.',

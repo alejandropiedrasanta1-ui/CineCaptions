@@ -408,8 +408,12 @@ class OrbeMecanica:
                     self._nuevas = (lado, self._hacer(lado))
                 except Exception:
                     pass
-            self._hilo = threading.Thread(target=trabajo, name='orbe-capas', daemon=True)
-            self._hilo.start()
+            try:                              # v6.05: se pide dentro de un cuadro del orbe: sin esperar a que el hilo arranque
+                import qt_kit
+                self._hilo = qt_kit.lanzar_hilo(trabajo, name='orbe-capas')
+            except Exception:
+                self._hilo = threading.Thread(target=trabajo, name='orbe-capas', daemon=True)
+                self._hilo.start()
         return self._capas
 
     def avanzar(self, dt, velocidad):

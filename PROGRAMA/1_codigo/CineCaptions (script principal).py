@@ -6770,7 +6770,7 @@ class SubtitleApp(QWidget):
                     ui.MarcoVista._recursos_movil()      # (solo QImage y JSON: se puede en otro hilo; queda en su caché de clase)
                 except Exception:
                     pass
-            threading.Thread(target=movil, name='precarga-movil', daemon=True).start()
+            ui.lanzar_hilo(movil, name='precarga-movil')
         except Exception:
             registro.excepcion(origen='precargar imágenes')
     def _prearmar_paginas(self, pendientes=None):
@@ -12085,7 +12085,9 @@ class SubtitleApp(QWidget):
 
     # v5.83: lo que cada página importa antes de armarse por partes (uno por vuelta: importar uno cuesta 3-10 ms)
     _MODULOS_POR_PARTES = {'efectos': ('estilos_pro', 'efectos_visuales', 'efectos_pro_ui', 'efectos_panel_ui', 'efectos_pagina', 'motions_ui', 'efectos_extra_ui'),
-                           'estilos': ('estilos_slider', 'proyecto_ui', 'pro_lateral_ui', 'un_clic_ui', 'vistas_reales'),
+                           # (v6.05: + el catálogo de motions que pro_lateral_ui pedía al armar el panel PRO: 5 módulos seguidos en un clic)
+                           'estilos': ('estilos_slider', 'proyecto_ui', 'edicion_pro_catalogo', 'edicion_pro_escenas', 'edicion_pro_kit7',
+                                       'edicion_pro_pila', 'motions_catalogo', 'pro_lateral_ui', 'un_clic_ui', 'vistas_reales'),
                            'sfx': ('sonido_skill', 'sonido_musica', 'director_sonido_estado', 'sonido_skill_ui'),
                            'fondo': ()}             # v5.84: no es una página: las capas del fondo animado y lo fijo de los cielos
 

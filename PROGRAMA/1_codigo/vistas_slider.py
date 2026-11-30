@@ -90,7 +90,8 @@ def precargar(carpetas, patron='*.jpg', hilos=None):
         n = max(1, min(len(rutas), hilos or max(2, min(8, (os.cpu_count() or 4) // 2))))
         for i in range(n):
             threading.Thread(target=_decodificar, args=(rutas[i::n],), name='precarga-imagenes', daemon=True).start()
-    threading.Thread(target=repartir, name='precarga-imagenes', daemon=True).start()
+    import qt_kit
+    qt_kit.lanzar_hilo(repartir, name='precarga-imagenes')
 
 
 def _decodificar(rutas):
@@ -140,8 +141,8 @@ class Reproductor:
         self._img = None
         self.vueltas = 0
         self.posicion = 0.0
-        self._hilo = threading.Thread(target=self._correr, args=(self._parar,), name='vista-slider', daemon=True)
-        self._hilo.start()
+        import qt_kit                         # v6.05: sin esperar a que el hilo arranque (con el equipo cargado, 400-700 ms parada la interfaz)
+        self._hilo = qt_kit.lanzar_hilo(self._correr, (self._parar,), 'vista-slider')
 
     def parar(self):
         self._parar.set()

@@ -220,15 +220,14 @@ def precargar_todo(glifos):
                 _DESCARGA['fallos'] += 1
             _DESCARGA['hechos'] += 1
 
-    hilos = [threading.Thread(target=hilo, daemon=True, name='emojis-descarga') for _ in range(2)]
-    for h in hilos:
-        h.start()
+    import qt_kit                             # v6.05: sin esperar a que arranquen (eran 3 Thread.start() seguidos en la interfaz: hasta 0,7 s)
+    hilos = [qt_kit.lanzar_hilo(hilo, name='emojis-descarga') for _ in range(2)]
 
     def vigilar():
         for h in hilos:
             h.join()
         _DESCARGA['activo'] = False
-    threading.Thread(target=vigilar, daemon=True).start()
+    qt_kit.lanzar_hilo(vigilar, name='emojis-descarga-fin')
 
 
 # ---------------------------------------------------------------------------------------------------------------------

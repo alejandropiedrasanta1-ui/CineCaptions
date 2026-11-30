@@ -77,12 +77,14 @@ class _EfectoEntrada(QGraphicsEffect):
     v5.4: las marcas eran un widget hijo que se repintaba en cada cuadro; un hijo que se repinta invalida la imagen
     de la tarjeta y obliga a rasterizar TODA la tarjeta (y la pagina) otra vez en cada cuadro -> tirones al cambiar
     de pestaña. Pintadas aqui, la imagen de la tarjeta se queda en cache y cada cuadro solo la coloca."""
+    REFRESCO_S = 0.12
 
     def __init__(self, padre=None):
         super().__init__(padre)
         self._op = 0.0
         self._dy = 0.0
         self._k = 0.0
+        self._pix, self._tam, self._t_pix = None, None, 0.0
 
     def poner(self, op, dy, k=0.0):
         self._op, self._dy, self._k = float(op), float(dy), float(k)
@@ -96,9 +98,19 @@ class _EfectoEntrada(QGraphicsEffect):
             # v5.83 (el usuario: «que todo sea inmediato»): invisible, nada que dibujar. Las tarjetas que esperan su turno en la entrada
             # escalonada (hasta ~0,6 s) se volvían a dibujar ENTERAS en cada cuadro con opacidad 0, sin verse: el cambio de página iba a ~30 fps
             return
-        pix = self.sourcePixmap(Qt.CoordinateSystem.LogicalCoordinates)
-        if pix.isNull():
-            return
+        # v6.05 (el usuario: «mejora las animaciones y que no tenga nada trabado»): la imagen de la tarjeta se pide como mucho cada
+        # REFRESCO_S. Una tarjeta con algo vivo dentro (el video de ejemplo de Efectos, el slider de Estilo) invalidaba su imagen en
+        # cada cuadro y Qt la rasterizaba ENTERA en cada paso de la entrada (tirones de 60-400 ms con el equipo cargado). Mientras entra
+        # (0,6 s, subiendo y apareciendo) lo de dentro se refresca ~8 veces por segundo y la subida va a los fps de la pantalla. Las
+        # tarjetas quietas no cambian: Qt ya guardaba su imagen.
+        ahora = time.perf_counter()
+        tam = self.sourceBoundingRect(Qt.CoordinateSystem.LogicalCoordinates).size()
+        pix = self._pix
+        if pix is None or tam != self._tam or ahora - self._t_pix >= self.REFRESCO_S:
+            pix = self.sourcePixmap(Qt.CoordinateSystem.LogicalCoordinates)
+            if pix.isNull():
+                return
+            self._pix, self._tam, self._t_pix = pix, tam, ahora
         painter.save()
         painter.setOpacity(self._op)
         painter.drawPixmap(QPointF(0.0, self._dy), pix)

@@ -242,7 +242,11 @@ class RelojPantalla(QObject):
                 self._con_vsync = True
                 self._pendiente = False
                 self._ult = time.perf_counter()
-                threading.Thread(target=self._bucle, args=(gen, hwnd), name='reloj-vblank', daemon=True).start()
+                try:                               # v6.05: sin esperar a que arranque (volver a Inicio se paraba 400-600 ms aquí con el equipo cargado)
+                    import qt_kit
+                    qt_kit.lanzar_hilo(self._bucle, (gen, hwnd), 'reloj-vblank')
+                except Exception:
+                    threading.Thread(target=self._bucle, args=(gen, hwnd), name='reloj-vblank', daemon=True).start()
             self._guardia.start()
             return
         self._gen += 1

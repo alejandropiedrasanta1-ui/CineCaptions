@@ -960,8 +960,7 @@ class EstimadorGo:
         self.minutos = 1.0
         self.reiniciar()
         # v5.39: el perfil (nvidia-smi + motor auxiliar, ~0,3 s) ya no frena el arranque: se calcula en un hilo y el ritmo se lee al primer uso
-        import threading
-        threading.Thread(target=perfil_del_equipo, name='perfil-equipo', daemon=True).start()
+        ui.lanzar_hilo(perfil_del_equipo, name='perfil-equipo')        # v6.05: sin esperar a que el hilo arranque
 
     @property
     def perfil(self):
@@ -1827,8 +1826,7 @@ class PanelGo(QWidget):
                 edicion_pro.soltar_gpu()
             except Exception:
                 pass
-        import threading
-        threading.Thread(target=soltar, daemon=True, name='refrescar-soltar-gpu').start()
+        ui.lanzar_hilo(soltar, name='refrescar-soltar-gpu')              # v6.05: sin esperar a que el hilo arranque
         self.reposo(self._texto_reposo or tr('Pulsa GO para otro.'), forzar=True, tono=getattr(self, '_tono_reposo', None))
 
     def _volver_a_reposo(self, ficha):
