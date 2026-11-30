@@ -892,6 +892,10 @@ def main():
             clave, _, _ = elegir(a.modelo)
             # v5.46: con GPU grande, Gemma 4 E4B + el ligero 1.7B (v6.02: sin Qwen3.5-4B); si uno falla, sigue con los demás
             claves = list(DESCARGAS_GRANDES) if clave == 'gemma4' and a.modelo == 'auto' else [clave]
+            # v6.06 (informe de un cliente, Mac M2 Pro 32 GB: 8 días sin IA de texto): la LIGERA primero (4 GB, minutos). Detrás de los 16 GB de
+            # Gemma, un corte de red o cerrar el programa a mitad dejaba al equipo sin ninguna y el reintento esperaba un día; ahora la 1.7B queda
+            # en cuanto se puede y Gemma llega después (LISTO dice la mejor que haya).
+            claves.sort(key=lambda c: TAMANO_GB.get(c, 99.0))
             listas = []
             for c in claves:
                 try:
@@ -914,7 +918,8 @@ def main():
                     decir('ESTADO', f'No pude descargar {REPOS[c]}: {type(e).__name__}: ' + ' '.join(str(e).split())[:160])
             if not listas:
                 raise RuntimeError('no se descargó ninguna IA de texto')
-            decir('LISTO', listas[0])
+            orden = list(DESCARGAS_GRANDES)
+            decir('LISTO', min(listas, key=lambda c: orden.index(c) if c in orden else len(orden)))
         else:
             analizar(a.entrada, a.salida, a.modelo)
     except Exception as e:

@@ -130,11 +130,16 @@ def escribir_par(ruta_json, obj):
     from pathlib import Path
     import archivos_seguros
     ruta = Path(ruta_json)
-    archivos_seguros.escribir_json(ruta, obj, indent=2)
+    # v6.06 (error #144 de un cliente, Resolve Free 21.1 sin `io`): los sidecars ANTES que el .json. El Puente da por llegado el trabajo al
+    # ver `pendiente.json`; escrito primero, durante unos ms (más con el antivirus mirando cada .lua nuevo) existía sin su `.free.lua` y, si el
+    # Puente miraba justo entonces (cada 0,10 s desde la 6.04), lo daba por ilegible («no hay pendiente.json.free.lua») y la app paraba GO.
+    # Cada archivo se cambia de golpe (os.replace): cuando aparece el .json, sus sidecars ya están.
     try:
-        return _escribir_sidecars(ruta, obj)
+        ok = _escribir_sidecars(ruta, obj)
     except Exception:
-        return False
+        ok = False
+    archivos_seguros.escribir_json(ruta, obj, indent=2)
+    return ok
 if __name__ == '__main__':
     import lupa
     casos = [{'a': 1, 'b': 'hola', 'c': True, 'd': None, 'e': [1, 2, 'x']}, {'tracks': [{'style': 'din', 'data_path': 'C:\\x\\y.json', 'n': 3}], 'pack': None, 'texto': 'con \"comillas\" y\nsalto\ttab'}, {'1raro': 'clave que empieza por numero', 'con espacio': 9}, [], {'vacio': {}}]

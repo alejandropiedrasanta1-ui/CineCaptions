@@ -2275,7 +2275,8 @@ def _codigo_de(ruta, nombres):
 def agrandar_con_un_fallo_no_deja_la_palabra_al_cuadrado():
     """Studio, palabra grande del estilo «guion» con zoom 2: si una herramienta del macro fallaba DESPUÉS de agrandar RestingSize, la función
     devolvía False y quien llama ponía además ZoomX = 2 (la palabra a ×4). El .lua (su gemelo) da por hecho el tamaño y sigue."""
-    ns = _codigo_de(os.path.join(RAIZ, '2_recursos', 'resolve_scripts', 'CineCaptions.py'), ('AGRANDAR_LUXE', 'agrandar_sin_zoom'))
+    # (v6.06: + comp_de y su caché: desde la 6.04 agrandar_sin_zoom pide el comp por comp_de; sin ellos el caso fallaba con NameError)
+    ns = _codigo_de(os.path.join(RAIZ, '2_recursos', 'resolve_scripts', 'CineCaptions.py'), ('AGRANDAR_LUXE', '_COMP_CLIP', 'comp_de', 'agrandar_sin_zoom'))
 
     class Herramienta:
         def __init__(self, **v):

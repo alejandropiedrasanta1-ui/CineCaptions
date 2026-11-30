@@ -595,6 +595,11 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.06', [
+        'Resolve Free: GO ya no se detiene con «El Puente no puede leer los trabajos» (el trabajo llegaba al Puente antes de estar completo).',
+        'Mac con Resolve Studio: si el conector de Resolve no responde, GO sigue por el Puente de CineCaptions en vez de detenerse.',
+        'Mac: la IA de texto ligera se descarga primero, así el texto se corrige con IA aunque la grande tarde o falle.',
+    ]),
     ('6.05', [
         'Más fluido: entrar al Editor, a Estilo o volver a Inicio ya no se traba aunque el equipo esté ocupado con otros programas.',
         'Las tarjetas entran suaves también cuando llevan un video de ejemplo dentro.',

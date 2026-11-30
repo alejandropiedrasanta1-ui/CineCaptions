@@ -53,6 +53,10 @@ LIC_DIAS_SIN_INTERNET = 7               # días que funciona sin conexión desde
 LIC_REVALIDAR_HORAS = 12                # con la ventana abierta se vuelve a verificar cada tantas horas
 _SAL = b'cinecaptions-licencia-v1'
 _RX_CC = re.compile(r'^CC(-[A-Z2-9]{4}){4}$')   # el alfabeto de la web: sin 0/O/1/I
+# v6.06 (licencia maestra de Cinema Productions; el usuario eligió que la decida LA TIENDA): una clave de solo letras y
+# números (8-40, sin guiones) también se manda al servidor, que es el único que sabe cuál es la maestra (pagos/licencia.php la compara
+# con su huella; aquí no va ni la palabra ni su huella: este código es público). Si no lo es, el servidor contesta «invalida» como siempre.
+_RX_OTRA = re.compile(r'^[A-Z0-9]{8,40}$')
 CODIGOS_DEFINITIVOS = ('bloqueada', 'desactivada', 'invalida')
 TIMEOUT_S = 12
 _CACHE = {'equipo': None}
@@ -261,6 +265,9 @@ def _motivo(r):
 
 def _datos(r):
     lic = r.get('licencia') or {}
+    if lic.get('ilimitada'):                    # v6.06: la maestra (sin límite de equipos: ni «0 de 2» ni contador)
+        return {'cliente': lic.get('cliente') or '', 'correo': lic.get('correo') or '', 'producto': 'CineCaptions',
+                'expira_ts': None, 'limite': None, 'usados': None, 'ilimitada': True}
     return {'cliente': lic.get('cliente') or '', 'correo': lic.get('correo') or '', 'producto': 'CineCaptions',
             'expira_ts': None, 'limite': lic.get('limite') or LIC_MAX_EQUIPOS, 'usados': lic.get('usados')}
 
@@ -276,8 +283,9 @@ def tiendas():
 
 
 def tipo_de_clave(clave):
-    """'cinecaptions' | '' según el formato de lo que se escribió."""
-    return 'cinecaptions' if _RX_CC.match(_normalizar(clave)) else ''
+    """'cinecaptions' | 'otra' (v6.06: solo letras y números, la decide la tienda) | '' según el formato de lo que se escribió."""
+    k = _normalizar(clave)
+    return 'cinecaptions' if _RX_CC.match(k) else 'otra' if _RX_OTRA.match(k) else ''
 
 
 # ---------------------------------------------------------------- estado local (firmado con el ID de esta computadora)
@@ -402,7 +410,7 @@ def activar(clave):
         r = comprobar()                         # ya estaba activada aquí: solo se verifica (no gasta otro equipo)
         if r.ok or r.codigo not in ('desactivada', 'sin_licencia'):
             return r
-    if not _RX_CC.match(clave):
+    if not (_RX_CC.match(clave) or _RX_OTRA.match(clave)):
         return ResultadoLicencia(False, 'invalida', tr('La clave no tiene el formato correcto (CC-XXXX-XXXX-XXXX-XXXX). '
                                                        'Cópiala tal cual del correo de tu compra.'))
     try:
@@ -497,6 +505,8 @@ def texto(datos=None):
     if datos.get('usados') is not None:
         lineas.append(tr('{que}: {u} de {m} · Vence: {cuando}', que=tr('Computadoras'), u=datos.get('usados'), m=datos.get('limite') or tr('ilimitadas'),
                          cuando=_fecha(datos.get('expira_ts')) or tr('nunca')))
+    elif datos.get('ilimitada'):                # v6.06: la licencia maestra
+        lineas.append('%s: %s' % (tr('Computadoras'), tr('ilimitadas')))
     lineas.append(tr('Esta computadora: {nombre}', nombre=nombre_equipo()))
     if datos.get('ultima_ok'):
         lineas.append(tr('Última verificación: {cuando}',

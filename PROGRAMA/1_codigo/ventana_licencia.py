@@ -861,6 +861,8 @@ class VentanaLicencia(QDialog):
             pass
         elif tipo == 'cinecaptions':
             aviso, color = '✓  ' + tr('Clave de CineCaptions'), C['ok']
+        elif tipo == 'otra':                    # v6.06: la decide la tienda al activar (la licencia maestra): sin aviso mientras se escribe
+            pass
         elif len(k) >= 10:
             aviso, color = tr('Revisa la clave: cópiala tal cual del correo de tu compra'), C['tenue']
         self._chip(aviso, color)

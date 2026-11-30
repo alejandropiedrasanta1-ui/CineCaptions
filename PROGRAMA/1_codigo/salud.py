@@ -114,7 +114,18 @@ def _fila_motor_qwen(mv):
         vram = mv.vram_total_gb() or 0                  # (memorizada: nvidia-smi una vez)
         quiere = mv.ia_texto_para_esta_gpu()
         ia = ' + '.join(mv.NOMBRES_TEXTO.get(c, c) for c in quiere)
-        detalle = (f'la voz está lista (Qwen3-ASR {voz}); falta la IA de texto ({ia}' + (f', la de una tarjeta de {vram:.0f} GB' if vram else '')
+        # v6.06: en la Mac no hay «tarjeta»: es memoria unificada (decía «la de una tarjeta de 21 GB» en una Mac de 32 GB)
+        donde = ''
+        if getattr(mv, 'ES_MAC', False):
+            try:
+                import os as _os
+                ram = _os.sysconf('SC_PAGE_SIZE') * _os.sysconf('SC_PHYS_PAGES') / 1024 ** 3
+                donde = f', la de una Mac de {ram:.0f} GB de memoria'
+            except Exception:
+                donde = ''
+        elif vram:
+            donde = f', la de una tarjeta de {vram:.0f} GB'
+        detalle = (f'la voz está lista (Qwen3-ASR {voz}); falta la IA de texto ({ia}' + donde
                    + f'): mientras, el texto se corrige con reglas. Se descarga con {REPARAR_MOTOR}')
         try:
             import shutil

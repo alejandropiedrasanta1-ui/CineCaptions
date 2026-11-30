@@ -6632,6 +6632,24 @@ class BarraTitulo(Tarjeta):
 NUMERO_PAGINA = {'nuevo': '01', 'estilos': '01', 'editor': '02', 'efectos': '03'}
 
 
+def _mcp_no_arranca_pero_hay_puente(app, motivo):
+    """v6.06 (informe de un cliente, Mac con Resolve Studio: «ResolveMCP no contestó a initialize en 20 s» y GO se detenía con el Puente vivo y
+    funcionando): si el MCP de Studio no ARRANCA pero el Puente late, el video se arma por el Puente (como en Free) en vez de «reparar» Resolve y
+    parar GO; y los GO de los 10 minutos siguientes van directos por el Puente (`_mcp_caido_hasta`, sin esperar otros 20 s). Nunca lanza."""
+    try:
+        m = str(motivo or '')
+        if not ('ResolveMCP no arrancó' in m or 'initialize' in m):
+            return False
+        import resolve_bridge
+        if not resolve_bridge.puente_activo():
+            return False
+        app._mcp_caido_hasta = time.time() + 600
+        registro.aviso(tr('El conector de Resolve Studio no respondió ({m}); sigo por el Puente de CineCaptions, que sí está activo.', m=m), 'GO · Resolve')
+        return True
+    except Exception:
+        return False
+
+
 class SubtitleApp(QWidget):
     """La ventana principal (v5.0.0: panel con menu lateral y 5 pantallas).
 
@@ -8871,6 +8889,14 @@ class SubtitleApp(QWidget):
             self._marcar_go_en_curso(archivo)
         import resolve_mcp
         hay_mcp = resolve_mcp.ruta_exe() is not None
+        puente_por_mcp_caido = False                      # v6.06: el MCP de Studio no arrancó hace poco y el Puente late: este GO va por el Puente
+        if hay_mcp and time.time() < getattr(self, '_mcp_caido_hasta', 0.0):
+            try:
+                import resolve_bridge as _rbm
+                puente_por_mcp_caido = bool(_rbm.puente_activo())
+            except Exception:
+                puente_por_mcp_caido = False
+            hay_mcp = not puente_por_mcp_caido
         self._go_tl_listo = None
         self._go_tl_error = None
         self._go_tl_args = None                            # v5.5.1: el video de ESTE GO (nunca se rearma el de un GO anterior)
@@ -8904,7 +8930,7 @@ class SubtitleApp(QWidget):
             if not modo_sis:                         # soltado en los primeros segundos: el estado del sistema aún no llegó; sin MCP es Free (Puente), no «uso tu archivo»
                 import resolve_bridge as _rb
                 modo_sis = _rb.modo_actual(pasivo=True)
-            libre_puente = (not hay_mcp) and modo_sis in ('puente', 'manual') and not self._go_sin_resolve       # DaVinci Resolve Free: se habla por el Puente
+            libre_puente = (not hay_mcp) and (modo_sis in ('puente', 'manual') or puente_por_mcp_caido) and not self._go_sin_resolve       # DaVinci Resolve Free: se habla por el Puente
             # v5.85 (el usuario: «cuando activo para Premiere Pro y arrastro un video me abre DaVinci Resolve»): con Studio (MCP) el hilo que abre
             # Resolve y le arma el proyecto y el timeline salía aunque GO fuera a Premiere o al video sin editores (solo miraba hay_mcp)
             studio_mcp = hay_mcp and not self._go_sin_resolve
@@ -9335,11 +9361,17 @@ class SubtitleApp(QWidget):
                     # v5.10: el video soltado vive en el proyecto «CineCaptions» (se abre Resolve, se abre o se crea el proyecto y se arma el timeline)
                     prep = resolve_mcp.preparar_proyecto(nombre_proyecto, abrir=True, al_estado=al_estado)
                     listo = bool(prep.get('ok'))
+                    if not listo and _mcp_no_arranca_pero_hay_puente(self, prep.get('motivo')):
+                        self._go_timeline_del_video_libre(archivo, medio)
+                        return
                 else:
                     # «Proyecto: el abierto»: se usa el que tenga Resolve (aunque esté vacío: ahí se arma el timeline). v5.56: tras reparar Resolve (arranca en un
                     # «Untitled Project») se vuelve al proyecto más reciente del usuario, no se arma en el vacío
                     prep = resolve_mcp.preparar_resolve(abrir=True, pagina=None, al_estado=al_estado, forzar_reciente=bool(getattr(self, '_go_reparado', False)))
                     listo = bool(prep.get('proyecto'))
+                    if not listo and _mcp_no_arranca_pero_hay_puente(self, prep.get('motivo')):
+                        self._go_timeline_del_video_libre(archivo, medio)
+                        return
                     if listo:
                         self._go_reparado = False
                         if not str(prep.get('proyecto')).startswith('Untitled Project'):

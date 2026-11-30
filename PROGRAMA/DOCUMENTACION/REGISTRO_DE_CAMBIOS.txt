@@ -12,6 +12,34 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-11-30 17:54  ·  v6.06  ·  (automático)
+    modificados (20):
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
+      … y 8 más
+
+2026-11-30 17:51  ·  v6.05  ·  cambio explicado
+    6.06: licencia maestra decidida por la tienda (el programa manda a cinecaptions.shop las claves de solo letras y numeros; la palabra y su huella no estan en este repositorio publico; ilimitada y revocable desde pagos/licencia.php). Arreglos de informes de clientes: Resolve Free 21.1 'no hay pendiente.json.free.lua' era una carrera (sidecar_lua.escribir_par escribe ahora los .lua antes del .json: 0/200 frente a 200/200); Mac Studio con ResolveMCP que no arranca sigue por el Puente vivo en vez de detener GO (y 10 min directo por el Puente); Mac sin IA de texto: se descarga primero la 1.7B y salud ya no habla de 'tarjeta de 21 GB'. El caso agrandar_con_un_fallo del simulador estaba desfasado desde la 6.04 (faltaba comp_de). simular_equipos: 169/169.
+    modificados (8):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/licencia.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/sidecar_lua.py
+      ~ 1_codigo/ventana_licencia.py
+      ~ 2_recursos/motor_qwen/motor_texto.py
+
 2026-11-30 15:41  ·  v6.05  ·  (automático)
     modificados (146):
       ~ 1_codigo/ajustes_ui.py
