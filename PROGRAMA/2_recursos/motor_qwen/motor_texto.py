@@ -31,6 +31,10 @@ import unicodedata
 
 os.environ.setdefault('HF_HUB_DISABLE_SYMLINKS_WARNING', '1')
 os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
+# v6.07: descargas sin Xet (con Xet una descarga se quedó parada minutos; ver motor_qwen.py)
+os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
+os.environ.setdefault('HF_HUB_ETAG_TIMEOUT', '20')
+os.environ.setdefault('HF_HUB_DOWNLOAD_TIMEOUT', '30')
 
 REPOS = {'gemma4': 'google/gemma-4-E4B-it', '4B': 'Qwen/Qwen3-4B-Instruct-2507', '1.7B': 'Qwen/Qwen3-1.7B'}
 # v5.46 (banco del 2026-10-26 con 4 videos en español: elige mejores palabras clave y emojis y se equivoca menos al corregir): en GPUs de 15 GB o

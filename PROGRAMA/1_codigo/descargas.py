@@ -111,7 +111,18 @@ def rueda_de_pypi(paquete, plataforma='win_amd64'):
     pedido = urllib.request.Request(f'https://pypi.org/pypi/{paquete}/json', headers={'User-Agent': AGENTE})
     with urllib.request.urlopen(pedido, timeout=30, context=_contexto_ssl()) as r:
         datos = json.loads(r.read().decode('utf-8'))
-    for f in datos.get('urls', []):
-        if f.get('packagetype') == 'bdist_wheel' and str(f.get('filename', '')).endswith(f'{plataforma}.whl'):
-            return f['url'], (f.get('digests') or {}).get('sha256'), f['filename'], int(f.get('size') or 0)
+    # v6.07 (en el Registro de cada arranque: «nvidia-cublas-cu12: no hay rueda para win_amd64. La voz sigue por la CPU»): la última versión
+    # de nvidia-cublas-cu12 (12.9.3.13) ya no publica la de Windows y solo se miraba esa, así que Whisper no tenía GPU en los equipos que no
+    # traen cuBLAS 12 con el motor Qwen (las RTX 50, con CUDA 13). Ahora, la versión más nueva que SÍ la tenga (12.9.2.10), sin las
+    # retiradas ni las de prueba.
+    def _clave(v):
+        return [int(p) if p.isdigit() else -1 for p in str(v).split('.')]
+    versiones = [(datos.get('info') or {}).get('version')] + sorted((datos.get('releases') or {}), key=_clave, reverse=True)
+    for v in versiones:
+        archivos = datos.get('urls', []) if v == (datos.get('info') or {}).get('version') else (datos.get('releases') or {}).get(v) or []
+        if not v or any(x in str(v) for x in ('dev', 'rc', 'a', 'b')):
+            continue
+        for f in archivos:
+            if (f.get('packagetype') == 'bdist_wheel' and not f.get('yanked') and str(f.get('filename', '')).endswith(f'{plataforma}.whl')):
+                return f['url'], (f.get('digests') or {}).get('sha256'), f['filename'], int(f.get('size') or 0)
     raise LookupError(f'{paquete}: no hay rueda para {plataforma}')

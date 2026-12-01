@@ -609,6 +609,16 @@
     "vigilancia.py"
    ],
    "simbolos": [
+    "VOZ_PICO_GB",
+    "rueda_de_pypi",
+    "modelo_voz_para_ahora",
+    "args_voz",
+    "ram_libre_gb",
+    "voz_ligera_conviene",
+    "completar_voz_ligera",
+    "ia_texto_cabe",
+    "_soltar_ia_antes_de_colocar",
+    "_lote",
     "completar_requisitos",
     "torch_para_este_equipo",
     "_torch_valido",
@@ -3195,7 +3205,11 @@
     "tiempo exacto",
     "saltos",
     "go_historial",
-    "Theil-Sen"
+    "Theil-Sen",
+    "avance real",
+    "onda",
+    "fuente",
+    "sin audio"
    ],
    "archivos": [
     "un_clic_ui.py",
@@ -3220,7 +3234,10 @@
     "asegurar_audio_original",
     "explicar",
     "idioma_detectado",
-    "_sin_palabras_mensaje"
+    "_sin_palabras_mensaje",
+    "_resto_medido",
+    "_medir_fuente",
+    "_picos_todo_el_audio"
    ],
    "resumen": "EstimadorGo (ETA bajo el %; v5.58: cuenta atrás al segundo sin saltos y previsión con la historia del equipo), registro_ayuda._REGLAS (causas concretas), asegurar_audio_original (A1 nunca se quita)"
   },

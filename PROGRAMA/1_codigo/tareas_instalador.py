@@ -629,6 +629,9 @@ def _tarea_motor_ia(estado):
         mejor = motor_voz.completar_ia_texto(aviso=estado.info)          # (v5.46: los modelos nuevos también a quien ya lo tenía)
         if mejor:
             ya += f'; IA de texto: {mejor}'
+        estado.progreso(80, 'Comprobando el modelo de voz ligero')
+        if motor_voz.voz_ligera_conviene() and motor_voz.completar_voz_ligera(aviso=estado.info):     # v6.07: tarjetas de < 16 GB
+            ya += '; voz ligera 0.6B'
         estado.progreso(100)
         estado.ok(ya + (f'; {len(puestas)} librería(s) al día' if puestas else ''))
         return

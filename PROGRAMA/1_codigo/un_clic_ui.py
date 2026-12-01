@@ -1017,6 +1017,7 @@ class EstimadorGo:
         self.saltados = set()
         self.reusados = set()         # v5.56: voz / ia con su resultado guardado (cuentan REUSO y no se aprende de ellos)
         self.dentro_f = 0.0
+        self._f0 = None               # v6.07: el primer avance real del paso en curso (instante, fracción): de ahí sale su ritmo medido
         self._visto = None            # v5.58: los segundos que enseña la cuenta atrás y cuándo se pusieron
         self._t_visto = None
 
@@ -1085,7 +1086,7 @@ class EstimadorGo:
         if estado == 'activo':
             if self.actual and self.actual != clave and self.actual not in self.hechos:
                 self.hechos[self.actual] = ahora - (self.t_paso or ahora)
-            self.actual, self.t_paso, self.dentro_f = clave, ahora, 0.0
+            self.actual, self.t_paso, self.dentro_f, self._f0 = clave, ahora, 0.0, None
         elif estado in ('hecho', 'saltado'):
             if estado == 'saltado':
                 self.saltados.add(clave)
@@ -1093,11 +1094,25 @@ class EstimadorGo:
             else:
                 self.hechos[clave] = (ahora - self.t_paso) if (self.actual == clave and self.t_paso) else 0.0
             if self.actual == clave:
-                self.actual, self.t_paso, self.dentro_f = None, None, 0.0
+                self.actual, self.t_paso, self.dentro_f, self._f0 = None, None, 0.0, None
 
     def dentro(self, clave, fraccion):
         if clave == self.actual:
             self.dentro_f = max(self.dentro_f, max(0.0, min(1.0, float(fraccion))))
+            if self._f0 is None and self.dentro_f > 0.0:
+                self._f0 = (self._time.perf_counter(), self.dentro_f)
+
+    def _resto_medido(self):
+        """v6.07: lo que le falta al paso en curso según SU ritmo real (lo que avanzó desde el primer aviso de avance ÷ el tiempo que
+        tardó), no según la tabla. None mientras no hay avance real suficiente para fiarse (antes de 3 s o del 5 % de avance medido).
+        Contar desde el primer aviso deja fuera la carga del modelo, que no avanza la fracción."""
+        if not self._f0 or not self.actual:
+            return None
+        t0, f0 = self._f0
+        dt, df = self._time.perf_counter() - t0, self.dentro_f - f0
+        if dt < 3.0 or df < 0.05:
+            return None
+        return dt * (1.0 - self.dentro_f) / df
 
     def _en_paso(self):
         return (self._time.perf_counter() - self.t_paso) if self.t_paso else 0.0
@@ -1122,7 +1137,12 @@ class EstimadorGo:
         r = sum(self.esperado(k) for k in self.ORDEN if k not in self.hechos and k != self.actual)
         if self.actual:
             e = self.esperado(self.actual)
-            r += max(e * (1.0 - self._f_actual()), min(2.0, e * 0.1))     # (v5.58: suelo de 2 s, no 5: la cuenta acaba casi en cero)
+            resto = e * (1.0 - self._f_actual())
+            medido = self._resto_medido()
+            if medido is not None:                   # v6.07: con avance real, pesa más su ritmo medido cuanto más se avanzó (todo a partir del 35 %)
+                peso = min(1.0, (self.dentro_f - self._f0[1]) / 0.3)
+                resto = (1.0 - peso) * resto + peso * medido
+            r += max(resto, min(2.0, e * 0.1))     # (v5.58: suelo de 2 s, no 5: la cuenta acaba casi en cero)
         return r
 
     def tarda_mas(self):

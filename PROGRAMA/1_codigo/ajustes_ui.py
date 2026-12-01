@@ -595,6 +595,15 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.07', [
+        'Tarjetas gráficas de 3 a 8 GB y Mac: la IA usa solo la memoria que de verdad queda libre. Si la voz grande no cabe va la ligera (o el procesador) y, si la IA de texto no cabe, GO la salta: ni GO ni Resolve se traban.',
+        'La IA suelta la tarjeta gráfica antes de colocar en Resolve, no después: Resolve arma el timeline con toda la memoria.',
+        'La voz transcribe más rápido y con menos memoria (un tramo a la vez: medido 15 % más rápido). Con 5-6 GB libres en la tarjeta sigue usando la voz precisa: el alineador de palabras pasa al procesador.',
+        'Whisper (el motor de respaldo) vuelve a usar la tarjeta gráfica en Windows: la descarga de sus librerías de NVIDIA fallaba en cada arranque.',
+        'Las descargas de los modelos de IA ya no se quedan paradas.',
+        'GO: el tiempo restante se calcula con lo que de verdad avanza la transcripción, la IA y el video grabado sin Resolve, no con una tabla fija.',
+        'La onda de tu video se mide con todo el audio: ya no aparecen silencios que no existen, y un video sin audio lo dice.',
+    ]),
     ('6.06', [
         'Resolve Free: GO ya no se detiene con «El Puente no puede leer los trabajos» (el trabajo llegaba al Puente antes de estar completo).',
         'Mac con Resolve Studio: si el conector de Resolve no responde, GO sigue por el Puente de CineCaptions en vez de detenerse.',

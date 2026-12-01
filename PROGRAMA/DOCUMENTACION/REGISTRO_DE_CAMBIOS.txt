@@ -12,6 +12,57 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-01 10:21  ·  v6.07  ·  (automático)
+    modificados (20):
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
+      … y 8 más
+
+2026-12-01 09:59  ·  v6.06  ·  cambio explicado
+    v6.07 segunda pasada: (1) alineador de palabras en el procesador con la voz 1.7B en la tarjeta (--alineador cpu): pico 6,15→4,44 GB, mismo WER 1,46 % y tiempos idénticos, 4,5x; nivel intermedio antes del 0.6B (3x más errores). (2) descargas.rueda_de_pypi buscaba solo la última versión y nvidia-cublas-cu12 12.9.3.13 no tiene rueda de Windows: Whisper iba por CPU y fallaba en cada arranque; ahora la más nueva que la tenga. (3) el vigía de congelaciones guarda también qué hacían los otros hilos.
+    modificados (5):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/descargas.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/registro.py
+      ~ 2_recursos/motor_qwen/motor_qwen.py
+
+2026-12-01 09:42  ·  v6.06  ·  cambio explicado
+    v6.07 memoria de la IA (usuarios con tarjetas de 3-8 GB y Mac: lento, trabado, Resolve a tirones): la voz se elige por la memoria LIBRE (1.7B si cabe su pico de 6,15 GB; si no 0.6B; si ni ese cabe y sobra RAM, 0.6B en el procesador), la IA de texto se salta en GO si no cabe o no hay NVIDIA, las IA sueltan la tarjeta al empezar a colocar (antes al final), lote 1 en el motor de voz (medido 7,9x→9,1x y 6,8→6,15 GB, mismo WER), voz ligera descargada en tarjetas de <20 GB y descargas sin Xet (con Xet se paraba).
+    modificados (6):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/tareas_instalador.py
+      ~ 2_recursos/motor_qwen/motor_qwen.py
+      ~ 2_recursos/motor_qwen/motor_texto.py
+
+2026-12-01 09:22  ·  v6.06  ·  cambio explicado
+    v6.07 datos reales: el tiempo restante de GO usa el ritmo medido del avance real (voz, IA, render sin Resolve) en vez de la tabla; la onda de Fuente se mide con todo el audio (el muestreo de 2 fragmentos por barra inventaba silencios) y un video sin audio lo dice. Colocar en Resolve sigue con el reloj: los gemelos no informan avance.
+    modificados (12):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/un_clic_ui.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+
 2026-11-30 17:54  ·  v6.06  ·  (automático)
     modificados (20):
       ~ 1_codigo/version.py

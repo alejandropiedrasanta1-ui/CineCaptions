@@ -899,8 +899,25 @@ def vigilar_congelaciones(umbral_s=2.5):
             parado = time.time() - pulso['t']
             if parado >= umbral_s and time.time() - pulso['aviso'] > 30:
                 pulso['aviso'] = time.time()
-                marco = sys._current_frames().get(hilo_ui)
+                marcos = sys._current_frames()
+                marco = marcos.get(hilo_ui)
                 pila = ''.join(traceback.format_stack(marco)[-6:]) if marco is not None else ''
+                # v6.07 (en el Registro real: «sin responder 2.6 s» con la pila solo en main(): la interfaz estaba dentro de Qt o esperando
+                # a que OTRO hilo soltara Python): lo que hacían los demás hilos ocupados en ese momento, para saber cuál la frenaba
+                try:
+                    nombres = {h.ident: h.name for h in threading.enumerate()}
+                    otros = []
+                    for ident, m in marcos.items():
+                        if ident == hilo_ui or m is None:
+                            continue
+                        arriba = traceback.extract_stack(m)[-1]
+                        if Path(arriba.filename).name in ('threading.py', 'queue.py', 'selectors.py') or arriba.name in ('vigia', 'bucle', '_bucle'):
+                            continue                                   # (esperando: no frena a nadie)
+                        otros.append(f'  [{nombres.get(ident, ident)}] {Path(arriba.filename).name}:{arriba.lineno} en {arriba.name}')
+                    if otros:
+                        pila += 'Otros hilos ocupados:\n' + '\n'.join(otros[:8]) + '\n'
+                except Exception:
+                    pass
                 try:
                     aviso(f'La interfaz estuvo sin responder {parado:.1f} s', 'congelación', detalle=pila)
                 except Exception:

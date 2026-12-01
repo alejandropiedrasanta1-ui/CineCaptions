@@ -6394,8 +6394,8 @@ def _duracion_legible(segundos):
 def _medir_fuente(ruta, n=96):
     """Duracion, tamaño y una onda de 'n' barras del archivo (v5.0.0, la
     tarjeta «Fuente»). Corre en un hilo: abre el archivo con PyAV (viaja con
-    faster-whisper) y lee unos pocos fotogramas de AUDIO repartidos por todo
-    el archivo — nunca decodifica el video. Cualquier fallo deja lo que haya."""
+    faster-whisper) y lee el AUDIO (entero hasta 30 min, v6.07; si no, unos
+    fragmentos repartidos) — nunca decodifica el video. Cualquier fallo deja lo que haya."""
     import av
     info = {'duracion': None, 'ancho': 0, 'alto': 0, 'picos': [], 'audio': False}
     with av.open(str(ruta)) as c:
@@ -6419,27 +6419,65 @@ def _medir_fuente(ruta, n=96):
         if a is None or not dur:
             return info
         import numpy as np
-        picos = []
-        for k in range(n):
-            t = dur * (k + 0.5) / n
-            valor = 0.0
-            try:
-                c.seek(int(t * av.time_base), any_frame=False, backward=True)
-                for i, frame in enumerate(c.decode(a)):
-                    x = frame.to_ndarray()
-                    if x.size:
-                        if np.issubdtype(x.dtype, np.integer):
-                            x = x.astype(np.float32) / float(np.iinfo(x.dtype).max)
-                        valor = max(valor, float(np.sqrt(np.mean(np.square(x, dtype=np.float32)))))
-                    if i >= 1:
-                        break
-            except Exception:
-                pass
-            picos.append(valor)
+        picos = _picos_todo_el_audio(c, a, dur, n, np) if dur <= _ONDA_ENTERA_MAX_S else None
+        if picos is None:
+            picos = []
+            for k in range(n):
+                t = dur * (k + 0.5) / n
+                valor = 0.0
+                try:
+                    c.seek(int(t * av.time_base), any_frame=False, backward=True)
+                    for i, frame in enumerate(c.decode(a)):
+                        x = frame.to_ndarray()
+                        if x.size:
+                            if np.issubdtype(x.dtype, np.integer):
+                                x = x.astype(np.float32) / float(np.iinfo(x.dtype).max)
+                            valor = max(valor, float(np.sqrt(np.mean(np.square(x, dtype=np.float32)))))
+                        if i >= 7:          # v6.07: 8 fragmentos (~0,2 s) por barra, no 2 (~40 ms): con 2 salían silencios que no existen
+                            break
+                except Exception:
+                    pass
+                picos.append(valor)
         tope = max(picos) if picos else 0.0
         if tope > 0:
             info['picos'] = [min(1.0, (p / tope) ** 0.7) for p in picos]
+        else:
+            info['picos'] = [0.0] * n       # v6.07: audio en silencio = línea plana (antes, la onda de muestra: parecía que había sonido)
     return info
+
+
+_ONDA_ENTERA_MAX_S = 1800.0      # v6.07: hasta 30 min la onda de «Fuente» se mide con TODO el audio (~1 s por cada 10 min, en su hilo)
+
+
+def _picos_todo_el_audio(c, a, dur, n, np):
+    """v6.07 (el usuario: «datos más reales de análisis»): la onda de la tarjeta «Fuente» con el volumen REAL (RMS) de cada tramo, leyendo
+    todo el audio. Antes eran 2 fragmentos de ~20 ms por barra: medido en dos videos, salían huecos de silencio donde había voz y música
+    (diferencia media 0,14-0,21 con la real). None si algo falla (se usa el muestreo)."""
+    try:
+        sumas, cuentas = np.zeros(n), np.zeros(n)
+        t_acum, t_ini = 0.0, None
+        try:
+            a.thread_type = 'AUTO'
+        except Exception:
+            pass
+        for frame in c.decode(a):
+            t = frame.time if frame.time is not None else t_acum
+            t_acum = t + frame.samples / float(frame.sample_rate or 48000)
+            if t_ini is None:
+                t_ini = t
+            x = frame.to_ndarray()
+            if not x.size:
+                continue
+            if np.issubdtype(x.dtype, np.integer):
+                x = x.astype(np.float32) / float(np.iinfo(x.dtype).max)
+            k = min(n - 1, max(0, int((t - t_ini) / dur * n)))
+            sumas[k] += float(np.square(x, dtype=np.float32).sum())
+            cuentas[k] += x.size
+        if not cuentas.any():
+            return None
+        return [float(np.sqrt(s / k)) if k else 0.0 for s, k in zip(sumas, cuentas)]
+    except Exception:
+        return None
 def _lineas_look(look):
     """La vista previa (aprox.) de los looks destacados."""
     blanco, oro = ('#FFFFFF', ui.ROL_PRINCIPAL)
@@ -10039,6 +10077,7 @@ class SubtitleApp(QWidget):
         self.go_panel.paso('preview', 'hecho')
         self._go_paso_actual = 'resolve'
         self.go_panel.paso('resolve')
+        self._soltar_ia_antes_de_colocar()
         if getattr(self, '_go_sin_resolve', False):
             self._go_grabar_video()
             return
@@ -10057,6 +10096,33 @@ class SubtitleApp(QWidget):
                 self._go_fin(False, tr('Generado. Falta un clic en Resolve: Scripts > CineCaptions_Subtitulos.'))
         except Exception:
             pass
+    def _soltar_ia_antes_de_colocar(self):
+        """v6.07 (usuarios en Windows y Mac: «se traba con la tarjeta gráfica», «no responde rápido con DaVinci Resolve»): las IA locales se
+        soltaban DESPUÉS de colocar (soltar_gpu al final), así que Resolve armaba el timeline con la voz (hasta 6,8 GB) y la IA de texto
+        (hasta 4 GB) aún cargadas: con 8 GB o menos se desbordaba a la RAM y Resolve iba a tirones. Aquí la voz ya terminó: se suelta al
+        empezar a colocar; la IA de texto también, salvo con la PRO (edicion_pro la suelta cuando acaba, el Tema 5 la usa) o si el AI Sound
+        Director sigue trabajando (la usa; liberar() además espera a que acabe su pedido). Solo si no caben todos a la vez (modo de la GPU
+        distinto de «residente», ≥ 22 GB libres). En un hilo: nvidia-smi y cerrar los motores tardan."""
+        try:
+            pro = bool(self._go_pro_efectiva() or self._go_motions_completo())
+        except Exception:
+            pro = True
+        hilo_dir = getattr(self, '_director_hilo', None)
+
+        def trabajo():
+            try:
+                import motor_voz
+                if motor_voz.modo_gpu() == 'residente':
+                    return
+                motor_voz.liberar()
+                if not pro and not (hilo_dir is not None and hilo_dir.is_alive()):
+                    import ia_texto
+                    ia_texto.liberar()
+                registro.info('La IA de voz y de texto sueltan la memoria de la tarjeta antes de colocar: Resolve la tiene entera.', 'GO · rendimiento')
+            except Exception:
+                pass
+        ui.lanzar_hilo(trabajo, name='soltar-ia-antes-de-colocar')
+
     def _go_video_perdido(self, video):
         """v5.95 (informe del autor: «No pude preparar los subtítulos para Premiere Pro (¿el video tiene voz?)» con los 24 bloques ya hechos):
         el video se había ido a la Papelera MIENTRAS GO trabajaba (transcrito a las 22:37:33, borrado a las 22:37). Los subtítulos estaban
@@ -10160,6 +10226,7 @@ class SubtitleApp(QWidget):
                 if vivo(self):
                     pct = int(round(100 * est['f']))
                     self.go_panel.linea.configure(text=tr('Grabando los subtítulos en el video… {p} %', p=pct))
+                    self.go_panel.avance_dentro('resolve', est['f'])      # v6.07: el % y el tiempo restante con el avance REAL del render
                     self._senal_sin_editores(est, (round(est['f'], 4), est.get('texto')))
                     despues(200, revisar, self)
                 return
@@ -11486,8 +11553,11 @@ class SubtitleApp(QWidget):
                 partes.append(tr('solo audio'))
             if error is not None and not partes:
                 partes.append(tr('No pude leer el archivo ({name})', name=type(error).__name__))
+            if error is None and not info.get('audio'):
+                partes.append(tr('sin audio'))
             self.fuente_meta.configure(text=' · '.join(partes), text_color=TEXT_MUTED)
-            self.fuente_onda.poner_picos(info.get('picos') or [])
+            # v6.07: sin audio (o sin poder leerlo), línea plana; la onda de muestra solo queda para «Ningún archivo elegido»
+            self.fuente_onda.poner_picos(info.get('picos') or [0.0])
             self._refrescar_receta()
         _correr_en_hilo(self, lambda: _medir_fuente(p), fin)
     def _refrescar_vista_estilo(self):
@@ -15884,6 +15954,16 @@ class SubtitleApp(QWidget):
                         # con su planificador (en GO, mains = None: los roles de la IA no se usan); sin la PRO el modelo solo daba la ortografía y
                         # costaba ~30 s con un video nuevo. Se queda la corrección por diccionario; si el resultado de la IA ya estaba guardado, se usa
                         con_modelo = not self._sin_ia_en_go()
+                        if con_modelo and ia_texto.disponible():
+                            # v6.07 (usuarios con tarjetas de 3-8 GB: «va muy lento», «se traba»): si la IA de texto no cabe en lo que de verdad
+                            # queda libre (o no hay tarjeta y correría en el procesador, ~2 s por palabra), no se carga: se desbordaba a la RAM
+                            # y trababa GO y Resolve. Ortografía por diccionario y palabras clave por reglas, como en los Temas 1 y 3.
+                            import motor_voz
+                            cabe, motivo_ia = motor_voz.ia_texto_cabe()
+                            if not cabe:
+                                con_modelo = False
+                                registro.info(tr('GO sin la IA de texto esta vez: {m}. La ortografía va por diccionario y las palabras clave por reglas; '
+                                                 'así ni GO ni Resolve se traban.', m=motivo_ia), 'GO · rendimiento')
                         if not ia_texto.disponible() or not con_modelo or ia_texto.en_cache(palabras, base_lang):
                             self.msg_queue.put(('reutilizado', 'ia'))          # v5.56: el modelo no va a correr: la ETA no lo cuenta
                         self.msg_queue.put(('paso', 'ia'))

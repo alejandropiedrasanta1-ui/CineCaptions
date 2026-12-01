@@ -41,6 +41,11 @@ import unicodedata
 
 os.environ.setdefault('HF_HUB_DISABLE_SYMLINKS_WARNING', '1')
 os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
+# v6.07 (usuarios: «va muy lento»): descargas por HTTP normal, no por Xet. Medido el 2026-12-01 con Qwen3-ASR-0.6B: con Xet se quedó en
+# 12 MB más de 5 minutos; sin Xet, 1,6 GB en ~3 min. El motor auxiliar (motor_compat) ya lo hacía así; los tiempos de espera, los mismos.
+os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
+os.environ.setdefault('HF_HUB_ETAG_TIMEOUT', '20')
+os.environ.setdefault('HF_HUB_DOWNLOAD_TIMEOUT', '30')
 
 REPO_ASR = {'1.7B': 'Qwen/Qwen3-ASR-1.7B-hf', '0.6B': 'Qwen/Qwen3-ASR-0.6B-hf'}
 REPO_ALINEADOR = 'Qwen/Qwen3-ForcedAligner-0.6B-hf'
@@ -166,7 +171,9 @@ def _lote(dispositivo, vram):
     """Tramos que se procesan a la vez en la GPU (el 1.7B + alineador pasa de ~4,5 GB a ~6 GB con 4)."""
     if not dispositivo.startswith('cuda'):
         return 1
-    return 4 if vram >= 20 else 2 if vram >= 7.5 else 1       # con <20 GB se deja margen: la IA de texto se carga a la vez
+    # v6.07: con menos de 20 GB, de UNO en uno. Medido el 2026-12-01 (RTX 5070 Ti, 510 s de audio en español, mismo texto): el 1.7B con
+    # lote 2 iba a 7,9x y pico de 6,8 GB; con lote 1, 9,1x y 6,15 GB (los tramos de distinto largo se rellenaban). El 0.6B: 8,8x/4,47 GB → 9,6x/3,82 GB.
+    return 4 if vram >= 20 else 1
 
 
 class Motor:
@@ -191,8 +198,14 @@ class Motor:
         self.proc = AutoProcessor.from_pretrained(asr)
         self.asr = AutoModelForMultimodalLM.from_pretrained(asr, dtype=self.dtype, device_map=self.dispositivo).eval()
         self.proc_al = AutoProcessor.from_pretrained(alineador)
-        self.alineador = AutoModelForTokenClassification.from_pretrained(alineador, dtype=self.dtype,
-                                                                         device_map=self.dispositivo).eval()
+        # v6.07: el alineador puede ir en el PROCESADOR con la voz en la tarjeta (--alineador cpu): medido con el 1.7B, pico de 6,15 GB → 4,44 GB,
+        # el mismo texto y los mismos tiempos por palabra (mediana 0 ms de diferencia), 9,1x → 4,5x tiempo real. Para tarjetas con 5-6,5 GB libres.
+        al_cpu = os.environ.get('CINECAPTIONS_ALINEADOR') == 'cpu' and self.dispositivo != 'cpu'
+        import torch
+        self.alineador = AutoModelForTokenClassification.from_pretrained(alineador, dtype=torch.float32 if al_cpu else self.dtype,
+                                                                         device_map='cpu' if al_cpu else self.dispositivo).eval()
+        if al_cpu:
+            decir('ESTADO', 'Alineador de palabras en el procesador (la tarjeta queda para la voz y Resolve)')
         decir('ESTADO', f'Modelo listo en {time.time() - t0:.1f} s')
 
     def transcribir(self, audios, idioma, contexto=''):
@@ -360,7 +373,10 @@ def main():
     ap.add_argument('--servidor', action='store_true')
     ap.add_argument('--inactivo', type=float, default=120.0)
     ap.add_argument('--contexto', default='')
+    ap.add_argument('--alineador', default='')          # v6.07: 'cpu' = el alineador en el procesador (ver Motor)
     a = ap.parse_args()
+    if a.alineador:
+        os.environ['CINECAPTIONS_ALINEADOR'] = a.alineador
     try:                                   # v6.02: si el programa se cierra, este motor sale ya (motor_texto.vigilar_padre)
         from motor_texto import vigilar_padre
         vigilar_padre()

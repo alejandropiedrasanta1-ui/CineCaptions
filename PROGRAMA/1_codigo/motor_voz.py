@@ -717,7 +717,8 @@ def vram_para_ia_gb():
         return total
     s = _SRV_VOZ.get('s')
     if s is not None and s.vivo():
-        libre += 6.0
+        eleccion = str(s.modelo or '1.7B')            # v6.07: lo que de verdad ocupa el cargado (en el procesador, nada de la tarjeta)
+        libre += 0.0 if '@cpu' in eleccion else VOZ_PICO_GB.get(eleccion, 6.0)
     try:
         ia = sys.modules.get('ia_texto')
         t = ia._SRV.get('s') if ia is not None else None
@@ -740,6 +741,149 @@ def modo_gpu():
     return 'residente' if gb >= 22 else 'solapado' if gb >= 16.0 else 'secuencial'
 
 
+# ---------------------------------------------------------------------------
+# v6.07 (usuarios en Windows y Mac con tarjetas de 3-8 GB: «va muy lento», «se traba con la tarjeta gráfica», «no responde rápido con
+# DaVinci Resolve»): los modelos se eligen por la memoria que de verdad QUEDA LIBRE, no por la total. Antes el motor de voz cogía el 1.7B
+# con cualquier tarjeta de 7,5 GB o más (pico medido: 6,8 GB) aunque Resolve ya ocupara la mitad, y la IA de texto se cargaba aunque no
+# quedara nada libre: las dos se desbordaban a la RAM compartida, GO tardaba varias veces más y Resolve iba a tirones.
+# ---------------------------------------------------------------------------
+# pico de la TARJETA medido transcribiendo (RTX 5070 Ti, bf16, lote 1; 510 s de audio en español; 2026-12-01) y lo que pide de RAM libre.
+# '@alcpu' = la voz en la tarjeta y el alineador en el procesador (mismo texto y tiempos); '@cpu' = todo en el procesador.
+#   1.7B        6,15 GB · 9,1x · WER 1,46 %        1.7B@alcpu  4,44 GB · 4,5x · WER 1,46 %
+#   0.6B        3,82 GB · 9,6x · WER 4,20 %        0.6B@cpu    0 GB · 3,4x (12 hilos) · WER 4,20 %
+VOZ_PICO_GB = {'1.7B': 6.15, '1.7B@alcpu': 4.44, '0.6B': 3.82, '0.6B@cpu': 0.0}
+VOZ_RAM_GB = {'1.7B@alcpu': 3.5, '0.6B@cpu': 7.0}
+MARGEN_GB = 0.4                              # lo que se deja libre de más (el controlador y la ventana también usan la tarjeta)
+
+
+def voz_descargadas():
+    """Los modelos de Qwen3-ASR que hay en el disco, del mejor al más ligero."""
+    return [m for m, (repo, minimo) in REPOS_ASR.items() if modelo_descargado(repo, minimo)]
+
+
+def modelo_voz_para_ahora():
+    """v6.07: '1.7B', '1.7B@alcpu', '0.6B' o '0.6B@cpu' (ver VOZ_PICO_GB) según lo que queda libre AHORA (vram_para_ia_gb: con la reserva de Resolve si aún no está abierto y
+    contando como libre lo que ya ocupan nuestros motores), o None para que decida el motor (sin GPU, o sin datos). El 1.7B solo si cabe
+    entero (WER 1,5 % en los tutoriales); si no, el 0.6B (WER 4,2 %, pero sin desbordar la tarjeta). Si ni el 0.6B cabe (tarjetas de 3-4 GB
+    con Resolve abierto) y en Windows sobra RAM, el 0.6B en el PROCESADOR (medido: 3,4x tiempo real con 12 hilos; la tarjeta queda para
+    Resolve). Llama a nvidia-smi: nunca desde el hilo de la interfaz."""
+    try:
+        if not vram_total_gb():
+            return None
+        hay = voz_descargadas()
+        if not hay:
+            return None
+        libre = vram_para_ia_gb()
+        ram = None
+        # de mejor a peor: menos errores primero (el 1.7B con el alineador en el procesador antes que el 0.6B: 3 veces menos errores)
+        for eleccion in ('1.7B', '1.7B@alcpu', '0.6B', '0.6B@cpu'):
+            if eleccion.partition('@')[0] not in hay:
+                continue
+            if eleccion in VOZ_RAM_GB:
+                if ES_MAC:                       # (en una Mac la memoria es la misma: pasar al procesador no libera nada)
+                    continue
+                if ram is None:
+                    ram = ram_libre_gb() or 0.0
+                if ram < VOZ_RAM_GB[eleccion]:
+                    continue
+            if eleccion == '0.6B@cpu' or libre >= VOZ_PICO_GB[eleccion] + MARGEN_GB:
+                return eleccion
+        ligero = hay[-1]                         # (nada cabe del todo: lo que menos tarjeta use)
+        if ligero == '1.7B' and not ES_MAC and (ram if ram is not None else (ram_libre_gb() or 0.0)) >= VOZ_RAM_GB['1.7B@alcpu']:
+            return '1.7B@alcpu'
+        return ligero
+    except Exception:
+        return None
+
+
+def args_voz(eleccion):
+    """v6.07: los argumentos del motor para una elección de modelo_voz_para_ahora ('0.6B@cpu' → --modelo 0.6B --dispositivo cpu)."""
+    if not eleccion:
+        return []
+    modelo, _, donde = str(eleccion).partition('@')
+    if donde == 'alcpu':
+        return ['--modelo', modelo, '--alineador', 'cpu']
+    return ['--modelo', modelo] + (['--dispositivo', donde] if donde else [])
+
+
+def ram_libre_gb():
+    """v6.07: la RAM libre ahora en GB (Windows: GlobalMemoryStatusEx; Mac: lo que dice vm_stat), None si no se sabe."""
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+
+            class _Estado(ctypes.Structure):
+                _fields_ = [('dwLength', ctypes.c_ulong), ('dwMemoryLoad', ctypes.c_ulong), ('ullTotalPhys', ctypes.c_ulonglong),
+                            ('ullAvailPhys', ctypes.c_ulonglong), ('ullTotalPageFile', ctypes.c_ulonglong), ('ullAvailPageFile', ctypes.c_ulonglong),
+                            ('ullTotalVirtual', ctypes.c_ulonglong), ('ullAvailVirtual', ctypes.c_ulonglong), ('ullAvailExtendedVirtual', ctypes.c_ulonglong)]
+            e = _Estado()
+            e.dwLength = ctypes.sizeof(_Estado)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(e)):
+                return e.ullAvailPhys / 1024 ** 3
+            return None
+        if ES_MAC:
+            return _memoria_mac(libre=True)[1]
+    except Exception:
+        return None
+    return None
+
+
+def voz_ligera_conviene():
+    """v6.07: ¿este equipo debería tener también el 0.6B? Sí si su tarjeta no da para el 1.7B (pico 6,8 GB) con Resolve abierto (Resolve
+    usa 3-10 GB): hasta 16 GB en una NVIDIA; en una Mac, menos de 20 GB usables (menos de ~30 GB de memoria)."""
+    total = vram_total_gb() or 0.0
+    return bool(SOPORTADO and total and total < 20.0)
+
+
+def completar_voz_ligera(aviso=None):
+    """v6.07: en un motor ya instalado, baja el modelo de voz ligero (0.6B, ~1,6 GB de disco) si este equipo lo necesita y no lo tiene. No
+    lanza: si falla, se sigue con el que había. True si quedó en el disco."""
+    try:
+        if '0.6B' in voz_descargadas():
+            return True
+        if not voz_ligera_conviene():
+            return False
+        if aviso:
+            aviso('Descargando el modelo de voz ligero (Qwen3-ASR 0.6B) para que GO no sature la tarjeta gráfica')
+        estado = {}
+
+        def linea(tipo, texto):
+            if tipo == 'ERROR':
+                estado['error'] = texto
+            elif tipo == 'ESTADO' and aviso:
+                aviso(texto)
+        codigo, _errores = _lanzar(['--descargar', '--modelo', '0.6B'], linea)
+        ok = codigo == 0 and '0.6B' in voz_descargadas()
+        if not ok and aviso:
+            aviso(f"No pude bajar el modelo de voz ligero: {estado.get('error') or 'código %s' % codigo}")
+        return ok
+    except Exception as e:
+        if aviso:
+            aviso(f'Modelo de voz ligero: {e}')
+        return False
+
+
+def ia_texto_cabe():
+    """v6.07: (True, '') si la IA de texto más ligera que hay cabe en lo que queda libre; (False, motivo) si no (o si no hay tarjeta y
+    correría en el procesador: ~2 s por palabra, minutos en un video normal). Así GO la salta en vez de desbordar la tarjeta. Llama a
+    nvidia-smi: nunca desde el hilo de la interfaz."""
+    try:
+        if not vram_total_gb():
+            return False, tr('no hay una tarjeta gráfica compatible y en el procesador la IA de texto tarda minutos')
+        hay = modelos_texto_descargados()
+        if not hay:
+            return True, ''
+        usa = min(next(u for c, _r, _m, _n, u in MODELOS_TEXTO if c == clave) for clave in hay)
+        libre = vram_para_ia_gb()
+        if libre + MARGEN_GB < usa:
+            return False, tr('la tarjeta gráfica tiene {l} GB libres y la IA de texto necesita unos {u} GB',
+                             l=f'{libre:.1f}', u=f'{usa:.0f}')
+        return True, ''
+    except Exception:
+        return True, ''
+
+
+
 class _ServidorVoz:
     """Un proceso de motor_qwen.py --servidor: modelo cargado y calentado, pedidos por stdin."""
 
@@ -753,7 +897,7 @@ class _ServidorVoz:
         self.modelo = modelo
         esperar_puesta_al_dia()
         self.p = subprocess.Popen([str(python_motor()), '-s', '-u', str(script_motor()), '--servidor',
-                                   '--inactivo', str(INACTIVO_VOZ_S)] + (['--modelo', modelo] if modelo else []),
+                                   '--inactivo', str(INACTIVO_VOZ_S)] + args_voz(modelo),
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                   env=entorno, creationflags=SERVIDOR, cwd=str(carpeta()))
         self.lineas = queue.Queue()
@@ -834,11 +978,15 @@ def precargar():
             return False
         if poniendo_al_dia():
             return False                       # v5.72: sus librerías se están poniendo al día; transcribir() lo lanza al terminar
+        quiero = modelo_voz_para_ahora()            # v6.07: el que cabe en lo que queda libre (nvidia-smi: fuera del candado)
         with _LOCK_VOZ:
             s = _SRV_VOZ['s']
-            if s is not None and s.vivo():
+            if s is not None and s.vivo() and not (quiero and s.modelo and s.modelo != quiero):
                 return True
-            _SRV_VOZ['s'] = _ServidorVoz()
+            if s is not None:
+                _SRV_VOZ['s'] = None
+                threading.Thread(target=s.cerrar, daemon=True, name='voz-cambiar-modelo').start()
+            _SRV_VOZ['s'] = _ServidorVoz(quiero)
             return True
     except Exception:
         _SRV_VOZ['s'] = None
@@ -988,11 +1136,21 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
     try:
         # 1) el motor residente (cargado y calentado: ~5 s); si no pudo, 2) la pasada suelta de siempre
         ok_servidor, motivo_servidor = False, ''
+        quiero = None
         try:
+            quiero = modelo_voz_para_ahora()        # v6.07: el modelo que cabe AHORA (si el cargado es otro, se cambia)
+            libre_antes = vram_para_ia_gb() if quiero else 0.0
             with _LOCK_VOZ:
                 srv = _SRV_VOZ['s']
+                if srv is not None and srv.vivo() and quiero and srv.modelo and srv.modelo != quiero:
+                    _SRV_VOZ['s'] = None
+                    threading.Thread(target=srv.cerrar, daemon=True, name='voz-cambiar-modelo').start()
+                    srv = None
                 if srv is None or not srv.vivo():
-                    _SRV_VOZ['s'] = srv = _ServidorVoz()
+                    _SRV_VOZ['s'] = srv = _ServidorVoz(quiero)
+                    r0 = _reg()
+                    if r0 and quiero:
+                        r0.info(f'Voz: Qwen3-ASR {quiero} (memoria libre para la IA en la tarjeta: {libre_antes:.1f} GB).', 'motor de voz')
             ok_servidor, motivo_servidor = srv.pedir(wav, idioma, salida, linea, contexto=contexto)     # v5.5.17: el vocabulario del usuario
         except Exception as e:
             motivo_servidor = f'{type(e).__name__}: {e}'
@@ -1007,7 +1165,7 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
                 status_callback(tr('Preparando el motor de voz…'))
             # v5.11: la pasada suelta también cambia SOLA de modelo si falla: el que elige el programa -> el ligero (0.6B) -> el ligero en CPU.
             # Cada intento queda en el Registro con su motivo; si ninguno sirve, el llamador sigue con Whisper.
-            intentos = [([], 'el modelo habitual'), (['--modelo', '0.6B'], 'el modelo ligero 0.6B'), (['--modelo', '0.6B', '--dispositivo', 'cpu'], 'el modelo ligero en CPU')]
+            intentos = [(args_voz(quiero), 'el modelo habitual'), (['--modelo', '0.6B'], 'el modelo ligero 0.6B'), (['--modelo', '0.6B', '--dispositivo', 'cpu'], 'el modelo ligero en CPU')]
             motivo = motivo_servidor
             for extra, nombre in intentos:
                 _si_cancelado()
@@ -1377,6 +1535,8 @@ def _instalar(pr, aviso, modelo):
     codigo, errores = _lanzar(['--descargar', '--modelo', eleccion], linea_descarga)
     if codigo != 0:
         raise RuntimeError(estado.get('error') or motivo_de_errores(errores, 'no se descargaron los modelos'))
+    if eleccion == '1.7B' and voz_ligera_conviene():
+        completar_voz_ligera(aviso)              # v6.07: con Resolve abierto el 1.7B no cabe en una tarjeta de < 16 GB (si falla, sigue)
     # la IA de texto (corregir y elegir palabras): Qwen3-4B con 10 GB de VRAM o
     # mas, Qwen3-1.7B si no. Si falla, el motor de voz queda igual de listo.
     pr(0.8, tr('Descargando la IA de texto (Qwen3)'))
