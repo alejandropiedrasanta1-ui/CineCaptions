@@ -335,6 +335,7 @@ class _Servidor:
         self.lineas = queue.Queue()
         self.errores = []
         self.pedido = threading.Lock()
+        self.cerrado = False                  # v6.08: cerrado por otro pedido (sin señal) mientras este esperaba el candado
         threading.Thread(target=self._leer, daemon=True, name='compat-out').start()
         threading.Thread(target=self._leer_err, daemon=True, name='compat-err').start()
 
@@ -349,12 +350,20 @@ class _Servidor:
             del self.errores[:-40]
 
     def vivo(self):
-        return self.p.poll() is None
+        return not self.cerrado and self.p.poll() is None
 
     def pedir(self, operacion, datos=None, on_linea=None, timeout=3600, sin_senal=180):
         with self.pedido:
-            self.p.stdin.write((json.dumps({'operacion': operacion, **(datos or {})}, ensure_ascii=False) + '\n').encode('utf-8'))
-            self.p.stdin.flush()
+            # v6.08 (#168/#169, «ValueError: write to closed file»): otro pedido que esperaba en este candado cerró el servicio (sin
+            # señal 180 s) o el proceso murió: este pedido no escribe en una tubería cerrada; _pedir lo repite con un servicio nuevo
+            if not self.vivo():
+                raise _ServicioCerrado('El motor auxiliar se había cerrado.')
+            try:
+                self.p.stdin.write((json.dumps({'operacion': operacion, **(datos or {})}, ensure_ascii=False) + '\n').encode('utf-8'))
+                self.p.stdin.flush()
+            except (ValueError, OSError) as exc:
+                self.cerrado = True
+                raise _ServicioCerrado(f'El motor auxiliar se había cerrado ({type(exc).__name__}).') from exc
             inicio = ultima = time.time()
             while time.time() - inicio < timeout:
                 try:
@@ -405,8 +414,10 @@ class _Servidor:
             raise RuntimeError(detalle)
 
     def cerrar(self):
+        vivo = self.vivo()
+        self.cerrado = True
         try:
-            if self.vivo():
+            if vivo:
                 self.p.stdin.write(b'salir\n')
                 self.p.stdin.flush()
                 self.p.wait(timeout=5)
@@ -419,6 +430,10 @@ class _Servidor:
             self.p.stdin.close()
         except Exception:
             pass
+
+
+class _ServicioCerrado(RuntimeError):
+    """El servicio ya estaba cerrado ANTES de mandar el pedido: se puede repetir con uno nuevo sin hacer nada dos veces."""
 
 
 _WORKER = {'m': None}
@@ -531,7 +546,10 @@ def _servidor():
 
 
 def _pedir(operacion, datos=None, on_linea=None, **kw):
-    return _servidor().pedir(operacion, datos, on_linea, **kw)
+    try:
+        return _servidor().pedir(operacion, datos, on_linea, **kw)
+    except _ServicioCerrado:              # (v6.08: _servidor() ve que no está vivo y arranca uno limpio)
+        return _servidor().pedir(operacion, datos, on_linea, **kw)
 
 
 def verificar():

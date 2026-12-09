@@ -4876,6 +4876,11 @@
     "Inicio: durante GO el título, el estado y la lista de pasos se leen mejor sobre la escena.": "홈: GO 중 제목, 상태, 단계 목록이 장면 위에서 더 잘 보입니다.",
     "Arranque más fluido: lo pesado de la escena de Inicio se prepara en segundo plano.": "더 부드러운 시작: 홈 장면의 무거운 부분을 백그라운드에서 준비합니다.",
     "Mac con DaVinci Resolve Free: arreglado el fallo que impedía a GO abrir el Puente y traer el audio de tu timeline.": "Mac의 DaVinci Resolve Free: GO가 브리지를 열지 못하고 타임라인 오디오를 가져오지 못하던 문제를 수정했습니다.",
-    "Mac: el Registro ya no muestra el aviso de la letra «Consolas».": "Mac: 기록에 'Consolas' 글꼴 경고가 더 이상 표시되지 않습니다."
+    "Mac: el Registro ya no muestra el aviso de la letra «Consolas».": "Mac: 기록에 'Consolas' 글꼴 경고가 더 이상 표시되지 않습니다.",
+    "Esta clave es de {programa}, no de CineCaptions: pégala en {programa}. Las de CineCaptions empiezan con CC-.": "이 키는 CineCaptions가 아니라 {programa}용입니다. {programa}에 붙여 넣으세요. CineCaptions 키는 CC-로 시작합니다.",
+    "El disco está casi lleno": "디스크가 거의 가득 찼습니다",
+    "Queda menos de 1 GB libre en el disco del sistema. CineCaptions sigue funcionando, pero los renders, las descargas de la IA y el registro pueden fallar por falta de sitio.": "시스템 디스크의 여유 공간이 1GB 미만입니다. CineCaptions는 계속 작동하지만 렌더링, AI 다운로드, 로그가 공간 부족으로 실패할 수 있습니다.",
+    "Libera espacio: vacía la papelera y borra o mueve a otro disco videos y renders que ya no uses.": "공간을 확보하세요: 휴지통을 비우고 더 이상 쓰지 않는 영상과 렌더링을 삭제하거나 다른 디스크로 옮기세요.",
+    "Deja al menos 6 GB libres para que GO y la IA trabajen con holgura.": "GO와 AI가 여유 있게 작동하도록 최소 6GB를 비워 두세요."
   }
 }

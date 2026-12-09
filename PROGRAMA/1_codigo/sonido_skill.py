@@ -830,7 +830,12 @@ def hornear(filas, cat, lib, carpeta, con_voz=True, fps=None, cama=None):
                 sync += pad / SR
             ini = k / fps
         destino = carpeta / f"sfx_{i:03d}_{f['pool']}.wav"
-        _escribir_wav(destino, x)
+        try:
+            _escribir_wav(destino, x)
+        except PermissionError:                                 # v6.08 (informe: Errno 13): el de un GO anterior sigue abierto en Resolve
+            import archivos_seguros
+            destino = archivos_seguros.nombre_libre(destino)
+            _escribir_wav(destino, x)
         tipo = POOL_A_TIPO.get(f['pool'], 'pop')
         eventos.append({'tipo': 'sonido', 'pista': PISTA.get(tipo, 'AI SFX UI'), 'ini': round(ini, 6),
                         'dur': round(x.shape[1] / SR, 3), 'archivo': str(destino), 'asset': f"{f['tipo']} · {Path(f['archivo']).stem}"[:80],

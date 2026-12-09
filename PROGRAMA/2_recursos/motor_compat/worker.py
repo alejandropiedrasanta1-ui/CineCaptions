@@ -184,24 +184,32 @@ def _transcribir_activo(datos):
     opciones = {'language': idioma_modelo, 'word_timestamps': True, 'vad_filter': True}
     if contexto:
         opciones['hotwords'] = contexto
+    def recorrer(segmentos, info):
+        total = float(getattr(info, 'duration', 0) or 0)
+        palabras = []
+        for segmento in segmentos:
+            for palabra in (segmento.words or []):
+                palabras.append({'start': palabra.start, 'end': palabra.end,
+                                 'word': palabra.word.strip()})
+            if total:
+                progreso(min(1, segmento.end / total), 'Transcribiendo')
+        return palabras
+
     if dispositivo == 'cuda' and _duracion(ruta) > 45:
+        # v6.08 (informe: «IndexError: tuple index out of range» con una RTX 4060 Ti): los segmentos de los lotes salen al RECORRERLOS,
+        # así que el fallo llegaba fuera del try y GO se paraba; ahora también ese caso vuelve al proceso normal
         try:
             from faster_whisper import BatchedInferencePipeline
             segmentos, info = BatchedInferencePipeline(modelo).transcribe(
                 ruta, batch_size=8, **opciones)
+            palabras = recorrer(segmentos, info)
         except Exception as exc:
             emitir('ESTADO', f'Lotes CUDA no disponibles; proceso normal: {exc}')
             segmentos, info = modelo.transcribe(ruta, **opciones)
+            palabras = recorrer(segmentos, info)
     else:
         segmentos, info = modelo.transcribe(ruta, **opciones)
-    total = float(getattr(info, 'duration', 0) or 0)
-    palabras = []
-    for segmento in segmentos:
-        for palabra in (segmento.words or []):
-            palabras.append({'start': palabra.start, 'end': palabra.end,
-                             'word': palabra.word.strip()})
-        if total:
-            progreso(min(1, segmento.end / total), 'Transcribiendo')
+        palabras = recorrer(segmentos, info)
     return {'palabras': palabras, 'idioma': str(info.language or '').lower(), 'modelo': nombre}
 
 

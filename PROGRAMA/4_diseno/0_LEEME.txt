@@ -10,10 +10,12 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
 ------------------------------------------------------------------------------
     .cf\   (1 archivos)
         icono.ico
-    banner\   (3 archivos)  — crear_banner.py: dibuja 3_compilar/banner.jpg
+    banner\   (4 archivos)  — crear_banner.py: dibuja 3_compilar/banner.jpg
         .cf\   (1 archivos)
         crear_banner.py
             dibuja 3_compilar/banner.jpg, el banner del instalador.
+        crear_fondo_instalador.py
+            dibuja 3_compilar/fondo_instalador.jpg, la escena del instalador.
         desktop.ini
     icono\   (5 archivos)  — crear_icono.py + logo_original.jpg: crean 2_recursos/logo_cinecaptions.png y .ico
         .cf\   (1 archivos)

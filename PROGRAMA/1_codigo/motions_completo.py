@@ -745,6 +745,8 @@ def _reel_ia(frases, textos, plegadas, crudos, tiempos, mapas, idioma, estado, c
     """La IA local elige la tarjeta de cada frase (modo denso, menú REEL_MENU); la palabra clave tiene que estar DICHA en esa frase."""
     try:
         import ia_texto
+        if not ia_texto.cabe_ahora():                     # v6.08: en el procesador eran minutos: las tarjetas van por reglas
+            return []
         propuestas = ia_texto.motions([' '.join(textos[j] for j in f) for f in frases], idioma, estado=estado, contexto=contexto,
                                       solo=['reel'], denso=True, extra=REEL_MENU) or []
     except Exception:

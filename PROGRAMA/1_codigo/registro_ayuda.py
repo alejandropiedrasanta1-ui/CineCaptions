@@ -303,6 +303,13 @@ _REGLAS = [
     # v5.82 (informe de un cliente con una RTX 4070 Laptop de 8 GB): salud dice qué le falta al motor de voz e IA. Sin la IA de texto la voz
     # funciona (aviso «Al abrir: …»); antes todo era «faltan modelos» y se explicaba como «le faltan librerías»
     # v5.82: «Reparar el motor» terminaba en «listo» aunque no hubiera bajado la IA de texto; ahora lo dice (motor_voz._avisar_sin_ia_de_texto)
+    # v6.08 (informe de errores: salía como «Algo no salió como se esperaba · Detuvo la tarea» sin detener nada)
+    (r'Quedan solo [\d.,]+ GB libres en el disco',
+     'El disco está casi lleno',
+     'Queda menos de 1 GB libre en el disco del sistema. CineCaptions sigue funcionando, pero los renders, las descargas de la IA y el '
+     'registro pueden fallar por falta de sitio.',
+     ['Libera espacio: vacía la papelera y borra o mueve a otro disco videos y renders que ya no uses.',
+      'Deja al menos 6 GB libres para que GO y la IA trabajen con holgura.'], 'parcial'),
     (r'no se descargó la IA de texto',
      'No se descargó la IA de texto',
      'La voz quedó lista, pero la IA que corrige el texto y elige las palabras clave no se pudo descargar; el mensaje dice por qué. Mientras '

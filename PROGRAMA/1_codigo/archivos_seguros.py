@@ -101,6 +101,30 @@ def _reemplazar(origen, destino):
             time.sleep(min(0.08, 0.01 * (intento + 1)))
 
 
+def nombre_libre(destino):
+    """v6.08: «nombre (2).ext», «nombre (3).ext»… el primero que no existe (para no pisar un archivo que otro programa tiene abierto)."""
+    destino = Path(destino)
+    for n in range(2, 1000):
+        otro = destino.with_name(f'{destino.stem} ({n}){destino.suffix}')
+        if not otro.exists():
+            return otro
+    return destino.with_name(f'{destino.stem} ({int(time.time())}){destino.suffix}')
+
+
+def poner_aunque_este_abierto(origen, destino):
+    """v6.08 (informe: «WinError 32 … está siendo utilizado por otro proceso» al terminar un render): mueve `origen` a `destino` y, si
+    `destino` lo tiene abierto otro programa (Premiere o Resolve con la versión anterior en su proyecto), lo deja al lado con otro nombre en
+    vez de fallar. Devuelve la ruta donde quedó."""
+    destino = Path(destino)
+    try:
+        _reemplazar(origen, destino)
+        return destino
+    except PermissionError:
+        otro = nombre_libre(destino)
+        _reemplazar(origen, otro)
+        return otro
+
+
 def escribir_texto(ruta, texto, encoding='utf-8', respaldo=False):
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)

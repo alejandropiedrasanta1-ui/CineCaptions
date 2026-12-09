@@ -329,6 +329,22 @@ def descargar(archivo, version_local='', progreso=None, cancelado=None, timeout=
                     raise
 
 
+def _comprobar_espacio(total):
+    """v6.08 (informe de errores, «[Errno 28] No space left on device» a mitad de bajar 6.07): antes de bajar, que quepa el instalador y lo
+    que luego descomprime (~2,5 veces lo descargado). Sin tamaño conocido o sin poder medir, se intenta como siempre."""
+    if not total:
+        return
+    try:
+        import shutil
+        libre = shutil.disk_usage(str(carpeta_descargas())).free
+    except OSError:
+        return
+    hace_falta = int(total * 2.5) + (300 << 20)
+    if libre < hace_falta:
+        raise RuntimeError(f'no cabe en el disco: necesita unos {hace_falta / 1024 ** 3:.1f} GB libres y quedan '
+                           f'{libre / 1024 ** 3:.1f} GB. Libera espacio en el disco del sistema y vuelve a intentarlo')
+
+
 def _descargar_una_vez(archivo, version_local='', progreso=None, cancelado=None, timeout=30):
     url = archivo['url']
     nombre = os.path.basename(url.split('?')[0]) or 'CineCaptions_actualizacion.bin'
@@ -350,10 +366,12 @@ def _descargar_una_vez(archivo, version_local='', progreso=None, cancelado=None,
             p.unlink()
         except OSError:
             pass
+    _comprobar_espacio(total)
     hecho = 0
     try:
         with _abrir(url, version_local, timeout) as r, open(parcial, 'wb') as f:
             total = int(r.headers.get('Content-Length') or total or 0)
+            _comprobar_espacio(total)
             ultimo = 0.0
             while True:
                 if cancelado and cancelado():

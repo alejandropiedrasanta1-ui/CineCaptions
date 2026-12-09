@@ -12,7 +12,7 @@
 #     requirements.txt ........... librerias del programa principal (Python 3.15.2 + PySide6)
 #     cinecaptions.spec + rthook_stanza_stub.py   PyInstaller
 #     Instalador.cs + app.manifest            el instalador/desinstalador (csc.exe de .NET Framework 4, viene con Windows)
-#     banner.jpg ................. la foto del banner del instalador (va dentro del .exe)
+#     fondo_instalador.jpg ....... la escena del instalador: los tres retratos (va dentro del .exe; la dibuja 4_diseno\banner\crear_fondo_instalador.py)
 # Deja:
 #   _compilacion\ ................ Python 3.15.2, venv315, build de PyInstaller (se puede borrar: se rehace)
 #   INSTALADORES\Windows\Instalar_CineCaptions_<version>.exe  lo unico que se entrega (con la version en el nombre; los anteriores se borran)
@@ -205,9 +205,8 @@ $fw = Split-Path -Parent $csc
 $logo = Join-Path $recursos 'logo_cinecaptions.png'
 & $csc /nologo /optimize+ /target:winexe /platform:anycpu /codepage:65001 "/out:$base" `
     "/win32icon:$(Join-Path $recursos 'logo_cinecaptions.ico')" "/win32manifest:$(Join-Path $aqui 'app.manifest')" `
-    "/resource:$logo,logo.png" "/resource:$(Join-Path $recursos 'logo_cinema_productions.png'),marca.png" "/resource:$(Join-Path $aqui 'banner.jpg'),banner.jpg"  `
-    "/resource:$(Join-Path $aqui 'banner_capas\astro_runas.png'),astro_runas.png" "/resource:$(Join-Path $aqui 'banner_capas\astro_engr.png'),astro_engr.png" `
-    "/resource:$(Join-Path $aqui 'banner_capas\astro_fili.png'),astro_fili.png" "/resource:$(Join-Path $aqui 'banner_capas\astro_nucleo.png'),astro_nucleo.png" "/reference:$fw\System.IO.Compression.dll" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll $cs
+    "/resource:$logo,logo.png" "/resource:$(Join-Path $aqui 'fondo_instalador.jpg'),fondo.jpg" `
+    "/resource:$(Join-Path $recursos 'fonts\DMSerifText-Italic.ttf'),serif.ttf" "/reference:$fw\System.IO.Compression.dll" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll $cs
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $base)) { throw 'No se pudo compilar Instalador.cs' }
 [void](FirmarArchivos @($base))          # v5.5.7: el desinstalador/instalador base tambien (si hay firma.json)
 

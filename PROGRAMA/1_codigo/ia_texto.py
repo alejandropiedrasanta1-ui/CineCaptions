@@ -87,6 +87,28 @@ def activa():
     return _FALLOS['n'] < FALLOS_SEGUIDOS_MAX and disponible()
 
 
+_CABE = {'t': -1e9, 'si': True}
+
+
+def cabe_ahora():
+    """v6.08 (informes de la 6.07, equipos sin NVIDIA y poca RAM: GO «atascado» 7 min en el paso de la PRO): la regla de GO
+    (motor_voz.ia_texto_cabe) para los que llaman al modelo por su cuenta (la PRO: titulares, perfil, director de motions). Sin tarjeta o
+    sin sitio en ella el modelo corre en el procesador (~2 s por palabra, minutos) y la PRO se quedaba ahí; ahora van las reglas. Se
+    memoriza 60 s (llama a nvidia-smi: nunca desde el hilo de la interfaz) y se anota una vez por GO."""
+    ahora = time.monotonic()
+    if ahora - _CABE['t'] > 60:
+        try:
+            si, motivo = motor_voz.ia_texto_cabe()
+        except Exception:
+            si, motivo = True, ''
+        _CABE.update(t=ahora, si=bool(si))
+        if not si:
+            r = _reg()
+            if r:
+                r.info(f'Edición PRO sin la IA de texto esta vez: {motivo}. Titulares y motions van por reglas.', 'GO · rendimiento')
+    return _CABE['si']
+
+
 # ---------------------------------------------------------------------------
 # el servidor (un proceso con el modelo cargado)
 # ---------------------------------------------------------------------------

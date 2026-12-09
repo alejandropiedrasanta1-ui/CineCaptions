@@ -12,6 +12,33 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-09 15:08  ·  v6.07  ·  cambio explicado
+    Informe de errores del 9 dic (14 fallos). Ya cubiertos por lo del 4 dic: GO atascado en sfx (#154/#155) y avisos de disco/IA de texto (#160/#161). Nuevo: 'ValueError: write to closed file' (#167-169): un pedido esperaba el candado de motor_compat._Servidor mientras otro lo cerraba por 180 s sin señal y luego escribia en la tuberia cerrada; ahora el servicio queda marcado cerrado, el pedido lanza _ServicioCerrado y _pedir lo repite una vez con un servicio nuevo. Actualizar sin espacio (#164, Errno 28 a mitad de bajar): actualizaciones._comprobar_espacio pide ~2,5x el instalador + 300 MB antes de bajar y lo dice claro. La telemetria ya no manda como fallo nada que falle solo por disco lleno (Errno 28, 'no cabe en el disco'). Sin tocar: timeline sin abrir (#157/#163, estado del usuario en versiones viejas), Resolve caido (#158/#170, equipos con 0,5-2 GB libres de RAM) y Premiere sin importar el video (#171, sin datos). simular_equipos 169/169. Sin probar en el .exe.
+    modificados (3):
+      ~ 1_codigo/actualizaciones.py
+      ~ 1_codigo/motor_compat.py
+      ~ 1_codigo/telemetria_errores.py
+
+2026-12-04 14:57  ·  v6.07  ·  cambio explicado
+    Informe de errores del 4 dic (27 fallos; casi todos ya arreglados en 6.01-6.07). Vivo en 6.07: GO 'atascado' 3-7 min en el paso sfx en equipos sin NVIDIA y poca RAM: la Edicion PRO llamaba a la IA de texto (titulares, perfil, director de motions, escenas del Estilo 5, revision) aunque GO ya la habia saltado por no caber; ahora ia_texto.cabe_ahora() (la regla de motor_voz.ia_texto_cabe, 60 s de memoria) y van las reglas. Ademas: render de la capa/MP4 y WAV de sonidos con el anterior abierto en Premiere/Resolve (WinError 32 / Errno 13) quedan al lado con otro nombre (archivos_seguros.poner_aunque_este_abierto, nombre_libre); Whisper por lotes CUDA con IndexError al recorrer los segmentos vuelve al proceso normal (worker.py); la telemetria no manda como fallo el disco casi lleno ni 'Al abrir: falta la IA de texto' y junta en uno el mismo error visto desde 3 sitios en 15 s; regla 'El disco esta casi lleno' en registro_ayuda (12 idiomas). simular_equipos 169/169. Sin probar en el .exe.
+    nuevos (2):
+      + 3_compilar/fondo_instalador.jpg
+      + 4_diseno/banner/crear_fondo_instalador.py
+    modificados (26):
+      ~ 1_codigo/archivos_seguros.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_tema5.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/ia_texto.py
+      ~ 1_codigo/kit_neon_mp4.py
+      ~ 1_codigo/licencia.py
+      ~ 1_codigo/motions_completo.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 1_codigo/render_sin_resolve.py
+      ~ 1_codigo/sonido_skill.py
+      ~ 1_codigo/telemetria_errores.py
+      … y 14 más
+
 2026-12-01 10:21  ·  v6.07  ·  (automático)
     modificados (20):
       ~ 1_codigo/version.py

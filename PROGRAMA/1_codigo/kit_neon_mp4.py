@@ -375,8 +375,8 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
         out.close()
         out = None
         entrada.close()
-        import os
-        os.replace(temporal, destino)
+        import archivos_seguros                       # v6.08: con el anterior abierto en Premiere/Resolve, queda al lado con otro nombre
+        destino = archivos_seguros.poner_aunque_este_abierto(temporal, destino)
         avisar(1.0, 'Listo')
         return {'ok': True, 'ruta': str(destino), 'segundos': round(time.time() - t_inicio, 1), 'codec': codec, 'cuadros': n_total,
                 'con_audio': mezcla is not None, 'pro': con_pro, 'clips': len(clips)}

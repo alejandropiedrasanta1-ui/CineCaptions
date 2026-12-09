@@ -451,6 +451,8 @@ def _pesos_ia(palabras, idioma, al_estado=None):
         import ia_texto
         if not ia_texto.disponible():
             return None
+        if not ia_texto.en_cache(palabras, idioma) and not ia_texto.cabe_ahora():
+            return None                                   # v6.08: en el procesador eran minutos (GO «atascado» en la PRO): van las reglas
         if al_estado:
             al_estado('Edición PRO: la IA local elige los titulares…')
         r = ia_texto.analizar(palabras, idioma=idioma)
@@ -485,6 +487,12 @@ def planificar(video, palabras, duracion=None, cortes=None, idioma='es', opcione
         densidad = 'espectaculo'                     # nada y lo encendido en el menú «no hacía nada» (probar_pro_lateral.py)
     # v5.56: sin ningún grupo de motions encendido (p. ej. solo «detrás de ti») la IA no elige motions que no van a salir: ~25 s menos
     con_ia = bool(grupos_neon) if tema == 'neon' else hay_motions(op)
+    if con_ia:
+        try:                                         # v6.08: sin sitio para la IA de texto (o sin tarjeta), perfil y director de motions por reglas
+            import ia_texto
+            con_ia = ia_texto.cabe_ahora()
+        except Exception:
+            pass
     plan = PL.planificar(palabras, duracion or dur, idioma=idioma, genero=op.get('pro_genero') or 'auto', densidad=densidad,
                          cortes=cortes, vertical=bool(h and w and h > w), pesos=pesos, semilla=int(op.get('pro_variacion') or 0), video=str(video),   # v5.5.3: la RUTA (colores y fotogramas del video para el kit y las escenas)
                          tema=tema, bloqueado=ocup_neon, con_ia=con_ia)

@@ -4954,6 +4954,11 @@
     "Inicio: durante GO el título, el estado y la lista de pasos se leen mejor sobre la escena.": "Accueil : pendant GO, le titre, l’état et la liste des étapes se lisent mieux sur la scène.",
     "Arranque más fluido: lo pesado de la escena de Inicio se prepara en segundo plano.": "Démarrage plus fluide : le plus lourd de la scène d’Accueil se prépare en arrière-plan.",
     "Mac con DaVinci Resolve Free: arreglado el fallo que impedía a GO abrir el Puente y traer el audio de tu timeline.": "Mac avec DaVinci Resolve Free : corrigé le problème qui empêchait GO d’ouvrir le Pont et de récupérer l’audio de votre timeline.",
-    "Mac: el Registro ya no muestra el aviso de la letra «Consolas».": "Mac : le Journal n’affiche plus l’avertissement de la police « Consolas »."
+    "Mac: el Registro ya no muestra el aviso de la letra «Consolas».": "Mac : le Journal n’affiche plus l’avertissement de la police « Consolas ».",
+    "Esta clave es de {programa}, no de CineCaptions: pégala en {programa}. Las de CineCaptions empiezan con CC-.": "Cette clé est pour {programa}, pas pour CineCaptions : collez-la dans {programa}. Les clés CineCaptions commencent par CC-.",
+    "El disco está casi lleno": "Le disque est presque plein",
+    "Queda menos de 1 GB libre en el disco del sistema. CineCaptions sigue funcionando, pero los renders, las descargas de la IA y el registro pueden fallar por falta de sitio.": "Il reste moins de 1 Go libre sur le disque système. CineCaptions continue de fonctionner, mais les rendus, les téléchargements de l’IA et le journal peuvent échouer faute de place.",
+    "Libera espacio: vacía la papelera y borra o mueve a otro disco videos y renders que ya no uses.": "Libérez de l’espace : videz la corbeille et supprimez ou déplacez sur un autre disque les vidéos et rendus que vous n’utilisez plus.",
+    "Deja al menos 6 GB libres para que GO y la IA trabajen con holgura.": "Gardez au moins 6 Go libres pour que GO et l’IA travaillent à l’aise."
   }
 }

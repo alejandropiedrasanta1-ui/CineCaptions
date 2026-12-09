@@ -31,7 +31,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 import guion_captions as GC
 import tema4_planificador as T
-from archivos_seguros import MARGEN_TEMPORAL, TOPE_RUTA_WIN, carpeta_de_respaldo, carpeta_videos,nombre_que_cabe, rutas_largas_permitidas   # v5.88: rutas de más de 260 en Windows
+from archivos_seguros import MARGEN_TEMPORAL, TOPE_RUTA_WIN, carpeta_de_respaldo, carpeta_videos, nombre_que_cabe, poner_aunque_este_abierto, rutas_largas_permitidas   # v5.88: rutas de más de 260 en Windows
 
 ENTRADA_S = 0.09            # fundido de cada palabra (≈3 fotogramas a 30 fps), medido en TEMA 4.mp4
 SALIDA_S = 0.05             # el bloque se va casi de golpe (la frase siguiente lo reemplaza)
@@ -574,7 +574,7 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
         out.close()
         out = None
         entrada.close()
-        os.replace(temporal, destino)
+        destino = poner_aunque_este_abierto(temporal, destino)     # v6.08: con el anterior abierto en Premiere/Resolve, al lado
         avisar(1.0, 'Listo')
         return {'ok': True, 'ruta': str(destino), 'segundos': round(time.time() - t_inicio, 1), 'codec': nombre_codec,
                 'cuadros': n, 'con_audio': mezcla is not None, 'solo_audio': solo_audio}
@@ -807,7 +807,7 @@ def renderizar_capa(video, cues, salida=None, progreso=None, cancelado=None, emo
             out.mux(p)
         out.close()
         out = None
-        os.replace(temporal, destino)
+        destino = poner_aunque_este_abierto(temporal, destino)     # v6.08: con el anterior abierto en Premiere/Resolve, al lado
         avisar(1.0, 'Listo')
         return {'ok': True, 'ruta': str(destino), 'ancho': ancho, 'alto': alto, 'fps': float(fps), 'cuadros': total,
                 'duracion': round(total * float(tb), 3), 'solo_audio': m['solo_audio'], 'segundos': round(time.time() - t_inicio, 1),

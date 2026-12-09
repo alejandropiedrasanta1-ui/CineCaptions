@@ -328,6 +328,12 @@ def planificar(plan, vertical=True, densidad='media', video='', det_de=None, fot
     piezas += elementos
     import edicion_pro_tema5_escenas as DIR
     propuestas = []
+    if ia:
+        try:                                                             # v6.08: sin sitio para la IA de texto (o sin tarjeta), por reglas
+            import ia_texto
+            ia = ia_texto.cabe_ahora()
+        except Exception:
+            pass
     if ia:                                                               # la IA local (Qwen3) lee las frases y propone qué ilustrar en CUALQUIER tema
         try:
             import ia_texto

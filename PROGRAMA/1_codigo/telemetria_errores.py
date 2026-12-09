@@ -77,6 +77,43 @@ _ESTADO = {'iniciado': False, 'enviados': 0, 'pausa_hasta': 0.0, 'ultimo_envio':
 _COLA = []                  # Entradas del Registro recién llegadas (las procesa el hilo)
 _PENDIENTES = {}            # firma -> dict listo para mandar (también en ARCHIVO)
 _CONTADAS = {}              # id(Entrada) -> (Entrada, veces ya contadas)
+_RECIENTES = []             # v6.08: [(hora, núcleo, texto, firma)] de lo último que se contó, para no mandar 3 informes de UN fallo
+MISMO_FALLO_S = 15.0
+# v6.08 (informe de errores): esto no es un fallo del programa sino un estado del equipo que el Registro enseña como error para que se vea
+# (y que se repetía en cada arranque): la IA de texto que aún no está (se repara sola) y el disco casi lleno
+_NO_ES_FALLO = re.compile(r'^(Al abrir: |Quedan solo [\d.,]+ GB libres en el disco)'
+                          # (y lo que falla SOLO porque el disco está lleno: actualizar, reparar el motor, renders; el Registro ya da el remedio)
+                          r'|no cabe en el disco|No space left on device|\[Errno 28\]|espacio en el disco', re.IGNORECASE)
+_PREFIJOS = re.compile(r'^(algo sali[oó] mal|no pude [^:]{0,60}|error|runtimeerror|systemexit)\s*:\s*', re.IGNORECASE)
+
+
+def _nucleo(texto):
+    """La primera línea con contenido, sin «Algo salió mal:» ni el tipo de excepción delante, en minúsculas."""
+    for linea in str(texto or '').splitlines():
+        linea = linea.strip()
+        if linea:
+            previo = None
+            while previo != linea:
+                previo, linea = linea, _PREFIJOS.sub('', linea).strip()
+            return linea.lower()
+    return ''
+
+
+def _mismo_fallo_reciente(e, f):
+    """v6.08 (el informe juntaba como 3 fallos distintos «Whisper no devolvió palabras», su traza y «Algo salió mal: Whisper…», o el
+    IndexError del motor, el de la voz y el de GO): un error que repite, segundos después, el texto de otro ya contado es el MISMO fallo
+    visto desde otro sitio y no se manda otra vez. El mismo error repetido (misma firma `f`) sí cuenta, como siempre."""
+    ahora = time.time()
+    _RECIENTES[:] = [r for r in _RECIENTES if ahora - r[0] < MISMO_FALLO_S]
+    nucleo = _nucleo(e.mensaje)
+    texto = (str(e.mensaje or '') + '\n' + str(e.detalle or '')).lower()
+    for _t, n, t, f0 in _RECIENTES:
+        if f0 != f and ((len(n) >= 15 and n in texto) or (len(nucleo) >= 15 and nucleo in t)):
+            return True
+    _RECIENTES.append((ahora, nucleo, texto, f))
+    return False
+
+
 _CAPTURADAS = set()         # firmas que ya pidieron su captura en esta sesión
 _CAPTURAS_MEM = {}          # firma -> (QImage, {tipo, pantalla}) recién tomadas en el hilo de la interfaz (el hilo las pasa a JPEG)
 
@@ -578,8 +615,12 @@ def _procesar_cola():
         if len(_CONTADAS) > 600:
             for k in list(_CONTADAS)[:200]:
                 _CONTADAS.pop(k, None)
+        if _NO_ES_FALLO.search(str(e.mensaje or '')):
+            continue
         f = firma(e.origen, e.mensaje)
         previo = _PENDIENTES.get(f)
+        if previo is None and _mismo_fallo_reciente(e, f):
+            continue
         if previo is not None:
             previo['veces'] += nuevas_veces
             previo['cuando'] = time.time()

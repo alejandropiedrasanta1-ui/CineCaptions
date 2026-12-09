@@ -16481,5 +16481,49 @@
   "ko": "Mac: 기록에 'Consolas' 글꼴 경고가 더 이상 표시되지 않습니다.",
   "zh": "Mac：日志不再显示“Consolas”字体的警告。",
   "ru": "Mac: в Журнале больше нет предупреждения о шрифте «Consolas»."
+ },
+ "El disco está casi lleno": {
+  "en": "The disk is almost full",
+  "pt": "O disco está quase cheio",
+  "fr": "Le disque est presque plein",
+  "de": "Die Festplatte ist fast voll",
+  "it": "Il disco è quasi pieno",
+  "ja": "ディスクがほぼいっぱいです",
+  "ko": "디스크가 거의 가득 찼습니다",
+  "ru": "Диск почти заполнен",
+  "zh": "磁盘快满了"
+ },
+ "Queda menos de 1 GB libre en el disco del sistema. CineCaptions sigue funcionando, pero los renders, las descargas de la IA y el registro pueden fallar por falta de sitio.": {
+  "en": "There is less than 1 GB free on the system disk. CineCaptions keeps working, but renders, AI downloads and the log may fail for lack of space.",
+  "pt": "Resta menos de 1 GB livre no disco do sistema. O CineCaptions continua funcionando, mas os renders, os downloads da IA e o registro podem falhar por falta de espaço.",
+  "fr": "Il reste moins de 1 Go libre sur le disque système. CineCaptions continue de fonctionner, mais les rendus, les téléchargements de l’IA et le journal peuvent échouer faute de place.",
+  "de": "Auf der Systemfestplatte ist weniger als 1 GB frei. CineCaptions läuft weiter, aber Renderings, KI-Downloads und das Protokoll können aus Platzmangel fehlschlagen.",
+  "it": "Sul disco di sistema resta meno di 1 GB libero. CineCaptions continua a funzionare, ma i render, i download dell’IA e il registro possono fallire per mancanza di spazio.",
+  "ja": "システムディスクの空きが1 GB未満です。CineCaptionsは動作を続けますが、レンダリング、AIのダウンロード、ログが容量不足で失敗することがあります。",
+  "ko": "시스템 디스크의 여유 공간이 1GB 미만입니다. CineCaptions는 계속 작동하지만 렌더링, AI 다운로드, 로그가 공간 부족으로 실패할 수 있습니다.",
+  "ru": "На системном диске свободно меньше 1 ГБ. CineCaptions продолжает работать, но рендеры, загрузка ИИ и журнал могут не сработать из-за нехватки места.",
+  "zh": "系统磁盘剩余空间不足 1 GB。CineCaptions 仍可运行，但渲染、AI 下载和日志可能因空间不足而失败。"
+ },
+ "Libera espacio: vacía la papelera y borra o mueve a otro disco videos y renders que ya no uses.": {
+  "en": "Free up space: empty the trash and delete or move to another disk any videos and renders you no longer use.",
+  "pt": "Libere espaço: esvazie a lixeira e apague ou mova para outro disco os vídeos e renders que você não usa mais.",
+  "fr": "Libérez de l’espace : videz la corbeille et supprimez ou déplacez sur un autre disque les vidéos et rendus que vous n’utilisez plus.",
+  "de": "Schaffe Platz: Leere den Papierkorb und lösche Videos und Renderings, die du nicht mehr brauchst, oder verschiebe sie auf eine andere Festplatte.",
+  "it": "Libera spazio: svuota il cestino ed elimina o sposta su un altro disco i video e i render che non usi più.",
+  "ja": "空き容量を作ってください：ごみ箱を空にし、使わなくなった動画やレンダリングを削除するか別のディスクに移動します。",
+  "ko": "공간을 확보하세요: 휴지통을 비우고 더 이상 쓰지 않는 영상과 렌더링을 삭제하거나 다른 디스크로 옮기세요.",
+  "ru": "Освободите место: очистите корзину и удалите или перенесите на другой диск видео и рендеры, которые больше не нужны.",
+  "zh": "释放空间：清空回收站，并删除或移到其他磁盘不再使用的视频和渲染文件。"
+ },
+ "Deja al menos 6 GB libres para que GO y la IA trabajen con holgura.": {
+  "en": "Keep at least 6 GB free so GO and the AI have room to work.",
+  "pt": "Deixe pelo menos 6 GB livres para que o GO e a IA trabalhem com folga.",
+  "fr": "Gardez au moins 6 Go libres pour que GO et l’IA travaillent à l’aise.",
+  "de": "Lass mindestens 6 GB frei, damit GO und die KI genug Platz haben.",
+  "it": "Lascia almeno 6 GB liberi perché GO e l’IA lavorino senza problemi.",
+  "ja": "GOとAIが余裕を持って動けるよう、少なくとも6 GBは空けておいてください。",
+  "ko": "GO와 AI가 여유 있게 작동하도록 최소 6GB를 비워 두세요.",
+  "ru": "Оставьте свободными не менее 6 ГБ, чтобы GO и ИИ работали без проблем.",
+  "zh": "至少保留 6 GB 可用空间，让 GO 和 AI 有足够空间运行。"
  }
 }

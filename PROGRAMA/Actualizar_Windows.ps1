@@ -37,7 +37,7 @@ function HuellaFuentes {
     # herramientas de desarrollo que el programa no usa al correr (consulta de documentacion y MCP de pruebas): cambiarlas NO pide un instalador nuevo
     $archivos += Get-ChildItem -LiteralPath (Join-Path $raiz '1_codigo') -Filter '*.py' -File | Where-Object { @('mapa_codigo.py', 'mcp_cinecaptions.py') -notcontains $_.Name }
     $archivos += Get-ChildItem -LiteralPath (Join-Path $raiz '2_recursos') -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and $_.Name -ne '0_LEEME.txt' }
-    foreach ($n in 'Instalador.cs', 'cinecaptions.spec', 'requirements.txt', 'rthook_stanza_stub.py', 'app.manifest', 'banner.jpg') {
+    foreach ($n in 'Instalador.cs', 'cinecaptions.spec', 'requirements.txt', 'rthook_stanza_stub.py', 'app.manifest', 'fondo_instalador.jpg') {
         $archivos += Get-Item -LiteralPath (Join-Path $raiz "3_compilar\$n")
     }
     $lineas = New-Object System.Collections.Generic.List[string]

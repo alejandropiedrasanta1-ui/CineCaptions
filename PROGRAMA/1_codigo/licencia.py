@@ -53,6 +53,8 @@ LIC_DIAS_SIN_INTERNET = 7               # días que funciona sin conexión desde
 LIC_REVALIDAR_HORAS = 12                # con la ventana abierta se vuelve a verificar cada tantas horas
 _SAL = b'cinecaptions-licencia-v1'
 _RX_CC = re.compile(r'^CC(-[A-Z2-9]{4}){4}$')   # el alfabeto de la web: sin 0/O/1/I
+# Los otros programas de Cinema Productions (cada uno con su servidor y sus claves): para decir dónde va esa clave
+_OTROS_PROGRAMAS = {'CS-': 'CineSlide', 'TA-': 'Tráiler automático', 'CR-': 'Cinema Reservas'}
 # v6.06 (licencia maestra de Cinema Productions; el usuario eligió que la decida LA TIENDA): una clave de solo letras y
 # números (8-40, sin guiones) también se manda al servidor, que es el único que sabe cuál es la maestra (pagos/licencia.php la compara
 # con su huella; aquí no va ni la palabra ni su huella: este código es público). Si no lo es, el servidor contesta «invalida» como siempre.
@@ -411,6 +413,10 @@ def activar(clave):
         if r.ok or r.codigo not in ('desactivada', 'sin_licencia'):
             return r
     if not (_RX_CC.match(clave) or _RX_OTRA.match(clave)):
+        otro = _OTROS_PROGRAMAS.get(clave[:3])
+        if otro:   # (2026-12-04: una clave CS- de CineSlide pegada aquí decía solo «formato incorrecto»)
+            return ResultadoLicencia(False, 'invalida', tr('Esta clave es de {programa}, no de CineCaptions: pégala en '
+                                                           '{programa}. Las de CineCaptions empiezan con CC-.', programa=otro))
         return ResultadoLicencia(False, 'invalida', tr('La clave no tiene el formato correcto (CC-XXXX-XXXX-XXXX-XXXX). '
                                                        'Cópiala tal cual del correo de tu compra.'))
     try:
