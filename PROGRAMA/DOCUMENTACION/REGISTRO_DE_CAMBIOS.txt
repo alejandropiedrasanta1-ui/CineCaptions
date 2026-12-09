@@ -12,6 +12,22 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-09 15:16  ·  v6.08  ·  (automático)
+    modificados (22):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      … y 10 más
+
 2026-12-09 15:08  ·  v6.07  ·  cambio explicado
     Informe de errores del 9 dic (14 fallos). Ya cubiertos por lo del 4 dic: GO atascado en sfx (#154/#155) y avisos de disco/IA de texto (#160/#161). Nuevo: 'ValueError: write to closed file' (#167-169): un pedido esperaba el candado de motor_compat._Servidor mientras otro lo cerraba por 180 s sin señal y luego escribia en la tuberia cerrada; ahora el servicio queda marcado cerrado, el pedido lanza _ServicioCerrado y _pedir lo repite una vez con un servicio nuevo. Actualizar sin espacio (#164, Errno 28 a mitad de bajar): actualizaciones._comprobar_espacio pide ~2,5x el instalador + 300 MB antes de bajar y lo dice claro. La telemetria ya no manda como fallo nada que falle solo por disco lleno (Errno 28, 'no cabe en el disco'). Sin tocar: timeline sin abrir (#157/#163, estado del usuario en versiones viejas), Resolve caido (#158/#170, equipos con 0,5-2 GB libres de RAM) y Premiere sin importar el video (#171, sin datos). simular_equipos 169/169. Sin probar en el .exe.
     modificados (3):

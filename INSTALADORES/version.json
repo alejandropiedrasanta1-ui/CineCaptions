@@ -1,29 +1,29 @@
 {
   "estable": {
-    "version": "6.07.0",
-    "notas": "• Tarjetas gráficas de 3 a 8 GB y Mac: la IA usa solo la memoria que de verdad queda libre. Si la voz grande no cabe va la ligera (o el procesador) y, si la IA de texto no cabe, GO la salta: ni GO ni Resolve se traban.\r\n• La IA suelta la tarjeta gráfica antes de colocar en Resolve, no después: Resolve arma el timeline con toda la memoria.\r\n• La voz transcribe más rápido y con menos memoria (un tramo a la vez: medido 15 % más rápido). Con 5-6 GB libres en la tarjeta sigue usando la voz precisa: el alineador de palabras pasa al procesador.\r\n• Whisper (el motor de respaldo) vuelve a usar la tarjeta gráfica en Windows: la descarga de sus librerías de NVIDIA fallaba en cada arranque.\r\n• Las descargas de los modelos de IA ya no se quedan paradas.\r\n• GO: el tiempo restante se calcula con lo que de verdad avanza la transcripción, la IA y el video grabado sin Resolve, no con una tabla fija.\r\n• La onda de tu video se mide con todo el audio: ya no aparecen silencios que no existen, y un video sin audio lo dice.",
-    "fecha": "2026-12-01",
+    "version": "6.08.0",
+    "notas": "• GO ya no se queda «atascado» varios minutos en la Edición PRO en equipos sin tarjeta NVIDIA o con poca memoria: si la IA de texto no cabe, los titulares y los motions se eligen con reglas.\r\n• La transcripción ya no falla con «write to closed file»: si el motor de voz se había reiniciado, el pedido se repite solo.\r\n• Actualizar comprueba antes de bajar que haya sitio en el disco, y si no lo hay te dice cuánto liberar.\r\n• Si el video o los sonidos están abiertos en Premiere o Resolve, el nuevo se guarda al lado con otro nombre en vez de fallar.\r\n• Aviso claro cuando el disco está casi lleno.",
+    "fecha": "2026-12-09",
     "archivos": {
       "windows": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.07/Instalar_CineCaptions_6.07.exe",
-        "sha256": "2c13cb7e874fbd741bd0151b92c6ead3244dddbf7c80494cc877f9402f1d61ee",
-        "tam": 772089886
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.08/Instalar_CineCaptions_6.08.exe",
+        "sha256": "557262064d06718c0f44c87e101387249b6acdb8aa829a532f3e9d8d90d272c3",
+        "tam": 771349605
       },
       "mac_arm64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.07/CineCaptions_Mac_AppleSilicon_6.07.dmg",
-        "sha256": "99b68a3e27a88c94a9b14addb2fb52212352603dfd5a9e03358d12ddac819372",
-        "tam": 751766581
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.08/CineCaptions_Mac_AppleSilicon_6.08.dmg",
+        "sha256": "c43e08f92e9f3df8b37fa57b31a082a11686d1f90e544e1101e554e6df14445f",
+        "tam": 751847208
       },
       "mac_x86_64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.07/CineCaptions_Mac_Intel_6.07.dmg",
-        "sha256": "4cca459fc00cdd110bfb807670591c2987adc791ccc8fc7b70cacad424d36e64",
-        "tam": 775172342
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.08/CineCaptions_Mac_Intel_6.08.dmg",
+        "sha256": "53bee1cbab41acdbb779f912f91491f1eddedef06b9678f159bfc748d0ae7a81",
+        "tam": 775203750
       }
     }
   },
   "firma": {
     "alg": "ed25519",
     "clave": "984324e2",
-    "valor": "BhmfGV7VaEQZJiVb7LFk3ccfm7ZgLvuRAZPRcoLCcTkUdZ7XUKMSOCHpxa8Q5GsFjq80tXJOTAuTvc4dWBoPAw=="
+    "valor": "WJ9U87yBP24FfHrksaebR9iPytSxS2T55skijY8L05XgxphCGVxAipqvlc9N7oOk+LixJIdfebcJXcEsoW1bDA=="
   }
 }
