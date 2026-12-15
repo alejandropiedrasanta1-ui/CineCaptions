@@ -12,6 +12,27 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-15 08:07  ·  v6.09  ·  (automático)
+    modificados (21):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      … y 9 más
+
+2026-12-15 08:02  ·  v6.08  ·  cambio explicado
+    Librerias del programa al dia (pedido del usuario 2026-12-15): PySide6-Essentials/shiboken6 6.12.0->6.12.1, av 19.0.2->19.1.0, pyinstaller-hooks-contrib 2026.10->2026.11 (y pip 26.3.1 en venv315). Todo parche/menor; probado sin pantalla: Qt pinta, av decodifica h264, la ventana abre en Inicio. Driver NVIDIA 621.47, VC++ 14.52 y Windows Update ya estaban al dia; motores auxiliares fijados, no se tocan.
+    modificados (1):
+      ~ 3_compilar/requirements.txt
+
 2026-12-09 15:16  ·  v6.08  ·  (automático)
     modificados (22):
       ~ 1_codigo/ajustes_ui.py

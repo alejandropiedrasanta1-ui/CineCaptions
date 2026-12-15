@@ -5,14 +5,14 @@
 # El motor auxiliar Python 3.14.10 instala Whisper, Argos y ONNX Runtime desde
 # 2_recursos/motor_compat/requirements.txt: varias extensiones aún no tienen ruedas cp315.
 # Interfaz: PySide6 (Qt 6). Solo los modulos esenciales (QtCore/QtGui/QtWidgets).
-PySide6-Essentials==6.12.0
-shiboken6==6.12.0
+PySide6-Essentials==6.12.1
+shiboken6==6.12.1
 # v5.2: iconos de linea modernos (Phosphor) para la interfaz
 qtawesome==1.4.2
 QtPy==2.4.3
 pillow==13.0.0
 numpy==2.5.5
-av==19.0.2
+av==19.1.0
 pyspellchecker==0.9.1
 certifi==2026.11.20
 pynput==1.8.2
@@ -20,4 +20,4 @@ comtypes==1.5.0; sys_platform == "win32"   # v5.5.6: UI Automation sin PowerShel
 six==1.17.0
 # Compilador
 pyinstaller==6.22.3
-pyinstaller-hooks-contrib==2026.10
+pyinstaller-hooks-contrib==2026.11

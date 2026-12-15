@@ -595,6 +595,9 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.09', [
+        'Librerías al día: la interfaz (Qt 6.12.1) y la lectura de video (PyAV 19.1) con sus últimas correcciones.',
+    ]),
     ('6.08', [
         'GO ya no se queda «atascado» varios minutos en la Edición PRO en equipos sin tarjeta NVIDIA o con poca memoria: si la IA de texto no cabe, los titulares y los motions se eligen con reglas.',
         'La transcripción ya no falla con «write to closed file»: si el motor de voz se había reiniciado, el pedido se repite solo.',
