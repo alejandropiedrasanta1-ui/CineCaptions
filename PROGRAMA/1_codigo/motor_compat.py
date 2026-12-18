@@ -2,7 +2,7 @@
 # 1_codigo/motor_compat.py — servicio Python 3.14 para Whisper, Argos y ONNX Runtime.
 """Aísla extensiones nativas que aún no publican ruedas para CPython 3.15.
 
-El programa principal corre en Python 3.15.2. Este servicio usa un Python
+El programa principal corre en Python 3.15.3. Este servicio usa un Python
 3.14.11 embebido en %LOCALAPPDATA% y un protocolo JSON por stdin/stdout; no
 comparte módulos ni DLL con el proceso de Qt.
 

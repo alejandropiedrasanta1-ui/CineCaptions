@@ -597,7 +597,7 @@ def desactivar_licencia(app, al_terminar=None):
 NOTAS_VERSION = [
     ('6.10', [
         'Librerías al día en el motor de transcripción y traducción (CTranslate2 4.9.3, huggingface_hub 2.8, PyAV 19.1 y más): las descargas de modelos siguen donde se cortaron y, sin internet, usan lo que ya está descargado.',
-        'El motor auxiliar se instala con Python 3.14.11, la última corrección de su rama.',
+        'El programa usa Python 3.15.3 y el motor auxiliar se instala con Python 3.14.11: las últimas correcciones de cada uno.',
         'Estado del sistema ya no marca «PyAV con problemas» cuando PyAV está bien.',
         'Edición PRO: repetir GO sobre el mismo video ya no vuelve a buscar a las personas, aunque hayas cerrado el programa.',
     ]),

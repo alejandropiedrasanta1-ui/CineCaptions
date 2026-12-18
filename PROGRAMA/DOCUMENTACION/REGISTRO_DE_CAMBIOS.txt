@@ -12,6 +12,26 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-17 21:36  ·  v6.10  ·  cambio explicado
+    6.10, segundo lote de mejoras (pedido 2026-12-17: «sigue»): (29) sincronizar_version.comprobar_revisiones para si un pack cambia sin subir REVISION_BIN (3_compilar/revisiones_packs.json); (63) gancho .githooks/pre-commit -> 3_compilar/comprobar_antes_de_commit.py (versión/salud/packs, CRLF mezclado, sintaxis), con core.hooksPath y .gitattributes (LF para el gancho); 4 archivos con CRLF/LF mezclados normalizados; (71) Python 3.15.3 en 6_compilacion (venv315 apunta a él; simular_equipos 169 casos iguales, 230 módulos importan). Descartadas por existir ya: (6) cache_voz desde la v5.4.8 y (69) mantenimiento.py + rotación del registro; se añadió cache_personas a mantenimiento.CACHES.
+    nuevos (2):
+      + 3_compilar/comprobar_antes_de_commit.py
+      + 3_compilar/revisiones_packs.json
+    modificados (13):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/mantenimiento.py
+      ~ 1_codigo/motor_compat.py
+      ~ 1_codigo/qt_kit.py
+      ~ 2_recursos/edicion_pro/modelos/LICENCIA_yunet.txt
+      ~ 2_recursos/resolve_scripts/sfx_rules.json
+      ~ 3_compilar/Construir_Instalador.ps1
+      ~ 3_compilar/Instalador.cs
+      ~ 3_compilar/documentar.py
+      ~ 3_compilar/requirements.txt
+      ~ 3_compilar/sincronizar_version.py
+      … y 1 más
+
 2026-12-17 20:52  ·  v6.10  ·  cambio explicado
     6.10, primer lote de las 100 mejoras (pedido 2026-12-17: «aplica todo»): (1) caché en disco de las personas de la Edición PRO (edicion_pro.guardar_detecciones, ~/DaVinciSubtitles/cache_personas); (2) construir_pack._al_inspector corre inspector_luxe.comprobar (pendiente desde la v5.58); (3) sincronizar_version.py pone salud.LIBRERIAS desde requirements.txt; (4) la huella de Actualizar_Windows.ps1 cuenta CRLF y LF igual. Revisado y descartado: Whisper en CUDA sí funciona (las DLL de cuBLAS 12 están en ~/DaVinciSubtitles/cuda_libs y se registran en el PATH antes de arrancar el motor); se corrigió el comentario de cuda_libs.
     modificados (5):

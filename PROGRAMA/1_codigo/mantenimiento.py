@@ -25,6 +25,7 @@ CACHES = {
     'Emojis (imágenes)': ('emojis_cache', 200, None),
     'Vistas reales de los packs': ('plantillas_cache', 500, None),
     'Voz (transcripciones)': ('cache_voz', 200, 90),
+    'Personas de la Edición PRO': ('cache_personas', 50, 90),      # v6.10 (edicion_pro.guardar_detecciones; unos KB por video)
     'B-roll descargado': ('broll_cache', 400, 45),
     'Sugerencias': ('sugerencias_cache', 50, None),
     'Sonidos usados': ('sfx_usados', 200, None),

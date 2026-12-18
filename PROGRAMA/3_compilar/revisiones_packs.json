@@ -1,0 +1,50 @@
+{
+ "Base títulos dinámicos": {
+  "revision": "Base 1",
+  "huella": "626539d86a39f1b51ac5cda22c5611fe03c8cd7d6f8e2b5a807f6f5c8ee00cda"
+ },
+ "Kinetic": {
+  "revision": "Kin 23",
+  "huella": "ff81532d0633c7ed4fcd98d538ad75d5e47d3ff04bc7c84b82d25e09f19367ea"
+ },
+ "Referencia": {
+  "revision": "Ref 21",
+  "huella": "2b6e8f82ef89dbb2854d84c4ddeb26072d646c85760844d0e2e1ce2abfa7aac4"
+ },
+ "Tema4": {
+  "revision": "T4 9",
+  "huella": "f4455aaab068b4780e2fde02360b6b23f87cfe44f243b588b69a8452d513b488"
+ },
+ "Tema5": {
+  "revision": "T5 10",
+  "huella": "77b5855278ea1c3a31ed078f47d492c63946b3ed9c94b212df885999479d1afe"
+ },
+ "Tema6": {
+  "revision": "T6 8",
+  "huella": "8e282e9f334813fcbed632925c4bef59bcfebe0cd2ee7b691ee6f9162a9aa9ba"
+ },
+ "Tema7": {
+  "revision": "T7 2",
+  "huella": "a8f283087ce8db97be66dc02a84e9ab5a5c9627b78344b168597a22b8477e6bd"
+ },
+ "Tema8": {
+  "revision": "T8 1",
+  "huella": "446a0a3df49249a61ed4bc650c2d37f189029dfb1bceffa32e80dfc1835923ab"
+ },
+ "Tema9": {
+  "revision": "T9 1",
+  "huella": "e1d2f8e4734f5ab66b53932fb5007c104af1f4dab5f63d2e1ca2be332e3b5a65"
+ },
+ "VIRAL": {
+  "revision": "Vir 16",
+  "huella": "6aa29ed7b5f319ea957f56fe0b69a3203eb4f52dd96608ebc4c16b87b02813f7"
+ },
+ "Viral · inferior": {
+  "revision": "Luxe 5",
+  "huella": "3d231b63369dbea4848a79051a777b85914b24deb33d0099d70529c4906d12de"
+ },
+ "Viral · superior": {
+  "revision": "Luxe 5",
+  "huella": "b3aef68463fd78929b40156612e48ea9274c8c4f66773d6e6d63f14d8549e990"
+ }
+}

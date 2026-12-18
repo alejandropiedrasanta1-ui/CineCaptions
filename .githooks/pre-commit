@@ -1,0 +1,17 @@
+#!/bin/sh
+# CineCaptions · v6.10: antes de cada commit, PROGRAMA/3_compilar/comprobar_antes_de_commit.py (versión, salud, packs, CRLF, sintaxis).
+# Activado con: git config core.hooksPath .githooks      Saltárselo a propósito: git commit --no-verify
+raiz=$(git rev-parse --show-toplevel)
+py=""
+for c in "$raiz/PROGRAMA/6_compilacion/venv315/Scripts/python.exe" "$raiz/PROGRAMA/6_compilacion/venv315/bin/python" python3 python; do
+    # (cada candidato se prueba: en Windows «python3» puede ser el atajo de la Microsoft Store, que no es un Python)
+    if "$c" -c "import sys" >/dev/null 2>&1; then
+        py="$c"
+        break
+    fi
+done
+if [ -z "$py" ]; then
+    echo "[comprobar] sin Python: no compruebo nada"
+    exit 0
+fi
+exec "$py" "$raiz/PROGRAMA/3_compilar/comprobar_antes_de_commit.py"

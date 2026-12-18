@@ -28,6 +28,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         el banner del instalador (lo dibuja 4_diseno/banner/crear_banner.py)
     cinecaptions.spec
         receta de PyInstaller del programa (qué módulos y recursos van dentro del .exe).
+    comprobar_antes_de_commit.py
+        lo que se mira antes de cada commit (lo llama .githooks/pre-commit): versión, salud, packs, CRLF, sintaxis.
     Construir_Instalador.ps1
         arma el instalador de Windows de principio a fin (PyInstaller + autoprueba + C#).
     desktop.ini
@@ -50,6 +52,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         deja Remotion listo para el instalador (lo llama Actualizar_Windows.ps1 antes de compilar):
     requirements.txt
         librerías del programa con versión FIJA (Python 3.14)
+    revisiones_packs.json
     rthook_stanza_stub.py
         hook de arranque de PyInstaller (sustituye stanza para que Argos no arrastre torch).
     sincronizar_version.py

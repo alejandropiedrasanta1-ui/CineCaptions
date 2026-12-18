@@ -110,15 +110,98 @@ def sincronizar_salud(solo_comprobar=False):
     return cambios
 
 
+PLANTILLAS_PY = RAIZ / '1_codigo' / 'plantillas.py'
+PACKS = RAIZ / '2_recursos' / 'plantillas_incluidas'
+REVISIONES_JSON = RAIZ / '3_compilar' / 'revisiones_packs.json'
+_UUID = re.compile(rb'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+
+
+def _revision_bin():
+    """plantillas.REVISION_BIN sin importar plantillas (lee el diccionario del archivo)."""
+    import ast
+    for nodo in ast.parse(PLANTILLAS_PY.read_text(encoding='utf-8')).body:
+        if isinstance(nodo, ast.Assign) and any(getattr(t, 'id', None) == 'REVISION_BIN' for t in nodo.targets):
+            return ast.literal_eval(nodo.value)
+    raise SystemExit('No encontré REVISION_BIN en 1_codigo/plantillas.py')
+
+
+def _archivos_de_pack(nombre):
+    """Los .drb/.drt del pack incorporado con ese nombre (el de su pack.json; «Base títulos dinámicos» va suelto en la raíz)."""
+    import json
+    if nombre == 'Base títulos dinámicos':
+        return sorted(p for p in PACKS.glob('Base titulos dinamicos *') if p.suffix.lower() in ('.drb', '.drt'))
+    for pj in PACKS.glob('*/pack.json'):
+        try:
+            if json.loads(pj.read_text(encoding='utf-8')).get('nombre') == nombre:
+                return sorted(p for p in pj.parent.iterdir() if p.suffix.lower() in ('.drb', '.drt'))
+        except (OSError, ValueError):
+            pass
+    return []
+
+
+def _huella_pack(archivos):
+    """SHA-256 del CONTENIDO de los .drb/.drt (cada entrada del zip, con los identificadores al azar quitados: volver a generar un pack sin
+    cambiarlo da otros UUID y la misma huella)."""
+    import hashlib
+    import zipfile
+    h = hashlib.sha256()
+    for p in archivos:
+        h.update(p.name.encode('utf-8') + b'\0')
+        try:
+            with zipfile.ZipFile(p) as z:
+                for n in sorted(z.namelist()):
+                    h.update(n.encode('utf-8') + b'\0' + _UUID.sub(b'U', z.read(n)) + b'\0')
+        except zipfile.BadZipFile:
+            h.update(_UUID.sub(b'U', p.read_bytes()))
+    return h.hexdigest()
+
+
+def comprobar_revisiones(solo_comprobar=False):
+    """v6.10 (mejora 29): si el contenido de un pack incorporado cambió y su plantillas.REVISION_BIN no subió, Resolve reutilizaría el bin viejo
+    del proyecto (con los clips de antes): ERROR, sin compilar. Lo anotado vive en 3_compilar/revisiones_packs.json ({pack: {revision, huella}});
+    cuando la revisión sube se anota la huella nueva. Devuelve (errores, anotados)."""
+    import json
+    try:
+        previo = json.loads(REVISIONES_JSON.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        previo = {}
+    nuevo, errores, anotados = {}, [], []
+    for pack, revision in sorted(_revision_bin().items()):
+        archivos = _archivos_de_pack(pack)
+        if not archivos:
+            errores.append((pack, revision, 'no encuentro sus .drb/.drt en 2_recursos/plantillas_incluidas'))
+            continue
+        huella = _huella_pack(archivos)
+        antes = previo.get(pack) or {}
+        if antes.get('revision') == revision and antes.get('huella') not in (None, huella):
+            errores.append((pack, revision, 'el pack cambió y REVISION_BIN no subió (plantillas.py)'))
+            nuevo[pack] = antes
+            continue
+        nuevo[pack] = {'revision': revision, 'huella': huella}
+        if antes != nuevo[pack]:
+            anotados.append((pack, antes.get('revision') or '(nuevo)', revision))
+    if not solo_comprobar and nuevo != previo:
+        REVISIONES_JSON.write_bytes((json.dumps(nuevo, ensure_ascii=False, indent=1) + '\n').encode('utf-8'))
+    return errores, anotados
+
+
 def main():
     args = sys.argv[1:]
+    solo = '--comprobar' in args
+    errores, anotados = comprobar_revisiones(solo_comprobar=solo)          # (antes de --subir: con un pack sin revisión no se sube nada)
+    for pack, antes, despues in anotados:
+        print(f'  revisiones_packs.json: {pack} {antes} -> {despues}' + ('  (sin anotar: --comprobar)' if solo else ''))
+    if errores:
+        for pack, revision, motivo in errores:
+            print(f'  ERROR pack «{pack}» ({revision}): {motivo}')
+        print('Sube su número en plantillas.REVISION_BIN (y anota el porqué en el comentario) y vuelve a correr esto.')
+        return 1
     if '--subir' in args:
         print(f'Versión subida a {subir()}')
     version = leer_version()
-    solo = '--comprobar' in args
     cambios = sincronizar(version, solo_comprobar=solo) + sincronizar_salud(solo_comprobar=solo)
     if not cambios:
-        print(f'Versión {version}: todo cuadra (scripts de Resolve, Puente y librerías de salud.py).')
+        print(f'Versión {version}: todo cuadra (scripts de Resolve, Puente, librerías de salud.py y revisiones de los packs).')
         return 0
     for nombre, antes, despues in cambios:
         print(f'  {nombre}: {antes} -> {despues}' + ('  (sin cambiar: --comprobar)' if solo else ''))

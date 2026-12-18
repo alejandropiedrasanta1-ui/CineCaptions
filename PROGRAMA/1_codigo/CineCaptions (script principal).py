@@ -18,7 +18,7 @@ funciones de subtitle_transcriber.py que usa la version de consola, para que
 las dos siempre produzcan resultados identicos.
 
 v5.0.0: la interfaz pasa de CustomTkinter a Qt (PySide6) y el programa a
-Python 3.15.2 en la aplicación principal; Whisper/Argos/ONNX usan el motor auxiliar Python 3.14.11., con la propuesta de panel de 5
+Python 3.15.3 en la aplicación principal; Whisper/Argos/ONNX usan el motor auxiliar Python 3.14.11., con la propuesta de panel de 5
 pantallas (Inicio, Nuevo proyecto, Editor de palabras, Estilos y composición,
 SFX Lab) y un menu lateral. La LOGICA es la de la v4.1.0: lo que cambia es
 como se ve y donde vive cada control. Lo comun de la interfaz (colores,

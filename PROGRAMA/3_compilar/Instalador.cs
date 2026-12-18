@@ -863,7 +863,7 @@ class Instalacion
         hiloEquipo.Start();
 
         // 3) motor compatible ----------------------------------------------------------
-        // Whisper, Argos y ONNX se ejecutan en su Python 3.14 aislado; el programa/UI usan Python 3.15.2.
+        // Whisper, Argos y ONNX se ejecutan en su Python 3.14 aislado; el programa/UI usan Python 3.15.3.
         Empezar(pMotorCompat, "Preparando Python 3.14 y sus librerías nativas");
         Tarea(pMotorCompat, "motor_compat", 60 * 60, EstadoPaso.Aviso);
 

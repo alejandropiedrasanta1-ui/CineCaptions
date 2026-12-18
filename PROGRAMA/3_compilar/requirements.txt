@@ -1,4 +1,4 @@
-# Librerias del programa principal (Python 3.15.2). Versiones FIJAS a proposito:
+# Librerias del programa principal (Python 3.15.3). Versiones FIJAS a proposito:
 # PyAV 19 es el ultimo soporte de Python y quitó metadata_errors de av.open;
 # el worker 3.14 aplica el puente compat_av antes de cargar faster-whisper 1.2.1.
 # Antes de subir una version: compilar, instalar y correr --tarea verificar.

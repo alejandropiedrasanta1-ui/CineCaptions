@@ -2042,7 +2042,9 @@
     "Actualizar_Windows.ps1",
     "Construir_Instalador.ps1",
     "3_compilar/sincronizar_version.py",
-    "3_compilar/Instalador.cs"
+    "3_compilar/Instalador.cs",
+    "3_compilar/comprobar_antes_de_commit.py",
+    "3_compilar/revisiones_packs.json"
    ],
    "simbolos": [
     "APP_VERSION",

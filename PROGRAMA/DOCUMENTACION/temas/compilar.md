@@ -89,6 +89,10 @@ La actualización automática (`actualizaciones._pkg_de_dmg`) toma cualquier `*.
 
 **Dónde:** 
 
+**Comprobaciones automáticas (v6.10, mejoras 29, 61 y 63):** `3_compilar/sincronizar_version.py` (lo corren `Actualizar_Windows.ps1` y `Construir_Instalador.ps1`) además de la versión: (a) pone en `salud.LIBRERIAS` las versiones de `requirements.txt` (`sincronizar_salud`); (b) para si un pack incorporado cambió de contenido y su `plantillas.REVISION_BIN` no subió (`comprobar_revisiones`; lo anotado en `3_compilar/revisiones_packs.json`, huella del contenido de sus .drb/.drt sin los UUID al azar; se mira ANTES de `--subir`). `3_compilar/comprobar_antes_de_commit.py` lo corre el gancho `.githooks/pre-commit` (`git config core.hooksPath .githooks`; `.gitattributes` lo deja en LF): para el commit si `sincronizar_version --comprobar` no cuadra, si un archivo preparado mezcla CRLF y LF o si un .py no compila; solo avisa si `NOTAS_VERSION` no empieza por la versión. `--todo` mira el repositorio entero (al activarlo había 4 archivos mezclados: mapa.json, sfx_rules.json, taller_base.py, LICENCIA_yunet.txt; normalizados). Saltárselo: `git commit --no-verify`.
+
+**Python 3.15.3 (v6.10, mejora 71):** `6_compilacion/python-3.15.3` (pymanager) y `venv315` apuntando a él (solo cambió su `pyvenv.cfg`: las ruedas cp315 valen entre parches; el venv no se podía rehacer con el MCP `cinecaptions` corriendo desde él). Probado: `simular_equipos.py --rapido` 169 casos, mismos resultados que con 3.15.2; 230 módulos de `1_codigo` importan; comtypes UIAutomation; `pip check`. `6_compilacion/python-3.15.2` queda por si hay que volver (cambiar las dos rutas de `venv315/pyvenv.cfg`); se puede borrar.
+
 ## mac-actualizar — Mantener el instalador de Mac al día
 
 Tras CUALQUIER mejora del programa (`1_codigo`, `2_recursos`, `3_compilar` o `7_mac`): `powershell -ExecutionPolicy Bypass -File Actualizar_Mac.ps1` (sube a GitHub privado, compila Apple Silicon + Intel y deja `CineCaptions_Mac_*_<ver>.dmg` en `INSTALADORES/Mac`; ~15 min, correr en segundo plano). `-SoloDescargar` solo baja la última compilación buena. Detalles en `7_mac/0_LEEME.txt`. Sin probar en una Mac real.
