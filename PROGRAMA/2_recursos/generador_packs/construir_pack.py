@@ -81,6 +81,19 @@ def comp_de_drb(ruta, clip):
     return _COMPS_DRB[clave]
 
 
+def _al_inspector(tools):
+    """v6.10 (pendiente desde la v5.58: «construir no corre inspector_luxe.comprobar»): inspector_luxe.retocar Y su comprobación, como ya hacía
+    inspector_luxe.retocar_drb. Si la comp retocada cambiaría el render o el Inspector (tools, entradas, conexiones, banner…), el pack NO se
+    escribe: antes salía igual y el fallo se veía en Resolve."""
+    import inspector_luxe
+    nuevas, _ = inspector_luxe.retocar(tools)
+    if nuevas != tools:
+        errores = inspector_luxe.comprobar(tools, nuevas)
+        if errores:
+            raise ValueError('inspector_luxe.comprobar: ' + '; '.join(errores[:6]) + (' …' if len(errores) > 6 else ''))
+    return nuevas
+
+
 def retocar_comp(hex_comp, cambios):
     """v5.50: el CompositionBA (hex) con textos de sus Tools cambiados [(viejo, nuevo), …] (la comp de Amro se copia tal cual salvo esto).
     v5.54: `cambios` también puede ser una función tools -> tools; v5.58: entonces los reinicios del Inspector que seguían al clip siguen al valor
@@ -142,7 +155,7 @@ def blob_de_comp(texto_comp, hex_plantilla):
     tools = texto_comp[abre:cierra + 1]
     import banner_inspector                                                # v5.5.8: el banner de CineCaptions arriba de los controles del Inspector
     import inspector_luxe                                                  # v5.57: con macro Luxe, el macro primero (sus controles) y solo el banner
-    tools = inspector_luxe.retocar(banner_inspector.con_banner(tools))[0]
+    tools = _al_inspector(banner_inspector.con_banner(tools))           # (v6.10: con inspector_luxe.comprobar)
     resto = texto_comp[:k] + texto_comp[cierra + 1:].lstrip(',')
     cabecera = re.sub(r'\s+', ' ', resto).strip()
     cabecera = re.sub(r',\s*}$', ' }', cabecera) if False else cabecera
@@ -292,7 +305,7 @@ def construir(plantilla, salida, nombre_bin, pack, combinaciones=(1, 2, 3), y_po
         hex_viejo = _BA.search(bloque).group(2)
         if fuente:                                          # v5.57: el banner en los UserControls del grupo de Amro (inspector_luxe)
             import inspector_luxe
-            hex_nuevo = retocar_comp(retocar_comp(comp_de_drb(fuente['drb'], fuente['clip']), fuente.get('cambios')), lambda t: inspector_luxe.retocar(t)[0])
+            hex_nuevo = retocar_comp(retocar_comp(comp_de_drb(fuente['drb'], fuente['clip']), fuente.get('cambios')), _al_inspector)
         else:
             hex_nuevo = blob_de_comp(texto, hex_viejo)
         bloque_nuevo = _BA.sub(lambda mm: mm.group(1) + hex_nuevo + mm.group(3), bloque, count=1)
@@ -403,7 +416,7 @@ def premium_sobre_drb(origen, salida, combinaciones):
         bloque = m.group(0)
         premium = _retoque_premium(c[rol]['color'], prem, brillo)
         # v5.58: y el macro primero con sus controles (inspector_luxe; idempotente): un .drb de antes de la 5.57 no sale sin ellos
-        hex_nuevo = retocar_comp(_BA.search(bloque).group(2), lambda t, f=premium: inspector_luxe.retocar(f(t))[0])
+        hex_nuevo = retocar_comp(_BA.search(bloque).group(2), lambda t, f=premium: _al_inspector(f(t)))
         nuevo = nuevo.replace(bloque, _BA.sub(lambda mm: mm.group(1) + hex_nuevo + mm.group(3), bloque, count=1), 1)
     tmp = salida + '.tmp'
     with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as zout:

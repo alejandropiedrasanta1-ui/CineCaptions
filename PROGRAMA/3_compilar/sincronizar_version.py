@@ -72,15 +72,53 @@ def sincronizar(version, solo_comprobar=False):
     return cambios
 
 
+SALUD_PY = RAIZ / '1_codigo' / 'salud.py'
+REQUISITOS = RAIZ / '3_compilar' / 'requirements.txt'
+# módulo que importa salud.py -> nombre del paquete en requirements.txt (los demás se llaman igual)
+_PAQUETE_DE = {'pyside6': 'pyside6-essentials', 'pil': 'pillow', 'spellchecker': 'pyspellchecker'}
+PATRON_SALUD = re.compile(r"""(?m)^(?P<antes>\s*\(\s*'(?P<mod>[\w.]+)'\s*,\s*'[^']*'\s*,\s*')(?P<num>[^']+)(?P<despues>')""")
+
+
+def sincronizar_salud(solo_comprobar=False):
+    """v6.10: las versiones fijadas de salud.LIBRERIAS (el chequeo de cada arranque) salen de 3_compilar/requirements.txt. La 6.09 subió
+    PyAV a 19.1.0 y salud siguió esperando 19.0.2: cada arranque avisaba «PyAV con problemas» con PyAV bien."""
+    fijadas = {}
+    for linea in REQUISITOS.read_text(encoding='utf-8').splitlines():
+        linea = linea.split('#', 1)[0].split(';', 1)[0].strip()
+        if '==' in linea:
+            n, _, v = linea.partition('==')
+            fijadas[n.strip().lower().replace('_', '-')] = v.strip()
+    texto = SALUD_PY.read_bytes().decode('utf-8')
+    inicio = texto.find('LIBRERIAS = (')
+    fin = texto.find('\n)', inicio)
+    if inicio < 0 or fin < 0:
+        raise SystemExit('No encontré LIBRERIAS = (...) en 1_codigo/salud.py')
+    cambios = []
+
+    def cambiar(m):
+        paquete = _PAQUETE_DE.get(m.group('mod').lower(), m.group('mod').lower())
+        nueva = fijadas.get(paquete)
+        if nueva is None:
+            cambios.append(('salud.py', f"{m.group('mod')} {m.group('num')}", 'NO ESTÁ en requirements.txt'))
+            return m.group(0)
+        if nueva != m.group('num'):
+            cambios.append(('salud.py', f"{m.group('mod')} {m.group('num')}", nueva))
+        return f"{m.group('antes')}{nueva}{m.group('despues')}"
+    bloque = PATRON_SALUD.sub(cambiar, texto[inicio:fin])
+    if not solo_comprobar and bloque != texto[inicio:fin]:
+        SALUD_PY.write_bytes((texto[:inicio] + bloque + texto[fin:]).encode('utf-8'))   # bytes: respeta los CRLF
+    return cambios
+
+
 def main():
     args = sys.argv[1:]
     if '--subir' in args:
         print(f'Versión subida a {subir()}')
     version = leer_version()
     solo = '--comprobar' in args
-    cambios = sincronizar(version, solo_comprobar=solo)
+    cambios = sincronizar(version, solo_comprobar=solo) + sincronizar_salud(solo_comprobar=solo)
     if not cambios:
-        print(f'Versión {version}: todo cuadra (scripts de Resolve y Puente).')
+        print(f'Versión {version}: todo cuadra (scripts de Resolve, Puente y librerías de salud.py).')
         return 0
     for nombre, antes, despues in cambios:
         print(f'  {nombre}: {antes} -> {despues}' + ('  (sin cambiar: --comprobar)' if solo else ''))

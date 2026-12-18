@@ -1453,6 +1453,7 @@ def _personas(ruta, t):
     """edicion_pro_persona.personas con caché por fotograma (los captions detrás y la regla de la cara miran los mismos).
     v6.02: segura entre hilos; si precalentar ya la está calculando, se espera a esa en vez de repetirla."""
     k = _clave_det(ruta, t)
+    _cargar_cache_personas(ruta)                     # v6.10: lo que ya se detectó en otro GO de este video (aunque el programa se haya cerrado)
     with _DET_LOCK:
         if k in _DETECCIONES:
             return _DETECCIONES[k]
@@ -1470,12 +1471,109 @@ def _personas(ruta, t):
         d = PE.personas(ruta, t)
         with _DET_LOCK:
             _DETECCIONES[k] = d
+            if d is not None:
+                _DISCO_SUCIOS.add(str(ruta))
         return d
     finally:
         if mio:
             with _DET_LOCK:
                 _DET_EN_CURSO.pop(k, None)
             ev.set()
+
+
+# v6.10 (pendiente desde la v5.54: «buscando a las personas del video…» tardó 11 s en el Tema 5 y se repetía en cada GO del mismo video):
+# _DETECCIONES solo vivía en memoria; al volver a abrir el programa se detectaba todo otra vez. Ahora cada video guarda sus detecciones en
+# ~/DaVinciSubtitles/cache_personas/<firma>.json; la firma lleva ruta, tamaño y fecha del archivo (si el video cambia, no se reutiliza nada) y
+# VERSION_DETECCION (súbela si cambia lo que devuelve edicion_pro_persona.personas). Como mucho MAX_CACHE_PERSONAS videos: se borran los más viejos.
+VERSION_DETECCION = 1
+MAX_CACHE_PERSONAS = 200
+CARPETA_CACHE_PERSONAS = Path.home() / 'DaVinciSubtitles' / 'cache_personas'
+_DISCO_CARGADOS = set()               # rutas cuyo archivo de caché ya se leyó (o no existe)
+_DISCO_SUCIOS = set()                 # rutas con detecciones nuevas sin guardar
+_DISCO_LOCK = threading.Lock()
+
+
+def _archivo_cache_personas(ruta):
+    """El .json de caché de ese video, o None si el video no existe."""
+    try:
+        st = os.stat(ruta)
+    except OSError:
+        return None
+    firma = f'{os.path.normcase(os.path.abspath(str(ruta)))}|{st.st_size}|{st.st_mtime_ns}|v{VERSION_DETECCION}'
+    return CARPETA_CACHE_PERSONAS / (hashlib.sha1(firma.encode('utf-8')).hexdigest()[:20] + '.json')
+
+
+def _clave_a_texto(k):
+    return f'f:{k[2]}' if len(k) == 3 else f't:{k[1]}'
+
+
+def _texto_a_clave(ruta, s):
+    tipo, _, n = str(s).partition(':')
+    return (ruta, 'f', int(n)) if tipo == 'f' else (ruta, round(float(n), 2))
+
+
+def _a_json(x):
+    """Las detecciones traen números de numpy: a tipos de Python para el .json."""
+    if isinstance(x, dict):
+        return {str(a): _a_json(b) for a, b in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_a_json(v) for v in x]
+    if hasattr(x, 'item') and not isinstance(x, (str, bytes)):
+        try:
+            return x.item()
+        except Exception:
+            pass
+    return x
+
+
+def _cargar_cache_personas(ruta):
+    """La primera vez que se pide un video, sus detecciones guardadas pasan a _DETECCIONES. Nunca lanza."""
+    ruta = str(ruta)
+    with _DISCO_LOCK:
+        if ruta in _DISCO_CARGADOS:
+            return
+        _DISCO_CARGADOS.add(ruta)
+    try:
+        archivo = _archivo_cache_personas(ruta)
+        if archivo is None or not archivo.is_file():
+            return
+        import archivos_seguros
+        datos = archivos_seguros.leer_json(archivo, defecto=None)
+        if not isinstance(datos, dict) or not isinstance(datos.get('detecciones'), dict):
+            return
+        with _DET_LOCK:
+            for s, d in datos['detecciones'].items():
+                try:
+                    _DETECCIONES.setdefault(_texto_a_clave(ruta, s), d)
+                except (TypeError, ValueError):
+                    pass
+    except Exception:
+        pass
+
+
+def guardar_detecciones():
+    """Escribe en disco las detecciones nuevas (al final de precalentar y de aplicar, fuera del hilo de la interfaz). Nunca lanza."""
+    try:
+        with _DET_LOCK:
+            sucios = list(_DISCO_SUCIOS)
+            _DISCO_SUCIOS.clear()
+            por_video = {r: {_clave_a_texto(k): _a_json(d) for k, d in _DETECCIONES.items() if k[0] == r and d is not None} for r in sucios}
+        if not por_video:
+            return
+        import archivos_seguros
+        CARPETA_CACHE_PERSONAS.mkdir(parents=True, exist_ok=True)
+        for ruta, dets in por_video.items():
+            archivo = _archivo_cache_personas(ruta)
+            if archivo is not None and dets:
+                archivos_seguros.escribir_json(archivo, {'video': ruta, 'version': VERSION_DETECCION, 'detecciones': dets})
+        viejos = sorted(CARPETA_CACHE_PERSONAS.glob('*.json'), key=lambda p: p.stat().st_mtime, reverse=True)[MAX_CACHE_PERSONAS:]
+        for p in viejos:
+            try:
+                p.unlink()
+            except OSError:
+                pass
+    except Exception:
+        pass
 
 
 def instantes_a_detectar(plan):
@@ -1538,6 +1636,7 @@ def precalentar(plan, hilos=3, tope_s=90.0):
                     pass
         with ThreadPoolExecutor(max(1, int(hilos)), thread_name_prefix='pro-personas') as ex:
             list(ex.map(uno, pedidos[1:]))
+        guardar_detecciones()
         return sum(1 for r, t in pedidos if _clave_det(r, t) in _DETECCIONES)
     except Exception:
         return 0
@@ -2494,6 +2593,8 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                 ventanas[k] = det
             if p.get('forzar_pantalla'):
                 forzadas.add(k)
+    if hay_ia:
+        guardar_detecciones()                          # v6.10: el próximo GO de este video (aunque se cierre el programa) no las repite
     if vertical:                                       # v5.76 (zona segura): todos los gráficos de delante, dentro (y no más anchos que ella junto a los iconos)
         for p in plan['piezas']:
             if not p.get('quitar') and p.get('capa') in ('delante', 'iconos') and p.get('pieza') not in ('orbita', 'subtitulo'):

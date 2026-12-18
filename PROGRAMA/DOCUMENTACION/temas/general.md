@@ -33,7 +33,7 @@ Antes de dar un cambio por terminado, repasa esta tabla (cada fila costó un fal
 |---|---|
 | `CineCaptions_Subtitulos.lua` (Free) | su gemelo `CineCaptions.py` (Studio) y al revés; el Lua NO tiene `io`: lo que necesite de disco lo escribe la app (sidecars, `emoji_comps`) |
 | un pack `.drb` o una macro Luxe | `plantillas.REVISION_BIN['<Pack>']` +1; solo macros Luxe reales (`MediaOut`, no `Saver`); Amro solo como principal; probar con `.drb`, nunca `InsertFusionTitleIntoTimeline` con nombres dudosos |
-| una librería de `3_compilar/requirements.txt` | su versión fijada en `salud.LIBRERIAS` (el chequeo de cada arranque): si no, avisa «X con problemas» aunque esté bien (pasó con Pillow 13, v5.5.10). Y `3_compilar/requirements.txt` es la fuente: el venv `6_compilacion/venv315` se instala de ahí |
+| una librería de `3_compilar/requirements.txt` | su versión fijada en `salud.LIBRERIAS` (el chequeo de cada arranque): si no, avisa «X con problemas» aunque esté bien (pasó con Pillow 13, v5.5.10, y con PyAV 19.1 en la 6.09). v6.10: `3_compilar/sincronizar_version.py` la pone sola (`sincronizar_salud`) y `--comprobar` avisa. Y `3_compilar/requirements.txt` es la fuente: el venv `6_compilacion/venv315` se instala de ahí |
 | la versión | SOLO `1_codigo/version.py`; `3_compilar/sincronizar_version.py` la copia a los scripts; las novedades van en `ajustes_ui.NOTAS_VERSION`. Compilar/publicar solo si el usuario lo pide |
 | el orden de colocación en Resolve | emojis ANTES que sonidos (`place_guion` / `place_guion_track`); al revés Resolve Free se cae (tema `emojis-posicion-free`) |
 | `CineCaptions_ArmarVideo.lua` | las `pausa(…)` tras `CreateEmptyTimeline` y cada `SetSetting` NO se acortan: son la cura del cuelgue de Resolve (tema `resolve-colgado`) |
@@ -41,7 +41,7 @@ Antes de dar un cambio por terminado, repasa esta tabla (cada fila costó un fal
 | el nombre de un script de Resolve | `instalador_scripts.NOMBRES_VIEJOS` (para que el menú no quede duplicado) |
 | algo que guarda el usuario (prefs, marcas, proyectos) | solo `archivos_seguros.escribir_json/mezclar_json`; nunca `write_text` |
 | texto visible de la interfaz | envolverlo en `tr("…")` (catálogos en `2_recursos/locales`) |
-| código de la app en `1_codigo/*.py` | cambia la huella del instalador: la siguiente `Actualizar_Windows.ps1` subirá la versión. Las herramientas de desarrollo van en `1_codigo/herramientas_dev/` (no entran en la huella). Edita esos archivos con Edit o Python `newline=''`, NUNCA con `sed -i` (quita los CRLF y la huella dice «desactualizado») |
+| código de la app en `1_codigo/*.py` | cambia la huella del instalador: la siguiente `Actualizar_Windows.ps1` subirá la versión. Las herramientas de desarrollo van en `1_codigo/herramientas_dev/` (no entran en la huella). Edita esos archivos con Edit o Python `newline=''`, NUNCA con `sed -i` (quita los CRLF). v6.10: la huella de `Actualizar_Windows.ps1` ya cuenta CRLF y LF igual, pero el repositorio sigue en CRLF |
 | un tema, un módulo o un símbolo | sección en `temas/<grupo>.md` + entrada en `mapa.json`; `python 1_codigo/mapa_codigo.py generar` reescribe el mapa de CLAUDE.md y AVISA de código sin tema, archivos o símbolos que ya no existen |
 | cualquier mejora del programa | `python 3_compilar/documentar.py --nota "…"` (el porqué) y, si el usuario pide instalador: `Actualizar_Windows.ps1` y `Actualizar_Mac.ps1` |
 

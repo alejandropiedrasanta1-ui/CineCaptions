@@ -411,7 +411,7 @@ una función ← `premium_sobre_drb`, con `reinicios_al_dia(antes, despues)`) ca
 entrada pasa al valor nuevo (los que ya eran distintos de su entrada, como muchos de fábrica de Luxe y Amro, no se tocan; las listas de cambios de
 Amro no pasan por aquí: regenerar la Referencia sigue dando el .drb de fábrica); antes la flecha de reiniciar volvía al color de fábrica. `GENERADOR` = 'per 2': los estilos ya creados
 se rehacen en el siguiente GO, en carpeta y bin nuevos. El premium pasa además por `inspector_luxe.retocar` (un .drb de antes de la 5.57 sale con
-el macro primero). Pendiente: `construir` no corre `inspector_luxe.comprobar` (solo `retocar_drb`).
+el macro primero). v6.10: `construir_pack._al_inspector` = `inspector_luxe.retocar` + `comprobar` en los tres sitios de `construir_pack` (`blob_de_comp`, la comp de Amro y `premium_sobre_drb`); con un error el pack NO se escribe (ValueError). Probado: Tema 4, 5, 6 y Referencia salen iguales que antes salvo los identificadores al azar (47 comps comprobadas, 0 errores) y una comp estropeada a propósito frena.
 
 **Temas 1 y 3:** la comp entera dentro del macro «CineCaptions» (`macro_kinetic.py`; ver `kinetic-pack` y `viral-pack`), con DROP SHADOW y GLOW
 apagados.

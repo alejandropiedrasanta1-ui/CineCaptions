@@ -32,6 +32,7 @@ function VersionActual {
 # Huella del CONTENIDO que entra en el .exe: el codigo y los textos se leen enteros; imagenes, fuentes y audios, por nombre y tamano.
 function HuellaFuentes {
     $sha = [Security.Cryptography.SHA256]::Create()
+    $latin1 = [Text.Encoding]::GetEncoding(28591)   # (byte a byte, sin cambiar nada mas que los finales de linea)
     $texto = 'py', 'lua', 'cs', 'txt', 'json', 'spec', 'ps1', 'manifest', 'csv', 'md'
     $archivos = @()
     # herramientas de desarrollo que el programa no usa al correr (consulta de documentacion y MCP de pruebas): cambiarlas NO pide un instalador nuevo
@@ -45,7 +46,9 @@ function HuellaFuentes {
         $rel = $f.FullName.Substring($raiz.Length)
         $ext = $f.Extension.TrimStart('.').ToLowerInvariant()
         if ($texto -contains $ext -and $f.Length -lt 8MB -and $rel -notmatch '\\(version\.py)$') {
-            $h = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($f.FullName))).Replace('-', '')
+            # v6.10: CRLF y LF cuentan igual (un editor o un sed que cambie los finales de linea ya no hace creer que el codigo cambio)
+            $crudo = $latin1.GetString([IO.File]::ReadAllBytes($f.FullName)).Replace("`r`n", "`n")
+            $h = [BitConverter]::ToString($sha.ComputeHash($latin1.GetBytes($crudo))).Replace('-', '')
         } else { $h = "tam$($f.Length)" }
         $lineas.Add("$rel|$h")
     }

@@ -599,6 +599,7 @@ NOTAS_VERSION = [
         'Librerías al día en el motor de transcripción y traducción (CTranslate2 4.9.3, huggingface_hub 2.8, PyAV 19.1 y más): las descargas de modelos siguen donde se cortaron y, sin internet, usan lo que ya está descargado.',
         'El motor auxiliar se instala con Python 3.14.11, la última corrección de su rama.',
         'Estado del sistema ya no marca «PyAV con problemas» cuando PyAV está bien.',
+        'Edición PRO: repetir GO sobre el mismo video ya no vuelve a buscar a las personas, aunque hayas cerrado el programa.',
     ]),
     ('6.09', [
         'Librerías al día: la interfaz (Qt 6.12.1) y la lectura de video (PyAV 19.1) con sus últimas correcciones.',

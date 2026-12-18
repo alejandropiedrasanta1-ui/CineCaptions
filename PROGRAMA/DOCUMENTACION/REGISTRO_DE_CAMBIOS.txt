@@ -12,6 +12,15 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-17 20:52  ·  v6.10  ·  cambio explicado
+    6.10, primer lote de las 100 mejoras (pedido 2026-12-17: «aplica todo»): (1) caché en disco de las personas de la Edición PRO (edicion_pro.guardar_detecciones, ~/DaVinciSubtitles/cache_personas); (2) construir_pack._al_inspector corre inspector_luxe.comprobar (pendiente desde la v5.58); (3) sincronizar_version.py pone salud.LIBRERIAS desde requirements.txt; (4) la huella de Actualizar_Windows.ps1 cuenta CRLF y LF igual. Revisado y descartado: Whisper en CUDA sí funciona (las DLL de cuBLAS 12 están en ~/DaVinciSubtitles/cuda_libs y se registran en el PATH antes de arrancar el motor); se corrigió el comentario de cuda_libs.
+    modificados (5):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/cuda_libs.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 2_recursos/generador_packs/construir_pack.py
+      ~ 3_compilar/sincronizar_version.py
+
 2026-12-17 19:54  ·  v6.10  ·  cambio explicado
     v6.10 (pedido 2026-12-17: «busca actualizaciones y librerías más modernas»): motor auxiliar al día (ctranslate2 4.9.3, av 19.1.0, huggingface_hub 2.8.0, httpx2 2.18.1 y menores) y Python de los motores 3.14.11 (Mac: python-build-standalone 20261215). tokenizers se queda en 0.23.3 (faster-whisper pide <1) y onnxruntime-directml en 1.24.4 (la última con DirectML). Arreglo: salud.LIBRERIAS tenía av 19.0.2 y PySide6 6.12.0 desde la 6.09 (avisaba «PyAV con problemas»). Probado con el Python del motor en carpeta aparte: Whisper da el mismo texto, más rápido.
     modificados (29):

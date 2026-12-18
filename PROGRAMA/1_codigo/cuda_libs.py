@@ -6,8 +6,9 @@ cuda_libs.py  (v5.4.8)
 Whisper (CTranslate2) usa la GPU solo si encuentra `cublas64_12.dll` (y las de cuDNN 9). Si faltan, la transcripción «falla en CUDA» y se repite en CPU
 (mucho más lenta) sin que el chequeo de arranque lo avise. Aquí:
 
-  * `carpetas_candidatas()` — dónde pueden estar: las de PyTorch del motor Qwen (`motor_qwen/python/Lib/site-packages/torch/lib`: ya trae cuBLAS y cuDNN
-                              de CUDA 12), los paquetes `nvidia-*` y la carpeta propia `~/DaVinciSubtitles/cuda_libs`;
+  * `carpetas_candidatas()` — dónde pueden estar: las de PyTorch del motor Qwen (`motor_qwen/python/Lib/site-packages/torch/lib`: solo sirven con el
+                              torch cu128; desde la v5.53 los cu130/cu132 traen cuBLAS 13 y Whisper sigue pidiendo el 12), los paquetes `nvidia-*` y la
+                              carpeta propia `~/DaVinciSubtitles/cuda_libs` (la que usa casi siempre: v6.10, RTX 5070 Ti, Whisper en CUDA probado así);
   * `registrar()`           — añade al buscador de DLL (y al PATH, que es lo que mira ctranslate2) las carpetas que SÍ tienen las librerías;
   * `diagnostico()`         — {'estado': 'ok' | 'sin_gpu' | 'faltan', 'gpu', 'vram_gb', 'faltan', 'ubicacion'} para el chequeo de arranque y Ajustes;
   * `reparar()`             — 1) reutiliza las del motor Qwen si están (sin descargar nada); 2) si no, descarga los paquetes oficiales `nvidia-cublas-cu12`

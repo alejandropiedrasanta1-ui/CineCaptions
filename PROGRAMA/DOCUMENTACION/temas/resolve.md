@@ -218,7 +218,7 @@ página (registro de Resolve), a la vez que el trabajo mueve clips. El trabajo (
 
 **Probado y descartado — colocar en lote:** `AppendToTimeline` de 40 clips en UNA llamada tarda ~27 ms por clip frente a ~45 uno a uno, y Resolve devuelve los clips en el orden pedido aunque vayan en pistas distintas y desordenados. Pero con TODO el tema colocado de golpe (calibrar la primera de cada plantilla sola y el resto en tandas de 60) el script del Tema 1 pasó de 5,6-9,8 s a 16-45 s (3 vueltas): escribir luego el texto de cada título de Fusion sale mucho más caro; en los Temas 2-6 no ganó nada medible. No se hace.
 
-**Pendiente:** en el paso «Resolve» de GO pesa más la Edición PRO en la app que el MCP: «buscando a las personas del video…» tardó 11 s en el Tema 5 y se repite en cada GO del mismo video.
+**Pendiente (resuelto):** en el paso «Resolve» de GO pesa más la Edición PRO en la app que el MCP: «buscando a las personas del video…» tardó 11 s en el Tema 5 y se repetía en cada GO del mismo video. v6.02: caché en memoria (`edicion_pro._DETECCIONES`) + `precalentar`. **v6.10:** también en disco (`~/DaVinciSubtitles/cache_personas/<firma>.json`; `_cargar_cache_personas` / `guardar_detecciones`, al final de `precalentar` y del bucle de `aplicar`): la firma lleva ruta, tamaño, fecha y `VERSION_DETECCION` (súbela si cambia lo que devuelve `edicion_pro_persona.personas`); como mucho `MAX_CACHE_PERSONAS` = 200 videos. Probado con una detección simulada: reutiliza tras reiniciar, no reutiliza si el video cambia, convierte los números de numpy.
 
 ## nota — v6.04 · El comp de Fusion, una vez por clip (los dos gemelos)
 
