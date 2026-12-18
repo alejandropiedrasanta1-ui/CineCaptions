@@ -1,29 +1,29 @@
 {
   "estable": {
-    "version": "6.09.0",
-    "notas": "• Librerías al día: la interfaz (Qt 6.12.1) y la lectura de video (PyAV 19.1) con sus últimas correcciones.",
-    "fecha": "2026-12-15",
+    "version": "6.10.0",
+    "notas": "• Librerías al día en el motor de transcripción y traducción (CTranslate2 4.9.3, huggingface_hub 2.8, PyAV 19.1 y más): las descargas de modelos siguen donde se cortaron y, sin internet, usan lo que ya está descargado.\r\n• El programa usa Python 3.15.3 y el motor auxiliar se instala con Python 3.14.11: las últimas correcciones de cada uno.\r\n• Estado del sistema ya no marca «PyAV con problemas» cuando PyAV está bien.\r\n• Edición PRO: repetir GO sobre el mismo video ya no vuelve a buscar a las personas, aunque hayas cerrado el programa.",
+    "fecha": "2026-12-17",
     "archivos": {
       "windows": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.09/Instalar_CineCaptions_6.09.exe",
-        "sha256": "009157be198503a618b1cc9b457e70e42afa1464389196be20ff57ce3bad1635",
-        "tam": 773459239
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.10/Instalar_CineCaptions_6.10.exe",
+        "sha256": "f7cf7b0db977ca9ed276fa262f59c7665ad00b04f2c199ee6e57d99eb16d5119",
+        "tam": 773426370
       },
       "mac_arm64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.09/CineCaptions_Mac_AppleSilicon_6.09.dmg",
-        "sha256": "38f726ca61cf3834cee826a136518cfab11a0adff3f68dafe2ce101616b83794",
-        "tam": 751922664
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.10/CineCaptions_Mac_AppleSilicon_6.10.dmg",
+        "sha256": "440a9b58fcc86bac37ffcbbbf40ae521deb1d566fbf59244102ca3aa738319df",
+        "tam": 753855317
       },
       "mac_x86_64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.09/CineCaptions_Mac_Intel_6.09.dmg",
-        "sha256": "b293afd4aaddf7c7d8c69e478b54b2bec2dd4f31b8ecec1fe380b9c146da8c63",
-        "tam": 775903299
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.10/CineCaptions_Mac_Intel_6.10.dmg",
+        "sha256": "086ea5537a07c4f02c275a8c868197323e502d479d843102c840a8a94e6cad21",
+        "tam": 777048281
       }
     }
   },
   "firma": {
     "alg": "ed25519",
     "clave": "984324e2",
-    "valor": "xEU4+iGpRDP4pJmHTRRcW+r7TGdtXSLguxDFS95IiYnf01QX0l/FSKeOvm4+uUeLZXUlLc+K9BQuvVtBVdYLDA=="
+    "valor": "X0oPzeqd2+MUCBXDQQfBJsqt6Sdk3g+khyAUIdJuWG8Q90uKO5EZMoXuFcTtkJ3PHyQa7yg+31l9XEfzx5+VBw=="
   }
 }
