@@ -14,7 +14,7 @@ corre con PyTorch + transformers: varios GB que no caben en el .exe. Asi que
 el motor vive en su propia carpeta, con su propio Python embebido:
 
     %LOCALAPPDATA%\\CineCaptions\\motor_qwen\\
-        python\\              Python 3.14.10 embebido + torch + transformers 5 (v5.5.8; antes 3.12 + qwen-asr; v5.36: 3.14.9)
+        python\\              Python 3.14.11 embebido + torch + transformers 5 (v5.5.8; antes 3.12 + qwen-asr; v5.36: 3.14.9)
         listo.json           se escribe al final: si no esta, no se usa
 
     Mac con Apple Silicon (v5.86): ~/Library/Application Support/CineCaptions/motor_qwen/python/bin/python3.14 (el Python portátil de
@@ -49,7 +49,7 @@ from i18n import tr
 # v5.5.8 (motor 2.0): Python 3.14 + Qwen3-ASR NATIVO de Transformers 5 (modelos «-hf»); un motor 1.x (Python 3.12 + qwen-asr)
 # ya no cuenta como instalado y el instalador lo rehace solo
 VERSION_ENTORNO = '2.0.0'
-PYTHON_EMBEBIDO = 'https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip'   # v5.46: la última 3.14 (el mismo que motor_compat); los 3.14.8 ya instalados siguen valiendo
+PYTHON_EMBEBIDO = 'https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip'   # v6.10: 3.14.11, la última 3.14 (el mismo que motor_compat); los 3.14.x ya instalados siguen valiendo
 PYTHON_DLL = 'python314.dll'
 GET_PIP = 'https://bootstrap.pypa.io/get-pip.py'
 # torch según el driver (v5.53): CUDA 13.2 (torch 2.15) con driver ≥ 595; de 580 a 594 se queda CUDA 13.0 (2.14.1: PyTorch
@@ -77,9 +77,9 @@ SIN_VENTANA = 0x08000000 if sys.platform == 'win32' else 0
 import platform as _platform
 ES_MAC = sys.platform == 'darwin'
 SOPORTADO = sys.platform == 'win32' or (ES_MAC and _platform.machine() == 'arm64')
-PYTHON_MAC = ('https://github.com/astral-sh/python-build-standalone/releases/download/20261026/'
-              'cpython-3.14.10%2B20261026-aarch64-apple-darwin-install_only_stripped.tar.gz',
-              '95eb8c87d16af37c54e9765e31d8c56c0d8ffa9968ea0f704f73a9b83f84e9f9')
+PYTHON_MAC = ('https://github.com/astral-sh/python-build-standalone/releases/download/20261215/'
+              'cpython-3.14.11%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz',
+              '31560ea435133f1f81691492e56a84471e618ce242a835eb87e24c79c57c993c')
 TORCH_MAC = '2.15.0'                     # (la de PyPI: en la Mac trae la tarjeta de Apple; sin etiqueta +cpu/+cu…)
 # En la Mac la memoria es una sola (unificada): Gemma 4 E4B va ENTERA a la tarjeta (en Windows sus 5,25 GB de «per-layer embeddings» quedan en
 # la RAM): necesita más que en una NVIDIA

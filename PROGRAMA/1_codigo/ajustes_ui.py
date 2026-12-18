@@ -595,6 +595,11 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.10', [
+        'Librerías al día en el motor de transcripción y traducción (CTranslate2 4.9.3, huggingface_hub 2.8, PyAV 19.1 y más): las descargas de modelos siguen donde se cortaron y, sin internet, usan lo que ya está descargado.',
+        'El motor auxiliar se instala con Python 3.14.11, la última corrección de su rama.',
+        'Estado del sistema ya no marca «PyAV con problemas» cuando PyAV está bien.',
+    ]),
     ('6.09', [
         'Librerías al día: la interfaz (Qt 6.12.1) y la lectura de video (PyAV 19.1) con sus últimas correcciones.',
     ]),

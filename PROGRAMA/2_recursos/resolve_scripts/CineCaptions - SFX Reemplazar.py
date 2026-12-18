@@ -30,7 +30,7 @@ import os
 import time
 from pathlib import Path
 
-VERSION = "6.09 (sfx reemplazar)"
+VERSION = "6.10 (sfx reemplazar)"
 
 CARPETA_COMPARTIDA = Path.home() / "DaVinciSubtitles"
 ARCHIVO_PENDIENTE = CARPETA_COMPARTIDA / "sfx_reemplazo_pendiente.json"

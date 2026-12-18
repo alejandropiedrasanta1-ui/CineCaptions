@@ -24,11 +24,11 @@ import time
 
 # (modulo a importar, nombre visible, version fijada)
 LIBRERIAS = (
-    ('PySide6', 'Qt (PySide6)', '6.12.0'),
+    ('PySide6', 'Qt (PySide6)', '6.12.1'),
     ('qtawesome', 'Iconos (QtAwesome)', '1.4.2'),
     ('numpy', 'NumPy', '2.5.5'),
     ('PIL', 'Pillow', '13.0.0'),                      # (v5.5.10: subió con 3_compilar/requirements.txt; las dos van juntas)
-    ('av', 'PyAV (FFmpeg)', '19.0.2'),
+    ('av', 'PyAV (FFmpeg)', '19.1.0'),                # (v6.10: la 6.09 subió PyAV a 19.1.0 y aquí seguía 19.0.2 → «PyAV con problemas»)
     ('spellchecker', 'pyspellchecker', '0.9.1'),
     ('pynput', 'pynput', '1.8.2'),
 )

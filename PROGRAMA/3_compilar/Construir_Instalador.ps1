@@ -74,7 +74,7 @@ if ($SoloInstalador) {
 } else {
 # 1) Python 3.15.2 y el entorno de compilacion ---------------------------------------
 #    El interprete vive en 6_compilacion\python-3.15.2 (sin tocar el Python del sistema)
-#    y el venv en 6_compilacion\venv315. Whisper/Argos/ONNX se ejecutan en el motor 3.14.10.
+#    y el venv en 6_compilacion\venv315. Whisper/Argos/ONNX se ejecutan en el motor 3.14.11.
 Paso 'Entorno de compilacion (Python 3.15.2)'
 # si la carpeta del proyecto se movio, el venv sigue apuntando a la ruta vieja: se corrige solo
 $cfg = Join-Path $venv 'pyvenv.cfg'

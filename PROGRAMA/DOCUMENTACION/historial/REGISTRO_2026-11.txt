@@ -1,5 +1,302 @@
 REGISTRO DE CAMBIOS ARCHIVADO · 2026-11 (la entrada más nueva arriba)
 
+2026-11-24 01:16  ·  v6.01  ·  cambio explicado
+    v6.02 armado más rápido: la detección de personas de la PRO (4-7 s de arranque del motor + ~50 ms c/u, en serie tras los captions) se precalienta en un hilo mientras Resolve coloca los captions (edicion_pro.precalentar; caché por fotograma, segura entre hilos): PRO tras captions 9,7-12,1 s -> 0,4-0,8 s. Puente: _encolar despierta por aviso de carpeta (144 -> 37 ms por trabajo).
+    modificados (3):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/resolve_bridge.py
+
+2026-11-20 13:30  ·  v6.01  ·  (automático)
+    modificados (31):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      … y 19 más
+
+2026-11-20 11:46  ·  v6.00  ·  cambio explicado
+    6.01 (Mac): el AppleScript que lanza el Puente por el menú usaba 'it' como variable (palabra reservada): osascript fallaba con syntax error 78:80 (-2741) y GO en Free de Mac nunca pudo lanzar el Puente solo desde la 7c4d800. Ahora 'elem'. Además Consolas → Menlo en Mac (aviso de Qt de 130 ms).
+    modificados (3):
+      ~ 1_codigo/registro_ui.py
+      ~ 1_codigo/resolve_bridge.py
+      ~ 1_codigo/ventana_licencia.py
+
+2026-11-20 09:07  ·  v6.00  ·  (automático)
+    modificados (32):
+      ~ 1_codigo/actualizaciones.py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      … y 20 más
+
+2026-11-20 08:57  ·  v5.99  ·  cambio explicado
+    v5.99 rendimiento (Mac y Windows): texturas de Inicio adelantadas en un hilo (el primer cuadro dejaba de pararse ~50 ms), cápsula de la isla de navegación en caché; medido a escala 1,5 y 2,0 con muestreo solo del hilo de la interfaz.
+    modificados (2):
+      ~ 1_codigo/estilos_inicio.py
+      ~ 1_codigo/isla_ui.py
+
+2026-11-20 08:43  ·  v5.99  ·  cambio explicado
+    v5.99 rapidez: packs recordados 2 s (primera visita a Estilo ~190 → ~40 ms, sin parones), cristal de Tarjeta y tira de Efectos en caché, pósters ya escalados, y la entrada de las tarjetas al cambiar de página sin el destello de 10 ms (el ejemplo de Efectos entra con ellas).
+    modificados (7):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/efectos_pagina.py
+      ~ 1_codigo/efectos_panel_ui.py
+      ~ 1_codigo/efectos_ui.py
+      ~ 1_codigo/plantillas.py
+      ~ 1_codigo/qt_kit.py
+      ~ 1_codigo/vistas_reales.py
+
+2026-11-20 08:27  ·  v5.99  ·  cambio explicado
+    pulido de los 3 estilos de Inicio (v5.99, «pule más los estilos de interfaz»): penumbra común en GO detrás del título, el estado y la lista (Nebulosa y Astrolabio ensuciaban «detectado» y las filas), sprite escalado ~0,5 ms; Proceso: palabras de Voz/IA sin meterse bajo las tarjetas.
+    modificados (2):
+      ~ 1_codigo/escena_go.py
+      ~ 1_codigo/estilos_inicio.py
+
+2026-11-20 01:47  ·  v5.99  ·  cambio explicado
+    v5.99 pulido de todas las páginas: la línea de avisos de Inicio ya no enseña tareas internas de fondo (registro_ui._SOLO_REGISTRO, 'emojis'); Ajustes › Interfaz con las escenas centradas y sin puntos si caben; fila Licencia alineada arriba (_Fila arriba=True); en Efectos el tramo de la sección abierta entra con un fundido de 280 ms (TiraTiempo.ENTRA_MS). Notas de la versión 5.99 traducidas.
+    modificados (33):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/efectos_panel_ui.py
+      ~ 1_codigo/registro_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      … y 21 más
+
+2026-11-20 01:40  ·  v5.98  ·  cambio explicado
+    v5.99 pulido de Efectos y Permisos («pule más la interfaz»), mirado con letras reales al tamaño del monitor: tira con fotogramas anchos y el tramo abierto a color, regla en pasos redondos, iconos más grandes con punto verde y su nombre a la izquierda al pasar el ratón, tarjetas que llenan el alto de su columna y centradas, Ritmo sin huecos, ventana de permisos con su alto justo.
+    modificados (13):
+      ~ 1_codigo/efectos_pagina.py
+      ~ 1_codigo/efectos_panel_ui.py
+      ~ 1_codigo/permisos.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      … y 1 más
+
+2026-11-20 01:22  ·  v5.98  ·  cambio explicado
+    v5.99 permisos obligatorios (el usuario: «la ventana no se cierra hasta que tengas todos los permisos… en Mac todo debe estar permitido, igual en Windows»): todos requeridos (también informes de errores encendidos y Control inteligente apagado, leído en vivo), sale en cada arranque mientras falte algo, sin X/Más tarde/Esc; Listo solo con todo permitido; salida: Salir de CineCaptions.
+    modificados (12):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/permisos.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      ~ 3_compilar/traducciones_extra.json
+
+2026-11-20 01:01  ·  v5.98  ·  cambio explicado
+    v5.99 página Efectos «Línea de tiempo» (el usuario eligió la A de tres propuestas): las pestañas pasan a ser la tira del video de Inicio con el icono de cada efecto donde va (TiraTiempo/MarcaSeccion, misma interfaz que BarraPestanas); columnas más ceñidas; opciones todo póster con el nombre encima (5+4); «GO usará» y LineaDonde ocultas: lo dicen el check, la línea verde «GO lo pone en…» y la tira.
+    modificados (13):
+      ~ 1_codigo/efectos_pagina.py
+      ~ 1_codigo/efectos_panel_ui.py
+      ~ 1_codigo/efectos_pro_ui.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      … y 1 más
+
+2026-11-19 20:31  ·  v5.98  ·  (automático)
+    modificados (31):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      … y 19 más
+
+2026-11-19 20:27  ·  v5.97  ·  cambio explicado
+    v5.98: ventana «Permisos de CineCaptions» (Mac y Windows) tras instalar o actualizar si falta alguno; no vuelve con todo listo (pedido del usuario).
+    nuevos (1):
+      + 1_codigo/permisos.py
+    modificados (11):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      ~ 3_compilar/traducciones_extra.json
+
+2026-11-19 20:11  ·  v5.97  ·  cambio explicado
+    Arreglo tras la 5.97: las librerías nuevas del motor de voz ya no salen como «Falla al iniciar» (se ponen al día solas) y, si fallan, se reparan sin reinstalar el motor entero; informe de un cliente de Mac.
+    modificados (3):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/vigilancia.py
+
+2026-11-19 19:18  ·  v5.97  ·  cambio explicado
+    v5.97: la PRO es de cada estilo (go_edicion_pro_estilos) y la barra de Estilo lleva «Usar» + «Modo PRO» con interruptor; pedido «en cada estilo aparece activado, mejora el botón de usar».
+    modificados (15):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/efectos_visuales.py
+      ~ 1_codigo/proyecto_ui.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      … y 3 más
+
+2026-11-19 18:59  ·  v5.97  ·  cambio explicado
+    v5.97: barra de Estilo con botón 1 «Usar» y botón 2 «Modo PRO» con interruptor visible (gris apagado / dorado encendido); un clic lo enciende y lleva a Efectos (antes no se notaba si estaba activo y hacía falta doble clic).
+    modificados (12):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/proyecto_ui.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      ~ 3_compilar/traducciones_extra.json
+
+2026-11-19 18:46  ·  v5.97  ·  cambio explicado
+    v5.97: en Estilo, la PRO ya no enseña su móvil ni su barra; al activarla lleva a Efectos (pedido del usuario).
+    modificados (2):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/pro_lateral_ui.py
+
+2026-11-19 17:41  ·  v5.97  ·  (automático)
+    modificados (11):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      ~ 3_compilar/traducciones_extra.json
+
+2026-11-19 17:36  ·  v5.97  ·  cambio explicado
+    v5.97: el Estilo 7 también agrupa con cortes armónicos (solo su perfil ROJO; el 3 idéntico); pedido «sí, púlelo».
+    modificados (1):
+      ~ 1_codigo/linea_planificador.py
+
+2026-11-19 17:31  ·  v5.97  ·  cambio explicado
+    v5.97: agrupaciones más armoniosas en los Estilos 2, 4, 5, 6, 8 y 9 (reparto por coste, sin colgantes ni letras sueltas); el 3 y el 7 sin tocar, el 1 igual (pegar la letra empeoraba sus líneas).
+    modificados (7):
+      ~ 1_codigo/ambar_planificador.py
+      ~ 1_codigo/editorial_planificador.py
+      ~ 1_codigo/guion_planificador.py
+      ~ 1_codigo/isla_ui.py
+      ~ 1_codigo/pila_planificador.py
+      ~ 1_codigo/tema4_planificador.py
+      ~ 1_codigo/tipo_planificador.py
+
+2026-11-19 16:59  ·  v5.97  ·  (automático)
+    modificados (31):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      … y 19 más
+
+2026-11-19 16:49  ·  v5.96  ·  cambio explicado
+    v5.97: el motor de voz se detecta roto y se repara solo (al abrir y tras 2 fallos en GO; reintento diario, sin preguntar) porque el usuario quitó «Reparar el motor»; la página Efectos solo aparece y actúa con la Edición PRO (pedido del usuario).
+    modificados (19):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/efectos_visuales.py
+      ~ 1_codigo/ia_texto.py
+      ~ 1_codigo/isla_ui.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/vigilancia.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      … y 7 más
+
+2026-11-19 16:36  ·  v5.96  ·  cambio explicado
+    v5.97 (pedidos del usuario «elimina la página de sonido» / «elimina esto» ×2 / «elimina la página de atajos»): fuera la página Sonido (GO sigue con el sonido automático), la fila Motor de voz, la sección Herramientas y la pestaña Atajos; avisos que mandaban ahí reescritos y traducidos.
+    modificados (19):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/colocacion.py
+      ~ 1_codigo/ia_texto.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 1_codigo/resolve_bridge.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/tutoriales.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      … y 7 más
+
+
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
 2026-11-19 16:15  ·  v5.96  ·  cambio explicado
     v5.97 (probado en Premiere real con los 9 estilos): brillo y halo siempre en PNG (la sombra de Premiere no los dibuja), secuencia de CineCaptions sin «color lineal» (panel rev 17; los PNG salían 2-3 veces más fuertes) y carriles que respetan el orden de dibujo (la palabra roja del Estilo 7 quedaba tapada por la blanca).
     modificados (2):

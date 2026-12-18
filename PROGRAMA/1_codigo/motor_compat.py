@@ -3,7 +3,7 @@
 """Aísla extensiones nativas que aún no publican ruedas para CPython 3.15.
 
 El programa principal corre en Python 3.15.2. Este servicio usa un Python
-3.14.10 embebido en %LOCALAPPDATA% y un protocolo JSON por stdin/stdout; no
+3.14.11 embebido en %LOCALAPPDATA% y un protocolo JSON por stdin/stdout; no
 comparte módulos ni DLL con el proceso de Qt.
 
 v5.58, Mac (EN_PROCESO): ese Python aparte es solo de Windows. El programa de Mac (Python 3.14 en Apple Silicon, 3.13 en Intel) lleva las
@@ -27,8 +27,8 @@ import zipfile
 from pathlib import Path
 
 VERSION = '1.0.0'
-PYTHON_VERSION = (3, 14, 10)
-PYTHON_EMBEBIDO = 'https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip'
+PYTHON_VERSION = (3, 14, 11)
+PYTHON_EMBEBIDO = 'https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip'
 GET_PIP = 'https://bootstrap.pypa.io/get-pip.py'
 TIEMPO_MAX_PIP_S = 3600
 SIN_VENTANA = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
