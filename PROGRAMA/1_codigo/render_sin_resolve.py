@@ -43,6 +43,10 @@ EMOJI_ENTRADA_S = 0.14
 SR = 48000                  # audio de salida
 HORIZONTAL_ESCALA = 2.4     # en horizontal el bloque se agranda (el diseño es para 9:16): ~31 % del ancho, como un subtítulo
 HORIZONTAL_Y = 0.78         # y de la primera línea de base en horizontal (fracción del alto): tercio inferior
+# v6.10 (banco de los 9 estilos en MP4): en horizontal, los estilos que su diseño pone bajo (7 al 75 %, 8 al 70 %) caían fuera del cuadro y
+# _encajar los metía con solo un 3 % de margen: el texto acababa a ~15 px del borde, bajo la barra y los controles del reproductor. En
+# horizontal el margen de arriba y abajo es el de títulos de video (7 %).
+HORIZONTAL_MARGEN_Y = 0.07
 
 
 class Cancelado(Exception):
@@ -136,7 +140,7 @@ def _encajar(hacer, s, dx, dy, ancho, alto, margen=0.03):
     if caja is None:
         return capas
     x0, y0, x1, y1 = caja
-    mx, my = margen * ancho, margen * alto
+    mx, my = margen * ancho, (max(margen, HORIZONTAL_MARGEN_Y) if ancho > alto else margen) * alto
     f = min(1.0, (ancho - 2 * mx) / max(1.0, x1 - x0), (alto - 2 * my) / max(1.0, y1 - y0))
     if f < 0.995:
         cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0

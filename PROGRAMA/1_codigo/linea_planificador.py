@@ -150,6 +150,46 @@ def _turnos(ts, textos):
     return ts
 
 
+ENCOGE_MAX = 0.7      # (v6.10) lo más que se achica una línea juntada por ir rápida; si tendría que achicarse más, no se junta
+RETRASO_MAX = 0.3     # (v6.10) lo que se tolera que una línea entre tarde antes de juntarla con la anterior (a ritmo normal no se llega)
+
+
+def juntar_si_se_atrasa(grupos, inicio_de, minimo, puede_juntar, retraso_max=RETRASO_MAX):
+    """v6.10 (banco de casos de los 9 estilos: 40 palabras dichas en 5 s se veían a lo largo de 12,6 s en el Estilo 7): cada bloque dura al menos
+    `minimo` (el colocador alarga cada clip a 0,45 s para su entrada y salida) y, si la voz ya iba por el siguiente, el siguiente se RETRASABA; con
+    bloques cortos y habla rápida el retraso se sumaba bloque tras bloque. Aquí se simula ese encadenado y, cuando un bloque fuera a entrar más de
+    `retraso_max` tarde, se junta con el anterior (si `puede_juntar(juntos)`): ese bloque lleva más palabras, pero va al ritmo de la voz. A ritmo
+    normal el retraso no llega a `retraso_max` y los bloques quedan como siempre (el look de cada estilo no cambia). `grupos`: listas de índices;
+    `inicio_de(grupo)`: cuándo se dice su primera palabra. Lo usan este planificador y tipo_planificador (Estilos 4, 5, 8 y 9)."""
+    grupos = [list(g) for g in grupos]
+    if not grupos:
+        return grupos
+    entra = inicio_de(grupos[0])                       # cuándo entra de verdad el bloque i (con el retraso que arrastra)
+    i = 0
+    while i < len(grupos) - 1:
+        sig = inicio_de(grupos[i + 1])
+        if entra + minimo - sig > retraso_max and puede_juntar(grupos[i] + grupos[i + 1]):
+            grupos[i:i + 2] = [grupos[i] + grupos[i + 1]]  # (entra igual; se vuelve a mirar el juntado con el que sigue)
+            continue
+        entra = max(sig, entra + minimo)
+        i += 1
+    return grupos
+
+
+def _juntar_rapidas(lineas, pal, size0, ancho_tl, ancho_max, perfil):
+    """Las líneas que la voz pasa más rápido de lo que pueden durar, juntas (juntar_si_se_atrasa) si caben a lo ancho achicándose como mucho a
+    ENCOGE_MAX y sin pasar del doble de palabras del perfil."""
+    k_px, cap_em, hueco = perfil['k_px'], perfil['cap_em'], perfil['hueco']
+    cap_px = size0 * k_px * ancho_tl / 1080.0 * cap_em
+
+    def cabe(l):
+        textos = [_visible(pal[k]['texto'], perfil) for k in l]
+        ancho = sum(_ancho(tx, size0, ancho_tl, perfil) for tx in textos) + hueco * cap_px * (len(textos) - 1)
+        return len(l) <= perfil['max_palabras'] * 2 and ancho * ENCOGE_MAX <= ancho_max * ancho_tl
+
+    return juntar_si_se_atrasa(lineas, lambda l: pal[l[0]]['t'], MINIMO, cabe)
+
+
 def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo', mains=None, fin_video=None, clip_activa=None, perfil=None, **_otros):
     """palabras [{'word','start','end'}] -> {'cues': [...], 'plan': [...]} (el contrato de viral_planificador.planificar; `mains` no se usa: no hay
     palabra grande). `perfil`: LINEA (el Tema 3, de fábrica) o ROJO (el Estilo 7); `clip_activa` cambia el clip de la palabra que suena (Crea tu estilo)."""
@@ -177,6 +217,7 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo',
     lineas = []
     for frase in G.frases(pal):
         lineas += _lineas_de_frase(pal, frase, size0, ancho_tl, ancho_max, perfil)
+    lineas = _juntar_rapidas(lineas, pal, size0, ancho_tl, ancho_max, perfil)
     fin_total = float(fin_video) if fin_video else pal[-1]['fin'] + 1.5
     # tiempos: cada línea desde su primera palabra (un pelín antes) hasta un poco después de la última, sin pisar a la siguiente
     t0s = [max(0.0, pal[l[0]]['t'] - ADELANTO) for l in lineas]

@@ -200,6 +200,30 @@ _REGLAS = [
      ['Mira si Resolve tiene algún cuadro de diálogo abierto y ciérralo.',
       'Espera a que termine lo que esté haciendo y vuelve a pulsar GO.',
       'Si pasa seguido, cierra y abre Resolve.'], 'bloquea'),
+    # v6.10 (errores.log real del 2026-11-30): «Resolve no pudo con un script: ConnectionError: ResolveMCP se cerró» salía como «Sin conexión a
+    # internet» (la regla de la red mira «ConnectionError»). ResolveMCP es el enlace LOCAL con Resolve (resolve_mcp.py) y se reabre solo en la
+    # llamada siguiente: va antes de la regla de internet.
+    (r'ResolveMCP se cerr',
+     'Se cortó el enlace con DaVinci Resolve',
+     'CineCaptions habla con Resolve a través de un programa de Resolve (ResolveMCP) y ese enlace se cerró: casi siempre porque Resolve se cerró, '
+     'se reinició o estaba muy ocupado. No tiene que ver con internet; CineCaptions vuelve a abrir el enlace solo.',
+     ['Comprueba que DaVinci Resolve sigue abierto con tu proyecto; si se cerró, ábrelo y espera a ver el timeline.',
+      'Vuelve a pulsar GO.',
+      'Si pasa seguido, cierra y abre Resolve.'], 'parcial'),
+    # v6.10 (errores que el propio programa escribe y caían en «Algo no salió como se esperaba · un problema que no reconoce»)
+    (r'No pude guardar tus ajustes',
+     'Tus ajustes no se guardaron',
+     'Otro programa (el antivirus o una copia de seguridad) tenía abierto el archivo de preferencias justo cuando CineCaptions iba a guardar. '
+     'Lo que ya tenías sigue intacto.',
+     ['Vuelve a cambiar el ajuste en un momento.',
+      'Si se repite, excluye la carpeta DaVinciSubtitles del antivirus o de la copia de seguridad.'], 'parcial'),
+    (r'No pude (preparar Premiere Pro|instalar el panel de CineCaptions en Premiere Pro|poner al día el panel de CineCaptions para Premiere)',
+     'El panel de Premiere Pro no se pudo instalar',
+     'Para colocar en Premiere Pro, CineCaptions copia su panel en la carpeta de extensiones de Adobe y esta vez no pudo '
+     '(Premiere abierto, una carpeta protegida o sin permisos).',
+     ['Cierra Premiere Pro y vuelve a abrirlo.',
+      'En Ajustes > General vuelve a elegir «Usar con Premiere Pro»: lo intenta otra vez.',
+      'Si persiste, ejecuta CineCaptions como administrador una vez.'], 'bloquea'),
     (r'No hay ning[uú]n timeline activo',
      'No hay un timeline abierto en Resolve',
      'El script de Resolve no encontró un timeline activo donde colocar los títulos.',

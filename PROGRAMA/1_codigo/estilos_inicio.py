@@ -1111,7 +1111,8 @@ class Astrolabio(Estilo):
 
 # =================================================================================================== C · PROCESO
 FRASE = ('Hoy', 'te', 'enseño', 'a', 'poner', 'captions', 'en', 'un', 'clic', 'y', 'listo')
-PALABRAS_REPOSO = ('Un clic', 'y listo', 'captions', '✨', 'IA', 'VIRAL', '🔥', '3 líneas', '🎬', 'ritmo')
+# v6.10: con tr() (como NOMBRES_PASO): las píldoras que flotan en reposo salían en español en todos los idiomas
+PALABRAS_REPOSO = tuple(tr(p) for p in ('Un clic', 'y listo', 'captions', '✨', 'IA', 'VIRAL', '🔥', '3 líneas', '🎬', 'ritmo'))
 CAPTIONS_DISENO = (('UN CLIC', '#7DFFB2'), ('Y LISTO', '#FFC46B'), ('captions', '#4FD8FF'))
 ICONOS_PASO = {'timeline': 'ph.film-strip', 'voz': 'ph.waveform', 'ia': 'ph.sparkle', 'diseno': 'ph.text-aa', 'sfx': 'ph.speaker-high',
                'resolve': 'ph.monitor-play'}

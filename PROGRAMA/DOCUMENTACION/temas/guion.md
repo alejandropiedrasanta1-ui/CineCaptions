@@ -6,6 +6,8 @@
 
 **Dónde:** planificador `guion_planificador.py` · `planificar`, `frases`, `elegir_mains`, `_partir`, `_cabe`/`_estilo_para`, `evaluar` (contra los 15 bloques reales de `guion_referencia.py`, que trae también `PALABRAS`); geometría `guion_captions.py` · `construir_cues`, `distribuir`, `ancho_main`, `AFINADO`; pack `2_recursos/plantillas_incluidas/Referencia/` (lo genera `2_recursos/generador_packs/pack_referencia.py`; su `pack.json` lleva `"guion"` y `plantillas.Pack.guion` lo lee); app: `_pack_guion`, `_generar_con_guion` (GO usa el planificador; Generar / Editar marcas respetan las palabras que el usuario pintó «principal»); Resolve: `place_guion_track` (py) = `place_guion` (lua), JSON `{language, cues:[{start,end,estilo,runs:[{rol,texto,t,fin,x,y,estilo,zoom,salto}]}]}`, pistas `ES-T1…` (las GRANDES abajo). Solo vertical
 
+**Líneas que no caben (v6.10, Estilos 2 y 6):** `guion_captions.distribuir` no bajaba la línea pequeña de zoom 0,4 y la palabra grande no bajaba de 0,3: una URL con un hashtag en la línea pequeña se salía del cuadro por los dos lados (x de −164 a 1244 px en 1080) y una palabra de 40 letras quedaba 61 px fuera de la zona segura. Ahora, solo cuando no caben, se achican lo que haga falta hasta `ESCALA_MIN_PEQUENA` (0,15) y `ZOOM_MIN_GRANDE` (0,18); con texto normal no cambia nada. `simular_equipos` (`estilo2_linea_larguisima_dentro_del_cuadro`) lo vigila.
+
 ## creativo-guion — Creativo con el estilo «guion»
 
 **Qué:** Editor **Creativo** con el estilo «guion» (pack Referencia): marcas → bloques; «Así se verá este bloque» == lo que Generar coloca

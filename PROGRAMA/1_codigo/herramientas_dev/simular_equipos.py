@@ -675,6 +675,16 @@ TARJETAS = [
     ('aviso', 'IA de texto', 'La IA de texto (1.7B) falló: la IA de texto se quedó sin responder 100 s', 'IA de texto'),
     ('aviso', 'IA de texto', 'La IA de texto falló 2 veces seguidas: sigo con el motor de reglas (sin corrección por IA) hasta reiniciar el programa.', 'IA de texto'),
     ('aviso', 'ortografía', 'La IA de texto no pudo corregir la ortografía; la corrijo con el diccionario. (RuntimeError: x)', 'IA de texto'),
+    # v6.10 (errores.log real): el enlace LOCAL con Resolve no es «Sin conexión a internet»
+    ('aviso', 'Resolve', 'Resolve no pudo con un script: ConnectionError: ResolveMCP se cerró', 'enlace con DaVinci Resolve'),
+    ('aviso', 'Resolve', 'Resolve no pudo con un script: ResolveMCP se cerró ([Errno 22] Invalid argument)', 'enlace con DaVinci Resolve'),
+    ('error', 'descarga', 'No se pudo descargar tras 4 intentos: ConnectionError: la conexión se cortó a los 10 de 20 bytes', 'internet'),
+    # v6.10: errores que escribe el propio programa y salían como «un problema que no reconoce»
+    ('error', 'ajustes', 'No pude guardar tus ajustes: otro programa (como el antivirus o una copia de seguridad) tenía abierto «preferencias.json». '
+                         'Lo que ya tenías sigue intacto; vuelve a cambiar el ajuste en un momento.', 'no se guardaron'),
+    ('error', 'Ajustes · Premiere Pro', 'No pude preparar Premiere Pro', 'panel de Premiere'),
+    ('error', 'Ajustes · Premiere Pro', 'No pude instalar el panel de CineCaptions en Premiere Pro', 'panel de Premiere'),
+    ('aviso', 'Premiere Pro', 'No pude poner al día el panel de CineCaptions para Premiere Pro.', 'panel de Premiere'),
 ]
 
 
@@ -694,6 +704,149 @@ def registro_pasos_sin_menus_que_no_existen():
     viejos = re.compile(r'Ajustes\s*>\s*Voz e IA|Ajustes\s*>\s*IA\b')
     malas = [t for _p, t, _q, pasos, _i in registro_ayuda._COMPILADAS for p in pasos if viejos.search(p)]
     esperar(not malas, str(malas))
+
+
+@caso('Registro')
+def ningun_idioma_ofrecido_sale_en_espanol():
+    """v6.10: el selector ofrece nl, tr y pl desde la 5.71 sin catálogo y quien los elegía veía todo en español. Cada idioma ofrecido carga
+    un catálogo (el suyo o, si falta, el inglés)."""
+    import i18n
+    malas = []
+    for codigo in i18n.IDIOMAS_UI:
+        if codigo == 'es':
+            continue
+        textos, _nombres = i18n._cargar(codigo)
+        if textos.get('Generar') in (None, 'Generar'):
+            malas.append(f'{codigo}: «Generar» → {textos.get("Generar")!r}')
+    esperar(not malas, ' | '.join(malas))
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------
+# Estilos (v6.10, banco de casos de los 9 estilos): habla rápida y palabras larguísimas
+# ---------------------------------------------------------------------------------------------------------------------------------------
+def _dicho(texto, ritmo=1.0, t0=0.3):
+    """Palabras con tiempos como los da la voz: cada una dura según sus letras (~0,06 s por letra); ritmo < 1 = más rápido."""
+    out, t = [], t0
+    for w in texto.split():
+        dur = max(0.12, 0.062 * (sum(ch.isalnum() for ch in w) or 1)) * ritmo
+        out.append({'word': w, 'start': round(t, 3), 'end': round(t + dur, 3)})
+        t += dur + 0.04 * ritmo + (0.25 * ritmo if w[-1:] in '.,!?' else 0.0)
+    return out
+
+
+@caso('Estilos')
+def estilos_van_con_la_voz_aunque_se_hable_rapido():
+    """Cada bloque duraba al menos 0,6 s y, si la voz ya iba por el siguiente, el siguiente se retrasaba: a ~5 palabras por segundo el Estilo 7
+    acababa 4 s tarde y después del video, y los 5, 8 y 9 iban 0,54 s tarde. Ningún bloque entra más de 0,5 s después de su primera palabra ni
+    acaba después del video (solo se juntan bloques cuando el retraso pasa de 0,3 s: a ritmo normal cada estilo conserva sus bloques)."""
+    import mezcla_planificador as MP
+    texto = ('Mira esto es una prueba de habla muy veloz para ver si los bloques aguantan el ritmo sin pisarse ni perder palabras en ningún '
+             'momento del video que estamos haciendo hoy porque mucha gente habla así de rápido en sus reels y tiktoks')
+    pal = _dicho(texto, ritmo=0.65)
+    fin = pal[-1]['end'] + 1.0
+    malas = []
+    for tema in ('t3', 't4', 't5', 't7', 't8', 't9'):
+        res = MP.planificar(pal, [tema], idioma='es', fin_video=fin)
+        cues = sorted((res.get('kinetic') or []) + (res.get('guion') or []), key=lambda c: c['start'])
+        puntero, peor = 0, 0.0
+        for c in cues:
+            if c['end'] > fin + 0.05:
+                malas.append(f'{tema}: un bloque acaba en {c["end"]:.2f} s y el video en {fin:.2f}')
+                break
+            primera = next((str(r.get('texto') or '').split()[0].lower()[:5] for r in c.get('runs') or [] if str(r.get('texto') or '').strip()), '')
+            for j in range(puntero, min(len(pal), puntero + 8)):
+                if primera and pal[j]['word'].lower()[:5] == primera:
+                    peor, puntero = max(peor, c['start'] - pal[j]['start']), j + 1
+                    break
+        if peor > 0.5:
+            malas.append(f'{tema}: un bloque entra {peor:.2f} s tarde')
+    esperar(not malas, ' | '.join(malas))
+
+
+@caso('Estilos')
+def estilo2_linea_larguisima_dentro_del_cuadro():
+    """La línea pequeña del Estilo 2 no bajaba de zoom 0,4 y una URL con un hashtag se salía del cuadro por los dos lados (x de −164 a 1244 px);
+    la palabra grande no bajaba de 0,3 y una palabra de 40 letras se pasaba de la zona segura. Toda la tinta queda dentro del cuadro."""
+    import numpy as np
+    import mezcla_planificador as MP
+    import render_temas as RT
+    pal = _dicho('El electroencefalografista y el otorrinolaringólogo hablaron anticonstitucionalmente del esternocleidomastoideo y del ácido '
+                 'desoxirribonucleico en www.cinemaproductionsguatemala.com #EmprendimientoDigital2026 superextraordinariamente')
+    res = MP.planificar(pal, ['t2'], idioma='es', fin_video=pal[-1]['end'] + 1.0)
+    malas = []
+    for c in res.get('guion') or []:
+        for capa in RT.capas_de_cue({'tipo': 'guion', 'pack': 'Referencia'}, c, 1.0, 0.0, 0.0):
+            a = np.asarray(capa['a'])[..., 0] if np.asarray(capa['a']).ndim == 3 else np.asarray(capa['a'])
+            ys, xs = np.nonzero(a > 0.16)
+            if len(xs) and (capa['x'] + xs.min() < 0 or capa['x'] + xs.max() >= 1080):
+                malas.append(f'«{capa.get("rol")}» de x {capa["x"] + xs.min()} a {capa["x"] + xs.max()} (cuadro de 1080)')
+    esperar(not malas, ' | '.join(malas[:4]))
+
+
+@caso('Subtítulos importados')
+def srt_y_vtt_dan_palabras_con_tiempos():
+    """v6.10 (P28): un .srt (también en la codificación de Windows y sin líneas en blanco), un .vtt con cabecera y notas y uno automático de
+    YouTube (cada bloque repite la línea del anterior) dan las palabras en orden y sin repetir; lo que no son subtítulos da ValueError."""
+    import importar_subtitulos as IS
+    carpeta = pathlib.Path(tempfile.mkdtemp(prefix='cc_subs_'))
+    casos_ok = {
+        'a.srt': ('cp1252', '1\r\n00:00:01,000 --> 00:00:03,000\r\n<i>JUAN: Canción</i> [Música]\r\n\r\n2\r\n00:00:03,500 --> 00:00:05,000\r\n- de la mañana\r\n'),
+        'b.srt': ('utf-8', '1\n00:00:01,000 --> 00:00:02,000\nuno\n2\n00:00:02,500 --> 00:00:03,000\ndos\n'),
+        'c.vtt': ('utf-8', 'WEBVTT\n\nNOTE nota\n\nx\n00:01.000 --> 00:02.000 align:start\nHello <b>world</b>\n'),
+        'd.vtt': ('utf-8', 'WEBVTT\n\n00:00:00.000 --> 00:00:02.000\n \nhola<00:00:00.500><c> a</c><c> todos</c>\n\n00:00:02.000 --> 00:00:04.000\n'
+                           'hola a todos\nhoy<c> cocinamos</c>\n\n'),
+    }
+    esperado = {'a.srt': 'Canción de la mañana', 'b.srt': 'uno dos', 'c.vtt': 'Hello world', 'd.vtt': 'hola a todos hoy cocinamos'}
+    malas = []
+    for nombre, (cod, texto) in casos_ok.items():
+        (carpeta / nombre).write_bytes(texto.encode(cod))
+        try:
+            pal = IS.cargar(carpeta / nombre)['palabras']
+        except Exception as e:
+            malas.append(f'{nombre}: {e}')
+            continue
+        dicho = ' '.join(w['word'] for w in pal)
+        if dicho != esperado[nombre]:
+            malas.append(f'{nombre}: «{dicho}» (esperaba «{esperado[nombre]}»)')
+        if any(b['start'] < a['end'] for a, b in zip(pal, pal[1:])) or any(w['end'] <= w['start'] for w in pal):
+            malas.append(f'{nombre}: tiempos que se pisan o vacíos')
+    for nombre, texto in (('e.srt', ''), ('f.srt', 'esto no es un subtítulo\n'), ('g.srt', '1\n00:00:01,000 --> 00:00:02,000\n[Música]\n')):
+        (carpeta / nombre).write_text(texto, encoding='utf-8')
+        try:
+            IS.cargar(carpeta / nombre)
+            malas.append(f'{nombre}: se aceptó')
+        except ValueError:
+            pass
+    esperar(not malas, ' | '.join(malas))
+
+
+@caso('Subtítulos importados')
+def idioma_de_un_video_no_pasa_al_siguiente():
+    """v6.10: el idioma que detectó Whisper se guardaba para siempre: un GO con la voz de la caché, con Qwen o con subtítulos importados
+    decía el idioma del video ANTERIOR. Tras olvidar_idioma (GO lo llama antes de cada video) sale el de las palabras."""
+    import subtitle_transcriber as st
+    st._IDIOMA_DETECTADO['v'] = 'en'
+    pal = [{'word': w} for w in 'hoy te voy a enseñar cómo ganamos dinero con este truco que nadie te cuenta'.split()]
+    st.olvidar_idioma()
+    esperar(st.idioma_detectado(pal) == 'es', f'idioma: {st.idioma_detectado(pal)!r}')
+
+
+@caso('Estilos')
+def mp4_horizontal_deja_margen_abajo():
+    """«Video sin editores» en horizontal: los Estilos 7 y 8 caían fuera del cuadro y se metían con un 3 % de margen (a ~15 px del borde, bajo la
+    barra del reproductor). Un bloque que se sale por abajo queda al menos HORIZONTAL_MARGEN_Y por encima del borde; en vertical, como antes."""
+    import numpy as np
+    import render_sin_resolve as RSR
+    def bloque(s, dx, dy):
+        return [{'a': np.ones((60, 400, 1), np.float32), 'rgb': np.ones((60, 400, 3), np.float32), 'x': 760, 'y': 1050, 't0': 0.0, 't1': 1.0}]
+    capas = RSR._encajar(bloque, 1.0, 0.0, 0.0, 1920, 1080)
+    abajo = max(c['y'] + c['a'].shape[0] for c in capas)
+    malas = [] if abajo <= 1080 * (1 - RSR.HORIZONTAL_MARGEN_Y) + 1 else [f'horizontal: acaba en y={abajo} (de 1080)']
+    capas_v = RSR._encajar(lambda s, dx, dy: [dict(bloque(s, dx, dy)[0], y=1900)], 1.0, 0.0, 0.0, 1080, 1920)
+    abajo_v = max(c['y'] + c['a'].shape[0] for c in capas_v)
+    if abs(abajo_v - 1920 * 0.97) > 2:
+        malas.append(f'vertical: acaba en y={abajo_v} (se esperaba el 3 % de siempre)')
+    esperar(not malas, ' | '.join(malas))
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------

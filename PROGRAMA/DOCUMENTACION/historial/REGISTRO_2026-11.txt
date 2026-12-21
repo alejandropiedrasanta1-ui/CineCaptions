@@ -1,5 +1,201 @@
 REGISTRO DE CAMBIOS ARCHIVADO · 2026-11 (la entrada más nueva arriba)
 
+2026-11-30 02:34  ·  v6.03  ·  cambio explicado
+    Puente más ágil: CineCaptions_Puente.lua y CineCaptions - Puente.py miran si hay trabajo cada 0,10 s (antes 0,25): ~0,1 s menos de espera por paso de GO en Resolve Free, sin gastar CPU (bmd.wait / sleep). Versión del Puente sin subir (mismo protocolo; el instalador copia por contenido).
+    modificados (2):
+      ~ 2_recursos/resolve_scripts/CineCaptions - Puente.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_Puente.lua
+
+2026-11-30 02:32  ·  v6.03  ·  cambio explicado
+    Sonidos de los subtítulos en una sola importación: place_sfx_track importaba cada wav con su propia llamada a ImportMedia; ahora los importa todos de una vez (como colocar_efectos), con una pasada en seco que repite los mismos turnos. Gemelos .py y .lua. Simulado: 17 -> 1 llamadas, colocación idéntica. Sin probar en Resolve real.
+    modificados (2):
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_Subtitulos.lua
+
+2026-11-30 02:27  ·  v6.03  ·  cambio explicado
+    Armado más rápido en todos los estilos: los emojis ya no recorren el Media Pool entero por cada emoji distinto (un índice de rutas por colocación) y la duración de cada sonido se pregunta una vez por archivo; gemelos .py y .lua. Simulado con 300 clips y 12 emojis: ~12 s -> ~1,5 s; mismo resultado. Sin probar en Resolve real.
+    modificados (2):
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_Subtitulos.lua
+
+2026-11-30 02:20  ·  v6.03  ·  cambio explicado
+    Armado en Resolve más rápido: los gemelos CineCaptions.py y CineCaptions_Subtitulos.lua piden el comp de Fusion de cada clip UNA vez (comp_de) en vez de 2-4; GetFusionCompByIndex cuesta 15-45 ms. Simulado: ~2,3-2,4 s menos por minuto de video, mismo resultado. Sin probar en Resolve real.
+
+2026-11-30 02:19  ·  v6.03  ·  (automático)
+    modificados (2):
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_Subtitulos.lua
+
+2026-11-30 02:07  ·  v6.03  ·  cambio explicado
+    Librerías al día (pedido: «actualizar todas»): motor de voz/IA con transformers 5.24.1, accelerate 1.16.0, huggingface_hub 2.5.0 y parches; motor auxiliar con CTranslate2 4.9.1, huggingface_hub 2.5.0 y parches; certifi 2026.11.20 en los tres; Remotion 4.0.547 (su Chrome de prueba sigue siendo 158.0.8127.2) con webpack 5.113.0, rspack 2.3.4, mediabunny 1.66.5 y @babel/types 8.1.3. Se quedan fijas a propósito: av 19.0.2, onnxruntime-directml 1.24.4, faster-whisper 1.2.1; torch 2.15.0 ya era la última. Falta probar en el instalador (--tarea verificar).
+    nuevos (338):
+      + 1_codigo/remotion/node_modules/@babel/generator/lib/generators/util.js
+      + 1_codigo/remotion/node_modules/@babel/generator/lib/generators/util.js.map
+      + 1_codigo/remotion/node_modules/@babel/helpers/lib/helpers/callSpread.js
+      + 1_codigo/remotion/node_modules/@babel/helpers/lib/helpers/callSpread.js.map
+      + 1_codigo/remotion/node_modules/@mediabunny/aac-encoder/licenses/ffmpeg/COPYING.LGPLv2.1
+      + 1_codigo/remotion/node_modules/@mediabunny/aac-encoder/licenses/ffmpeg/LICENSE.md
+      + 1_codigo/remotion/node_modules/@mediabunny/flac-encoder/licenses/libflac/COPYING.Xiph
+      + 1_codigo/remotion/node_modules/@mediabunny/mp3-encoder/licenses/lame/COPYING
+      + 1_codigo/remotion/node_modules/@mediabunny/mp3-encoder/licenses/lame/LICENSE
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/apply-composition-import.d.ts
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/apply-composition-import.js
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/config-reload.d.ts
+      … y 326 más
+    modificados (2189):
+      ~ 1_codigo/remotion/node_modules/.bin/webpack
+      ~ 1_codigo/remotion/node_modules/.bin/webpack.cmd
+      ~ 1_codigo/remotion/node_modules/.package-lock.json
+      ~ 1_codigo/remotion/node_modules/@babel/core/lib/config/validation/plugins.js.map
+      ~ 1_codigo/remotion/node_modules/@babel/core/lib/index.js
+      ~ 1_codigo/remotion/node_modules/@babel/core/node_modules/@babel/parser/lib/index.js
+      ~ 1_codigo/remotion/node_modules/@babel/core/node_modules/@babel/parser/lib/index.js.map
+      ~ 1_codigo/remotion/node_modules/@babel/core/node_modules/@babel/parser/package.json
+      ~ 1_codigo/remotion/node_modules/@babel/core/node_modules/@babel/parser/typings/babel-parser.d.ts
+      ~ 1_codigo/remotion/node_modules/@babel/core/package.json
+      ~ 1_codigo/remotion/node_modules/@babel/generator/lib/buffer.js
+      ~ 1_codigo/remotion/node_modules/@babel/generator/lib/buffer.js.map
+      … y 2177 más
+    quitados (41):
+      - 1_codigo/remotion/node_modules/@babel/types/lib/index-legacy.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/api/create-composition.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/api/create-composition.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/ElementLibrariesSettings.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/ElementLibrariesSettings.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/NewComposition/get-open-timeline-frame-rate.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/NewComposition/get-open-timeline-frame-rate.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/CaptionQueueProcessor-szvaerbb.mjs
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/LazyModels-e73pkt7r.mjs
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/LazyModels-erztbc42.mjs
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/TranscriptionModal-5sjzs34k.mjs
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/esm/VideoMattingModal-xsman9y7.mjs
+      … y 29 más
+
+2026-11-29 17:00  ·  v6.03  ·  cambio explicado
+    Cuenta de GitHub nueva: las actualizaciones (manifiesto, version.json, Publicar_Version, espejo de Mac y workflows) apuntan a alejandropiedrasanta1-ui. Los repositorios se transfirieron desde AlejandroPiedrasanta (GitHub redirige los enlaces viejos). version.json re-firmado.
+    modificados (2):
+      ~ 1_codigo/actualizaciones.py
+      ~ 1_codigo/fuentes_web.py
+
+2026-11-29 12:35  ·  v6.03  ·  cambio explicado
+    Informe de un cliente (6.03, Windows 11): GO sin Resolve fallaba 4 veces con FileNotFoundError [WinError 2] al crear Videos\CineCaptions. Es la Proteccion contra ransomware de Windows (acceso controlado a carpetas): Videos, Documentos y Escritorio rechazan al programa y el mkdir da ese error. Nuevo archivos_seguros.carpeta_de_respaldo(): Videos > CineCaptions y, si no se deja crear o escribir, Descargas > CineCaptions, la carpeta del usuario, DaVinciSubtitles o la temporal. La usan render_sin_resolve (renderizar y renderizar_capa), kit_neon_mp4, premiere y premiere_textos.
+    modificados (8):
+      ~ 1_codigo/archivos_seguros.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/kit_neon_mp4.py
+      ~ 1_codigo/premiere.py
+      ~ 1_codigo/premiere_textos.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 1_codigo/render_sin_resolve.py
+      ~ 3_compilar/firmar_manifiesto.py
+
+2026-11-25 22:11  ·  v6.03  ·  cambio explicado
+    6.03: claves de firma de actualizaciones NUEVAS (984324e2 principal, abcfab8f reserva). Las privadas anteriores se perdieron al reinstalar Windows el 2026-11-25 (vivian solo en ~/CineCaptions_claves, sin copia). Consecuencia: los programas hasta la 6.01 no aceptan el manifiesto nuevo y hay que instalar la 6.03 a mano una vez. Guardar la de reserva FUERA del PC (USB o nube).
+    modificados (1):
+      ~ 1_codigo/actualizaciones.py
+
+2026-11-25 18:18  ·  v6.03  ·  (automático)
+    modificados (22):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      … y 10 más
+
+2026-11-25 18:14  ·  v6.3  ·  cambio explicado
+    Instalar o actualizar borra las IA viejas: motor_voz.limpiar_ia_viejas quita del disco Qwen3.5-4B, los modelos del motor 1.x y Qwen3-4B cuando ya están Gemma y la 1.7B. Corre al instalar el motor, en la tarea motor_ia del instalador y en el chequeo de cada arranque (las actualizaciones silenciosas van con /sinmodelo). Lo borrado se anota en el Registro.
+    modificados (3):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/vigilancia.py
+
+2026-11-25 17:43  ·  v6.3  ·  (automático)
+    modificados (20):
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
+      … y 8 más
+
+2026-11-25 17:37  ·  v6.02  ·  cambio explicado
+    Programa cerrado = ninguna IA en marcha: los motores de voz, texto y Whisper vigilan al programa (CINECAPTIONS_PADRE + vigilar_padre) y salen al instante si se cierra o se cae; antes seguían hasta terminar de cargar el modelo o de analizar. Qwen3.5-4B borrado también del equipo del usuario (9 GB).
+    modificados (7):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/ia_texto.py
+      ~ 1_codigo/motor_compat.py
+      ~ 1_codigo/motor_voz.py
+      ~ 2_recursos/motor_compat/worker.py
+      ~ 2_recursos/motor_qwen/motor_qwen.py
+      ~ 2_recursos/motor_qwen/motor_texto.py
+
+2026-11-25 17:26  ·  v6.02  ·  cambio explicado
+    IA locales: fuera Qwen3.5-4B (9,4 GB). Era el respaldo de Gemma 4 E4B pero pedía más VRAM libre que ella, así que casi nunca entraba; el respaldo real es Qwen3-1.7B. Ya no se descarga y la tarea del instalador lo borra del disco (motor_voz.REPOS_VIEJOS). El instalador pasa de 4-40 GB a 4-30 GB. Quedan 4 modelos: Qwen3-ASR, ForcedAligner, Gemma 4 E4B y Qwen3-1.7B.
+    modificados (8):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/ia_texto.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/tareas_instalador.py
+      ~ 2_recursos/motor_qwen/motor_texto.py
+      ~ 3_compilar/Instalador.cs
+
+2026-11-24 17:27  ·  v6.02  ·  cambio explicado
+    v6.02 GO de un clic medido (Resolve cerrado al pulsar): 4 min 17 s, de ellos 3 min 10 s la IA de titulares de la PRO, que volvía a correr Gemma 4 con las palabras ya corregidas mientras Resolve se abría en la misma GPU; ahora reutiliza los pesos de GO (marcar_todo -> planificar(pesos=...)).
+    modificados (3):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/ia_texto.py
+
+2026-11-24 06:53  ·  v6.02  ·  cambio explicado
+    v6.02 GO real medido: la PRO llamaba a PE.personas sin caché en el centro de cada gráfico (54 s pese a precalentar): ahora _personas y esos centros se adelantan. simular_equipos ya no escribe en el cinecaptions.log real (casos 9.99 y panel de Premiere dejaban líneas falsas). Pruebas en Resolve paradas: otra sesión de Claude armaba eventos en el mismo Resolve.
+    modificados (2):
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+
+2026-11-24 02:05  ·  v6.02  ·  cambio explicado
+    v6.02 instaladores: Windows 11 con esquinas/borde/sombra del sistema (DWM 33/20/34 + CS_DROPSHADOW; Win10 y Escritorio remoto con la Region), botones de título Fluent, lista de pasos que cabe (10 pasos salían cortados y tapaban la firma), estado y firma sin cortar, aviso del desinstalador en dos líneas; Mac con vidrio NSVisualEffectView. Revisión independiente aplicada: quitar pausas no precalienta, clave por fotograma con start_time, sin latido por tiempo.
+
+2026-11-24 01:46  ·  v6.02  ·  (automático)
+    modificados (3):
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/resolve_bridge.py
+      ~ 3_compilar/Instalador.cs
+
+2026-11-24 01:44  ·  v6.02  ·  (automático)
+    modificados (30):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/edicion_pro/remotion/bundle/1845.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/2063.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/304.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/4226.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/4892.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/index.html
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      … y 18 más
+
+
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
 2026-11-24 01:16  ·  v6.01  ·  cambio explicado
     v6.02 armado más rápido: la detección de personas de la PRO (4-7 s de arranque del motor + ~50 ms c/u, en serie tras los captions) se precalienta en un hilo mientras Resolve coloca los captions (edicion_pro.precalentar; caché por fotograma, segura entre hilos): PRO tras captions 9,7-12,1 s -> 0,4-0,8 s. Puente: _encolar despierta por aviso de carpeta (144 -> 37 ms por trabajo).
     modificados (3):

@@ -14,7 +14,8 @@ ANCHO (achica la línea o la parte, como antes con el borde) y la caja del bloqu
 saca un caption de ella cuando lo mueve (la regla de la cara, «detrás de ti», las escenas, el Tema 1 neón).
 Solo en vertical: en un horizontal esas apps no ponen su interfaz encima y cada estilo sigue como antes.
 Los emojis del tema que coloca el script de Resolve (CineCaptions.py y su gemelo CineCaptions_Subtitulos.lua) repiten estos números a mano
-(x ≤ 0,84; y entre 0,37 y −0,25 desde el centro): si cambia la zona, cambiarlos allí también.
+(x ≤ 0,84; y entre 0,37 y −0,25 desde el centro): si cambia la zona, cambiarlos allí también (v6.10: 3_compilar/comprobar_antes_de_commit.py
+para el commit si no coinciden).
 
     vertical(ancho, alto)                    -> ¿se aplica? (alto > ancho)
     ancho(defecto, ancho_tl, alto_tl)        -> el ancho máximo (fracción) de un estilo, sin pasar de ANCHO en vertical

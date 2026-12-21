@@ -160,6 +160,10 @@ def extension_tinta(texto, n, w, pack='Referencia', ancho_tl=1080, alto_tl=None)
     return max(0.0, (c - y0) * k), max(0.0, (y1 - c) * k)
 
 
+ESCALA_MIN_PEQUENA = 0.15       # (v6.10) lo menos que se achica una línea pequeña que no cabe (antes 0,4 fijo: se salía del cuadro)
+ZOOM_MIN_GRANDE = 0.18          # (v6.10) lo mismo para la palabra grande (antes 0,3); solo se llega ahí si a 0,3 no cabe en su ancho
+
+
 def distribuir(tramos, cx, ancho_tl=1080, tam=TAM_PEQUENA, w=None):
     """tramos [(texto, 'L'|'B')] -> ([x centro de cada tramo], escala): la línea entera centrada en `cx` (fracción del ancho) y, si se pide un ancho
     total `w` (fracción del ancho), reducida o ampliada hasta ocuparlo (escala = zoom de cada tramo)."""
@@ -167,7 +171,10 @@ def distribuir(tramos, cx, ancho_tl=1080, tam=TAM_PEQUENA, w=None):
     espacio = ancho_px(' ', FINA, tam, ancho_tl) * AFINADO['espacio']      # entre tramos va un espacio más corto: los clips ya llevan su propio margen
     total = sum(anchos) + espacio * (len(tramos) - 1)
     escala = (w * ancho_tl / (total * AFINADO['tinta_pequena'])) if (w and total) else 1.0
-    escala = max(0.4, min(2.0, escala))
+    # v6.10 (banco de casos de los 9 estilos): el suelo era 0,4 y una línea que ni así cabía en `w` (una URL, un hashtag o palabras larguísimas en
+    # la línea pequeña) se centraba igual y sus tramos de los lados quedaban FUERA del cuadro (x de −164 a 1244 px en 1080). Por debajo de 0,4
+    # solo se llega cuando no cabe: entonces se achica lo que haga falta, hasta ESCALA_MIN_PEQUENA. Con texto normal no cambia nada.
+    escala = max(ESCALA_MIN_PEQUENA, min(2.0, escala))
     x = cx * ancho_tl - total * escala / 2.0
     salida = []
     for a in anchos:
@@ -201,13 +208,13 @@ def construir_cues(bloques, pack='Referencia', ancho_tl=1080, tam=TAM_PEQUENA):
                     a = ancho_main(texto, n, pack, ancho_tl)
                     if a and not d.get('amro'):
                         r['ancho_rel'] = round(a / float(ancho_tl), 3)      # v5.5: lo que mide la palabra (fracción del ancho del comp, SIN zoom): el script ajusta el recorrido del barrido de luz a eso
-                    if z is None and w:
+                    if z is None and w:                         # (v6.10: el suelo 0,3 dejaba una palabra de 40 letras 61 px fuera de la zona segura)
                         if a:
-                            z = max(0.3, min(2.5, w * ancho_tl / a))
+                            z = max(ZOOM_MIN_GRANDE, min(2.5, w * ancho_tl / a))
                         elif d.get('amro'):                         # v5.76: un Amro sin medir solo se achica, si no cabe en w (la zona segura)
                             a2 = ancho_aprox(texto, n, pack, ancho_tl)
                             if a2 and a2 > w * ancho_tl:
-                                z = max(0.3, w * ancho_tl / a2)
+                                z = max(ZOOM_MIN_GRANDE, w * ancho_tl / a2)
                     if z and abs(z - 1.0) > 0.005:
                         r['zoom'] = round(z, 3)
                     if d.get('amro') and AFINADO['salto_amro'].get(int(n or 0)):

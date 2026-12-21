@@ -23,7 +23,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     app.manifest
         manifiesto del instalador (sin permisos de administrador)
     auditar_traducciones.py
-        lista los tr("...") del código que no están en los catálogos de idioma (salen en español).
+        lista los textos del código que no están en los catálogos de idioma (salen en español).
     banner.jpg
         el banner del instalador (lo dibuja 4_diseno/banner/crear_banner.py)
     cinecaptions.spec

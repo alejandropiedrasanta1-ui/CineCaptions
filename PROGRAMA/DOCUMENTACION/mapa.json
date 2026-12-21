@@ -1885,6 +1885,40 @@
    "resumen": "_soltar_archivo, _go, resolve_mcp.preparar_proyecto/crear_timeline_con_video; con el programa ya abierto, el video del icono / «Abrir con» pasa a la ventana (~/.cinecaptions.abrir)"
   },
   {
+   "id": "importar-subtitulos",
+   "grupo": "go",
+   "tema": "Subtítulos que ya tienes (.srt / .vtt) en lugar de transcribir",
+   "claves": [
+    "srt",
+    "vtt",
+    "subtítulos",
+    "importar",
+    "soltar",
+    "transcribir",
+    "youtube",
+    "chip",
+    "idioma detectado",
+    "olvidar idioma"
+   ],
+   "archivos": [
+    "importar_subtitulos.py",
+    "subtitle_transcriber.py",
+    "qt_kit.py"
+   ],
+   "simbolos": [
+    "cargar",
+    "leer",
+    "a_palabras",
+    "es_subtitulo",
+    "_soltar_varios",
+    "_cargar_subtitulos",
+    "_quitar_subtitulos",
+    "olvidar_idioma",
+    "ZonaSoltar"
+   ],
+   "resumen": "soltar un .srt/.vtt en Inicio (solo o con el video): GO usa su texto y sus tiempos en vez de transcribir (chip «Subtítulos» con ✕); el idioma detectado ya no pasa de un video al siguiente"
+  },
+  {
    "id": "nitidez-4k",
    "grupo": "go",
    "tema": "Nitidez en 4K y 5K: todo a la resolución del timeline o del video (v5.82)",

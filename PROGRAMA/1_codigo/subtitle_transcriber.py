@@ -164,6 +164,13 @@ def idioma_detectado(palabras=None):
     return _IDIOMA_DETECTADO.get('v') or _idioma_por_palabras(palabras)
 
 
+def olvidar_idioma():
+    """v6.10: el idioma que detectó Whisper se guardaba para siempre: un GO con la voz de la caché, con Qwen o con subtítulos importados
+    devolvía el idioma del video ANTERIOR (un video en español tras uno en inglés se corregía y planificaba como inglés). GO lo olvida antes
+    de conseguir las palabras de cada video; `transcribe` también."""
+    _IDIOMA_DETECTADO['v'] = None
+
+
 def transcribe(media_path: str, source_lang: str, model_size: str, progress_callback=None, model_loaded_callback=None, status_callback=None,
                contexto: str = ''):
     """Transcribe el audio y devuelve una lista de palabras con timestamps.
@@ -181,6 +188,7 @@ def transcribe(media_path: str, source_lang: str, model_size: str, progress_call
     v5.1: primero el motor Qwen3-ASR (motor_voz) si esta instalado y sabe
     medir este idioma; si no esta o falla, Whisper como siempre.
     """
+    olvidar_idioma()                       # v6.10: el de un video anterior no vale para este (Qwen no lo pone)
     ya_aviso = {'modelo': False}
 
     def _avisar(texto):

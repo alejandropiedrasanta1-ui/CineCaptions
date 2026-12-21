@@ -7638,14 +7638,22 @@ class SubtitleApp(QWidget):
     def dropEvent(self, e):
         e.setDropAction(Qt.DropAction.CopyAction)
         e.accept()
-        for url in e.mimeData().urls():
-            ruta = url.toLocalFile()
-            if ruta:
-                self._soltar_archivo(ruta)
-                break
-    def _soltar_archivo(self, ruta, cambiar_pagina=True):
+        self._soltar_varios([url.toLocalFile() for url in e.mimeData().urls()])     # v6.10: video + subtítulos juntos
+    def _soltar_varios(self, rutas):
+        """v6.10: lo soltado de una vez (en la ventana o en la zona de Inicio). Unos subtítulos (.srt/.vtt) y un video juntos: primero se leen los
+        subtítulos y, cuando están listos, se suelta el video (en Inicio arranca GO: si fuera antes, GO empezaría transcribiendo sin ellos)."""
+        import importar_subtitulos
+        rutas = [r for r in rutas if r]
+        subs = [r for r in rutas if importar_subtitulos.es_subtitulo(r)]
+        otros = [r for r in rutas if not importar_subtitulos.es_subtitulo(r)]
+        if subs and otros:
+            self._soltar_archivo(subs[0], luego=lambda: self._soltar_archivo(otros[0]))
+        elif rutas:
+            self._soltar_archivo((subs or otros)[0])
+    def _soltar_archivo(self, ruta, cambiar_pagina=True, luego=None):
         """Un video o audio soltado en la ventana (o en la zona de Inicio). cambiar_pagina=False (v5.85, el que llega de otra copia: icono o
-        «Abrir con» con la ventana ya abierta): fuera de Inicio queda elegido sin llevarte a Estilos."""
+        «Abrir con» con la ventana ya abierta): fuera de Inicio queda elegido sin llevarte a Estilos. v6.10: unos subtítulos .srt/.vtt quedan
+        listos para el próximo GO (`luego`: lo que se hace cuando están leídos, p. ej. soltar el video que vino con ellos)."""
         p = Path(ruta)
         if not self._entradas_activas:
             registro.aviso(tr('CineCaptions está trabajando: espera a que termine antes de soltar otro video.'), 'GO · soltar archivo')
@@ -7661,6 +7669,9 @@ class SubtitleApp(QWidget):
                 self.aviso_inicio.configure(text=texto)
             except Exception:
                 pass
+            return
+        if p.suffix.lower() in ('.srt', '.vtt'):          # v6.10 (P28): subtítulos que ya tienes, en lugar de transcribir
+            self._cargar_subtitulos(p, luego)
             return
         if p.suffix.lower() not in self.EXTENSIONES_MEDIO:
             registro.aviso(tr('«{n}» no parece un video ni un audio.', n=p.name), 'GO · soltar archivo')
@@ -7681,6 +7692,50 @@ class SubtitleApp(QWidget):
                 despues(120, self._go, self)
         elif cambiar_pagina:
             self.ir_a('estilos')
+    def _cargar_subtitulos(self, p, luego=None):
+        """v6.10 (P28 del plan de mejoras): un .srt/.vtt soltado se lee en un hilo (importar_subtitulos.cargar) y, si vale, el próximo GO usa su
+        texto y sus tiempos en lugar de transcribir; en Inicio sale el chip «Subtítulos» (ámbar, con ✕ para quitarlos). Van con el primer video con
+        el que se usen (_go): soltar otro video los quita."""
+        def trabajo():
+            import importar_subtitulos
+            return importar_subtitulos.cargar(p)
+
+        def fin(r, error):
+            if error is not None or not r:
+                texto = (tr('No pude usar «{n}» como subtítulos: no tiene líneas con texto y tiempos (¿es un .srt o un .vtt?).', n=p.name)
+                         if isinstance(error, ValueError) or not r else tr('No pude leer «{n}»: {e}', n=p.name, e=error))
+                registro.aviso(texto, 'GO · subtítulos')
+                try:
+                    self.aviso_inicio.configure(text=texto)
+                except Exception:
+                    pass
+                return
+            self._subs_importados = r
+            texto = tr('Subtítulos «{n}» listos ({c} líneas): GO usará su texto en lugar de transcribir el audio.', n=p.name, c=r['lineas'])
+            registro.info(texto, 'GO · subtítulos')
+            try:
+                self.aviso_inicio.configure(text=texto)
+            except Exception:
+                pass
+            self._pintar_opciones_go()
+            if luego:
+                luego()
+        _correr_en_hilo(self, trabajo, fin)
+    def _quitar_subtitulos(self, texto=None):
+        """El ✕ del chip «Subtítulos» (o soltar otro video): GO vuelve a transcribir."""
+        subs = getattr(self, '_subs_importados', None)
+        self._subs_importados = None
+        if subs:
+            texto = texto or tr('Quité los subtítulos «{n}»: GO vuelve a transcribir el audio.', n=Path(subs['ruta']).name)
+            registro.info(texto, 'GO · subtítulos')
+            try:
+                self.aviso_inicio.configure(text=texto)
+            except Exception:
+                pass
+        try:
+            self._pintar_opciones_go()
+        except Exception:
+            pass
 
     def _mirar_relevo(self):
         """v5.85: ¿otra copia de CineCaptions dejó un video para esta ventana (_pasar_video_a_la_abierta)? Cada 0,7 s; lo normal es un
@@ -7782,7 +7837,7 @@ class SubtitleApp(QWidget):
         capa.addWidget(fila)
         medio, cm = caja_h(espacio=20)
         zona_t = Tarjeta(margenes=(22, 22, 22, 22))
-        self.zona = ZonaSoltar(self._soltar_archivo)
+        self.zona = ZonaSoltar(self._soltar_archivo, al_soltar_varios=self._soltar_varios)
         cz = QVBoxLayout(self.zona)
         cz.setContentsMargins(24, 26, 24, 26)
         cz.setSpacing(10)
@@ -8009,6 +8064,12 @@ class SubtitleApp(QWidget):
         if estilo_fijo() and hay_varios and not es_guion:
             chips.append(('ph.lock-simple', tr('Solo el estilo {n}', n=estilo_fijo()), None, 'aviso', self._quitar_estilo_fijo,
                           tr('Todos los bloques usan el mismo estilo del pack. Clic: volver a alternar los estilos.'), 'cerrar'))
+        subs = getattr(self, '_subs_importados', None)
+        if subs:                                          # v6.10 (P28): los subtítulos importados cambian el resultado: ámbar y se quitan con un clic
+            nombre_subs = Path(subs['ruta']).name
+            chips.append(('ph.closed-captioning', tr('Subtítulos'), nombre_subs if len(nombre_subs) <= 24 else nombre_subs[:21] + '…', 'aviso',
+                          self._quitar_subtitulos, tr('GO usa el texto y los tiempos de estos subtítulos en lugar de transcribir. Clic: quitarlos.'),
+                          'cerrar'))
         for icono, nombre, valor, tono, fn, ayuda, extra in chips:
             ch = un_clic_ui.ChipGo(icono, nombre, valor, tono, fn, menu=extra == 'menu', cerrar=extra == 'cerrar')
             Tooltip(ch, ayuda)
@@ -8925,6 +8986,12 @@ class SubtitleApp(QWidget):
         if archivo:
             self._ultimo_go_archivo = archivo
             self._marcar_go_en_curso(archivo)
+        subs = getattr(self, '_subs_importados', None)
+        if subs and archivo:                              # v6.10: los subtítulos importados van con el primer video con el que se usan
+            if not subs.get('video'):
+                subs['video'] = str(archivo)
+            elif os.path.normcase(os.path.abspath(subs['video'])) != os.path.normcase(os.path.abspath(str(archivo))):
+                self._quitar_subtitulos(tr('Quité los subtítulos «{n}»: eran de otro video.', n=Path(subs['ruta']).name))
         import resolve_mcp
         hay_mcp = resolve_mcp.ruta_exe() is not None
         puente_por_mcp_caido = False                      # v6.06: el MCP de Studio no arrancó hace poco y el Puente late: este GO va por el Puente
@@ -15827,9 +15894,35 @@ class SubtitleApp(QWidget):
             def on_transcribe_progress(frac):
                 self._punto_control_go()
                 self.msg_queue.put(('progress', frac * transcribe_share))
+            try:
+                st.olvidar_idioma()               # v6.10: el idioma detectado de un video anterior no vale para este (caché, Qwen, subtítulos)
+            except Exception:
+                pass
+            subs = getattr(self, '_subs_importados', None)
             if reusar:
                 words = [dict(w) for w in reusar[0]]
                 self._registrar_sfx_manuales(words)
+            elif subs:
+                # v6.10 (P28 del plan de mejoras): un .srt/.vtt soltado en Inicio: su texto y sus tiempos en lugar de transcribir (importar_subtitulos)
+                words = [dict(w) for w in subs['palabras']]
+                nombre_subs = Path(subs['ruta']).name
+                registro.info(f'Voz: uso los subtítulos importados «{nombre_subs}» ({subs["lineas"]} líneas, {len(words)} palabras): no se transcribe.', 'voz')
+                self.msg_queue.put(('reutilizado', 'voz'))             # (la ETA de GO no cuenta el tiempo de transcribir)
+                try:                                                    # el motor de voz precargado al pulsar GO no se usará
+                    import motor_voz
+                    if motor_voz.modo_gpu() != 'residente':
+                        motor_voz.soltar()
+                except Exception:
+                    pass
+                self.msg_queue.put(('status', tr('Uso tus subtítulos «{n}»: no transcribo el audio.', n=nombre_subs)))
+                self.msg_queue.put(('progress', transcribe_share))
+                try:
+                    dur_video = float(st._duracion_segundos(str(media_path)) or 0)
+                    if dur_video and subs['fin'] > dur_video + 5.0:
+                        registro.aviso(tr('Los subtítulos «{n}» llegan hasta {s} s y el video dura {v} s: ¿son de este video?',
+                                          n=nombre_subs, s=int(subs['fin']), v=int(dur_video)), 'GO · subtítulos')
+                except Exception:
+                    pass
             else:
                 # v5.4.8: la misma voz (mismo video, idioma, motor y modelo) no se transcribe dos veces
                 words = None

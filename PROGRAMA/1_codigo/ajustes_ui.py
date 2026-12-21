@@ -595,6 +595,15 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.11', [
+        'Nuevo: suelta en Inicio unos subtítulos .srt o .vtt (solos o junto con el video) y GO usa su texto y sus tiempos en lugar de transcribir. El chip «Subtítulos» los quita con un clic.',
+        'Los subtítulos van al ritmo de la voz aunque se hable muy rápido (Estilos 3, 4, 5, 7, 8 y 9): antes se iban retrasando y en el Estilo 7 podían acabar después del video.',
+        'Estilos 2 y 6: una URL, un hashtag o una palabra muy larga ya no se salen de la pantalla.',
+        '«Video sin editores» en horizontal: los subtítulos ya no quedan pegados al borde de abajo, bajo la barra del reproductor.',
+        'Neerlandés, turco y polaco traducidos por completo; y en todos los idiomas, las novedades, la página Sonido y las explicaciones de errores ya no salen en español.',
+        'El idioma detectado ya no pasa de un video al siguiente: un video en español después de uno en inglés se corrige en español.',
+        'Explicaciones más claras en el Registro: si se corta el enlace con DaVinci Resolve ya no dice «Sin conexión a internet», y los errores al guardar tus ajustes o al preparar Premiere Pro dicen qué hacer.',
+    ]),
     ('6.10', [
         'Librerías al día en el motor de transcripción y traducción (CTranslate2 4.9.3, huggingface_hub 2.8, PyAV 19.1 y más): las descargas de modelos siguen donde se cortaron y, sin internet, usan lo que ya está descargado.',
         'El programa usa Python 3.15.3 y el motor auxiliar se instala con Python 3.14.11: las últimas correcciones de cada uno.',

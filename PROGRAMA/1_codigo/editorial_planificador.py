@@ -60,7 +60,7 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
     trozos = []
     for frase in G.frases(pal):
         trozos += TP._trozos(pal, frase, forzados)
-    trozos = TP._sin_colgantes(pal, trozos)
+    trozos = TP.juntar_rapidos(pal, TP._sin_colgantes(pal, trozos), minimo=MINIMO)     # v6.10: sin retraso con habla rápida
     fin_total = float(fin_video) if fin_video else pal[-1]['fin'] + 1.5
     horizontal = ancho_tl > alto_tl
     esc = min(float(ancho_tl), alto_tl * 9.0 / 16.0) / 1080.0

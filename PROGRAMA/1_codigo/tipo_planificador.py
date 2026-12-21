@@ -154,6 +154,15 @@ def _sin_colgantes(pal, trozos):
     return [t for t in trozos if t]
 
 
+def juntar_rapidos(pal, trozos, tope=MAX_PALABRAS, minimo=MINIMO):
+    """v6.10 (banco de casos de los 9 estilos): con habla rápida el retraso se sumaba bloque tras bloque (Estilos 5, 8 y 9: 0,54 s tarde a ~5
+    palabras por segundo, 1,1 s a ~7). linea_planificador.juntar_si_se_atrasa junta un bloque con el siguiente cuando este fuera a entrar más de
+    0,3 s tarde, pero solo si juntos no pasan de `tope` palabras (el máximo para el que está maquetado cada estilo: ni la letra ni la caja cambian).
+    A ritmo normal no junta nada. Lo usan este planificador, ambar_, editorial_ y pila_planificador."""
+    import linea_planificador as LP
+    return LP.juntar_si_se_atrasa(trozos, lambda t: pal[t[0]]['t'], minimo, lambda juntos: len(juntos) <= tope)
+
+
 def _clave(pal, trozo, forzados, primera):
     marcadas = [k for k in trozo if k in forzados]
     if marcadas:
@@ -278,7 +287,7 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
     trozos = []
     for frase in G.frases(pal):
         trozos += _trozos(pal, frase, forzados)
-    trozos = _sin_colgantes(pal, trozos)
+    trozos = juntar_rapidos(pal, _sin_colgantes(pal, trozos))
     fin_total = float(fin_video) if fin_video else pal[-1]['fin'] + 1.5
     t0s = [max(0.0, pal[t[0]]['t'] - ADELANTO) for t in trozos]
     cues, plan = [], []

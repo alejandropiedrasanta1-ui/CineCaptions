@@ -274,7 +274,7 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
     trozos = []
     for frase in _frases(pal):
         trozos += _trozos(pal, frase)
-    trozos = _sin_colgantes(pal, trozos)
+    trozos = TP.juntar_rapidos(pal, _sin_colgantes(pal, trozos), tope=MAX_PALABRAS, minimo=MINIMO)     # v6.10: sin retraso con habla rápida
     fin_total = float(fin_video) if fin_video else pal[-1]['fin'] + 1.5
     t0s = [max(0.0, pal[t[0]]['t'] - ADELANTO) for t in trozos]
     cues, plan = [], []

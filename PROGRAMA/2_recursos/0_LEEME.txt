@@ -100,7 +100,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     iconos_programas\   (2 archivos)
         premiere.png
         resolve.png
-    locales\   (11 archivos)  — textos de la interfaz en en, pt, fr, de, it, ja, ko, zh, ru, nl, tr, pl (la clave es el español)
+    locales\   (14 archivos)  — textos de la interfaz en en, pt, fr, de, it, ja, ko, zh, ru, nl, tr, pl (la clave es el español)
         .cf\   (1 archivos)
         de.json
         desktop.ini
@@ -109,8 +109,11 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         it.json
         ja.json
         ko.json
+        nl.json
+        pl.json
         pt.json
         ru.json
+        tr.json
         zh.json
     motions_resolve\   (17 archivos)
         Edit\   (15 archivos)

@@ -139,6 +139,9 @@ $sobran = @((@(Get-ChildItem -LiteralPath $salida -Filter 'Instalar_CineCaptions
 foreach ($s in $sobran) { [IO.File]::Delete($s.FullName); Write-Host "    quitado: $($s.Name)" }
 & $vpy (Join-Path $raiz '3_compilar\sincronizar_version.py') --comprobar
 if ($LASTEXITCODE -ne 0) { throw 'Los scripts de Resolve no coinciden con la version del programa' }
+# v6.10: solo aviso (no para): textos de la interfaz o notas de version sin traducir salen en espanol en los otros 11 idiomas
+& $vpy (Join-Path $raiz '3_compilar\auditar_traducciones.py') --comprobar | Out-Null
+if ($LASTEXITCODE -ne 0) { Write-Host '    AVISO: hay textos sin traducir (python 3_compilar\auditar_traducciones.py --todos)' -ForegroundColor Yellow }
 $huellaFinal = HuellaFuentes
 [IO.File]::WriteAllText($estadoRuta, ('{{"version": "{0}", "huella": "{1}", "fecha": "{2}"}}' -f $version, $huellaFinal, (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')), $utf8)
 Paso ("LISTO: {0}  ({1:N0} MB)" -f (Split-Path $exeNuevo -Leaf), ((Get-Item -LiteralPath $exeNuevo).Length / 1MB))

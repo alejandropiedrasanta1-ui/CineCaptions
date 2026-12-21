@@ -38,6 +38,11 @@ M.instalar_scripts_en_resolve = instalador_scripts.instalar_scripts_en_resolve =
 
 from PySide6.QtWidgets import QApplication, QWidget, QLabel, QAbstractButton
 app = QApplication.instance() or QApplication([])
+# v6.10: el despachador que en la app crea qt_kit.crear_app: sin él, lo que la interfaz manda a un hilo (correr_en_hilo) nunca volvía a la
+# ventana y el humo no probaba ninguna de esas respuestas
+import qt_kit
+if qt_kit._DESPACHADOR is None:
+    qt_kit._DESPACHADOR = qt_kit._Despachador()
 lineas = []
 
 

@@ -162,6 +162,10 @@ def _cargar(codigo):
         nombres = datos.get('idiomas') or {}
     except (OSError, ValueError, AttributeError):
         pass
+    # v6.10: el selector ofrece nl, tr y pl desde la 5.71 pero sus catálogos nunca llegaron a 2_recursos/locales: quien los elegía veía TODO en
+    # español. Sin catálogo (o vacío), el inglés: para un usuario neerlandés, turco o polaco es mucho más legible.
+    if not textos and codigo not in ('es', 'en'):
+        return _cargar('en')
     return textos, nombres
 
 

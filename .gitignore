@@ -47,3 +47,7 @@ WEB CINECAPTIONS/
 
 # 2026-11-29: instrucciones internas de la IA: solo en este PC, nunca al repositorio publico
 CLAUDE.md
+
+# 2026-12-18 (pedido del usuario): copia en E: de lo que el programa usa del disco C: (modelos, DaVinciSubtitles con licencia y
+# preferencias, memoria de Claude) para que formatear Windows no lo borre. Datos personales y ~7 GB: NUNCA a Git.
+PROGRAMA/8_respaldo_pc/

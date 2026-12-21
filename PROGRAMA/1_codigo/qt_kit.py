@@ -2720,10 +2720,12 @@ class Pasos(QWidget):
 
 
 class ZonaSoltar(QFrame):
-    """La zona punteada de «Inicio»: se le puede soltar un video o audio."""
-    def __init__(self, al_soltar=None, padre=None):
+    """La zona punteada de «Inicio»: se le puede soltar un video o audio. v6.10: con `al_soltar_varios`, todo lo soltado de una vez (el video
+    y sus subtítulos .srt/.vtt) va junto a esa función; sin él, solo el primero a `al_soltar`, como antes."""
+    def __init__(self, al_soltar=None, padre=None, al_soltar_varios=None):
         super().__init__(padre)
         self._al_soltar = al_soltar
+        self._al_soltar_varios = al_soltar_varios
         self._encima = False
         self.setAcceptDrops(True)
         self.setMinimumHeight(220)
@@ -2747,6 +2749,9 @@ class ZonaSoltar(QFrame):
         e.accept()
         self._encima = False
         self.update()
+        if self._al_soltar_varios:
+            self._al_soltar_varios([url.toLocalFile() for url in e.mimeData().urls() if url.toLocalFile()])
+            return
         for url in e.mimeData().urls():
             ruta = url.toLocalFile()
             if ruta and self._al_soltar:

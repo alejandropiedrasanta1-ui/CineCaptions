@@ -237,6 +237,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         IA de texto local (Qwen3): corrige, elige palabras clave y emojis virales, quita signos.
     idioma_ui.py
         el idioma de la interfaz en Ajustes: panel de tarjetas con banderas dibujadas que ondean (13 idiomas).
+    importar_subtitulos.py
+        subtítulos que ya tienes (.srt / .vtt) en lugar de transcribir: el texto y los tiempos de cada línea, palabra a palabra.
     instalador_scripts.py
         copia los scripts de CineCaptions al menú de DaVinci Resolve y comprueba que estén al día.
     instalar_fuentes.py
