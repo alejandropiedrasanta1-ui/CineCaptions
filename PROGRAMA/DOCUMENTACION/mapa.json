@@ -2498,6 +2498,35 @@
    "resumen": "RESUMEN.md (1 página) + mapa.json/temas/*.md (por tema) + MCP mapa/simbolo/modulo/cambios; LEEME.txt y REGISTRO son archivo, no se leen enteros"
   },
   {
+   "id": "ahorro-tokens",
+   "grupo": "general",
+   "tema": "Gastar pocos tokens con Claude Code (medición, candados y reglas)",
+   "claves": [
+    "tokens",
+    "ahorro",
+    "gastar",
+    "contexto",
+    "sesion",
+    "compactacion",
+    "cache",
+    "gancho",
+    "hook",
+    "candado",
+    "medir",
+    "conectores",
+    "subagentes",
+    "limite"
+   ],
+   "archivos": [
+    "herramientas_dev/medir_tokens.py"
+   ],
+   "simbolos": [
+    "leer_sesion",
+    "carpeta_del_proyecto"
+   ],
+   "resumen": "El 98 % del gasto era releer la conversación: compactación a 250k, una tarea = una sesión, candados en .claude/settings.json (deny y ganchos lectura_grande/aviso_contexto) y medir_tokens.py"
+  },
+  {
    "id": "acoplamientos",
    "grupo": "general",
    "tema": "Si cambias X, cambia también Y (acoplamientos)",

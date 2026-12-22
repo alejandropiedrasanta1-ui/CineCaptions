@@ -12,6 +12,11 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-21 18:30  ·  v6.11  ·  cambio explicado
+    Ahorro de tokens (2026-12-21): medido que el 98 % del gasto era releer la conversacion en cada paso (sesion de 907k), no el proyecto. Compactacion automatica de 1M a 250k (settings del usuario), candados en .claude/settings.json (deny de lectura y de 6 servidores MCP que aqui no se usan, salida de comandos a 8000 caracteres, lista de skills mas corta), ganchos lectura_grande.py (bloquea un Read de mas de 60 KB de golpe) y aviso_contexto.py (avisa al pasar de 150k), reglas en CLAUDE.md y herramientas_dev/medir_tokens.py. Tema: ahorro-tokens.
+    nuevos (1):
+      + 1_codigo/herramientas_dev/medir_tokens.py
+
 2026-12-21 17:22  ·  v6.11  ·  (automático)
     modificados (34):
       ~ 1_codigo/ajustes_ui.py

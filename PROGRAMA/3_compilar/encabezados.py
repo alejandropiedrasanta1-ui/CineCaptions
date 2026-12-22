@@ -78,6 +78,7 @@ DESCRIPCIONES = {
     '1_codigo/herramientas_dev/resolve_falso.py': 'un DaVinci Resolve FALSO en memoria para probar los scripts de colocación (colocar_efectos.py) sin el Resolve del usuario.',
     '1_codigo/herramientas_dev/_voz_sapi.py': 'una voz LIMPIA de referencia (SAPI de Windows, por COM) para los casos sintéticos de probar_director_sonido.py.',
     '1_codigo/director_sonido_epidemic.py': '«AI Sound Director»: cliente de la API de Epidemic Sound (solo backend; la clave, solo del entorno).',
+    '1_codigo/herramientas_dev/medir_tokens.py': 'mide dónde se van los tokens de Claude Code en este proyecto: conversación releída, pico de contexto por sesión y qué herramientas y archivos meten más texto',
     '1_codigo/herramientas_dev/probar_epidemic.py': 'prueba SEGURA del cliente de Epidemic Sound del AI Sound Director (nunca enseña la clave).',
     '1_codigo/director_sonido_sintesis.py': '«AI Sound Director»: sonido PROCEDURAL diseñado alrededor de cada movimiento (no un WAV genérico).',
     '1_codigo/director_sonido_fuentes.py': '«AI Sound Director»: de dónde sale cada sonido (SOUND ASSET STRATEGY) y el QUALITY GATE de cada archivo.',
