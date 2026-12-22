@@ -1,29 +1,29 @@
 {
   "estable": {
-    "version": "6.10.0",
-    "notas": "• Librerías al día en el motor de transcripción y traducción (CTranslate2 4.9.3, huggingface_hub 2.8, PyAV 19.1 y más): las descargas de modelos siguen donde se cortaron y, sin internet, usan lo que ya está descargado.\r\n• El programa usa Python 3.15.3 y el motor auxiliar se instala con Python 3.14.11: las últimas correcciones de cada uno.\r\n• Estado del sistema ya no marca «PyAV con problemas» cuando PyAV está bien.\r\n• Edición PRO: repetir GO sobre el mismo video ya no vuelve a buscar a las personas, aunque hayas cerrado el programa.",
-    "fecha": "2026-12-17",
+    "version": "6.11.0",
+    "notas": "• Nuevo: suelta en Inicio unos subtítulos .srt o .vtt (solos o junto con el video) y GO usa su texto y sus tiempos en lugar de transcribir. El chip «Subtítulos» los quita con un clic.\r\n• Los subtítulos van al ritmo de la voz aunque se hable muy rápido (Estilos 3, 4, 5, 7, 8 y 9): antes se iban retrasando y en el Estilo 7 podían acabar después del video.\r\n• Estilos 2 y 6: una URL, un hashtag o una palabra muy larga ya no se salen de la pantalla.\r\n• «Video sin editores» en horizontal: los subtítulos ya no quedan pegados al borde de abajo, bajo la barra del reproductor.\r\n• Neerlandés, turco y polaco traducidos por completo; y en todos los idiomas, las novedades, la página Sonido y las explicaciones de errores ya no salen en español.\r\n• El idioma detectado ya no pasa de un video al siguiente: un video en español después de uno en inglés se corrige en español.\r\n• Explicaciones más claras en el Registro: si se corta el enlace con DaVinci Resolve ya no dice «Sin conexión a internet», y los errores al guardar tus ajustes o al preparar Premiere Pro dicen qué hacer.",
+    "fecha": "2026-12-21",
     "archivos": {
       "windows": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.10/Instalar_CineCaptions_6.10.exe",
-        "sha256": "f7cf7b0db977ca9ed276fa262f59c7665ad00b04f2c199ee6e57d99eb16d5119",
-        "tam": 773426370
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.11/Instalar_CineCaptions_6.11.exe",
+        "sha256": "2f55bc1c42b99b7f386ad1f06e026c36fc4c96855f1fe00ea5700c5016cf257c",
+        "tam": 774618854
       },
       "mac_arm64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.10/CineCaptions_Mac_AppleSilicon_6.10.dmg",
-        "sha256": "440a9b58fcc86bac37ffcbbbf40ae521deb1d566fbf59244102ca3aa738319df",
-        "tam": 753855317
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.11/CineCaptions_Mac_AppleSilicon_6.11.dmg",
+        "sha256": "414eca2e14d84a4ed1ccde1cb83552cbca1b211cfecc9ec074ec72a4b33553d5",
+        "tam": 755329271
       },
       "mac_x86_64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.10/CineCaptions_Mac_Intel_6.10.dmg",
-        "sha256": "086ea5537a07c4f02c275a8c868197323e502d479d843102c840a8a94e6cad21",
-        "tam": 777048281
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.11/CineCaptions_Mac_Intel_6.11.dmg",
+        "sha256": "c058938ebf85b51a858737fad1c04111b026d0b6f0605d17fd88066c37bf188d",
+        "tam": 778186115
       }
     }
   },
   "firma": {
     "alg": "ed25519",
     "clave": "984324e2",
-    "valor": "X0oPzeqd2+MUCBXDQQfBJsqt6Sdk3g+khyAUIdJuWG8Q90uKO5EZMoXuFcTtkJ3PHyQa7yg+31l9XEfzx5+VBw=="
+    "valor": "9IXQkyX+Ap35vKmdflFlpnmbZsueaVcYnDiRlFPWKN12XeY7VcT024U29TQ2XxoBoCuOp1CZ/FoALrHXDioTBA=="
   }
 }
