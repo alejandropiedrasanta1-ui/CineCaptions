@@ -1,29 +1,29 @@
 {
   "estable": {
-    "version": "6.11.0",
-    "notas": "• Nuevo: suelta en Inicio unos subtítulos .srt o .vtt (solos o junto con el video) y GO usa su texto y sus tiempos en lugar de transcribir. El chip «Subtítulos» los quita con un clic.\r\n• Los subtítulos van al ritmo de la voz aunque se hable muy rápido (Estilos 3, 4, 5, 7, 8 y 9): antes se iban retrasando y en el Estilo 7 podían acabar después del video.\r\n• Estilos 2 y 6: una URL, un hashtag o una palabra muy larga ya no se salen de la pantalla.\r\n• «Video sin editores» en horizontal: los subtítulos ya no quedan pegados al borde de abajo, bajo la barra del reproductor.\r\n• Neerlandés, turco y polaco traducidos por completo; y en todos los idiomas, las novedades, la página Sonido y las explicaciones de errores ya no salen en español.\r\n• El idioma detectado ya no pasa de un video al siguiente: un video en español después de uno en inglés se corrige en español.\r\n• Explicaciones más claras en el Registro: si se corta el enlace con DaVinci Resolve ya no dice «Sin conexión a internet», y los errores al guardar tus ajustes o al preparar Premiere Pro dicen qué hacer.",
-    "fecha": "2026-12-21",
+    "version": "6.12.0",
+    "notas": "• La voz carga antes: el primer texto aparece unos segundos más rápido y, en «Video sin editores», el siguiente GO ya no espera a que vuelva a cargar.\r\n• Las cifras salen como las dices: «7,5 %», «250 metros» o «3,5 millones» en tarjetas y gráficas, sin datos inventados, y el anillo de porcentaje se llena en su proporción.\r\n• Tus efectos de sonido puestos a mano en una pista «SFX» de DaVinci Resolve ya no se borran al generar.\r\n• Cancelar GO cancela de verdad en cualquier momento, y un video largo ya no se coloca dos veces.\r\n• Con un video sin sonido, GO lo dice al momento; y recién actualizado y sin internet, la voz sigue funcionando.\r\n• Subtítulos .srt y .vtt: las frases repetidas y dos personas hablando a la vez ya no se pierden.\r\n• Emojis más acertados en español, inglés, francés, italiano y alemán, y el corrector arregla más faltas («aorra», «enpezamos»).\r\n• Dos videos con el mismo nombre en carpetas distintas ya no comparten sus correcciones.\r\n• Librerías al día: PyTorch 2.16, Transformers 5.27, Remotion 4.0.551 y más.",
+    "fecha": "2026-12-24",
     "archivos": {
       "windows": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.11/Instalar_CineCaptions_6.11.exe",
-        "sha256": "2f55bc1c42b99b7f386ad1f06e026c36fc4c96855f1fe00ea5700c5016cf257c",
-        "tam": 774618854
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.12/Instalar_CineCaptions_6.12.exe",
+        "sha256": "a4db014cf756db958f2c0c5959677cddb443ec90e64fe90f3716cdc1055b4335",
+        "tam": 775156452
       },
       "mac_arm64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.11/CineCaptions_Mac_AppleSilicon_6.11.dmg",
-        "sha256": "414eca2e14d84a4ed1ccde1cb83552cbca1b211cfecc9ec074ec72a4b33553d5",
-        "tam": 755329271
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.12/CineCaptions_Mac_AppleSilicon_6.12.dmg",
+        "sha256": "989c45d3dab9d8cdb5bfb3a203c83912a23cfa9832428088def2bf8382d6ce11",
+        "tam": 755861118
       },
       "mac_x86_64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.11/CineCaptions_Mac_Intel_6.11.dmg",
-        "sha256": "c058938ebf85b51a858737fad1c04111b026d0b6f0605d17fd88066c37bf188d",
-        "tam": 778186115
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.12/CineCaptions_Mac_Intel_6.12.dmg",
+        "sha256": "81da6011fe18807a5c7e07d0cbe05998731073fbd08f60017cd48fd5f7e279af",
+        "tam": 778833068
       }
     }
   },
   "firma": {
     "alg": "ed25519",
     "clave": "984324e2",
-    "valor": "9IXQkyX+Ap35vKmdflFlpnmbZsueaVcYnDiRlFPWKN12XeY7VcT024U29TQ2XxoBoCuOp1CZ/FoALrHXDioTBA=="
+    "valor": "OC4leCfxyT1+Zlf8ZOfY0ozMlTFZjtoZO5Klwo0b/fk2eFRDkTzLUqon0FuCu30srpG4KG8LRyLb5Uqdtq/5Aw=="
   }
 }
