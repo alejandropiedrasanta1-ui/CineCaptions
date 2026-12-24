@@ -47,7 +47,7 @@ var assertOptionalBoolean = (value, name) => {
 
 /***/ },
 
-/***/ 8840
+/***/ 6009
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -55,12 +55,33 @@ var assertOptionalBoolean = (value, name) => {
 /* harmony export */   Ms: () => (/* binding */ applyWebGpuProjection),
 /* harmony export */   RA: () => (/* binding */ applyWebGlProjection),
 /* harmony export */   VO: () => (/* binding */ cleanupWebGlProjection),
+/* harmony export */   YM: () => (/* binding */ SAMPLE_LONGITUDE_GLSL),
 /* harmony export */   o6: () => (/* binding */ cleanupWebGpuProjection),
-/* harmony export */   vc: () => (/* binding */ setupWebGpuProjection)
+/* harmony export */   vc: () => (/* binding */ setupWebGpuProjection),
+/* harmony export */   z: () => (/* binding */ SAMPLE_LONGITUDE_WGSL)
 /* harmony export */ });
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3947);
 // src/webgl-projection-runtime.ts
 
+var SAMPLE_LONGITUDE_GLSL = `
+vec4 sampleLongitude(vec2 uv) {
+  vec4 rect = uParams[3];
+  vec2 resolution = uParams[0].xy;
+  vec2 textureUv = (rect.xy + uv * rect.zw) / resolution;
+  textureUv.y = 1.0 - textureUv.y;
+  float texel = 1.0 / float(textureSize(uSource, 0).x);
+  float left = rect.x / resolution.x;
+  float right = (rect.x + rect.z) / resolution.x;
+  float fromLeft = (textureUv.x - left) / texel;
+  float fromRight = (right - textureUv.x) / texel;
+  if ((left > 0.0 || right < 1.0) && min(fromLeft, fromRight) < 0.5) {
+    vec4 first = textureLod(uSource, vec2(left + texel * 0.5, textureUv.y), 0.0);
+    vec4 last = textureLod(uSource, vec2(right - texel * 0.5, textureUv.y), 0.0);
+    return mix(last, first, fromLeft < fromRight ? 0.5 + fromLeft : 0.5 - fromRight);
+  }
+  return textureLod(uSource, textureUv, 0.0);
+}
+`;
 var setupWebGlProjection = (target, shader) => {
   const gl = target.getContext("webgl2");
   if (!gl)
@@ -149,6 +170,23 @@ var cleanupWebGlProjection = ({
 };
 
 // src/webgpu-projection-runtime.ts
+var SAMPLE_LONGITUDE_WGSL = `
+fn sampleLongitude(uv: vec2f) -> vec4f {
+  let rect = params.contentRect;
+  let textureUv = (rect.xy + uv * rect.zw) / params.resolution;
+  let texel = 1.0 / f32(textureDimensions(source).x);
+  let left = rect.x / params.resolution.x;
+  let right = (rect.x + rect.z) / params.resolution.x;
+  let fromLeft = (textureUv.x - left) / texel;
+  let fromRight = (right - textureUv.x) / texel;
+  if ((left > 0 || right < 1) && min(fromLeft, fromRight) < 0.5) {
+    let first = textureSampleLevel(source, sourceSampler, vec2f(left + texel * 0.5, textureUv.y), 0);
+    let last = textureSampleLevel(source, sourceSampler, vec2f(right - texel * 0.5, textureUv.y), 0);
+    return mix(last, first, select(0.5 - fromRight, 0.5 + fromLeft, fromLeft < fromRight));
+  }
+  return textureSampleLevel(source, sourceSampler, textureUv, 0);
+}
+`;
 var deviceResources = new WeakMap;
 var lostDevices = new WeakSet;
 var cleanupWebGpuProjection = (state) => {
@@ -339,7 +377,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {
@@ -385,7 +423,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   sphere: () => (/* binding */ sphere)
 /* harmony export */ });
-/* harmony import */ var _index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8840);
+/* harmony import */ var _index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6009);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3947);
@@ -406,6 +444,7 @@ struct Params {
   shading: f32,
   faces: f32,
   rotation: vec4f,
+  contentRect: vec4f,
 }
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var sourceSampler: sampler;
@@ -416,11 +455,12 @@ struct Params {
   return vec4f(positions[index], 0, 1);
 }
 
+${_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .SAMPLE_LONGITUDE_WGSL */ .z}
 fn sampleFace(normal: vec3f, inverse: mat3x3f) -> vec4f {
   let local = inverse * normal;
   // Longitude wraps at the seam; latitude spans the complete image height.
   let uv = vec2f(fract(atan2(local.x, local.z) / 6.28318530718 + 0.5), asin(clamp(local.y, -1.0, 1.0)) / 3.14159265359 + 0.5);
-  let color = textureSampleLevel(source, sourceSampler, uv, 0);
+  let color = sampleLongitude(uv);
   let shade = mix(1.0, abs(normal.z), params.shading);
   return vec4f(color.rgb * shade, color.a);
 }
@@ -428,7 +468,11 @@ fn sampleFace(normal: vec3f, inverse: mat3x3f) -> vec4f {
 @fragment fn fragment(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let p = (position.xy - params.center) / params.radius;
   let distanceSquared = dot(p, p);
-  let coverage = 1.0 - smoothstep(1.0 - fwidth(distanceSquared), 1.0, distanceSquared);
+  // Evaluate the antialiasing footprint on the element's original 2x2 fragment grid.
+  let localPixel = position.xy - params.contentRect.xy;
+  let quadCenter = params.contentRect.xy + 2.0 * floor(localPixel * 0.5) + 1.0;
+  let footprint = 2.0 * dot(abs(quadCenter - params.center), vec2f(1)) / (params.radius * params.radius);
+  let coverage = 1.0 - smoothstep(1.0 - footprint, 1.0, distanceSquared);
   if (distanceSquared >= 1.0) { return vec4f(0); }
   let z = sqrt(1.0 - distanceSquared);
   let s = sin(params.rotation.xyz);
@@ -449,13 +493,14 @@ fn sampleFace(normal: vec3f, inverse: mat3x3f) -> vec4f {
 var SPHERE_WEBGL_SHADER = `#version 300 es
 precision highp float;
 uniform sampler2D uSource;
-uniform vec4 uParams[3];
+uniform vec4 uParams[4];
 out vec4 fragColor;
+${_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .SAMPLE_LONGITUDE_GLSL */ .YM}
 vec4 sampleFace(vec3 normal, mat3 inverseRotation) {
   vec3 local = inverseRotation * normal;
   // Longitude wraps at the seam; latitude spans the complete image height.
   vec2 uv = vec2(fract(atan(local.x, local.z) / 6.28318530718 + 0.5), asin(clamp(local.y, -1.0, 1.0)) / 3.14159265359 + 0.5);
-  vec4 color = textureLod(uSource, vec2(uv.x, 1.0 - uv.y), 0.0);
+  vec4 color = sampleLongitude(uv);
   float shade = mix(1.0, abs(normal.z), uParams[1].z);
   return vec4(color.rgb * shade, color.a);
 }
@@ -463,7 +508,14 @@ vec4 sampleFace(vec3 normal, mat3 inverseRotation) {
 vec4 project(vec2 position) {
   vec2 p = (position - uParams[0].zw) / uParams[1].x;
   float distanceSquared = dot(p, p);
-  float coverage = 1.0 - smoothstep(1.0 - fwidth(distanceSquared), 1.0, distanceSquared);
+  // WebGL fragment quads start at the bottom-left of the original element.
+  vec2 localPixel = position - uParams[3].xy;
+  localPixel.y = uParams[3].w - localPixel.y;
+  vec2 quadCenter = 2.0 * floor(localPixel * 0.5) + 1.0;
+  quadCenter.y = uParams[3].w - quadCenter.y;
+  quadCenter += uParams[3].xy;
+  float footprint = 2.0 * dot(abs(quadCenter - uParams[0].zw), vec2(1)) / (uParams[1].x * uParams[1].x);
+  float coverage = 1.0 - smoothstep(1.0 - footprint, 1.0, distanceSquared);
   if (distanceSquared >= 1.0) { return vec4(0); }
   float z = sqrt(1.0 - distanceSquared);
   vec3 s = sin(uParams[2].xyz);
@@ -543,14 +595,14 @@ var resolve = (params) => ({
   render: params.render ?? DEFAULT_RENDER,
   shading: params.shading ?? DEFAULT_SHADING
 });
-var getUniformData = (params, width, height) => {
+var getUniformData = (params, width, height, contentRect) => {
   const r = resolve(params);
   const radians = Math.PI / 180;
   return new Float32Array([
     width,
     height,
-    r.position[0] * width,
-    r.position[1] * height,
+    contentRect.x + r.position[0] * contentRect.width,
+    contentRect.y + r.position[1] * contentRect.height,
     r.radius,
     0,
     r.shading,
@@ -558,13 +610,17 @@ var getUniformData = (params, width, height) => {
     r.rotationX % 360 * radians,
     r.rotationY % 360 * radians,
     r.rotationZ % 360 * radians,
-    0
+    0,
+    contentRect.x,
+    contentRect.y,
+    contentRect.width,
+    contentRect.height
   ]);
 };
 var sphere = remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffect({
   type: "remotion/sphere",
   label: "sphere()",
-  documentationLink: "https://www.remotion.dev/docs/effects/sphere",
+  documentationLink: "https://www.remotion.dev/effects/sphere",
   schema: sphereSchema,
   validateParams: (params) => {
     (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertEffectParamsObject */ .db)(params, "Sphere");
@@ -581,7 +637,7 @@ var sphere = remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffect({
     if (r.radius <= 0) {
       throw new TypeError('"radius" must be greater than 0');
     }
-    ;(0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .validateUnitInterval */ .yk)(r.shading, "shading");
+    (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .validateUnitInterval */ .yk)(r.shading, "shading");
     if (params.position !== undefined && (!Array.isArray(params.position) || params.position.length !== 2 || !Number.isFinite(params.position[0]) || !Number.isFinite(params.position[1]))) {
       throw new TypeError('"position" must contain two finite numbers');
     }
@@ -595,34 +651,50 @@ var sphere = remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffect({
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuProjection */ .vc)(target, "sphere"),
-      apply: ({ source, width, height, params, state, gpuDevice }) => {
+      setup: (target) => (0,_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuProjection */ .vc)(target, "sphere"),
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        gpuDevice
+      }) => {
         if (!gpuDevice) {
           throw new Error("A WebGPU device is required for the sphere effect");
         }
-        ;(0,_index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuProjection */ .Ms)({
+        (0,_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuProjection */ .Ms)({
           source,
           width,
           height,
           state,
           device: gpuDevice,
           shader: SPHERE_SHADER,
-          uniformData: getUniformData(params, width, height)
+          uniformData: getUniformData(params, width, height, contentRect)
         });
       },
-      cleanup: _index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuProjection */ .o6
+      cleanup: _index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuProjection */ .o6
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGlProjection */ .Ai)(target, SPHERE_WEBGL_SHADER),
-      apply: ({ source, width, height, params, state, flipSourceY }) => (0,_index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGlProjection */ .RA)({
+      setup: (target) => (0,_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGlProjection */ .Ai)(target, SPHERE_WEBGL_SHADER),
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => (0,_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGlProjection */ .RA)({
         source,
         width,
         height,
         state,
         flipSourceY,
-        uniformData: getUniformData(params, width, height)
+        uniformData: getUniformData(params, width, height, contentRect)
       }),
-      cleanup: _index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGlProjection */ .VO
+      cleanup: _index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGlProjection */ .VO
     })
   }
 });

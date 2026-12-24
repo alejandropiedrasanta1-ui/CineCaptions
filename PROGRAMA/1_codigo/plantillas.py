@@ -7,6 +7,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+import archivos_seguros
 import packs_drt
 from i18n import tr
 CARPETA_USUARIO = Path.home() / 'DaVinciSubtitles'
@@ -33,7 +34,7 @@ def guardar_descripcion(nombre, texto):
         descripciones.pop(str(nombre), None)
     try:
         CARPETA_PACKS.mkdir(parents=True, exist_ok=True)
-        ARCHIVO_DESCRIPCIONES.write_text(json.dumps(descripciones, ensure_ascii=False, indent=2), encoding='utf-8')
+        archivos_seguros.escribir_json(ARCHIVO_DESCRIPCIONES, descripciones, indent=2)       # v6.12: atómico: cortado a medias se leía vacío y se perdían todas
     except Exception:
         return
 ROLES = ('context', 'main', 'complement')
@@ -617,6 +618,19 @@ def listar_packs():
         _MEMO_PACKS['firma'] = firma
         _MEMO_PACKS['packs'] = list(packs)
         return packs
+_ESTROPEADOS = set()
+
+
+def _pack_estropeado(carpeta, e):
+    if str(carpeta) not in _ESTROPEADOS:                   # (una vez por sesión)
+        _ESTROPEADOS.add(str(carpeta))
+        try:
+            import registro
+            registro.aviso(f'El pack «{Path(carpeta).name}» tiene su pack.json estropeado y no lo muestro ({type(e).__name__}: {e}). Vuelve a importarlo.', 'packs')
+        except Exception:
+            pass
+
+
 def _listar_packs():
     packs = packs_incorporados()
     raiz = carpeta_de_packs()
@@ -625,7 +639,11 @@ def _listar_packs():
             if not carpeta.is_dir():
                 continue
             else:
-                pack = cargar(carpeta)
+                try:
+                    pack = cargar(carpeta)
+                except Exception as e:                     # v6.12: UN pack con el pack.json estropeado dejaba la lista de estilos entera vacía
+                    pack = None
+                    _pack_estropeado(carpeta, e)
                 if pack is None:
                     continue
                 else:
@@ -673,8 +691,7 @@ def guardar_formato(nombre, formato, sets, base=None, resolucion=None):
         bloque['resolucion'] = [int(resolucion[0]), int(resolucion[1])]
     datos['formatos'][formato] = bloque
 
-    ruta.write_text(json.dumps(datos, indent=2, ensure_ascii=False),
-                    encoding='utf-8')
+    archivos_seguros.escribir_json(ruta, datos, indent=2)
     return carpeta
 def estilos_para_medir(nombre):
     """{formato: {\"rol|n\": {font, style, size, tracking}}} del pack elegido\n    (v3.3.1): lo que la app necesita para MEDIR el ancho de una linea con\n    la tipografia del pack y poner el emoji al final (pedido literal:\n    «que pertenezca a la linea de la palabra»). Manda el .drb cuando lo\n    hay (es el diseño que se importa — leccion v1.0.56); si no, los\n    valores del pack.json. \"auto\" = el pack incorporado; \"media_pool\" o un\n    pack de basicos = {} (sin estilo medible el gemelo pone el emoji\n    encima del bloque, como en la v3.3.0). Nunca lanza.\n    """
@@ -708,7 +725,12 @@ def buscar_pack(nombre):
     if nombre in ['auto', 'media_pool', '', None]:
         return
     else:
-        directo = cargar(carpeta_de_packs() / nombre_seguro(nombre))
+        carpeta = carpeta_de_packs() / nombre_seguro(nombre)
+        try:
+            directo = cargar(carpeta)
+        except Exception as e:
+            directo = None
+            _pack_estropeado(carpeta, e)
         if directo is not None:
             return directo
         else:
@@ -740,7 +762,7 @@ def guardar_drt(nombre, formato, ruta_drt):
             datos['formatos'].setdefault(formato, {})
             datos['formatos'][formato].update({'drt': f'{formato}/pack.drt', 'origen': origen.name})
             try:
-                (carpeta / 'pack.json').write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding='utf-8')
+                archivos_seguros.escribir_json(carpeta / 'pack.json', datos, indent=2)
             except OSError as exc:
                 return (None, [tr('No pude escribir pack.json: {exc}', exc=exc)])
             pack = cargar(carpeta)
@@ -772,7 +794,7 @@ def guardar_drb(nombre, formato, ruta_drb):
             datos['formatos'].setdefault(formato, {})
             datos['formatos'][formato].update({'drb': f'{formato}/pack.drb', 'origen': origen.name})
             try:
-                (carpeta / 'pack.json').write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding='utf-8')
+                archivos_seguros.escribir_json(carpeta / 'pack.json', datos, indent=2)
             except OSError as exc:
                 return (None, [tr('No pude escribir pack.json: {exc}', exc=exc)])
             pack = cargar(carpeta)

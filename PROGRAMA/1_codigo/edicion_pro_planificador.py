@@ -24,6 +24,7 @@ from pathlib import Path
 import re
 import unicodedata
 
+import numeros_hablados
 import zona_segura as ZS
 
 # ----------------------------------------------------------------------------------------------------------- géneros (estilos de video)
@@ -239,6 +240,8 @@ NUM_PALABRAS = {
     'fifteen': 15, 'twenty': 20, 'thirty': 30, 'forty': 40, 'fifty': 50, 'hundred': 100, 'thousand': 1000,
     'dois': 2, 'três': 3, 'quatro': 4, 'oito': 8, 'dez': 10, 'quinze': 15, 'vinte': 20, 'cem': 100,
 }
+_LOCAL_COMIDA = set('restaurante restaurant restaurantes reserva reservas reservar reservacion mesa mesas menu carta local sucursal sucursales chef cafeteria '
+                    'cafe bar pizzeria taqueria panaderia visitanos esperamos domicilio pedidos table tables booking reserve cardapio'.split())
 _NO_CIFRA = {'un', 'una', 'uno', 'a', 'one', 'um', 'uma'}       # «un día», «a house»: no son datos
 _CTA = ('llama', 'llamanos', 'llámanos', 'escribenos', 'escríbenos', 'contactanos', 'contáctanos', 'reserva', 'reservá', 'agenda', 'visitanos', 'visítanos',
         'siguenos', 'síguenos', 'suscribete', 'suscríbete', 'comenta', 'link', 'enlace', 'whatsapp', 'dm', 'mensaje',
@@ -387,10 +390,19 @@ def candidatos(palabras, frases, pesos=None, idioma='es'):
         ws = [_txt(palabras[i]) for i in idx]
         lw = [plegar(w) for w in ws]
         # cifras: «3 acres», «15 años», «40 %», «$12»
-        for j, w in enumerate(ws):
-            if _es_numero(w):
+        # v6.12: la cifra ENTERA (numeros_hablados): «doscientos cincuenta metros» daba «50 METROS» y «80 por ciento», nada
+        for g in numeros_hablados.grupos(ws):
+            j, w, ult = g['ini'], ws[g['ini']], g['fin'] - 1
+            if g['fin'] - g['ini'] > 1 or _es_numero(w) or g['pct']:
+                numero = _valor_numero(w) if ult == j else g['texto']
                 unidad = []
-                for k in range(j + 1, min(j + 3, len(ws))):
+                millones = g['valor'] >= 1_000_000 and g['valor'] % 100_000 == 0 and ult > j and g['escala'] is not None
+                if millones:                                           # «200 millones de euros»: 200 · MILLONES DE EUROS
+                    numero = numeros_hablados.formato(g['valor'] / 1_000_000)
+                    cosa = ult + 2 if lw[ult + 1:ult + 2] == ['de'] else ult + 1
+                    unidad = [ws[g['ini'] if g['escala'] is None else g['escala']].strip(' .,;:!?')] + ([ws[k].strip(' .,;:!?') for k in range(ult + 1, cosa + 1)]
+                                                           if cosa < len(ws) and lw[cosa] not in STOP and not re.search(r'[.,;:!?]$', ws[ult]) else [])
+                for k in range(ult + 1, ult + 1 if millones else min(ult + 3, len(ws))):
                     if lw[k] in STOP or _es_numero(ws[k]):
                         break
                     unidad.append(ws[k].strip(' .,;:!?'))
@@ -398,13 +410,13 @@ def candidatos(palabras, frases, pesos=None, idioma='es'):
                         break
                 while unidad and plegar(unidad[-1]) in CIFRA_COLA:
                     unidad.pop()                                       # v5.5.4: «10 DE LA» no es una unidad
-                sig = lw[j + 1:j + 4]
+                sig = [] if millones else lw[ult + 1:ult + 4]
                 if (j > 0 and lw[j - 1] in ('las', 'la', 'a', 'at')) or (sig[:1] == ['de'] and len(sig) > 1 and (sig[1] in MESES or sig[1:2] == ['la'])):
                     continue                                           # v5.5.4: una hora («a las 10», «10 de la mañana») o una fecha (la escena de la fecha)
-                if not unidad and not re.search(r'[%$€£]', w):
+                if not unidad and not re.search(r'[%$€£]', numero):
                     continue
-                out.append({'tipo': 'cifra', 'i': idx[j], 'fin_i': idx[min(j + len(unidad), len(idx) - 1)], 'frase': fi, 'puntos': 6.0,
-                            'numero': _valor_numero(w), 'unidad': ' '.join(unidad).upper()})
+                out.append({'tipo': 'cifra', 'i': idx[j], 'fin_i': idx[min(ult + len(unidad), len(idx) - 1)], 'frase': fi, 'puntos': 6.0,
+                            'numero': numero, 'unidad': ' '.join(unidad).upper()})
         # nombres propios seguidos (no la primera palabra de la frase): «Pleasant Pond», «Casa Lomas»
         j = 1
         while j < len(ws):
@@ -433,6 +445,13 @@ def candidatos(palabras, frases, pesos=None, idioma='es'):
         items = []
         for n_parte, parte in enumerate(partes):
             cont = [j for j in parte if lw[j] not in STOP]
+            neg = next((j for j in parte if lw[j] in ('no', 'nunca', 'jamas', 'sin', 'not', 'never', 'without', 'nao', 'sem', "don't")), None)
+            if neg is not None:              # v6.12: «…y no te rindas» salía en la lista como «rindas»: entera con su «no» o fuera
+                cont = [j for j in parte if j >= neg]
+                if len(cont) > 4:
+                    continue
+                items.append(cont)
+                continue
             if len(cont) > 3 and n_parte > 0:
                 if len(items) >= 2:                            # un trozo largo DESPUÉS de varios elementos: es otra frase («summer sunsets on your pontoon boat,»)
                     items = []
@@ -956,11 +975,13 @@ def planificar(palabras, duracion, idioma='es', genero='auto', densidad='media',
                 if x and x.lower() not in [f.lower() for f in filas] and x.lower() != nombre.lower():
                     filas.append(x[:1].upper() + x[1:])
             dicho = [w.strip(' .,;:!¡¿?') for w in cta['texto'].split()]
-            boton = ' '.join(dicho) if 2 <= len(dicho) <= 6 and not con_captions else T['cta'][g]
+            # v6.12: una receta (o un viaje donde se come) no es un restaurante: «Te esperamos · Reserva tu mesa» solo si se habla de un local
+            gt = g if g != 'restaurante' or any(plegar(_txt(p)) in _LOCAL_COMIDA for p in palabras) else 'general'
+            boton = ' '.join(dicho) if 2 <= len(dicho) <= 6 and not con_captions else T['cta'][gt]
             boton = boton[:1].upper() + boton[1:]
             piezas[:] = [p for p in piezas if not (p['ini'] < b and p['fin'] > a and p['capa'] != 'velo')]
             poner({'pieza': 'cta', 'capa': 'delante', 'ini': a, 'fin': b, 'ajustar': True, 'motivo': 'llamada a la acción',
-                   'valores': {'kicker': T['kicker_cta'][g], 'titulo': nombre, 'fila1': filas[0] if len(filas) > 0 else '', 'fila2': filas[1] if len(filas) > 1 else '',
+                   'valores': {'kicker': T['kicker_cta'][gt], 'titulo': nombre, 'fila1': filas[0] if len(filas) > 0 else '', 'fila2': filas[1] if len(filas) > 1 else '',
                                'fila3': filas[2] if len(filas) > 2 else '', 'boton': boton, 'tiempos': '0,0.25,0.5,0.75,1.0,1.35',
                                'fuente': d['fuenteTitular'], 'acento': d['acento'], 'colorTexto': d['colorTexto'], 'colorPanel': d['colorPanel'],
                                'escala': 1.0 if vertical else 0.8, 'x': 50 if vertical else 72, 'y': 32 if vertical else 50,

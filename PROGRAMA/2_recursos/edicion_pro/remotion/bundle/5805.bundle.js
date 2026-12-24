@@ -141,7 +141,7 @@ class EventDispatcher {
 }
 
 
-;
+
 
 ;// ./node_modules/three/src/math/MathUtils.js
 /* unused harmony import specifier */ var warn;
@@ -227,8 +227,9 @@ function mapLinear( x, a1, a2, b1, b2 ) {
 }
 
 /**
- * Returns the percentage in the closed interval `[0, 1]` of the given value
- * between the start and end point.
+ * Returns the interpolation factor of the given value between the start and
+ * end point. The result is not clamped, so values outside of the range produce
+ * factors outside of the closed interval `[0, 1]`.
  *
  * @param {number} x - The start point
  * @param {number} y - The end point.
@@ -369,7 +370,7 @@ function randFloat( low, high ) {
 }
 
 /**
- * Returns a random integer from `<-range/2, range/2>` interval.
+ * Returns a random float from `<-range/2, range/2>` interval.
  *
  * @param {number} range - Defines the value range.
  * @return {number} A random float.
@@ -446,7 +447,7 @@ function isPowerOfTwo( value ) {
  */
 function ceilPowerOfTwo( value ) {
 
-	return Math.pow( 2, Math.ceil( Math.log( value ) / Math.LN2 ) );
+	return Math.pow( 2, Math.ceil( Math.log2( value ) ) );
 
 }
 
@@ -458,7 +459,7 @@ function ceilPowerOfTwo( value ) {
  */
 function floorPowerOfTwo( value ) {
 
-	return Math.pow( 2, Math.floor( Math.log( value ) / Math.LN2 ) );
+	return Math.pow( 2, Math.floor( Math.log2( value ) ) );
 
 }
 
@@ -578,7 +579,7 @@ function getNormalizationScale( array ) {
  */
 function denormalize( value, array ) {
 
-	if ( array.constructor === Float32Array ) return value;
+	if ( array.constructor === Float32Array || ( typeof Float16Array !== 'undefined' && array.constructor === Float16Array ) ) return value;
 
 	const scale = getNormalizationScale( array );
 
@@ -597,7 +598,7 @@ function denormalize( value, array ) {
  */
 function normalize( value, array ) {
 
-	if ( array.constructor === Float32Array ) return value;
+	if ( array.constructor === Float32Array || ( typeof Float16Array !== 'undefined' && array.constructor === Float16Array ) ) return value;
 
 	const scale = getNormalizationScale( array );
 
@@ -661,8 +662,9 @@ const MathUtils = (/* unused pure expression or super */ null && ({
 	 */
 	mapLinear: mapLinear,
 	/**
-	 * Returns the percentage in the closed interval `[0, 1]` of the given value
-	 * between the start and end point.
+	 * Returns the interpolation factor of the given value between the start and
+	 * end point. The result is not clamped, so values outside of the range produce
+	 * factors outside of the closed interval `[0, 1]`.
 	 *
 	 * @static
 	 * @method
@@ -757,7 +759,7 @@ const MathUtils = (/* unused pure expression or super */ null && ({
 	 */
 	randFloat: randFloat,
 	/**
-	 * Returns a random integer from `<-range/2, range/2>` interval.
+	 * Returns a random float from `<-range/2, range/2>` interval.
 	 *
 	 * @static
 	 * @method
@@ -1442,7 +1444,7 @@ class Vector2 {
 	}
 
 	/**
-	 * Calculates the cross product of the given vector with this instance.
+	 * Calculates the cross product of this vector and the given one (in that order).
 	 *
 	 * @param {Vector2} v - The vector to compute the cross product with.
 	 * @return {number} The result of the cross product.
@@ -1729,7 +1731,7 @@ class Vector2 {
 
 }
 
-;
+
 
 // EXTERNAL MODULE: ./node_modules/three/src/utils.js
 var utils = __webpack_require__(8108);
@@ -2094,7 +2096,7 @@ class Quaternion {
 				break;
 
 			default:
-				(0,utils/* warn */.R8)( 'Quaternion: .setFromEuler() encountered an unknown order: ' + order );
+				utils/* warn */.R8( 'Quaternion: .setFromEuler() encountered an unknown order: ' + order );
 
 		}
 
@@ -2641,7 +2643,7 @@ class Quaternion {
 
 }
 
-;
+
 
 ;// ./node_modules/three/src/math/Vector3.js
 
@@ -3111,7 +3113,7 @@ class Vector3 {
 	/**
 	 * Applies the given Quaternion to this vector.
 	 *
-	 * @param {Quaternion} q - The Quaternion.
+	 * @param {Quaternion} q - The Quaternion (assumed to be normalized).
 	 * @return {Vector3} A reference to this vector.
 	 */
 	applyQuaternion( q ) {
@@ -3494,10 +3496,11 @@ class Vector3 {
 	}
 
 	/**
-	 * Calculates the cross product of the given vector with this instance.
+	 * Calculates the cross product of this vector and the given one (in that order)
+	 * and stores the result in this instance.
 	 *
 	 * @param {Vector3} v - The vector to compute the cross product with.
-	 * @return {Vector3} The result of the cross product.
+	 * @return {Vector3} A reference to this vector.
 	 */
 	cross( v ) {
 
@@ -3921,7 +3924,7 @@ const _quaternion = /*@__PURE__*/ new Quaternion();
  * order, while internally they are stored in the {@link Matrix3#elements} array in column-major order.
  * This means that calling:
  * ```js
- * const m = new THREE.Matrix();
+ * const m = new THREE.Matrix3();
  * m.set( 11, 12, 13,
  *        21, 22, 23,
  *        31, 32, 33 );
@@ -4327,7 +4330,7 @@ class Matrix3 {
 	 */
 	scale( sx, sy ) {
 
-		;(0,utils/* warnOnce */.mc)( 'Matrix3: .scale() is deprecated. Use .makeScale() instead.' ); // @deprecated r185
+		utils/* warnOnce */.mc( 'Matrix3: .scale() is deprecated. Use .makeScale() instead.' ); // @deprecated r185
 
 		this.premultiply( _m3.makeScale( sx, sy ) );
 
@@ -4344,7 +4347,7 @@ class Matrix3 {
 	 */
 	rotate( theta ) {
 
-		;(0,utils/* warnOnce */.mc)( 'Matrix3: .rotate() is deprecated. Use .makeRotation() instead.' ); // @deprecated r185
+		utils/* warnOnce */.mc( 'Matrix3: .rotate() is deprecated. Use .makeRotation() instead.' ); // @deprecated r185
 
 		this.premultiply( _m3.makeRotation( - theta ) );
 
@@ -4362,7 +4365,7 @@ class Matrix3 {
 	 */
 	translate( tx, ty ) {
 
-		;(0,utils/* warnOnce */.mc)( 'Matrix3: .translate() is deprecated. Use .makeTranslation() instead.' ); // @deprecated r185
+		utils/* warnOnce */.mc( 'Matrix3: .translate() is deprecated. Use .makeTranslation() instead.' ); // @deprecated r185
 
 		this.premultiply( _m3.makeTranslation( tx, ty ) );
 
@@ -4783,7 +4786,7 @@ class ImageUtils {
 
 		} else {
 
-			if ( _canvas === undefined ) _canvas = (0,utils/* createElementNS */.qq)( 'canvas' );
+			if ( _canvas === undefined ) _canvas = utils/* createElementNS */.qq( 'canvas' );
 
 			_canvas.width = image.width;
 			_canvas.height = image.height;
@@ -4820,7 +4823,7 @@ class ImageUtils {
 			( typeof HTMLCanvasElement !== 'undefined' && image instanceof HTMLCanvasElement ) ||
 			( typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap ) ) {
 
-			const canvas = (0,utils/* createElementNS */.qq)( 'canvas' );
+			const canvas = utils/* createElementNS */.qq( 'canvas' );
 
 			canvas.width = image.width;
 			canvas.height = image.height;
@@ -4869,7 +4872,7 @@ class ImageUtils {
 
 		} else {
 
-			(0,utils/* warn */.R8)( 'ImageUtils.sRGBToLinear(): Unsupported image type. No color space conversion applied.' );
+			utils/* warn */.R8( 'ImageUtils.sRGBToLinear(): Unsupported image type. No color space conversion applied.' );
 			return image;
 
 		}
@@ -4878,9 +4881,10 @@ class ImageUtils {
 
 }
 
-;
+
 
 ;// ./node_modules/three/src/textures/TextureSource.js
+/* unused harmony import specifier */ var warnOnce;
 
 
 
@@ -5101,7 +5105,7 @@ function serializeImage( image ) {
 
 		} else {
 
-			(0,utils/* warn */.R8)( 'Texture: Unable to serialize Texture.' );
+			utils/* warn */.R8( 'Texture: Unable to serialize Texture.' );
 			return {};
 
 		}
@@ -5113,7 +5117,7 @@ function serializeImage( image ) {
 /**
  * @deprecated since r186. Use {@link TextureSource} instead. `Source` has been renamed to `TextureSource`.
  */
-class Source extends TextureSource {
+class Source extends (/* unused pure expression or super */ null && (TextureSource) || class {}) {
 
 	/**
 	 * Constructs a new texture source.
@@ -5123,7 +5127,7 @@ class Source extends TextureSource {
 	 */
 	constructor( data = null ) {
 
-		;(0,utils/* warnOnce */.mc)( 'Source: "Source" has been renamed to "TextureSource". Please update your code to use "THREE.TextureSource" instead.' ); // @deprecated, r186
+		warnOnce( 'Source: "Source" has been renamed to "TextureSource". Please update your code to use "THREE.TextureSource" instead.' ); // @deprecated, r186
 
 		super( data );
 
@@ -5141,7 +5145,7 @@ class Source extends TextureSource {
 
 }
 
-;
+
 
 ;// ./node_modules/three/src/textures/Texture.js
 
@@ -5162,6 +5166,8 @@ const _tempVec3 = /*@__PURE__*/ new Vector3();
  *
  * Note: After the initial use of a texture, its dimensions, format, and type
  * cannot be changed. Instead, call {@link Texture#dispose} on the texture and instantiate a new one.
+ * Changing sampling or upload parameters like wrap modes, filters, anisotropy or `flipY`
+ * after the initial use requires setting {@link Texture#needsUpdate} to `true`.
  *
  * @augments EventDispatcher
  */
@@ -5263,7 +5269,7 @@ class Texture extends EventDispatcher {
 		this.wrapS = wrapS;
 
 		/**
-		 * This defines how the texture is wrapped horizontally and corresponds to
+		 * This defines how the texture is wrapped vertically and corresponds to
 		 * *V* in UV mapping.
 		 *
 		 * @type {(RepeatWrapping|ClampToEdgeWrapping|MirroredRepeatWrapping)}
@@ -5407,8 +5413,9 @@ class Texture extends EventDispatcher {
 		 * If set to `true`, the alpha channel, if present, is multiplied into the
 		 * color channels when the texture is uploaded to the GPU.
 		 *
-		 * Note that this property has no effect when using `ImageBitmap`. You need to
-		 * configure premultiply alpha on bitmap creation instead.
+		 * Note that with `WebGLRenderer` and the WebGL backend of `WebGPURenderer` this property
+		 * has no effect when using `ImageBitmap`. You need to configure premultiply alpha on bitmap
+		 * creation instead. The WebGPU backend applies this property to `ImageBitmap` as well.
 		 *
 		 * @type {boolean}
 		 * @default false
@@ -5419,8 +5426,9 @@ class Texture extends EventDispatcher {
 		 * If set to `true`, the texture is flipped along the vertical axis when
 		 * uploaded to the GPU.
 		 *
-		 * Note that this property has no effect when using `ImageBitmap`. You need to
-		 * configure the flip on bitmap creation instead.
+		 * Note that with `WebGLRenderer` and the WebGL backend of `WebGPURenderer` this property
+		 * has no effect when using `ImageBitmap`. You need to configure the flip on bitmap
+		 * creation instead. The WebGPU backend applies this property to `ImageBitmap` as well.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -5435,7 +5443,7 @@ class Texture extends EventDispatcher {
 		 * @type {number}
 		 * @default 4
 		 */
-		this.unpackAlignment = 4;	// valid values: 1, 2, 4, 8 (see http://www.khronos.org/opengles/sdk/docs/man/xhtml/glPixelStorei.xml)
+		this.unpackAlignment = 4;	// valid values: 1, 2, 4, 8 (see https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glPixelStorei.xhtml)
 
 		/**
 		 * Textures containing color data should be annotated with `SRGBColorSpace` or `LinearSRGBColorSpace`.
@@ -5454,8 +5462,8 @@ class Texture extends EventDispatcher {
 		this.userData = {};
 
 		/**
-		 * This can be used to only update a subregion or specific rows of the texture (for example, just the
-		 * first 3 rows). Use the `addUpdateRange()` function to add ranges to this array.
+		 * This can be used to only update parts of a data texture (for example, just a few rows).
+		 * Use the `addUpdateRange()` function to add ranges to this array.
 		 *
 		 * @type {Array<Object>}
 		 */
@@ -5506,8 +5514,8 @@ class Texture extends EventDispatcher {
 		this.isArrayTexture = image && image.depth && image.depth > 1 ? true : false;
 
 		/**
-		 * Indicates whether this texture should be processed by `PMREMGenerator` or not
-		 * (only relevant for render target textures).
+		 * Counts how many times {@link Texture#needsPMREMUpdate} was set to `true`. Used
+		 * by the renderer to detect when the PMREM of this texture must be regenerated.
 		 *
 		 * @type {number}
 		 * @readonly
@@ -5537,7 +5545,8 @@ class Texture extends EventDispatcher {
 	}
 
 	/**
-	 * The width of the texture in pixels.
+	 * The width of the texture in pixels. Returns `0` for cube textures (whose
+	 * `image` is an array) and when no image is set.
 	 */
 	get width() {
 
@@ -5546,7 +5555,8 @@ class Texture extends EventDispatcher {
 	}
 
 	/**
-	 * The height of the texture in pixels.
+	 * The height of the texture in pixels. Returns `0` for cube textures (whose
+	 * `image` is an array) and when no image is set.
 	 */
 	get height() {
 
@@ -5555,7 +5565,8 @@ class Texture extends EventDispatcher {
 	}
 
 	/**
-	 * The depth of the texture in pixels.
+	 * The depth of the texture in pixels, read from `image.depth`. Returns `0` if the
+	 * image has no depth, e.g. for cube textures and image, canvas or video sources.
 	 */
 	get depth() {
 
@@ -5593,8 +5604,12 @@ class Texture extends EventDispatcher {
 	/**
 	 * Adds a range of data in the data texture to be updated on the GPU.
 	 *
-	 * @param {number} start - Position at which to start update.
-	 * @param {number} count - The number of components to update.
+	 * Update ranges assume four components per texel, so they currently only work with `RGBAFormat`.
+	 * Each range must stay within a single row of the texture. To update several rows, add one
+	 * range per row. Update ranges are only supported in `WebGLRenderer`.
+	 *
+	 * @param {number} start - Index of the first array element to update.
+	 * @param {number} count - The number of array elements to update.
 	 */
 	addUpdateRange( start, count ) {
 
@@ -5691,7 +5706,7 @@ class Texture extends EventDispatcher {
 
 			if ( newValue === undefined ) {
 
-				(0,utils/* warn */.R8)( `Texture.setValues(): parameter '${ key }' has value of undefined.` );
+				utils/* warn */.R8( `Texture.setValues(): parameter '${ key }' has value of undefined.` );
 				continue;
 
 			}
@@ -5700,7 +5715,7 @@ class Texture extends EventDispatcher {
 
 			if ( currentValue === undefined ) {
 
-				(0,utils/* warn */.R8)( `Texture.setValues(): property '${ key }' does not exist.` );
+				utils/* warn */.R8( `Texture.setValues(): property '${ key }' does not exist.` );
 				continue;
 
 			}
@@ -5928,7 +5943,8 @@ class Texture extends EventDispatcher {
 
 	/**
 	 * Setting this property to `true` indicates the engine the PMREM
-	 * must be regenerated.
+	 * must be regenerated. Note that `WebGLRenderer` only honors this
+	 * property for render target textures.
 	 *
 	 * @type {boolean}
 	 * @default false
@@ -5986,7 +6002,7 @@ Texture.DEFAULT_ANISOTROPY = 1;
 /* harmony export */   mc: () => (/* binding */ warnOnce),
 /* harmony export */   qq: () => (/* binding */ createElementNS)
 /* harmony export */ });
-/* unused harmony exports arrayMin, arrayMax, arrayNeedsUint32, getTypedArray, createCanvasElement, setConsoleFunction, getConsoleFunction, log, error, probeAsync, yieldToMain, toNormalizedProjectionMatrix, toReversedProjectionMatrix, isTypedArray, ReversedDepthFuncs */
+/* unused harmony exports arrayMin, arrayMax, arrayNeedsUint32, minHeapPush, minHeapPop, getTypedArray, createCanvasElement, setConsoleFunction, getConsoleFunction, log, error, probeAsync, yieldToMain, toNormalizedProjectionMatrix, toReversedProjectionMatrix, isTypedArray, ReversedDepthFuncs */
 /* unused harmony import specifier */ var NeverDepth;
 /* unused harmony import specifier */ var LessDepth;
 /* unused harmony import specifier */ var GreaterDepth;
@@ -6070,6 +6086,66 @@ function arrayNeedsUint32( array ) {
 }
 
 /**
+ * Adds a value to an array that is used as a binary min-heap.
+ *
+ * @private
+ * @param {Array<number>} heap - The min-heap.
+ * @param {number} value - The value to add.
+ */
+function minHeapPush( heap, value ) {
+
+	let i = heap.length;
+	heap.push( value );
+
+	while ( i > 0 ) {
+
+		const parent = ( i - 1 ) >> 1;
+		if ( heap[ parent ] <= value ) break;
+
+		heap[ i ] = heap[ parent ];
+		i = parent;
+
+	}
+
+	heap[ i ] = value;
+
+}
+
+/**
+ * Removes and returns the smallest value of an array that is used as a binary min-heap.
+ *
+ * @private
+ * @param {Array<number>} heap - The min-heap.
+ * @return {number|undefined} The smallest value, or `undefined` if the heap is empty.
+ */
+function minHeapPop( heap ) {
+
+	const smallest = heap[ 0 ];
+	const last = heap.pop();
+	const length = heap.length;
+
+	if ( length === 0 ) return smallest;
+
+	let i = 0;
+	let child;
+
+	while ( ( child = 2 * i + 1 ) < length ) {
+
+		if ( child + 1 < length && heap[ child + 1 ] < heap[ child ] ) child ++;
+		if ( heap[ child ] >= last ) break;
+
+		heap[ i ] = heap[ child ];
+		i = child;
+
+	}
+
+	heap[ i ] = last;
+
+	return smallest;
+
+}
+
+/**
  * Map of typed array constructor names to their constructors.
  * This mapping enables dynamic creation of typed arrays based on string type names.
  *
@@ -6077,7 +6153,7 @@ function arrayNeedsUint32( array ) {
  * @constant
  * @type {Object<string, TypedArrayConstructor>}
  */
-const TYPED_ARRAYS = (/* unused pure expression or super */ null && ({
+const TYPED_ARRAYS = {
 	Int8Array: Int8Array,
 	Uint8Array: Uint8Array,
 	Uint8ClampedArray: Uint8ClampedArray,
@@ -6087,7 +6163,9 @@ const TYPED_ARRAYS = (/* unused pure expression or super */ null && ({
 	Uint32Array: Uint32Array,
 	Float32Array: Float32Array,
 	Float64Array: Float64Array
-}));
+};
+
+if ( typeof Float16Array !== 'undefined' ) TYPED_ARRAYS.Float16Array = Float16Array;
 
 /**
  * Creates a typed array of the specified type from the given buffer.

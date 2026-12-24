@@ -16,7 +16,7 @@ av==19.1.0
 pyspellchecker==0.9.1
 certifi==2026.11.20
 pynput==1.8.2
-comtypes==1.5.0; sys_platform == "win32"   # v5.5.6: UI Automation sin PowerShell (uia_resolve); v5.82: 1.5.0, la primera con soporte de Python 3.15 (PyCArgObject, enum.IntFlag)
+comtypes==1.5.1; sys_platform == "win32"   # v5.5.6: UI Automation sin PowerShell (uia_resolve); v5.82: 1.5.0, la primera con soporte de Python 3.15 (PyCArgObject, enum.IntFlag)
 six==1.17.0
 # Compilador
 pyinstaller==6.22.3

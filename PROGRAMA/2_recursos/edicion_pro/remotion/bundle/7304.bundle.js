@@ -8,8 +8,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   shatter: () => (/* binding */ shatter)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
-/* harmony import */ var _index_j2ysy0ha_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3234);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
+/* harmony import */ var _index_dxpmbyng_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6275);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3947);
@@ -30,7 +30,39 @@ var hash = (x, y, seed) => {
   h ^= h >>> 15;
   return (h & 16777215) / 16777216;
 };
-function* patternCells(pattern, cell, x0, y0, x1, y1, seed) {
+var getPatternBounds = (rect, {
+  originX,
+  originY,
+  cos,
+  sin
+}) => {
+  const corners = [
+    [rect.x, rect.y],
+    [rect.x + rect.width, rect.y],
+    [rect.x + rect.width, rect.y + rect.height],
+    [rect.x, rect.y + rect.height]
+  ].map(([x, y]) => [
+    (x - originX) * cos + (y - originY) * sin,
+    -(x - originX) * sin + (y - originY) * cos
+  ]);
+  return {
+    x0: Math.min(...corners.map(([x]) => x)),
+    x1: Math.max(...corners.map(([x]) => x)),
+    y0: Math.min(...corners.map(([, y]) => y)),
+    y1: Math.max(...corners.map(([, y]) => y))
+  };
+};
+function* patternCells({
+  pattern,
+  cell,
+  bounds: { x0, y0, x1, y1 },
+  contentBounds,
+  seed
+}) {
+  const contentI0 = Math.floor(contentBounds.x0 / cell) - 1;
+  const contentJ0 = Math.floor(contentBounds.y0 / cell) - 1;
+  const contentCols = Math.ceil(contentBounds.x1 / cell) + 2 - contentI0;
+  const contentRows = Math.ceil(contentBounds.y1 / cell) + 2 - contentJ0;
   const i0 = Math.floor(x0 / cell) - 1;
   const i1 = Math.ceil(x1 / cell) + 1;
   const j0 = Math.floor(y0 / cell) - 1;
@@ -38,20 +70,24 @@ function* patternCells(pattern, cell, x0, y0, x1, y1, seed) {
   if (pattern === "bricks") {
     const brickHeight = cell / 2;
     const row0 = Math.floor(y0 / brickHeight) - 1;
+    const contentRow0 = Math.floor(contentBounds.y0 / brickHeight) - 1;
     const row1 = Math.ceil(y1 / brickHeight) + 1;
     for (let row = row0;row <= row1; row++) {
       const shift = Math.abs(row % 2) * cell * 0.5;
       for (let i = i0;i <= i1; i++) {
         const x = i * cell + shift;
         const y = row * brickHeight;
-        yield [
-          [x, y],
-          [x + cell * 0.5, y],
-          [x + cell, y],
-          [x + cell, y + brickHeight],
-          [x + cell * 0.5, y + brickHeight],
-          [x, y + brickHeight]
-        ];
+        yield {
+          index: (row - contentRow0) * contentCols + i - contentI0,
+          points: [
+            [x, y],
+            [x + cell * 0.5, y],
+            [x + cell, y],
+            [x + cell, y + brickHeight],
+            [x + cell * 0.5, y + brickHeight],
+            [x, y + brickHeight]
+          ]
+        };
       }
     }
     return;
@@ -60,15 +96,22 @@ function* patternCells(pattern, cell, x0, y0, x1, y1, seed) {
     const radius = cell / Math.sqrt(3);
     const dx = 1.5 * radius;
     const col0 = Math.floor(x0 / dx) - 1;
+    const contentCol0 = Math.floor(contentBounds.x0 / dx) - 1;
     const col1 = Math.ceil(x1 / dx) + 1;
     for (let col = col0;col <= col1; col++) {
       for (let row = j0;row <= j1; row++) {
         const cx = col * dx;
         const cy = (row + Math.abs(col % 2) * 0.5) * cell;
-        yield Array.from({ length: 6 }, (_, k) => {
-          const angle = k * Math.PI / 3;
-          return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
-        });
+        yield {
+          index: (col - contentCol0) * contentRows + row - contentJ0,
+          points: Array.from({ length: 6 }, (_, k) => {
+            const angle = k * Math.PI / 3;
+            return [
+              cx + radius * Math.cos(angle),
+              cy + radius * Math.sin(angle)
+            ];
+          })
+        };
       }
     }
     return;
@@ -79,6 +122,7 @@ function* patternCells(pattern, cell, x0, y0, x1, y1, seed) {
   ];
   for (let j = j0;j <= j1; j++) {
     for (let i = i0;i <= i1; i++) {
+      const index = (j - contentJ0) * contentCols + i - contentI0;
       const x = i * cell;
       const y = j * cell;
       const a = pattern === "glass" ? jitter(i, j) : [x, y];
@@ -88,22 +132,23 @@ function* patternCells(pattern, cell, x0, y0, x1, y1, seed) {
       const acValid = signedTriangleArea(a, b, c) > 0 && signedTriangleArea(a, c, d) > 0;
       const bdValid = signedTriangleArea(a, b, d) > 0 && signedTriangleArea(b, c, d) > 0;
       if (pattern === "squares") {
-        yield [a, b, c, d];
+        yield { index, points: [a, b, c, d] };
       } else if (pattern === "glass" ? acValid && (!bdValid || hash(i, j, seed ^ 85) < 0.5) : Math.abs((i + j) % 2) === 1) {
-        yield [a, b, c];
-        yield [a, c, d];
+        yield { index: 2 * index, points: [a, b, c] };
+        yield { index: 2 * index + 1, points: [a, c, d] };
       } else {
-        yield [a, b, d];
-        yield [b, c, d];
+        yield { index: 2 * index, points: [a, b, d] };
+        yield { index: 2 * index + 1, points: [b, c, d] };
       }
     }
   }
 }
-var clipPolygon = (input, width, height) => {
+var clipPolygon = (input, rect) => {
   let polygon = input;
   for (let boundary = 0;boundary < 4; boundary++) {
     const axis = boundary < 2 ? 0 : 1;
-    const limit = boundary % 2 === 0 ? 0 : axis === 0 ? width : height;
+    const start = axis === 0 ? rect.x : rect.y;
+    const limit = boundary % 2 === 0 ? start : start + (axis === 0 ? rect.width : rect.height);
     const sign = boundary % 2 === 0 ? 1 : -1;
     const output = [];
     for (let i = 0;i < polygon.length; i++) {
@@ -128,7 +173,7 @@ var clipPolygon = (input, width, height) => {
   }
   return polygon;
 };
-var createShatterGeometry = (width, height, params) => {
+var createShatterGeometry = (width, height, params, contentRect) => {
   const identity = new Float32Array([
     0,
     0,
@@ -179,50 +224,76 @@ var createShatterGeometry = (width, height, params) => {
   const direction = params.direction % 360 * Math.PI / 180;
   const sin = Math.sin(direction);
   const cos = Math.cos(direction);
-  const originX = (Math.abs(params.origin[0]) > 1e6 ? params.origin[0] % 1 : params.origin[0]) * width;
-  const originY = (Math.abs(params.origin[1]) > 1e6 ? params.origin[1] % 1 : params.origin[1]) * height;
-  const corners = [
-    [0, 0],
-    [width, 0],
-    [width, height],
-    [0, height]
-  ].map(([x, y]) => [
-    (x - originX) * cos + (y - originY) * sin,
-    -(x - originX) * sin + (y - originY) * cos
-  ]);
-  const x0 = Math.min(...corners.map((point) => point[0]));
-  const x1 = Math.max(...corners.map((point) => point[0]));
-  const y0 = Math.min(...corners.map((point) => point[1]));
-  const y1 = Math.max(...corners.map((point) => point[1]));
-  let cell = Math.max(width / params.repetitions, Math.sqrt((x1 - x0) * (y1 - y0) / 20000), Math.max(x1 - x0, y1 - y0) / 1e4);
-  while (2 * (Math.ceil((x1 - x0) / cell) + 5) * (Math.ceil((y1 - y0) / cell) + 5) > 50000) {
-    cell *= 1.1;
-  }
+  const originX = contentRect.x + (Math.abs(params.origin[0]) > 1e6 ? params.origin[0] % 1 : params.origin[0]) * contentRect.width;
+  const originY = contentRect.y + (Math.abs(params.origin[1]) > 1e6 ? params.origin[1] % 1 : params.origin[1]) * contentRect.height;
+  const gridTransform = { originX, originY, cos, sin };
+  const contentBounds = getPatternBounds(contentRect, gridTransform);
+  const cellSizeForBounds = ({ x0, x1, y0, y1 }, minCellSize) => {
+    let size = Math.max(minCellSize, Math.sqrt((x1 - x0) * (y1 - y0) / 20000), Math.max(x1 - x0, y1 - y0) / 1e4);
+    while (2 * (Math.ceil((x1 - x0) / size) + 5) * (Math.ceil((y1 - y0) / size) + 5) > 50000) {
+      size *= 1.1;
+    }
+    return size;
+  };
+  const cell = cellSizeForBounds(contentBounds, contentRect.width / params.repetitions);
   const seed = Math.imul(params.seed, 2654435761);
-  const unit = width * 0.1;
+  const unit = contentRect.width * 0.1;
   const drag = params.viscosity * 5;
   const { time } = params;
   const velocityFactor = drag < 0.000001 ? time : -Math.expm1(-drag * time) / drag;
   const gravityFactor = drag < 0.000001 ? time * time / 2 : drag * time < 0.001 ? time * time * (0.5 - drag * time / 6 + (drag * time) ** 2 / 24) : (time - velocityFactor) / drag;
-  const radius = params.radius * width;
-  const depth = params.depth * width;
-  const centerX = params.center[0] * width;
-  const centerY = params.center[1] * height;
+  const radius = params.radius * contentRect.width;
+  const depth = params.depth * contentRect.width;
+  const centerX = contentRect.x + params.center[0] * contentRect.width;
+  const centerY = contentRect.y + params.center[1] * contentRect.height;
   const extrusion = params.extrusionDepth * cell;
-  const cameraDistance = Math.max(width, height) * 2;
+  const cameraDistance = Math.max(contentRect.width, contentRect.height) * 2;
+  const cameraX = contentRect.x + contentRect.width / 2;
+  const cameraY = contentRect.y + contentRect.height / 2;
   const faces = [];
-  let key = 0;
   let anyMoving = false;
-  for (const patternPolygon of patternCells(params.pattern, cell, x0, y0, x1, y1, seed)) {
-    const index = key++;
-    const sourcePolygon = patternPolygon.map(([x, y]) => [
-      originX + x * cos - y * sin,
-      originY + x * sin + y * cos
-    ]);
-    const polygon = clipPolygon(sourcePolygon, width, height);
-    if (polygon.length < 3) {
-      continue;
+  function* clippedCells() {
+    const regions = [contentRect];
+    if (contentRect.y > 0)
+      regions.push({ x: 0, y: 0, width, height: contentRect.y });
+    const bottom = contentRect.y + contentRect.height;
+    if (bottom < height)
+      regions.push({ x: 0, y: bottom, width, height: height - bottom });
+    if (contentRect.x > 0)
+      regions.push({
+        x: 0,
+        y: contentRect.y,
+        width: contentRect.x,
+        height: contentRect.height
+      });
+    const right = contentRect.x + contentRect.width;
+    if (right < width)
+      regions.push({
+        x: right,
+        y: contentRect.y,
+        width: width - right,
+        height: contentRect.height
+      });
+    for (const region of regions) {
+      const regionBounds = region === contentRect ? contentBounds : getPatternBounds(region, gridTransform);
+      for (const { points, index } of patternCells({
+        pattern: params.pattern,
+        cell: region === contentRect ? cell : cellSizeForBounds(regionBounds, cell),
+        bounds: regionBounds,
+        contentBounds,
+        seed
+      })) {
+        const sourcePolygon = points.map(([x, y]) => [
+          originX + x * cos - y * sin,
+          originY + x * sin + y * cos
+        ]);
+        const polygon = clipPolygon(sourcePolygon, region);
+        if (polygon.length >= 3)
+          yield { index, sourcePolygon, polygon };
+      }
     }
+  }
+  for (const { index, sourcePolygon, polygon } of clippedCells()) {
     const cx = sourcePolygon.reduce((sum, point) => sum + point[0], 0) / sourcePolygon.length;
     const cy = sourcePolygon.reduce((sum, point) => sum + point[1], 0) / sourcePolygon.length;
     const dx = cx - centerX;
@@ -307,7 +378,7 @@ var createShatterGeometry = (width, height, params) => {
       const mx = (frontA[0] + frontB[0] + rotation[2] * extrusion) / 2;
       const my = (frontA[1] + frontB[1] + rotation[5] * extrusion) / 2;
       const mz = (frontA[2] + frontB[2] + rotation[8] * extrusion) / 2;
-      if (nx * (width / 2 - mx) + ny * (height / 2 - my) + nz * (-cameraDistance - mz) <= 0) {
+      if (nx * (cameraX - mx) + ny * (cameraY - my) + nz * (-cameraDistance - mz) <= 0) {
         continue;
       }
       const au = a[0] / width;
@@ -379,22 +450,22 @@ layout(location = 2) in float aShade;
 layout(location = 3) in float aSide;
 
 uniform vec2 uResolution;
+uniform vec4 uContentRect;
 
 out vec2 vUv;
 out float vShade;
 out float vSide;
 
 void main() {
-	float distance = max(uResolution.x, uResolution.y) * 2.0;
+	float distance = max(uContentRect.z, uContentRect.w) * 2.0;
 	float near = distance * 0.05;
 	float w = distance + aPosition.z;
-	vec2 position = vec2(
-		(aPosition.x - uResolution.x * 0.5) * 2.0 / uResolution.x,
-		(uResolution.y * 0.5 - aPosition.y) * 2.0 / uResolution.y
-	);
+	vec2 cameraCenter = uContentRect.xy + 0.5 * uContentRect.zw;
+	vec2 position = ((aPosition.xy - uResolution * 0.5) * distance
+		+ (cameraCenter - uResolution * 0.5) * aPosition.z) * vec2(2.0, -2.0) / uResolution;
 	// Keep homogeneous coordinates so WebGL clips shards at the near plane
 	// and interpolates their texture coordinates with perspective correction.
-	gl_Position = vec4(position * distance, w - 2.0 * near, w);
+	gl_Position = vec4(position, w - 2.0 * near, w);
 	vUv = vec2(aUv.x, 1.0 - aUv.y);
 	vShade = aShade;
 	vSide = aSide;
@@ -476,7 +547,8 @@ var setupShatter = (gl) => {
       vbo,
       texture,
       uSource: gl.getUniformLocation(program, "uSource"),
-      uResolution: gl.getUniformLocation(program, "uResolution")
+      uResolution: gl.getUniformLocation(program, "uResolution"),
+      uContentRect: gl.getUniformLocation(program, "uContentRect")
     };
   } catch (error) {
     gl.deleteTexture(texture);
@@ -495,6 +567,7 @@ var drawShatter = ({
   source,
   width,
   height,
+  contentRect,
   flipSourceY,
   vertices
 }) => {
@@ -520,6 +593,7 @@ var drawShatter = ({
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     gl.uniform1i(uSource, 0);
     gl.uniform2f(uResolution, width, height);
+    gl.uniform4f(state.uContentRect, contentRect.x, contentRect.y, contentRect.width, contentRect.height);
     gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 7);
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
@@ -544,7 +618,7 @@ var cleanupShatter = ({
 
 // src/shatter/webgpu-shader.ts
 var SHATTER_WEBGPU_SHADER = `
-struct Params {resolution: vec2f,}
+struct Params {resolution: vec2f, contentRect: vec4f,}
 struct VertexOutput {
  @builtin(position) position: vec4f,
  @location(0) uv: vec2f,
@@ -558,13 +632,15 @@ struct VertexOutput {
 @vertex fn vertex(@builtin(vertex_index) index: u32) -> VertexOutput {
  let offset=index*7u;
  let point=vec3f(vertices[offset],vertices[offset+1u],vertices[offset+2u]);
- let distance=max(params.resolution.x,params.resolution.y)*2.0;
+ let distance=max(params.contentRect.z,params.contentRect.w)*2.0;
  let near=distance*0.05;
  let w=distance+point.z;
- let position=vec2f((point.x-params.resolution.x*0.5)*2.0/params.resolution.x,(params.resolution.y*0.5-point.y)*2.0/params.resolution.y);
+ let cameraCenter = params.contentRect.xy + 0.5 * params.contentRect.zw;
+ let position = ((point.xy - params.resolution * 0.5) * distance
+   + (cameraCenter - params.resolution * 0.5) * point.z) * 2.0 / params.resolution;
  var output: VertexOutput;
  // WebGPU's clip depth is [0,w], corresponding to WebGL's [-w,w].
- output.position=vec4f(position*vec2f(1,-1)*distance,w-near,w);
+ output.position=vec4f(position,w-near,w);
  output.uv=vec2f(vertices[offset+3u],vertices[offset+4u]);
  output.shade=vertices[offset+5u];output.side=vertices[offset+6u];
  return output;
@@ -749,7 +825,7 @@ var resolve = (params) => ({
 var shatter = createEffect({
   type: "remotion/shatter",
   label: "shatter()",
-  documentationLink: "https://www.remotion.dev/docs/effects/shatter",
+  documentationLink: "https://www.remotion.dev/effects/shatter",
   schema: shatterSchema,
   validateParams: (params) => {
     (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__/* .assertEffectParamsObject */ .db)(params, "Shatter");
@@ -789,7 +865,7 @@ var shatter = createEffect({
       "rotationSpeed",
       "gravity"
     ]) {
-      ;(0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateNonNegative */ .XP)(r[name], name);
+      (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateNonNegative */ .XP)(r[name], name);
     }
     for (const name of [
       "randomness",
@@ -797,7 +873,7 @@ var shatter = createEffect({
       "massVariance",
       "extrusionDepth"
     ]) {
-      ;(0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateUnitInterval */ .yk)(r[name], name);
+      (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__/* .validateUnitInterval */ .yk)(r[name], name);
     }
     if (!Number.isInteger(r.seed) || r.seed < 0 || r.seed > 4294967295) {
       throw new TypeError('"seed" must be an integer from 0 to 4294967295');
@@ -807,27 +883,44 @@ var shatter = createEffect({
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: (target) => ({
-        ...(0,_index_j2ysy0ha_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMesh */ .pr)(target, "shatter"),
+        ...(0,_index_dxpmbyng_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMesh */ .pr)(target, "shatter"),
         geometryKey: null,
         vertices: null
       }),
-      apply: ({ source, width, height, params, state, gpuDevice }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        gpuDevice
+      }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for shatter");
         const r = resolve(params);
-        const geometryKey = `${width}:${height}:${JSON.stringify(r)}`;
+        const geometryKey = JSON.stringify([width, height, contentRect, r]);
         if (state.geometryKey !== geometryKey || state.vertices === null) {
-          state.vertices = createShatterGeometry(width, height, r);
+          state.vertices = createShatterGeometry(width, height, r, contentRect);
           state.geometryKey = geometryKey;
         }
-        ;(0,_index_j2ysy0ha_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMesh */ .wQ)({
+        (0,_index_dxpmbyng_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMesh */ .wQ)({
           state,
           source,
           width,
           height,
           vertices: state.vertices,
           shader: SHATTER_WEBGPU_SHADER,
-          uniformData: new Float32Array([width, height, 0, 0]),
+          uniformData: new Float32Array([
+            width,
+            height,
+            0,
+            0,
+            contentRect.x,
+            contentRect.y,
+            contentRect.width,
+            contentRect.height
+          ]),
           topology: "triangle-list",
           blend: true,
           vertexCount: state.vertices.length / 7,
@@ -835,7 +928,7 @@ var shatter = createEffect({
           device: gpuDevice
         });
       },
-      cleanup: _index_j2ysy0ha_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMesh */ .KX
+      cleanup: _index_dxpmbyng_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMesh */ .KX
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: (target) => {
@@ -849,11 +942,19 @@ var shatter = createEffect({
         }
         return { ...setupShatter(gl), geometryKey: null, vertices: null };
       },
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
         const r = resolve(params);
-        const geometryKey = `${width}:${height}:${JSON.stringify(r)}`;
+        const geometryKey = JSON.stringify([width, height, contentRect, r]);
         if (state.geometryKey !== geometryKey || state.vertices === null) {
-          state.vertices = createShatterGeometry(width, height, r);
+          state.vertices = createShatterGeometry(width, height, r, contentRect);
           state.geometryKey = geometryKey;
         }
         drawShatter({
@@ -862,6 +963,7 @@ var shatter = createEffect({
           width,
           height,
           flipSourceY,
+          contentRect,
           vertices: state.vertices
         });
       },

@@ -316,9 +316,11 @@ def local():
     return None
 
 
-def _guardar(datos):
+def _guardar(datos, en_linea=False):
     datos = dict(datos)
-    datos['visto'] = max(float(datos.get('visto') or 0.0), time.time())   # la hora más nueva vista
+    # la hora más nueva vista. v6.12: recién confirmada por la tienda (en_linea), la de AHORA: si el reloj estuvo adelantado (pila de la BIOS, fecha mal
+    # puesta) «visto» se quedaba en el futuro y el programa decía «activa» y no abría hasta que llegara esa fecha
+    datos['visto'] = time.time() if en_linea else max(float(datos.get('visto') or 0.0), time.time())
     # v5.85 (auditoría): con archivos_seguros (fsync, temporal propio de cada hilo y reintentos de os.replace). Antes, a mano y sin fsync: tras un
     # corte de luz licencia.dat podía quedar vacío (había que reactivar con la clave e internet) y un antivirus con el archivo abierto daba error
     import archivos_seguros
@@ -392,7 +394,7 @@ def comprobar():
     fallo, nuevos = _motivo(r), _datos(r)
     if fallo is None:
         nuevos.update(ultima_ok=time.time(), fallo='', fallo_msg='')
-        return ResultadoLicencia(True, 'activa', tr('Licencia activa.'), _guardar(dict(datos, **nuevos)))
+        return ResultadoLicencia(True, 'activa', tr('Licencia activa.'), _guardar(dict(datos, **nuevos), en_linea=True))
     if fallo[0] == 'error':                     # la tienda falló pero no dijo nada de la licencia
         return _sin_conexion(datos, fallo[1])
     # bloqueada, desactivada...: la clave se conserva (si el vendedor la desbloquea vuelve a valer
@@ -427,7 +429,7 @@ def activar(clave):
     if fallo:
         return ResultadoLicencia(False, *fallo)
     datos = _guardar(dict({'plataforma': 'cinecaptions', 'clave': clave, 'equipo': id_equipo(), 'activada': time.time()},
-                          **_datos(r), ultima_ok=time.time()))
+                          **_datos(r), ultima_ok=time.time()), en_linea=True)
     return ResultadoLicencia(True, 'activa', tr('Licencia activada.'), datos)
 
 

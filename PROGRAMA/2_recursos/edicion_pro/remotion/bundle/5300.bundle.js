@@ -8,8 +8,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   bevelAlpha: () => (/* binding */ bevelAlpha)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
-/* harmony import */ var _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9992);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
+/* harmony import */ var _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6865);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3947);
@@ -116,7 +116,7 @@ void main() {
 
 // src/bevel-alpha/webgpu-shaders.ts
 var BEVEL_ALPHA_BLUR_WEBGPU_SHADER = `
-${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+${_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
 // Alpha-derived normals adapted from EffectCraft (MIT); see ../../THIRD_PARTY_LICENSES.md.
 struct Params {resolution: vec2f, radius: f32, vertical: f32,}
 fn decodeHeight(color: vec4f) -> f32 {return dot(color.rg,vec2f(65280,255))/65535.0;}
@@ -147,7 +147,7 @@ fn readHeight(uv: vec2f, x: f32) -> f32 {
 }
 `;
 var BEVEL_ALPHA_SHADE_WEBGPU_SHADER = `
-${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+${_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
 struct Params {resolution: vec2f, thickness: f32, intensity: f32, direction: vec4f, color: vec4f,}
 fn heightAt(pixel: vec2i) -> f32 {
  return dot(textureLoad(secondary,clamp(pixel,vec2i(0),vec2i(params.resolution)-1),0).rg,vec2f(65280,255))/65535.0;
@@ -342,7 +342,7 @@ var setupBevelAlpha = (target) => {
 var bevelAlpha = createEffect({
   type: "remotion/bevel-alpha",
   label: "bevelAlpha()",
-  documentationLink: "https://www.remotion.dev/docs/effects/bevel-alpha",
+  documentationLink: "https://www.remotion.dev/effects/bevel-alpha",
   calculateKey: (params) => `bevel-alpha-${JSON.stringify(resolve(params))}`,
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
@@ -354,7 +354,7 @@ var bevelAlpha = createEffect({
         if (!colorCtx)
           throw new Error("Could not create color parser");
         return {
-          ...(0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "bevel-alpha"),
+          ...(0,_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "bevel-alpha"),
           colorCtx,
           cachedColor: null,
           cachedRgba: [0, 0, 0, 0]
@@ -370,7 +370,7 @@ var bevelAlpha = createEffect({
         }
         const color = state.cachedRgba.map((channel) => channel / 255);
         const angle = r.lightAngle % 360 * Math.PI / 180;
-        (0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
+        (0,_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
           auxiliarySource: null,
           state,
           source,
@@ -422,7 +422,7 @@ var bevelAlpha = createEffect({
           ]
         });
       },
-      cleanup: _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
+      cleanup: _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: setupBevelAlpha,
@@ -589,7 +589,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {

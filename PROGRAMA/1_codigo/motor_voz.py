@@ -52,13 +52,13 @@ VERSION_ENTORNO = '2.0.0'
 PYTHON_EMBEBIDO = 'https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip'   # v6.10: 3.14.11, la última 3.14 (el mismo que motor_compat); los 3.14.x ya instalados siguen valiendo
 PYTHON_DLL = 'python314.dll'
 GET_PIP = 'https://bootstrap.pypa.io/get-pip.py'
-# torch según el driver (v5.53): CUDA 13.2 (torch 2.15) con driver ≥ 595; de 580 a 594 se queda CUDA 13.0 (2.14.1: PyTorch
+# torch según el driver (v5.53; v6.12: 2.16, que trae CUDA en paquetes nvidia-* aparte): CUDA 13.2 (torch 2.16) con driver ≥ 595; de 580 a 594 se queda CUDA 13.0 (2.14.1: PyTorch
 # 2.15 ya no publica cu130); < 580 → CUDA 12.8 (2.11.0, la última cu128)
-TORCH = {'cu132': '2.15.0', 'cu130': '2.14.1', 'cu128': '2.11.0', 'cpu': '2.15.0'}
+TORCH = {'cu132': '2.16.0', 'cu130': '2.14.1', 'cu128': '2.11.0', 'cpu': '2.16.0'}
 INDICE_TORCH = {k: f'https://download.pytorch.org/whl/{k}' for k in TORCH}
 DRIVER_CUDA13 = 580
 DRIVER_CUDA132 = 595
-TORCH_ACEPTADOS = {'2.14.1+cpu'}   # lo que pusieron instaladores anteriores: sigue valiendo (sin 2 GB de descarga ni «faltan modelos» en salud)
+TORCH_ACEPTADOS = {'2.14.1+cpu', '2.15.0+cpu', '2.15.0+cu132', '2.15.0'}   # lo que pusieron instaladores anteriores: sigue valiendo (sin 2 GB de descarga ni «faltan modelos» en salud)
 REPOS_ASR = {'1.7B': ('Qwen/Qwen3-ASR-1.7B-hf', 1_000_000_000), '0.6B': ('Qwen/Qwen3-ASR-0.6B-hf', 400_000_000)}
 REPO_ALINEADOR = ('Qwen/Qwen3-ForcedAligner-0.6B-hf', 400_000_000)
 # v5.46: las IA de texto, de la mejor a la más ligera: (clave de motor_texto.REPOS, repo, bytes mínimos descargados, GB libres que necesita, GB
@@ -80,7 +80,7 @@ SOPORTADO = sys.platform == 'win32' or (ES_MAC and _platform.machine() == 'arm64
 PYTHON_MAC = ('https://github.com/astral-sh/python-build-standalone/releases/download/20261215/'
               'cpython-3.14.11%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz',
               '31560ea435133f1f81691492e56a84471e618ce242a835eb87e24c79c57c993c')
-TORCH_MAC = '2.15.0'                     # (la de PyPI: en la Mac trae la tarjeta de Apple; sin etiqueta +cpu/+cu…)
+TORCH_MAC = '2.16.0'                     # (la de PyPI: en la Mac trae la tarjeta de Apple; sin etiqueta +cpu/+cu…)
 # En la Mac la memoria es una sola (unificada): Gemma 4 E4B va ENTERA a la tarjeta (en Windows sus 5,25 GB de «per-layer embeddings» quedan en
 # la RAM): necesita más que en una NVIDIA
 NECESITA_MAC = {'gemma4': 17.0}
@@ -234,17 +234,50 @@ def _cache_hf():
     return Path(hub)
 
 
+def _pesos_completos(d):
+    """v6.12: con los pesos en varios archivos, ¿están TODOS los del índice? (lo mismo que mira motor_texto._completo al cargar: antes una
+    descarga cortada con 1 de 2 archivos contaba como entera aquí y como ausente allí, y el motor se ponía a bajarla en mitad de GO)."""
+    indice = d / 'model.safetensors.index.json'
+    if not indice.exists():
+        return True
+    try:
+        pesos = set(json.loads(indice.read_text(encoding='utf-8'))['weight_map'].values())
+    except Exception:
+        return False
+    return bool(pesos) and all((d / p).exists() for p in pesos)
+
+
 def modelo_descargado(repo, minimo=0):
     """True si el snapshot de ese repo esta entero en la cache de Hugging Face."""
     snaps = _cache_hf() / ('models--' + repo.replace('/', '--')) / 'snapshots'
     try:
         for d in snaps.iterdir():
             total = sum(a.stat().st_size for a in d.glob('*.safetensors'))
-            if total >= minimo and (d / 'config.json').exists():
+            if total >= minimo and (d / 'config.json').exists() and _pesos_completos(d):
                 return True
     except OSError:
         pass
     return False
+
+
+def descarga_a_medias(repo):
+    """v6.12: ¿quedó una descarga de ese repo cortada (un «.incomplete» de más de 1 MB) y sin terminar?"""
+    try:
+        blobs = _cache_hf() / ('models--' + repo.replace('/', '--')) / 'blobs'
+        return any(a.stat().st_size > 1_000_000 for a in blobs.glob('*.incomplete'))
+    except OSError:
+        return False
+
+
+def falta_de_voz():
+    """v6.12: qué le falta EN EL DISCO a Qwen3-ASR ('falta el modelo de voz…' / 'falta el alineador…') o None si está entero. listo.json solo dice
+    que un día se instaló: si otro programa (o una limpieza) vacía la caché de Hugging Face, seguía diciendo «instalado», GO intentaba cargarlo,
+    el motor se ponía a bajar 4 GB en silencio y se esperaban hasta 5 minutos por intento antes de pasar a Whisper."""
+    if not voz_descargadas():
+        return 'falta el modelo de voz Qwen3-ASR'
+    if not modelo_descargado(*REPO_ALINEADOR):
+        return 'falta el alineador de palabras (Qwen3-ForcedAligner)'
+    return None
 
 
 def detectar_por_archivos():
@@ -264,8 +297,12 @@ def detectar_por_archivos():
 
 
 def asegurar_listo():
-    """listo.json si ya esta todo instalado (lo rehace si faltaba). None si no."""
+    """listo.json si ya esta todo instalado (lo rehace si faltaba). None si no.
+    v6.12: mirando también que los modelos de voz SIGAN en el disco: con listo.json pero sin ellos, el instalador decía «Ya estaba instalado» y
+    solo bajaba la IA de texto (visto en un equipo real: GO llevaba días con Whisper)."""
     info = info_instalado()
+    if info and falta_de_voz():
+        return None
     if info and info.get('modelo_texto'):
         return info
     datos = detectar_por_archivos()
@@ -374,7 +411,7 @@ def _driver_nvidia():
 
 
 def torch_para_este_equipo():
-    """v5.5.8: (variante, versión) de torch que toca aquí: 'cu132' (torch 2.15) con driver ≥ 595 (v5.53), 'cu130' (2.14.1)
+    """v5.5.8: (variante, versión) de torch que toca aquí: 'cu132' (torch 2.16) con driver ≥ 595 (v5.53), 'cu130' (2.14.1)
     de 580 a 594, 'cu128' (2.11) con uno anterior o si no se sabe, 'cpu' sin NVIDIA. Así nadie se queda sin GPU por el driver.
     v5.86: en la Mac, ('mps', TORCH_MAC): la de PyPI (sin etiqueta), con la tarjeta de Apple."""
     if ES_MAC:
@@ -388,9 +425,9 @@ def torch_para_este_equipo():
 
 def _torch_valido(version):
     """True si el torch instalado ('2.14.1+cu130') es uno de los que pone (o puso) el instalador: los motores con 2.14.1
-    siguen valiendo con la 2.15 (v5.53); la 2.15 solo llega a instalaciones nuevas o con «Reparar»."""
+    y 2.15 siguen valiendo (v5.53, v6.12); la 2.16 solo llega a instalaciones nuevas o con «Reparar»."""
     if ES_MAC:
-        return version == TORCH_MAC
+        return version == TORCH_MAC or (bool(version) and version in TORCH_ACEPTADOS and '+' not in version)
     base, _, variante = (version or '').partition('+')
     return bool(base) and (TORCH.get(variante or 'cpu') == base or version in TORCH_ACEPTADOS)
 
@@ -472,13 +509,45 @@ def motor_para(codigo_idioma):
             except Exception:
                 pass
         return None
-    return 'qwen3' if instalado() else None
+    if not instalado():
+        return None
+    falta = falta_de_voz()
+    if falta:                                   # v6.12: directo a Whisper (sin esperar a una carga imposible) y se repara solo
+        _avisar_falta_de_voz(falta)
+        return None
+    return 'qwen3'
+
+
+_FALTA_VOZ = {'avisado': False}
+
+
+def _avisar_falta_de_voz(falta):
+    """v6.12: una vez por sesión: lo dice en el Registro y lanza la reparación (que baja solo lo que falta) en segundo plano."""
+    if _FALTA_VOZ['avisado']:
+        return
+    _FALTA_VOZ['avisado'] = True
+    r = _reg()
+    if r:
+        r.aviso(f'Voz: {falta} en el disco. Uso Whisper mientras lo descargo solo en segundo plano; al terminar, los videos transcritos así '
+                'se vuelven a transcribir con Qwen3-ASR.', 'motor de voz')
+    try:
+        import vigilancia
+        vigilancia.reparar_motor_ia(falta)
+    except Exception:
+        pass
+
+
+def en_espera_de_qwen(codigo_idioma):
+    """v6.12: ¿a este idioma le tocaba Qwen3-ASR pero ahora no se puede usar (no está entero o falló en esta sesión)? Lo que salga de Whisper es
+    provisional: cache_voz no lo sirve cuando Qwen3-ASR vuelva."""
+    return bool(SOPORTADO and _leer_preferencia() == 'qwen3'
+                and (codigo_idioma in (None, '', 'auto') or soporta(codigo_idioma)))
 
 
 def nombre_motor(codigo_idioma=None):
     """Para mostrar en Inicio / Ajustes."""
     info = info_instalado()
-    if info and _leer_preferencia() == 'qwen3':
+    if info and _leer_preferencia() == 'qwen3' and not falta_de_voz():
         modelo = (info.get('modelo') or '1.7B')
         return 'Qwen3-ASR ' + modelo
     return 'Whisper large-v3-turbo'
@@ -974,7 +1043,7 @@ def precargar():
     """Arranca el motor de voz EN SEGUNDO PLANO (imports + modelo + calentamiento) sin bloquear a nadie. Se llama al
     pulsar GO u «Obtener»: mientras Resolve renderiza el audio, el motor ya se esta cargando. True si quedo en marcha."""
     try:
-        if _leer_preferencia() != 'qwen3' or not instalado():
+        if _leer_preferencia() != 'qwen3' or not instalado() or falta_de_voz():
             return False
         if poniendo_al_dia():
             return False                       # v5.72: sus librerías se están poniendo al día; transcribir() lo lanza al terminar
@@ -1096,6 +1165,20 @@ def _lanzar_script(script, argumentos, on_linea, timeout=None, sin_senal=None, c
     return p.returncode, errores
 
 
+ULTIMO_IDIOMA = {'v': None}               # v6.12: el idioma que oyó Qwen3-ASR en la última transcripción (código ISO) o None
+
+
+class IdiomaSinTiempos(RuntimeError):
+    """El idioma detectado no está entre los que el alineador mide palabra a palabra: que siga Whisper (no es un fallo del motor)."""
+
+
+def codigo_de_idioma(nombre):
+    """v6.12: 'Spanish' → 'es' (los nombres de Qwen3-ASR), o None. Con «Detectar idioma» el programa contaba palabras de 6 idiomas y daba por
+    español lo demás (japonés, coreano, ruso…), aunque Qwen ya lo había dicho."""
+    n = str(nombre or '').strip().lower()
+    return next((c for c, x in IDIOMAS_QWEN.items() if x.lower() == n), None) if n else None
+
+
 def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_callback=None,
                 status_callback=None, contexto=''):
     """Igual que subtitle_transcriber.transcribe: [{'start','end','word'}, ...].
@@ -1165,7 +1248,10 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
                 status_callback(tr('Preparando el motor de voz…'))
             # v5.11: la pasada suelta también cambia SOLA de modelo si falla: el que elige el programa -> el ligero (0.6B) -> el ligero en CPU.
             # Cada intento queda en el Registro con su motivo; si ninguno sirve, el llamador sigue con Whisper.
-            intentos = [(args_voz(quiero), 'el modelo habitual'), (['--modelo', '0.6B'], 'el modelo ligero 0.6B'), (['--modelo', '0.6B', '--dispositivo', 'cpu'], 'el modelo ligero en CPU')]
+            # v6.12: el ligero solo si YA está en el disco (si no, el intento era una descarga de 1,6 GB a mitad de GO)
+            intentos = [(args_voz(quiero), 'el modelo habitual')]
+            if '0.6B' in voz_descargadas():
+                intentos += [(['--modelo', '0.6B'], 'el modelo ligero 0.6B'), (['--modelo', '0.6B', '--dispositivo', 'cpu'], 'el modelo ligero en CPU')]
             motivo = motivo_servidor
             for extra, nombre in intentos:
                 _si_cancelado()
@@ -1188,6 +1274,11 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
         datos = json.loads(Path(salida).read_text(encoding='utf-8'))
         palabras = [{'start': float(p['start']), 'end': float(p['end']), 'word': str(p['word']).strip()}
                     for p in datos.get('palabras') or [] if str(p.get('word', '')).strip()]
+        oido = codigo_de_idioma(datos.get('idioma'))
+        ULTIMO_IDIOMA['v'] = oido
+        if palabras and not idioma and oido and not soporta(oido):
+            # v6.12: con «Detectar idioma», uno que el alineador no sabe medir (turco, neerlandés, polaco…): sus tiempos por palabra no son de fiar
+            raise IdiomaSinTiempos(f'se habla en {datos.get("idioma")} y Qwen3-ASR no mide sus palabras una a una')
         print(f"Qwen3-ASR: {len(palabras)} palabras en {datos.get('segundos')} s "
               f"({datos.get('modelo')} en {datos.get('dispositivo')})")
         r = _reg()

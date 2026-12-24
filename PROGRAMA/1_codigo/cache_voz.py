@@ -85,6 +85,15 @@ def _valida(palabras):
             and all(isinstance(p, dict) and 'word' in p and 'start' in p and 'end' in p for p in palabras))
 
 
+def _vuelve_qwen(idioma):
+    """v6.12: ¿Qwen3-ASR ya se puede usar para este idioma?"""
+    try:
+        import motor_voz
+        return motor_voz.motor_para(idioma) == 'qwen3'
+    except Exception:
+        return False
+
+
 def leer(ruta, idioma, modelo=''):
     """Las palabras ya transcritas de ese video, o None."""
     h = huella(ruta, idioma, modelo)
@@ -94,9 +103,16 @@ def leer(ruta, idioma, modelo=''):
     try:
         d = json.loads(f.read_text(encoding='utf-8'))
         if d.get('version') == VERSION and _valida(d.get('palabras')):
+            if d.get('provisional') and _vuelve_qwen(idioma):
+                return None                       # v6.12: la hizo Whisper porque faltaba Qwen3-ASR y ya está: se repite con el bueno
             try:
                 f.touch()                         # «usado hace poco»: limpiar() quita primero lo que no se usa
             except OSError:
+                pass
+            try:                                  # v6.12: el idioma que se oyó (con «Detectar idioma» se volvía a adivinar contando palabras)
+                import subtitle_transcriber
+                subtitle_transcriber.poner_idioma(d.get('idioma_oido'))
+            except Exception:
                 pass
             return d['palabras']
     except Exception:
@@ -104,8 +120,9 @@ def leer(ruta, idioma, modelo=''):
     return None
 
 
-def guardar(ruta, idioma, modelo, palabras):
-    """Guarda la transcripción (si es válida). Nunca lanza: un fallo de disco no puede romper GO."""
+def guardar(ruta, idioma, modelo, palabras, provisional=False, idioma_oido=None):
+    """Guarda la transcripción (si es válida). Nunca lanza: un fallo de disco no puede romper GO. v6.12: `provisional` = la hizo Whisper porque
+    faltaba Qwen3-ASR (leer() la descarta cuando vuelva; antes ese video se quedaba para siempre con la menos precisa)."""
     try:
         if not _valida(palabras):
             return False
@@ -116,7 +133,8 @@ def guardar(ruta, idioma, modelo, palabras):
         CARPETA.mkdir(parents=True, exist_ok=True)
         import archivos_seguros
         archivos_seguros.escribir_json(CARPETA / f'{h}.json', {'version': VERSION, 'video': Path(ruta).name, 'idioma': idioma, 'motor': _motor(), 'modelo': modelo,
-                                                                'creado': time.time(), 'palabras': palabras})
+                                                                'creado': time.time(), 'provisional': bool(provisional), 'idioma_oido': idioma_oido,
+                                                                'palabras': palabras})
         limpiar()
         return True
     except Exception:

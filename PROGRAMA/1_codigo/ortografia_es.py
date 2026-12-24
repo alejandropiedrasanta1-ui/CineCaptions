@@ -181,7 +181,11 @@ def conocida(palabra, corrector):
 
 # erratas típicas que el diccionario de lemas no sabe arreglar (la buena es una forma conjugada o son dos palabras). Solo las INEQUÍVOCAS:
 # nada de «haber/a ver», «hay/ahí/ay», «echo/hecho», «valla/vaya», que dependen de la frase (eso lo hace la IA de texto).
+# v6.12: faltas que el diccionario trae como palabras (raras) y por eso no marcaba; solo las que no pueden ser otra cosa («iva» no: «el IVA»)
+INEQUIVOCAS = {'jente', 'jentes', 'bamos', 'proyeto', 'proyetos', 'aserlo', 'nesesidad', 'desidir', 'empesar'}
 ERRATAS = {
+    'jente': 'gente', 'jentes': 'gentes', 'bamos': 'vamos', 'proyeto': 'proyecto', 'proyetos': 'proyectos', 'aserlo': 'hacerlo', 'nesesidad': 'necesidad',
+    'desidir': 'decidir', 'empesar': 'empezar',
     'kiero': 'quiero', 'kieres': 'quieres', 'kiere': 'quiere', 'nesecito': 'necesito', 'nesesito': 'necesito', 'nesecitas': 'necesitas',
     'nesecita': 'necesita', 'nesecitamos': 'necesitamos', 'ubo': 'hubo', 'ubiera': 'hubiera', 'abia': 'había', 'abian': 'habían', 'iva': 'iba',
     'ivan': 'iban', 'ivamos': 'íbamos', 'hiba': 'iba', 'esque': 'es que', 'osea': 'o sea', 'enserio': 'en serio', 'porfavor': 'por favor',

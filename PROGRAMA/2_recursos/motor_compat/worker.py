@@ -181,7 +181,8 @@ def _transcribir_activo(datos):
     modelo = _modelo(nombre, dispositivo, calculo, local_only)
     emitir('CARGADO', '')
     idioma_modelo = idioma if idioma != 'auto' else None
-    opciones = {'language': idioma_modelo, 'word_timestamps': True, 'vad_filter': True}
+    # v6.12: sin condicionar cada tramo con el texto del anterior: era lo que lo atascaba repitiendo la misma frase con música o silencio
+    opciones = {'language': idioma_modelo, 'word_timestamps': True, 'vad_filter': True, 'condition_on_previous_text': False}
     if contexto:
         opciones['hotwords'] = contexto
     def recorrer(segmentos, info):

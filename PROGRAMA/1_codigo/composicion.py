@@ -122,8 +122,8 @@ def cargar_estado():
 def guardar_estado(datos):
     try:
         ARCHIVO_ESTADO.parent.mkdir(parents=True, exist_ok=True)
-        ARCHIVO_ESTADO.write_text(
-            json.dumps(datos, ensure_ascii=False, indent=1), encoding='utf-8')
+        import archivos_seguros
+        archivos_seguros.escribir_json(ARCHIVO_ESTADO, datos, indent=1)
     except OSError:
         pass
 

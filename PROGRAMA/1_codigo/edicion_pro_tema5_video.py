@@ -24,7 +24,7 @@ def analizar(video, fps_analisis=4.0, lado=96):
     try:
         with av.open(str(video)) as c:
             s = c.streams.video[0]
-            s.thread_type = 'AUTO'
+            s.codec_context.thread_type = 'AUTO'
             paso, siguiente = 1.0 / fps_analisis, 0.0
 
             def cuadros():                                               # un paquete dañado no tumba el análisis (se salta)

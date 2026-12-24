@@ -20,6 +20,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -3767,7 +3768,7 @@ def video_de_nombre_largo_en_carpeta_profunda_sin_rutas_largas():
     import queue
     import emojis
     M = principal()
-    falso = types.SimpleNamespace(_un_clic=True, _cancelar_go=False, msg_queue=queue.Queue())
+    falso = types.SimpleNamespace(_un_clic=True, _cancelar_go=False, msg_queue=queue.Queue(), _go_caducado=lambda: False)
     largo = carpeta / ('Video ' * 45 + '.mp4')
     with parches((AS, 'rutas_largas_permitidas', sin), (M.licencia, 'vigente', lambda: True), (M, 'guardar_log_de_error', lambda *a: None),
                  (M.ui, 'prioridad_hilo', lambda *a: None), (emojis, 'precalentar_secuencias', lambda *a, **k: None)):
@@ -4588,6 +4589,118 @@ def premiere_letra_registrada_pero_no_cargada():
         PT._FAMILIAS.clear()
         PT._PREMIERE_CORRE[0] = False
     esperar(resultados == [(True, True, True, False), (False, True, True, True)] and cargadas == ['y.ttf', 'y.ttf'], f'{resultados} {cargadas}')
+
+
+# ------------------------------------------------------------------------------------------------------------------ 6.12
+@caso('GO', solo_windows=True)
+def motor_auxiliar_sin_internet_sigue_con_el_de_antes():
+    """v6.12: recién actualizado el programa y sin internet, pip fallaba y GO se quedaba sin voz teniendo un motor entero."""
+    import motor_compat as MC
+    fijados = {'av': '2', 'regex': '9'}
+    base = pathlib.Path(tempfile.mkdtemp(prefix='cc_mc_'))
+    (base / 'python').mkdir()
+    (base / 'python' / 'python.exe').write_bytes(b'')
+
+    def sin_red(*a, **k):
+        raise RuntimeError('pip: sin internet')
+    try:
+        for versiones, carga, sirve in (({'av': '1', 'regex': '9'}, 'ok', True), ({'av': '1', 'regex': '9'}, '', False), ({'av': '1'}, 'ok', False)):
+            MC._ANTERIOR.update(datos=None, hasta=0.0)
+            with parches((MC, 'carpeta', lambda: base), (MC, '_versiones', lambda v=versiones: dict(v)), (MC, '_fijados', lambda: dict(fijados)),
+                         (MC, '_instalar', sin_red), (MC, '_appdata_de_claude', lambda: False), (MC, 'EN_PROCESO', False),
+                         (subprocess, 'run', lambda *a, c=carga, **k: types.SimpleNamespace(returncode=0 if c else 1, stdout=c, stderr=''))):
+                try:
+                    datos = MC.instalar()
+                except RuntimeError:
+                    datos = None
+                esperar(bool(datos) is sirve, f'{versiones} carga={carga!r}: {datos}')
+                esperar(MC.instalado() is sirve, 'instalado() no dice lo mismo')
+    finally:
+        MC._ANTERIOR.update(datos=None, hasta=0.0)
+        shutil.rmtree(base, ignore_errors=True)
+
+
+@caso('GO')
+def video_sin_sonido_lo_dice_y_componer_es_exacto():
+    """v6.12: un video sin pista de audio acababa en «tuple index out of range»; y componer pinta solo los píxeles con algo: igual que antes."""
+    import av
+    import numpy as np
+    import render_sin_resolve as RSR
+    import subtitle_transcriber as ST
+    ruta = pathlib.Path(tempfile.mkdtemp(prefix='cc_mudo_')) / 'mudo.mp4'
+    try:
+        with av.open(str(ruta), 'w') as o:
+            s = o.add_stream('mpeg4', rate=10)
+            cc = s.codec_context
+            cc.width, cc.height, cc.pix_fmt = 64, 64, 'yuv420p'
+            for _ in range(3):
+                for p in s.encode(av.VideoFrame.from_ndarray(np.zeros((64, 64, 3), np.uint8), format='rgb24')):
+                    o.mux(p)
+            for p in s.encode(None):
+                o.mux(p)
+        esperar(ST.sin_audio(ruta) is True, 'no ve que el video es mudo')
+        esperar(ST.sin_audio(ruta.with_name('no_existe.mp4')) is False, 'ante la duda no debe decir que es mudo')
+    finally:
+        shutil.rmtree(ruta.parent, ignore_errors=True)
+    rng = np.random.default_rng(3)
+    a = np.where(rng.random((40, 60, 1)) < 0.2, rng.random((40, 60, 1)), 0).astype(np.float32)
+    for x, y in ((10, 20), (-15, -8), (70, 90)):
+        c = {'a': a, 'rgb': (rng.random((40, 60, 3)) * 255).astype(np.float32), 'x': x, 'y': y, 't0': 0.0, 't1': 9.0, 'entrada': 0.2, 'sube': 7}
+        fondo = rng.integers(0, 256, (120, 100, 3), dtype=np.uint8)
+        for t in (0.05, 0.1, 3.0, 8.98):
+            uno, otro = fondo.copy(), fondo.copy()
+            RSR.componer(uno, [dict(c)], t)
+            RSR.componer(otro, [dict(c, _px=())], t)          # (_px vacío = la cuenta de siempre, con todos los píxeles)
+            esperar(np.array_equal(uno, otro), f'no es idéntico en x={x} t={t}')
+
+
+@caso('Resolve Windows')
+def los_audios_del_usuario_en_una_pista_sfx_no_se_borran():
+    """v6.12: una pista «SFX» con efectos cortos puestos A MANO se daba por nuestra y se vaciaba al generar. Ahora cuenta de qué archivo salen."""
+    ruta = pathlib.Path(__file__).resolve().parents[2] / '2_recursos' / 'resolve_scripts'
+    spec = importlib.util.spec_from_file_location('cc_script_studio', ruta / 'CineCaptions.py')
+    S = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(S)
+
+    def pista(*clips):
+        def clip(archivo, dur):
+            medio = types.SimpleNamespace(GetClipProperty=lambda k: archivo) if archivo is not None else None
+            return types.SimpleNamespace(GetDuration=lambda: dur, GetMediaPoolItem=lambda: medio)
+        items = [clip(*c) for c in clips]
+        return types.SimpleNamespace(GetItemListInTrack=lambda tipo, i: items, GetIsTrackLocked=lambda tipo, i: False)
+    S._anotar_sfx_nuestros([{'sfx_eventos': [{'sfx_archivo': 'D:\\Sonidos\\Pop.wav'}]}], {'sfx_library': 'E:\\Biblio', 'sfx_archivos': {'x': ['D:/otro/a.wav']}})
+    propio = 'C:\\Users\\ana\\DaVinciSubtitles\\sfx_volumen\\a.wav'
+    for clips, reutilizable in (([], True), ([(propio, 40)], True), ([('d:/sonidos/pop.wav', 40)], True), ([('E:/biblio/z.wav', 9)], True),
+                                ([('D:\\Boda\\mi_golpe.wav', 40)], False), ([(propio, 40), ('D:\\Boda\\risa.wav', 9)], False), ([(None, 9)], False),
+                                ([(propio, 9000)], False)):
+        esperar(S._pista_audio_reutilizable(pista(*clips), 1, 600) is reutilizable, f'{clips}: debía ser {reutilizable}')
+    lua = (ruta / 'CineCaptions_Subtitulos.lua').read_text(encoding='utf-8')
+    esperar('or not NOMBRES.audio_es_nuestro(it)' in lua and 'NOMBRES.anotar_sfx_nuestros(cues, track)' in lua, 'el gemelo .lua no lo comprueba')
+
+
+@caso('Datos del usuario')
+def marcas_de_dos_videos_con_el_mismo_nombre_y_pack_estropeado():
+    """v6.12: «bodaA/video.mp4» y «bodaB/video.mp4» comparten marcas: cada una dice de qué video es. Y un pack.json raro no vacía la lista de estilos."""
+    import plantillas
+    M = principal()
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_marcas_'))
+    try:
+        A, B = str(casa / 'bodaA' / 'video.mp4'), str(casa / 'bodaB' / 'video.mp4')
+        w = [{'word': 'hola', 'start': 0.0, 'end': 0.4}]
+        with parches((M, 'ruta_marcas', lambda n: casa / f'{n}.marcas.json')):
+            M.guardar_marcas('video', w, [None], A)
+            esperar(M.cargar_marcas('video', A) and not M.cargar_marcas('video', B), 'B recibe el texto de A')
+            M.guardar_marcas('video', w, [None], B)
+            esperar(M.cargar_marcas('video', B) and not M.cargar_marcas('video', A), 'lo corregido en B queda como de A')
+            esperar(M.cargar_marcas('video') is not None, 'sin decir el video, como siempre')
+        for nombre, texto in (('Raro', '{"nombre": "Raro", "formatos": [1]}'), ('Bueno', '{"nombre": "Bueno", "version": 2, "formatos": {}}')):
+            (casa / 'packs' / nombre).mkdir(parents=True)
+            (casa / 'packs' / nombre / 'pack.json').write_text(texto, encoding='utf-8')
+        with parches((plantillas, 'carpeta_de_packs', lambda: casa / 'packs')):
+            esperar(len(plantillas._listar_packs()) >= len(plantillas.packs_incorporados()), 'la lista de estilos quedó vacía')
+            esperar(plantillas.buscar_pack('Raro') is None, 'buscar_pack debe decir que no está')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
 
 
 def main():

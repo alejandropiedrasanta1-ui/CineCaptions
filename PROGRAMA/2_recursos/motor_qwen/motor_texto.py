@@ -31,6 +31,8 @@ import unicodedata
 
 os.environ.setdefault('HF_HUB_DISABLE_SYMLINKS_WARNING', '1')
 os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
+# v6.12: desde transformers 5.27, cargar un modelo bajaba «kernels» (código de terceros) de internet y sin red fallaba: apagado
+os.environ['USE_HUB_KERNELS'] = 'NO'
 # v6.07: descargas sin Xet (con Xet una descarga se quedó parada minutos; ver motor_qwen.py)
 os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
 os.environ.setdefault('HF_HUB_ETAG_TIMEOUT', '20')
@@ -48,7 +50,11 @@ DESCARGAS_GRANDES = ('gemma4', '1.7B')
 TRAMO = 28          # palabras por consulta (cortando en final de frase)
 LOTE = 12           # consultas a la vez en la GPU (en lote cuesta casi lo mismo que una)
 IDIOMAS = {'es': 'español', 'en': 'inglés', 'pt': 'portugués', 'fr': 'francés', 'de': 'alemán',
-           'it': 'italiano', 'ja': 'japonés', 'ko': 'coreano', 'ru': 'ruso', 'zh': 'chino'}
+           'it': 'italiano', 'ja': 'japonés', 'ko': 'coreano', 'ru': 'ruso', 'zh': 'chino',
+           # v6.12: el resto de idiomas del programa y de la voz (iban como «el idioma del texto» y la IA los corregía a ciegas)
+           'nl': 'neerlandés', 'tr': 'turco', 'pl': 'polaco', 'ca': 'catalán', 'ar': 'árabe', 'hi': 'hindi', 'id': 'indonesio',
+           'sv': 'sueco', 'da': 'danés', 'fi': 'finés', 'cs': 'checo', 'ro': 'rumano', 'hu': 'húngaro', 'el': 'griego', 'vi': 'vietnamita',
+           'th': 'tailandés', 'fa': 'persa', 'ms': 'malayo', 'uk': 'ucraniano', 'no': 'noruego'}
 
 # v5.2: la paleta de emojis de los videos virales. La IA elige SOLO de aqui
 # (todos tienen imagen en el catalogo del programa: lo que llega a Resolve).
@@ -209,6 +215,15 @@ def ruta_local(repo):
         return next((r for r in candidatos if os.path.isdir(r) and _completo(r)), None)
     except Exception:
         return None
+
+
+def ruta_obligada(repo):
+    """v6.12: ruta_local o un error claro: cargar un modelo NUNCA lo descarga (eso es cosa de --descargar). Si falta, quien llama usa su respaldo
+    en segundos; antes GO se quedaba esperando una descarga de 4 a 16 GB que nadie veía."""
+    ruta = ruta_local(repo)
+    if ruta is None:
+        raise FileNotFoundError(f'{repo} no está descargado (o quedó a medias)')
+    return ruta
 
 
 def ya_descargado(repo):
@@ -373,6 +388,44 @@ def leer_json(texto):
             return {}
 
 
+def leer_lista(texto, clave):
+    """v6.12: los objetos de la lista "clave": [{…}, {…}] de una respuesta, aunque el JSON esté CORTADO (se acabó el espacio de la respuesta) o
+    tenga un objeto mal escrito: se lee cada {…} por su lado y solo se pierde el malo. Antes una coma de más o un corte al final tiraba la tanda
+    entera (con «Motions completo», hasta 18 frases sin su motion)."""
+    r = leer_json(texto).get(clave)
+    if isinstance(r, list):
+        return r
+    m = re.search(r'"%s"\s*:\s*\[' % re.escape(clave), texto)
+    if not m:
+        return []
+    salida, nivel, ini, en_cadena, escape = [], 0, None, False, False
+    for j in range(m.end(), len(texto)):
+        c = texto[j]
+        if en_cadena:
+            if escape:
+                escape = False
+            elif c == '\\':
+                escape = True
+            elif c == '"':
+                en_cadena = False
+            continue
+        if c == '"':
+            en_cadena = True
+        elif c == '{':
+            if nivel == 0:
+                ini = j
+            nivel += 1
+        elif c == '}' and nivel:
+            nivel -= 1
+            if nivel == 0:
+                o = leer_json(texto[ini:j + 1])
+                if o:
+                    salida.append(o)
+        elif c == ']' and nivel == 0:
+            break
+    return salida
+
+
 def _segmento(texto, clave):
     """El [...] que sigue a "clave": en el texto, con los corchetes
     equilibrados (ignorando los que van dentro de comillas), o None."""
@@ -409,14 +462,7 @@ def leer_tolerante(texto):
     if r:
         return r
     r = {}
-    seg = _segmento(texto, 'frases')
-    if seg:
-        for intento in (seg, re.sub(r',\s*([\]}])', r'\1', seg)):
-            try:
-                r['frases'] = json.loads(intento)
-                break
-            except Exception:
-                continue
+    r['frases'] = leer_lista(texto, 'frases')               # (v6.12: objeto a objeto: una respuesta cortada conserva las frases ya escritas)
     seg = _segmento(texto, 'correcciones') or ''
     pares = [[int(n), a, b] for n, a, b in re.findall(r'\[\s*(\d+)\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\]', seg)]
     pares += [[None, a, b] for a, b in re.findall(r'"([^"]+)"\s*-+>\s*"([^"]+)"', seg)]
@@ -432,7 +478,7 @@ def cargar(pedido):
     repo = REPOS[modelo_clave]
     decir('ESTADO', f'Cargando la IA de texto ({repo.split("/")[1]})')
     t0 = time.time()
-    fuente = ruta_local(repo) or repo                      # (v5.64: lo que ya está en el equipo, sin preguntar a Hugging Face)
+    fuente = ruta_obligada(repo)                           # (v5.64: lo que ya está en el equipo, sin preguntar a Hugging Face)
     tok = AutoTokenizer.from_pretrained(fuente)
     tok.padding_side = 'left'
     if modelo_clave == 'gemma4' and str(dispositivo).startswith('cuda'):
@@ -442,6 +488,51 @@ def cargar(pedido):
     modelo.eval()
     decir('ESTADO', f'IA de texto lista en {time.time() - t0:.1f} s')
     return tok, modelo, repo, dispositivo
+
+
+def _mensaje(tok, sistema, usuario):
+    """La conversación con la plantilla del modelo (sin «pensar» en voz alta)."""
+    conversacion = [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': usuario}]
+    try:
+        return tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    except TypeError:
+        return tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
+
+
+def _es_sin_memoria(e):
+    return 'OutOfMemory' in type(e).__name__ or 'out of memory' in str(e).lower()
+
+
+def responder(tok, modelo, mensajes, max_nuevos, etiqueta=''):
+    """v6.12: las respuestas del modelo a un lote de mensajes (lo que repetían los cinco modos). Si el lote no cabe en la memoria que queda (Resolve
+    abierto, un navegador…), se parte en dos y se sigue: antes un «CUDA out of memory» tiraba el análisis entero y GO se quedaba sin la IA.
+    La plantilla de Gemma ya trae su marca de inicio (<bos>): no se pide otra (hoy su tokenizador no la duplica; medido el 2026-12-24)."""
+    import torch
+    bos = getattr(tok, 'bos_token', None)
+    con_marcas = not (bos and mensajes and mensajes[0].startswith(bos))
+    try:
+        entradas = tok(mensajes, return_tensors='pt', padding=True, add_special_tokens=con_marcas).to(modelo.device)
+        with torch.inference_mode():
+            out = modelo.generate(**entradas, max_new_tokens=max_nuevos, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
+        largo = entradas['input_ids'].shape[1]
+        textos = [tok.decode(fila[largo:], skip_special_tokens=True) for fila in out]
+    except Exception as e:
+        if not _es_sin_memoria(e) or len(mensajes) < 2:
+            raise
+        textos = None                                       # (fuera del except: la traza retiene los tensores de la GPU)
+    if textos is None:
+        entradas = out = None
+        try:
+            torch.cuda.empty_cache()
+        except Exception:
+            pass
+        mitad = len(mensajes) // 2
+        decir('ESTADO', f'Poca memoria en la tarjeta: sigo de {mitad} en {mitad}')
+        return responder(tok, modelo, mensajes[:mitad], max_nuevos, etiqueta) + responder(tok, modelo, mensajes[mitad:], max_nuevos, etiqueta)
+    if os.environ.get('CINECAPTIONS_DEPURAR_IA'):
+        for t in textos:
+            sys.stderr.write(f'RESPUESTA {etiqueta}:\n{t}\n')
+    return textos
 
 
 def analizar(entrada, salida, pedido):
@@ -468,6 +559,24 @@ def calentar(tok, modelo):
         decir('ESTADO', f'Calentamiento omitido ({type(e).__name__})')
 
 
+def hay_pedido():
+    """v6.12: ¿hay ya algo escrito en la entrada (un pedido esperando)? SIN leerla: en Windows, un hilo leyendo stdin mientras se importan torch o
+    transformers los deja colgados (las DLL preguntan por ese mismo «handle» y esperan a que acabe la lectura; medido: 7 minutos parado)."""
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+            import msvcrt
+            from ctypes import wintypes
+            n = wintypes.DWORD(0)
+            mirar = ctypes.WinDLL('kernel32').PeekNamedPipe
+            mirar.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p]
+            return bool(mirar(msvcrt.get_osfhandle(sys.stdin.fileno()), None, 0, None, ctypes.byref(n), None)) and n.value > 0
+        import select
+        return bool(select.select([sys.stdin], [], [], 0)[0])
+    except Exception:
+        return False
+
+
 def servidor(pedido, inactivo):
     """v5.2: el modelo queda cargado y atiende pedidos por stdin (una linea
     JSON {"entrada", "salida"} por pedido) hasta 'inactivo' segundos sin
@@ -486,7 +595,8 @@ def servidor(pedido, inactivo):
     threading.Thread(target=latido, daemon=True).start()
     try:
         tok, modelo, repo, dispositivo = cargar(pedido)
-        calentar(tok, modelo)
+        if not hay_pedido():                              # v6.12: con un pedido ya esperando, la primera pasada es la suya
+            calentar(tok, modelo)
     finally:
         cargando.set()
     cola = queue.Queue()
@@ -528,7 +638,6 @@ def servidor(pedido, inactivo):
 
 
 def analizar_con(tok, modelo, repo, dispositivo, entrada, salida):
-    import torch
     t0 = time.time()
     datos = json.loads(open(entrada, encoding='utf-8').read())
     if datos.get('modo') == 'escenas':                       # v5.4.51: el director de escenas del Tema 5
@@ -557,21 +666,8 @@ def analizar_con(tok, modelo, repo, dispositivo, entrada, salida):
             for f, (a, b) in enumerate(frases_de(palabras, desde, hasta), 1):
                 lineas.append(f'F{f}: ' + ' '.join(f'[{i - desde}]{palabras[i]}' for i in range(a, b)))
             usuario = f'Idioma: {idioma}.\n' + '\n'.join(lineas)
-            conversacion = [{'role': 'system', 'content': SISTEMA_ORTO if modo == 'ortografia' else SISTEMA}, {'role': 'user', 'content': usuario}]
-            try:
-                texto = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True,
-                                                enable_thinking=False)
-            except TypeError:
-                texto = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
-            mensajes.append(texto)
-        entradas = tok(mensajes, return_tensors='pt', padding=True).to(modelo.device)
-        with torch.inference_mode():
-            out = modelo.generate(**entradas, max_new_tokens=(400 if modo == 'ortografia' else 900), do_sample=False,
-                                  pad_token_id=tok.pad_token_id or tok.eos_token_id)
-        for (desde, hasta), fila in zip(lote, out):
-            respuesta = tok.decode(fila[entradas['input_ids'].shape[1]:], skip_special_tokens=True)
-            if os.environ.get('CINECAPTIONS_DEPURAR_IA'):
-                sys.stderr.write('RESPUESTA:\n' + respuesta + '\n')
+            mensajes.append(_mensaje(tok, SISTEMA_ORTO if modo == 'ortografia' else SISTEMA, usuario))
+        for (desde, hasta), respuesta in zip(lote, responder(tok, modelo, mensajes, 400 if modo == 'ortografia' else 900)):
             r = leer_tolerante(respuesta)
             for par in r.get('correcciones') or []:
                 try:
@@ -660,7 +756,6 @@ BLOQUES_POR_CONSULTA = 18
 
 
 def analizar_escenas(tok, modelo, repo, dispositivo, datos, salida):
-    import torch
     t0 = time.time()
     bloques = [str(b) for b in datos.get('bloques') or []]
     idioma = IDIOMAS.get(str(datos.get('idioma') or 'es')[:2], 'el idioma del texto')
@@ -672,20 +767,9 @@ def analizar_escenas(tok, modelo, repo, dispositivo, datos, salida):
         mensajes = []
         for desde, trozo in lote:
             usuario = f'Idioma: {idioma}.\n' + '\n'.join(f'B{n + 1}: {t}' for n, t in enumerate(trozo))
-            conversacion = [{'role': 'system', 'content': SISTEMA_ESCENAS}, {'role': 'user', 'content': usuario}]
-            try:
-                texto = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-            except TypeError:
-                texto = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
-            mensajes.append(texto)
-        entradas = tok(mensajes, return_tensors='pt', padding=True).to(modelo.device)
-        with torch.inference_mode():
-            out = modelo.generate(**entradas, max_new_tokens=900, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
-        for (desde, trozo), fila in zip(lote, out):
-            respuesta = tok.decode(fila[entradas['input_ids'].shape[1]:], skip_special_tokens=True)
-            if os.environ.get('CINECAPTIONS_DEPURAR_IA'):
-                sys.stderr.write('RESPUESTA ESCENAS:\n' + respuesta + '\n')
-            for e in (leer_json(respuesta).get('escenas') or []):
+            mensajes.append(_mensaje(tok, SISTEMA_ESCENAS, usuario))
+        for (desde, trozo), respuesta in zip(lote, responder(tok, modelo, mensajes, 900, 'ESCENAS')):
+            for e in leer_lista(respuesta, 'escenas'):
                 try:
                     b = int(e.get('b')) - 1
                     tipo = str(e.get('tipo') or '')
@@ -743,7 +827,6 @@ def sistema_motions(menu, iconos, denso=False):
 
 
 def analizar_motions(tok, modelo, repo, dispositivo, datos, salida):
-    import torch
     t0 = time.time()
     bloques = [str(b) for b in datos.get('bloques') or []]
     idioma = IDIOMAS.get(str(datos.get('idioma') or 'es')[:2], 'el idioma del texto')
@@ -759,20 +842,9 @@ def analizar_motions(tok, modelo, repo, dispositivo, datos, salida):
         for desde, trozo in lote:
             contexto = str(datos.get('contexto') or '').strip()                # v5.5.2: de qué va el video (ia_texto.perfil)
             usuario = f'Idioma: {idioma}.\n' + (f'El vídeo trata de: {contexto}.\n' if contexto else '') + '\n'.join(f'B{n + 1}: {t}' for n, t in enumerate(trozo))
-            conversacion = [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': usuario}]
-            try:
-                texto = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-            except TypeError:
-                texto = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
-            mensajes.append(texto)
-        entradas = tok(mensajes, return_tensors='pt', padding=True).to(modelo.device)
-        with torch.inference_mode():
-            out = modelo.generate(**entradas, max_new_tokens=1500 if denso else 700, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
-        for (desde, trozo), fila in zip(lote, out):
-            respuesta = tok.decode(fila[entradas['input_ids'].shape[1]:], skip_special_tokens=True)
-            if os.environ.get('CINECAPTIONS_DEPURAR_IA'):
-                sys.stderr.write('RESPUESTA MOTIONS:\n' + respuesta + '\n')
-            for e in (leer_json(respuesta).get('motions') or []):
+            mensajes.append(_mensaje(tok, sistema, usuario))
+        for (desde, trozo), respuesta in zip(lote, responder(tok, modelo, mensajes, 1500 if denso else 700, 'MOTIONS')):
+            for e in leer_lista(respuesta, 'motions'):
                 try:
                     b = int(e.get('b')) - 1
                     tipo = str(e.get('motion') or '')
@@ -792,12 +864,15 @@ def analizar_motions(tok, modelo, repo, dispositivo, datos, salida):
 # video, los motions, los iconos y los colores. in.json: {"modo": "perfil", "idioma", "texto", "categorias": [...], "tonos": [...], "iconos": [...]}
 # out.json: {"perfil": {"categoria", "subtema", "tono", "iconos": [...], "publico"}}
 # ---------------------------------------------------------------------------------------------------------------------------------------------
+GRAFICOS_POR_CONSULTA = 10      # v6.12: 40 de golpe no cabían en los 500 tokens de la respuesta (~14 por veredicto): el JSON salía cortado, no se
+GRAFICOS_MAX = 160              # podía leer y el vigilante daba por buenos TODOS los gráficos; y del 41 en adelante ni se miraban
+
+
 def revisar_graficos(tok, modelo, repo, dispositivo, datos, salida):
     """v5.5.8, el VIGILANTE: in.json {"modo": "revisar", "idioma", "items": [{"i", "dicho", "muestra"}]} → out.json {"malos": [{"i", "motivo"}]}:
     los gráficos cuyo texto contradice o no tiene que ver con lo que se dice en ese momento (otra cifra, otra moneda, otro tema)."""
-    import torch
     t0 = time.time()
-    items = [it for it in datos.get('items') or [] if isinstance(it, dict)][:40]
+    items = [it for it in datos.get('items') or [] if isinstance(it, dict)][:GRAFICOS_MAX]
     # un veredicto POR gráfico (encaja sí/no) con un ejemplo: con «dame la lista de los malos» el modelo ligero (1.7B) contestaba siempre
     # la lista vacía (medido: «Bitcoin a 50.000 dólares» sobre una receta de paella pasaba)
     sistema = ('Eres el control de calidad de un editor de vídeo. Para cada gráfico tienes lo que se DICE en ese momento y lo que el gráfico '
@@ -807,39 +882,31 @@ def revisar_graficos(tok, modelo, repo, dispositivo, datos, salida):
                'DICE «cuesta unos veinte dólares» — MUESTRA «$20» → encaja.\n'
                'Contesta TODOS los gráficos, en orden. Devuelve SOLO un JSON: '
                '{"veredictos": [{"i": 0, "encaja": false, "motivo": "pocas palabras"}, {"i": 1, "encaja": true}]}')
-    usuario = '\n'.join(f'{it.get("i")}. DICE: «{str(it.get("dicho") or "")[:300]}» — MUESTRA: «{str(it.get("muestra") or "")[:160]}»' for it in items)
-    conversacion = [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': usuario}]
-    try:
-        plantilla = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-    except TypeError:
-        plantilla = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
-    entradas = tok([plantilla], return_tensors='pt').to(modelo.device)
-    with torch.inference_mode():
-        out = modelo.generate(**entradas, max_new_tokens=500, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
-    respuesta = tok.decode(out[0][entradas['input_ids'].shape[1]:], skip_special_tokens=True)
-    if os.environ.get('CINECAPTIONS_DEPURAR_IA'):
-        sys.stderr.write('RESPUESTA REVISAR:\n' + respuesta + '\n')
-    r = leer_json(respuesta)
-    validos = {int(it.get('i')) for it in items if str(it.get('i')).isdigit()}
+    # (cada tanda, numerada desde 0: con números altos el modelo ligero volvía a contar desde 0 y señalaba el gráfico que no era)
+    tandas = [items[k:k + GRAFICOS_POR_CONSULTA] for k in range(0, len(items), GRAFICOS_POR_CONSULTA)]
+    mensajes = [_mensaje(tok, sistema, '\n'.join(f'{n}. DICE: «{str(it.get("dicho") or "")[:300]}» — MUESTRA: «{str(it.get("muestra") or "")[:160]}»'
+                                                 for n, it in enumerate(tanda))) for tanda in tandas]
     malos = []
-    lista = []
-    if isinstance(r, dict):
-        lista = [x for x in r.get('veredictos') or [] if isinstance(x, dict) and x.get('encaja') in (False, 'false', 'no', 0)]
-        lista += [x for x in r.get('malos') or [] if isinstance(x, dict)]           # (el formato de antes, por si el modelo lo usa)
-    for x in lista:
-        try:
-            i = int(x.get('i'))
-        except (TypeError, ValueError, AttributeError):
-            continue
-        if i in validos and all(m['i'] != i for m in malos):
-            malos.append({'i': i, 'motivo': str(x.get('motivo') or '')[:120]})
+    n_lote = 1 if str(dispositivo).startswith('cpu') else 4
+    for k in range(0, len(tandas), n_lote):
+        for tanda, respuesta in zip(tandas[k:k + n_lote], responder(tok, modelo, mensajes[k:k + n_lote], 480, 'REVISAR')):
+            lista = [x for x in leer_lista(respuesta, 'veredictos') if isinstance(x, dict) and x.get('encaja') in (False, 'false', 'no', 0)]
+            lista += [x for x in leer_lista(respuesta, 'malos') if isinstance(x, dict)]           # (el formato de antes, por si el modelo lo usa)
+            for x in lista:
+                try:
+                    n = int(x.get('i'))
+                    i = int(tanda[n].get('i')) if 0 <= n < len(tanda) else None
+                except (TypeError, ValueError, AttributeError):
+                    continue
+                if i is not None and all(m['i'] != i for m in malos):
+                    malos.append({'i': i, 'motivo': str(x.get('motivo') or '')[:120]})
+        decir('PROGRESO', f'{min(1.0, (k + n_lote) / len(tandas)):.3f}')
     with open(salida, 'w', encoding='utf-8') as f:
         json.dump({'modelo': repo, 'segundos': round(time.time() - t0, 1), 'malos': malos}, f, ensure_ascii=False)
     decir('LISTO', salida)
 
 
 def analizar_perfil(tok, modelo, repo, dispositivo, datos, salida):
-    import torch
     t0 = time.time()
     texto = str(datos.get('texto') or '')[:6000]
     cats = [str(x) for x in datos.get('categorias') or []]
@@ -852,18 +919,7 @@ def analizar_perfil(tok, modelo, repo, dispositivo, datos, salida):
                '"fotos": 2 a 4 búsquedas EN INGLÉS (2–4 palabras cada una) de fotos de banco que ilustren el tema con cosas concretas que se ven '
                '(p. ej. "street food lagos", "naira banknotes", "wedding beach sunset"); nada de personas famosas ni marcas.\n'
                'Devuelve SOLO un JSON: {"categoria": "...", "subtema": "...", "tono": "...", "iconos": ["..."], "publico": "...", "fotos": ["..."]}')
-    conversacion = [{'role': 'system', 'content': sistema}, {'role': 'user', 'content': texto}]
-    try:
-        plantilla = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True, enable_thinking=False)
-    except TypeError:
-        plantilla = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
-    entradas = tok([plantilla], return_tensors='pt').to(modelo.device)
-    with torch.inference_mode():
-        out = modelo.generate(**entradas, max_new_tokens=320, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
-    respuesta = tok.decode(out[0][entradas['input_ids'].shape[1]:], skip_special_tokens=True)
-    if os.environ.get('CINECAPTIONS_DEPURAR_IA'):
-        sys.stderr.write('RESPUESTA PERFIL:\n' + respuesta + '\n')
-    r = leer_json(respuesta)
+    r = leer_json(responder(tok, modelo, [_mensaje(tok, sistema, texto)], 320, 'PERFIL')[0])
     perfil = {'categoria': str(r.get('categoria') or ''), 'subtema': str(r.get('subtema') or '')[:40], 'tono': str(r.get('tono') or ''),
               'iconos': [str(x) for x in (r.get('iconos') or []) if str(x) in iconos][:6], 'publico': str(r.get('publico') or '')[:40],
               # v5.5.8: qué fotos de internet ilustran el tema (en inglés: los bancos de fotos buscan en inglés); solo letras y espacios

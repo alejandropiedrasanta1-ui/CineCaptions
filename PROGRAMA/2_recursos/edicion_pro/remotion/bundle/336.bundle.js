@@ -47,7 +47,7 @@ var assertOptionalBoolean = (value, name) => {
 
 /***/ },
 
-/***/ 8840
+/***/ 6009
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -55,12 +55,33 @@ var assertOptionalBoolean = (value, name) => {
 /* harmony export */   Ms: () => (/* binding */ applyWebGpuProjection),
 /* harmony export */   RA: () => (/* binding */ applyWebGlProjection),
 /* harmony export */   VO: () => (/* binding */ cleanupWebGlProjection),
+/* harmony export */   YM: () => (/* binding */ SAMPLE_LONGITUDE_GLSL),
 /* harmony export */   o6: () => (/* binding */ cleanupWebGpuProjection),
-/* harmony export */   vc: () => (/* binding */ setupWebGpuProjection)
+/* harmony export */   vc: () => (/* binding */ setupWebGpuProjection),
+/* harmony export */   z: () => (/* binding */ SAMPLE_LONGITUDE_WGSL)
 /* harmony export */ });
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3947);
 // src/webgl-projection-runtime.ts
 
+var SAMPLE_LONGITUDE_GLSL = `
+vec4 sampleLongitude(vec2 uv) {
+  vec4 rect = uParams[3];
+  vec2 resolution = uParams[0].xy;
+  vec2 textureUv = (rect.xy + uv * rect.zw) / resolution;
+  textureUv.y = 1.0 - textureUv.y;
+  float texel = 1.0 / float(textureSize(uSource, 0).x);
+  float left = rect.x / resolution.x;
+  float right = (rect.x + rect.z) / resolution.x;
+  float fromLeft = (textureUv.x - left) / texel;
+  float fromRight = (right - textureUv.x) / texel;
+  if ((left > 0.0 || right < 1.0) && min(fromLeft, fromRight) < 0.5) {
+    vec4 first = textureLod(uSource, vec2(left + texel * 0.5, textureUv.y), 0.0);
+    vec4 last = textureLod(uSource, vec2(right - texel * 0.5, textureUv.y), 0.0);
+    return mix(last, first, fromLeft < fromRight ? 0.5 + fromLeft : 0.5 - fromRight);
+  }
+  return textureLod(uSource, textureUv, 0.0);
+}
+`;
 var setupWebGlProjection = (target, shader) => {
   const gl = target.getContext("webgl2");
   if (!gl)
@@ -149,6 +170,23 @@ var cleanupWebGlProjection = ({
 };
 
 // src/webgpu-projection-runtime.ts
+var SAMPLE_LONGITUDE_WGSL = `
+fn sampleLongitude(uv: vec2f) -> vec4f {
+  let rect = params.contentRect;
+  let textureUv = (rect.xy + uv * rect.zw) / params.resolution;
+  let texel = 1.0 / f32(textureDimensions(source).x);
+  let left = rect.x / params.resolution.x;
+  let right = (rect.x + rect.z) / params.resolution.x;
+  let fromLeft = (textureUv.x - left) / texel;
+  let fromRight = (right - textureUv.x) / texel;
+  if ((left > 0 || right < 1) && min(fromLeft, fromRight) < 0.5) {
+    let first = textureSampleLevel(source, sourceSampler, vec2f(left + texel * 0.5, textureUv.y), 0);
+    let last = textureSampleLevel(source, sourceSampler, vec2f(right - texel * 0.5, textureUv.y), 0);
+    return mix(last, first, select(0.5 - fromRight, 0.5 + fromLeft, fromLeft < fromRight));
+  }
+  return textureSampleLevel(source, sourceSampler, textureUv, 0);
+}
+`;
 var deviceResources = new WeakMap;
 var lostDevices = new WeakSet;
 var cleanupWebGpuProjection = (state) => {
@@ -339,7 +377,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {
@@ -385,7 +423,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   pageTurn: () => (/* binding */ pageTurn)
 /* harmony export */ });
-/* harmony import */ var _index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8840);
+/* harmony import */ var _index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6009);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3947);
@@ -580,7 +618,11 @@ var resolve = (params) => ({
   backPageOpacity: params.backPageOpacity ?? DEFAULT_BACK_PAGE_OPACITY,
   paperColor: params.paperColor ?? DEFAULT_PAPER_COLOR
 });
-var getUniformData = (params, state, width, height) => {
+var getUniformData = (params, state, {
+  width,
+  height,
+  contentRect
+}) => {
   const r = resolve(params);
   if (state.cachedColor !== r.paperColor) {
     state.cachedColor = r.paperColor;
@@ -590,8 +632,8 @@ var getUniformData = (params, state, width, height) => {
   return new Float32Array([
     width,
     height,
-    r.foldPosition[0] * width,
-    r.foldPosition[1] * height,
+    contentRect.x + r.foldPosition[0] * contentRect.width,
+    contentRect.y + r.foldPosition[1] * contentRect.height,
     r.foldRadius,
     r.foldDirection % 360 * radians,
     r.lightDirection % 360 * radians,
@@ -606,7 +648,7 @@ var getUniformData = (params, state, width, height) => {
 var pageTurn = remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffect({
   type: "remotion/page-turn",
   label: "pageTurn()",
-  documentationLink: "https://www.remotion.dev/docs/effects/page-turn",
+  documentationLink: "https://www.remotion.dev/effects/page-turn",
   schema: pageTurnSchema,
   validateParams: (params) => {
     (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertEffectParamsObject */ .db)(params, "Page turn");
@@ -618,7 +660,7 @@ var pageTurn = remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffect({
     ]) {
       (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .assertOptionalFiniteNumber */ .FC)(params[key], key);
     }
-    ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalColor */ .gu)(params.paperColor, "paperColor");
+    (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__/* .assertOptionalColor */ .gu)(params.paperColor, "paperColor");
     const r = resolve(params);
     if (r.foldRadius <= 0)
       throw new TypeError('"foldRadius" must be greater than 0');
@@ -638,39 +680,63 @@ var pageTurn = remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffect({
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
       setup: (target) => ({
         ...setupPageTurnColor(),
-        ...(0,_index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuProjection */ .vc)(target, "page turn")
+        ...(0,_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuProjection */ .vc)(target, "page turn")
       }),
-      apply: ({ source, width, height, params, state, gpuDevice }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        gpuDevice
+      }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for the page turn effect");
-        (0,_index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuProjection */ .Ms)({
+        (0,_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuProjection */ .Ms)({
           source,
           width,
           height,
           state,
           device: gpuDevice,
           shader: PAGE_TURN_SHADER,
-          uniformData: getUniformData(params, state, width, height)
+          uniformData: getUniformData(params, state, {
+            width,
+            height,
+            contentRect
+          })
         });
       },
-      cleanup: _index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuProjection */ .o6
+      cleanup: _index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuProjection */ .o6
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
       setup: (target) => ({
         ...setupPageTurnColor(),
-        ...(0,_index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGlProjection */ .Ai)(target, PAGE_TURN_WEBGL_SHADER)
+        ...(0,_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGlProjection */ .Ai)(target, PAGE_TURN_WEBGL_SHADER)
       }),
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
-        (0,_index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGlProjection */ .RA)({
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
+        (0,_index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGlProjection */ .RA)({
           source,
           width,
           height,
           state,
           flipSourceY,
-          uniformData: getUniformData(params, state, width, height)
+          uniformData: getUniformData(params, state, {
+            width,
+            height,
+            contentRect
+          })
         });
       },
-      cleanup: _index_vp56k1gj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGlProjection */ .VO
+      cleanup: _index_k8pza892_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGlProjection */ .VO
     })
   }
 });

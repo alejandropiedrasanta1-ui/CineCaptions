@@ -8,8 +8,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   linearProgressivePixelate: () => (/* binding */ linearProgressivePixelate)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
-/* harmony import */ var _index_kb6k71ag_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6086);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
+/* harmony import */ var _index_xjyv60z5_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3154);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3947);
@@ -100,26 +100,26 @@ var validateParams = (params) => {
 var linearProgressivePixelate = createEffect({
   type: "dev.remotion.effects.linearProgressivePixelate",
   label: "linearProgressivePixelate()",
-  documentationLink: "https://www.remotion.dev/docs/effects/linear-progressive-pixelate",
+  documentationLink: "https://www.remotion.dev/effects/linear-progressive-pixelate",
   calculateKey: (params) => {
     const r = resolve(params);
     return `linear-progressive-pixelate-${r.start.join(":")}-${r.end.join(":")}-${r.startBlockSize}-${r.endBlockSize}`;
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "linear-progressive-pixelate"),
+      setup: (target) => (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "linear-progressive-pixelate"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice) {
           throw new Error("A WebGPU device is required for the linear-progressive-pixelate effect");
         }
         const r = resolve(params);
-        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
           source,
           width,
           height,
           state,
           device: gpuDevice,
-          shader: _index_kb6k71ag_mjs__WEBPACK_IMPORTED_MODULE_1__/* .PROGRESSIVE_PIXELATE_WEBGPU_SHADER */ .Gn,
+          shader: _index_xjyv60z5_mjs__WEBPACK_IMPORTED_MODULE_1__/* .PROGRESSIVE_PIXELATE_WEBGPU_SHADER */ .Gn,
           uniformData: new Float32Array([
             width,
             height,
@@ -140,14 +140,23 @@ var linearProgressivePixelate = createEffect({
           ])
         });
       },
-      cleanup: _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
+      cleanup: _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
-      setup: _index_kb6k71ag_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupProgressivePixelate */ .py,
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
+      setup: _index_xjyv60z5_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupProgressivePixelate */ .py,
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
         const r = resolve(params);
-        (0,_index_kb6k71ag_mjs__WEBPACK_IMPORTED_MODULE_1__/* .prepareProgressivePixelate */ .bW)({
+        (0,_index_xjyv60z5_mjs__WEBPACK_IMPORTED_MODULE_1__/* .prepareProgressivePixelate */ .bW)({
           state,
+          contentRect,
           source,
           width,
           height,
@@ -164,9 +173,9 @@ var linearProgressivePixelate = createEffect({
           gl.uniform1f(uniforms.uStartBlockSize, r.startBlockSize);
         if (uniforms.uEndBlockSize)
           gl.uniform1f(uniforms.uEndBlockSize, r.endBlockSize);
-        (0,_index_kb6k71ag_mjs__WEBPACK_IMPORTED_MODULE_1__/* .drawProgressivePixelate */ ._p)(state);
+        (0,_index_xjyv60z5_mjs__WEBPACK_IMPORTED_MODULE_1__/* .drawProgressivePixelate */ ._p)(state);
       },
-      cleanup: _index_kb6k71ag_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupProgressivePixelate */ .sc
+      cleanup: _index_xjyv60z5_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupProgressivePixelate */ .sc
     })
   },
   schema: linearProgressivePixelateSchema,

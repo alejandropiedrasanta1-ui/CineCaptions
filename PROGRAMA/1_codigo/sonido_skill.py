@@ -78,7 +78,7 @@ POOL_A_TIPO = {'riser': 'riser', 'whoosh': 'whoosh', 'swoosh': 'whoosh', 'flash'
                'pagina': 'papel', 'glitch': 'glitch'}
 REGLAS_CC = {'pegatina': ('burbuja', 6), 'sube': ('swoosh', 6), 'barrido_kit': ('whoosh', 7), 'tarjeta_kit': ('tarjeta', 6),
              'logo_kit': ('shine', 8)}   # tipos que solo existen en CineCaptions (Tema 1 y su kit neón); REGLAS sigue igual a la skill
-DINERO_RX = r'(\$|€|₹|\b(dinero|precio|gratis|gratuit\w*|money|dollars?|price|free|cost\w*|pesos?|quetzal(es)?|millon\w*|millón)\b)'   # palabras ENTERAS: «Quetzaltenango» no es dinero
+DINERO_RX = r'(\$|€|₹|\b(dinero|precio|gratis|gratuit\w*|money|dollars?|price|free|costs?|costos?|cost[oó]|cost(ar|aba|ará|aron)|cuestan?|pesos|quetzal(es)?|millon\w*|millón)\b)'   # palabras ENTERAS: «Quetzaltenango» no es dinero
 # v5.48 — lo aprendido de 70 videos de creadores (skill, apoyo_decision.py 2026-10-26): densidad por estilo, 4 sonidos por tipo con tope,
 # solo sonidos curados (los extraídos de los creadores suenan pobres en un video nuevo) y lo que el usuario APROBÓ pesa 5×
 REFS_CREADORES = Path.home() / '.sonorizar-sfx' / 'datos' / 'refs.json'     # lo escribe la skill (autoentreno.py); sin él, la tabla

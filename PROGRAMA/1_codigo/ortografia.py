@@ -146,6 +146,7 @@ def _clave_fonetica(palabra):
     p = re.sub(r'c(?=[ei])', 's', p)
     p = p.replace('c', 'k').replace('z', 's').replace('v', 'b').replace('j', 'x').replace('h', '').replace('w', 'u')
     p = re.sub(r'm(?=[bp])', 'n', p)
+    p = re.sub(r'(?<=.)rr', '%', p)                    # v6.12: «rr» no suena como «r»: «aorra» se corregía a «ahora» y es «ahorra»
     p = re.sub(r'(.)\1+', r'\1', p)
     return p
 
@@ -170,7 +171,8 @@ def _por_clave(corrector):
 
 
 _SUENAN = [('ce', 'se'), ('ci', 'si'), ('se', 'ce'), ('si', 'ci'), ('za', 'sa'), ('zo', 'so'), ('zu', 'su'), ('sa', 'za'), ('so', 'zo'),
-           ('ze', 'ce'), ('zi', 'ci'), ('b', 'v'), ('v', 'b'), ('y', 'll'), ('ll', 'y'), ('j', 'g'), ('g', 'j'), ('x', 's')]
+           ('ze', 'ce'), ('zi', 'ci'), ('b', 'v'), ('v', 'b'), ('y', 'll'), ('ll', 'y'), ('j', 'g'), ('g', 'j'), ('x', 's'),
+           ('np', 'mp'), ('nb', 'mb')]                 # v6.12: «enpezamos» → «empezamos»
 
 
 def _variante_que_suena_igual(bajo, idioma):
@@ -195,6 +197,11 @@ def _variante_que_suena_igual(bajo, idioma):
                     break
                 variantes.add(b[:k] + c + b[k + len(a):])
                 ini = k + 1
+        for k, c in enumerate(b):                      # v6.12: la «h», que no suena: «aorra» → «ahorra», «ablamos» → «hablamos»
+            if c in 'aeiouáéíóú' and b[k - 1:k] != 'h':
+                variantes.add(b[:k] + 'h' + b[k:])
+            elif c == 'h' and k and b[k - 1] != 'c':        # (la inicial no: «harness»)
+                variantes.add(b[:k] + b[k + 1:])
         variantes.add(b)
     variantes.discard(bajo)
     if 0 not in revisar([{'word': bajo}], idioma):
@@ -219,11 +226,12 @@ def corregir_fonetico(palabras, idioma):
     if corrector is None:
         return {}
     cambios = {}
-    for i in sorted(revisar(palabras, idioma)):
+    import ortografia_es
+    seguras = {i for i, w in enumerate(palabras) if limpiar(str(w.get('word', ''))) in ortografia_es.INEQUIVOCAS}      # v6.12: también las que el
+    for i in sorted(revisar(palabras, idioma) | seguras):                                                       # diccionario da por buenas («jente»)
         texto = str(palabras[i].get('word', ''))
         orig = limpiar(texto)
         bajo = orig.lower()
-        import ortografia_es
         if ortografia_es.ERRATAS.get(bajo, bajo) != bajo:            # v5.5.7: «kiero» → «quiero», «esque» → «es que» (inequívocas)
             cambios[i] = aplicar(texto, _con_el_mismo_caso(orig, ortografia_es.ERRATAS[bajo]))
             continue
@@ -243,6 +251,10 @@ def corregir_fonetico(palabras, idioma):
         if tenia_tilde:         # nunca se QUITA una tilde («quedó» -> «quedo» seria un error nuevo)
             elegidas = [c for c in elegidas if any(unicodedata.category(x) == 'Mn' for x in unicodedata.normalize('NFD', c))]
         if not elegidas:
+            # v6.12: había parecidas pero ninguna SUENA igual («necesitar» para «nesesita»): la forma conjugada o en plural que sí
+            mejor = _variante_que_suena_igual(bajo, idioma)
+            if mejor:
+                cambios[i] = aplicar(texto, _con_el_mismo_caso(orig, mejor))
             continue
         mejor = max(elegidas, key=lambda c: corrector.word_frequency[c])
         cambios[i] = aplicar(texto, _con_el_mismo_caso(orig, mejor))

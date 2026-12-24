@@ -62,7 +62,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {
@@ -108,8 +108,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   longShadows: () => (/* binding */ longShadows)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
-/* harmony import */ var _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9992);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
+/* harmony import */ var _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6865);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3947);
@@ -123,7 +123,7 @@ __webpack_require__.r(__webpack_exports__);
 
 // src/long-shadows-webgpu-shaders.ts
 var LONG_SHADOWS_EXTEND_WEBGPU_SHADER = `
-${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+${_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
 struct Params {offset: vec4f,}
 fn alphaAt(pixel: vec2i) -> f32 {
  let size=vec2i(textureDimensions(source));
@@ -138,7 +138,7 @@ fn alphaAt(pixel: vec2i) -> f32 {
 }
 `;
 var LONG_SHADOWS_COMPOSITE_WEBGPU_SHADER = `
-${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+${_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
 struct Params {color: vec4f,}
 @fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
  let color=textureSampleLevel(source,sourceSampler,input.uv,0);
@@ -288,7 +288,7 @@ var createProgram = (gl, fragmentSource) => {
 var longShadows = createEffect({
   type: "remotion/long-shadows",
   label: "longShadows()",
-  documentationLink: "https://www.remotion.dev/docs/effects/long-shadows",
+  documentationLink: "https://www.remotion.dev/effects/long-shadows",
   calculateKey: (params) => {
     const { length, angle, color, opacity } = resolve(params);
     return `long-shadows-${length}-${angle}-${color}-${opacity}`;
@@ -303,7 +303,7 @@ var longShadows = createEffect({
         if (!colorCtx)
           throw new Error("Could not create color parser");
         return {
-          ...(0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "long-shadows"),
+          ...(0,_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "long-shadows"),
           colorCtx,
           cachedColor: null,
           cachedRgba: [0, 0, 0, 0]
@@ -350,7 +350,7 @@ var longShadows = createEffect({
           source: -1,
           secondary: passes.length - 1
         });
-        (0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
+        (0,_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
           auxiliarySource: null,
           state,
           source,
@@ -360,7 +360,7 @@ var longShadows = createEffect({
           passes
         });
       },
-      cleanup: _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
+      cleanup: _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: (target) => {

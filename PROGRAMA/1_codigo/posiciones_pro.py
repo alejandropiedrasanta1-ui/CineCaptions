@@ -343,7 +343,7 @@ def fotogramas(ruta, n=N_FOTOS, alto=ALTO_FOTO):
         if not c.streams.video:
             return None
         vs = c.streams.video[0]
-        vs.thread_type = 'AUTO'
+        vs.codec_context.thread_type = 'AUTO'
         dur_v = float(c.duration / 1e6) if c.duration else (float(vs.duration * vs.time_base) if vs.duration else 0.0)
         dur = float(dur_audio) if dur_audio else dur_v          # (la línea de tiempo es la del AUDIO que transcribe GO)
         if dur <= 0 or dur_v <= 0:

@@ -8,7 +8,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   turbulentDisplace: () => (/* binding */ turbulentDisplace)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
 /* harmony import */ var _index_4z6pt3ka_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7191);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
@@ -28,6 +28,7 @@ precision highp int;
 
 in vec2 vUv;
 out vec4 fragColor;
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .EFFECT_COORDINATES_GLSL */ .lI}
 uniform sampler2D uSource;
 uniform vec2 uResolution;
 uniform float uAmount;
@@ -90,7 +91,8 @@ void main() {
     return;
   }
   vec2 pixel = vec2(vUv.x, 1.0 - vUv.y) * uResolution;
-  vec2 p = (pixel - uOffset * uResolution) / uSize;
+  vec2 elementPixel = pixel - uContentRect.xy;
+  vec2 p = (elementPixel - uOffset * uContentRect.zw) / uSize;
   vec2 displacement;
   if (uDisplacement == 1 || uDisplacement == 2 || uDisplacement == 4 || uDisplacement == 5) {
     float epsilon = 0.05;
@@ -111,9 +113,9 @@ void main() {
   }
   bool locked = uPinning >= 8;
   int pin = locked ? uPinning - 7 : uPinning;
-  float edge = max(1.0, min(uResolution.x, uResolution.y) * (locked ? 0.25 : 0.1));
-  vec2 nearEdge = clamp((pixel - 0.5) / edge, 0.0, 1.0);
-  vec2 farEdge = clamp((uResolution - 0.5 - pixel) / edge, 0.0, 1.0);
+  float edge = max(1.0, min(uContentRect.z, uContentRect.w) * (locked ? 0.25 : 0.1));
+  vec2 nearEdge = clamp((elementPixel - 0.5) / edge, 0.0, 1.0);
+  vec2 farEdge = clamp((uContentRect.zw - 0.5 - elementPixel) / edge, 0.0, 1.0);
   float horizontal = min(nearEdge.x, farEdge.x);
   float vertical = min(nearEdge.y, farEdge.y);
   float weight = 1.0;
@@ -132,7 +134,7 @@ void main() {
 
 // src/turbulent-displace/webgpu-shader.ts
 var TURBULENT_DISPLACE_WEBGPU_SHADER = `
-${_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var sourceSampler: sampler;
 @group(0) @binding(2) var<uniform> params: Params;
@@ -171,8 +173,9 @@ fn sampleSource(p: vec2f) -> vec4f {
 }
 @fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
   if(params.amount==0.0) { return textureSampleLevel(source,sourceSampler,input.uv,0); }
-  let pixel=input.uv*params.size;
-  let p=(pixel-params.offset*params.size)/params.scale;
+  let pixel=input.position.xy;
+  let elementPixel=pixel-effectGeometry.contentRect.xy;
+  let p=(elementPixel-params.offset*effectGeometry.contentRect.zw)/params.scale;
   let mode=i32(params.displacement);
   var displacement: vec2f;
   if(mode==1 || mode==2 || mode==4 || mode==5) {
@@ -185,9 +188,9 @@ fn sampleSource(p: vec2f) -> vec4f {
   else { displacement=vec2f(turbulence(p,0u),turbulence(p,17u))*params.amount; }
   let locked=params.pinning>=8.0;
   let pin=select(params.pinning,params.pinning-7.0,locked);
-  let edge=max(1.0,min(params.size.x,params.size.y)*select(0.1,0.25,locked));
-  let nearEdge=clamp((pixel-vec2f(0.5))/edge,vec2f(0),vec2f(1));
-  let farEdge=clamp((params.size-vec2f(0.5)-pixel)/edge,vec2f(0),vec2f(1));
+  let edge=max(1.0,min(effectGeometry.contentRect.z,effectGeometry.contentRect.w)*select(0.1,0.25,locked));
+  let nearEdge=clamp((elementPixel-vec2f(0.5))/edge,vec2f(0),vec2f(1));
+  let farEdge=clamp((effectGeometry.contentRect.zw-vec2f(0.5)-elementPixel)/edge,vec2f(0),vec2f(1));
   let horizontal=min(nearEdge.x,farEdge.x); let vertical=min(nearEdge.y,farEdge.y);
   var weight=1.0;
   if(pin==1.0) { weight=min(horizontal,vertical); }
@@ -495,6 +498,7 @@ var setupTurbulentDisplace = (target) => {
     vbo,
     texture,
     uSource: gl.getUniformLocation(program, "uSource"),
+    uContentRect: gl.getUniformLocation(program, "uContentRect"),
     uResolution: gl.getUniformLocation(program, "uResolution"),
     uDisplacement: gl.getUniformLocation(program, "uDisplacement"),
     uAmount: gl.getUniformLocation(program, "uAmount"),
@@ -511,14 +515,14 @@ var setupTurbulentDisplace = (target) => {
 var turbulentDisplace = createEffect({
   type: "remotion/turbulent-displace",
   label: "turbulentDisplace()",
-  documentationLink: "https://www.remotion.dev/docs/effects/turbulent-displace",
+  documentationLink: "https://www.remotion.dev/effects/turbulent-displace",
   calculateKey: (params) => {
     const r = resolve(params);
     return `turbulent-displace-${JSON.stringify(r)}`;
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "index"),
+      setup: (target) => (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "index"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for the index effect");
@@ -542,7 +546,7 @@ var turbulentDisplace = createEffect({
           0
         ]);
         new Uint32Array(uniformData.buffer)[9] = r.seed;
-        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
           state,
           source,
           width,
@@ -552,11 +556,19 @@ var turbulentDisplace = createEffect({
           uniformData
         });
       },
-      cleanup: _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
+      cleanup: _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: (target) => setupTurbulentDisplace(target),
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
         const r = resolve(params);
         const { gl, program, texture, vao } = state;
         gl.viewport(0, 0, width, height);
@@ -568,6 +580,7 @@ var turbulentDisplace = createEffect({
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipSourceY);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
         gl.useProgram(program);
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setEffectCoordinateUniforms */ .zl)(gl, state.uContentRect, null, contentRect, width, height);
         if (state.uSource)
           gl.uniform1i(state.uSource, 0);
         if (state.uResolution)

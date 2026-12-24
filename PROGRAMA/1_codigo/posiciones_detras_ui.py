@@ -435,7 +435,7 @@ class ReproductorVisor:
                     sonido, onda = None, None
             with av.open(video) as c:
                 vs = c.streams.video[0]
-                vs.thread_type = 'AUTO'
+                vs.codec_context.thread_type = 'AUTO'
                 c.seek(int(max(0.0, t0 + desde - 0.4) / vs.time_base), stream=vs, backward=True)
                 reloj = None
                 for fr in c.decode(vs):

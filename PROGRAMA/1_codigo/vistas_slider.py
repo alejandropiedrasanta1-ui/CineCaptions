@@ -168,7 +168,7 @@ class Reproductor:
             # quedaba parado 50-90 ms: la vuelta a Inicio desde Efectos se trababa. Son clips pequeños: un hilo sobra.
             with av.open(self.ruta) as contenedor:
                 flujo = contenedor.streams.video[0]
-                flujo.thread_type = 'NONE'
+                flujo.codec_context.thread_type = 'NONE'
                 flujo.codec_context.thread_count = 1
                 try:
                     if flujo.duration is not None:

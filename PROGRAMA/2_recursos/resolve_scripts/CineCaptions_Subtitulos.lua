@@ -50,7 +50,7 @@ function frames_de_audio(item, fps)
     return n
 end
 
-local VERSION = "6.11 (subtitulos)"
+local VERSION = "6.12 (subtitulos)"
 
 -- La ENTREGA del Puente (v1.0.43): el resolve validado llega como
 -- argumento del chunk, porque las globales del Puente NO cruzan el
@@ -2178,9 +2178,49 @@ local function retirar_pistas_nuestras(timeline, nombres, que, motivo)
     return clips
 end
 
+-- v6.12 (gemelo de _anotar_sfx_nuestros / _audio_es_nuestro del .py): de donde salen los sonidos de ESTA corrida, y si un clip de audio lo
+-- puso CineCaptions (por el archivo del que sale). Antes bastaba con que fuera corto, y los efectos que el usuario ponia a mano en una
+-- pista llamada «SFX» se BORRABAN al generar. Ante la duda, es suyo. (En NOMBRES: el archivo esta al limite de 200 locales.)
+NOMBRES.sfx_nuestros = { rutas = {}, carpetas = {} }
+function NOMBRES.norma_ruta(r)
+    return (string.lower((tostring(r or ""):gsub("\\", "/"))))
+end
+function NOMBRES.anotar_sfx_nuestros(cues, track)
+    local rutas = {}
+    local function pon(r)
+        if type(r) == "table" then r = r.ruta end
+        if r and r ~= "" then rutas[NOMBRES.norma_ruta(r)] = true end
+    end
+    for _, dados in pairs(track.sfx_archivos or {}) do
+        if type(dados) == "table" then for _, r in ipairs(dados) do pon(r) end else pon(dados) end
+    end
+    for _, c in ipairs(cues or {}) do
+        for _, ev in ipairs(c.sfx_eventos or {}) do pon(ev.sfx_archivo); pon(ev.sfx_original) end
+        pon(c.sfx_archivo)
+    end
+    local carpetas = { "davincisubtitles/", "cinecaptions" }
+    local libreria = NOMBRES.norma_ruta(track.sfx_library):gsub("/+$", "")
+    if libreria ~= "" then carpetas[#carpetas + 1] = libreria .. "/" end
+    NOMBRES.sfx_nuestros = { rutas = rutas, carpetas = carpetas }
+end
+function NOMBRES.audio_es_nuestro(it)
+    local ok, ruta = pcall(function()
+        local mpi = it:GetMediaPoolItem()
+        return mpi and mpi:GetClipProperty("File Path") or ""
+    end)
+    if not ok then return false end
+    ruta = NOMBRES.norma_ruta(ruta)
+    if ruta == "" then return false end
+    if NOMBRES.sfx_nuestros.rutas[ruta] then return true end
+    for _, c in ipairs(NOMBRES.sfx_nuestros.carpetas) do
+        if ruta:find(c, 1, true) then return true end
+    end
+    return false
+end
+
 local function pista_audio_reutilizable(timeline, indice, duracion_maxima_frames)
     -- True si una pista de audio existente es segura de limpiar: vacia, o
-    -- con clips cortos (duracion tipica de un efecto de sonido). Si hay
+    -- con clips cortos (duracion tipica de un efecto de sonido) y NUESTROS (v6.12). Si hay
     -- algo mas largo (musica, voz, ambiente), se trata como ajeno. Con
     -- candado (v3.0.3) tampoco se toca.
     if pista_bloqueada(timeline, "audio", indice) then return false end
@@ -2188,7 +2228,7 @@ local function pista_audio_reutilizable(timeline, indice, duracion_maxima_frames
     if not ok then return false end
     for _, it in ipairs(lista_api(items)) do
         local ok_dur, dur = pcall(function() return it:GetDuration() end)
-        if not ok_dur or dur == nil or dur > duracion_maxima_frames then
+        if not ok_dur or dur == nil or dur > duracion_maxima_frames or not NOMBRES.audio_es_nuestro(it) then
             return false
         end
     end
@@ -6678,6 +6718,7 @@ function place_sfx(timeline, media_pool, cues, track, fps, start_frame)
     end
     if #con_efecto == 0 then return end
 
+    NOMBRES.anotar_sfx_nuestros(cues, track)
     local config = track.sfx_config or {}
     local nombre_pista = config.nombre_pista or config.nombre_pista_audio or "SFX"
 
@@ -7040,6 +7081,16 @@ function place_sfx(timeline, media_pool, cues, track, fps, start_frame)
     local fin_pista = { -1 }
     local sin_sitio = 0
     local nombre_base = tostring(nombre_pista or "SFX")
+    -- v6.12 (como el .py): TODAS las «SFX n» de una corrida anterior se limpian al empezar. Antes, solo si volvian a hacer falta: con menos
+    -- sonidos a la vez que la otra vez, los viejos seguian sonando encima.
+    for t = 1, timeline:GetTrackCount("audio") do
+        local nm = string.upper(tostring(timeline:GetTrackName("audio", t) or "")):gsub("^%s*(.-)%s*$", "%1")
+        local pref = string.upper(nombre_base) .. " "
+        if t ~= idx and nm:sub(1, #pref) == pref and nm:sub(#pref + 1):match("^%d+$")
+                and pista_audio_reutilizable(timeline, t, max_frames_sfx) then
+            limpiar_pista(timeline, "audio", t)
+        end
+    end
     local function pista_extra(n)
         local pref = string.upper(nombre_base) .. " "
         for t = 1, timeline:GetTrackCount("audio") do

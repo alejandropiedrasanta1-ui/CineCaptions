@@ -46,7 +46,7 @@
     "estilos_slider.py",
     "sonido_skill_ui.py"
    ],
-   "simbolos": [
+   "simbolos": ["adelantar_pesos", "hay_pedido", "_el_de_antes_sirve", "sin_audio", 
     "ir_a",
     "SubtitleApp",
     "_build_ui",
@@ -4315,7 +4315,7 @@
     "mediabunny",
     "runtime"
    ],
-   "archivos": [
+   "archivos": ["procesos_hijos.py", 
     "edicion_pro.py",
     "edicion_pro_planificador.py",
     "edicion_pro_persona.py",
@@ -4342,7 +4342,7 @@
     "herramientas_dev/galeria_remotion.py",
     "rectificador.py"
    ],
-   "simbolos": [
+   "simbolos": ["atar", "terminar_todos", 
     "planificar",
     "aplicar",
     "detectar_genero",
@@ -5136,14 +5136,14 @@
     "video completo",
     "widgets"
    ],
-   "archivos": [
+   "archivos": ["numeros_hablados.py", 
     "motions_completo.py",
     "remotion/src/MotionsCompleto.tsx",
     "remotion/src/Reel.tsx",
     "remotion/src/Widgets.tsx",
     "remotion/render.mjs"
    ],
-   "simbolos": [
+   "simbolos": ["grupos", 
     "planificar",
     "crear",
     "_partir",

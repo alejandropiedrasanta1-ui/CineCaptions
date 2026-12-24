@@ -66,6 +66,15 @@ def listar(limite=None):
         if limite:
             items = items[:limite]
         return items
+def _otro_con_el_mismo_nombre(video_path):
+    """v6.12: ¿queda otro proyecto cuyo video se llama igual (en otra carpeta)? Comparten el archivo de marcas: borrar uno le quitaba el trabajo al otro."""
+    try:
+        yo = Path(str(video_path))
+        return any(Path(str(p.get('video_path') or '')).stem == yo.stem and Path(str(p.get('video_path'))) != yo for p in listar())
+    except Exception:
+        return False
+
+
 def borrar(video_path, borrar_marcas=True):
     """Elimina el registro del proyecto y (opcionalmente) sus marcas."""
     ruta = _ruta_proyecto(video_path)
@@ -74,7 +83,7 @@ def borrar(video_path, borrar_marcas=True):
             ruta.unlink()
         except Exception:
             pass
-    if borrar_marcas:
+    if borrar_marcas and not _otro_con_el_mismo_nombre(video_path):
         project_name = Path(video_path).stem
         marcas = SHARED_FOLDER / f'{project_name}.marcas.json'
         if marcas.exists():

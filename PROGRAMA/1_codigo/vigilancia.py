@@ -508,6 +508,11 @@ def revisar_salud_al_arrancar():
     if any(f.get('cuda') == 'faltan' for f in filas):
         preparar_gpu_voz()
     poner_motores_al_dia()
+    try:                                              # v6.12: un trabajo que el Puente no llegó a recoger (la app se cerró a la fuerza): fuera
+        import resolve_bridge
+        resolve_bridge.retirar_pendiente(mas_viejo_que_s=600)
+    except Exception:
+        pass
     try:                                              # v6.03: las IA que esta versión ya no usa (Qwen3.5-4B, 9 GB…) no se quedan en el disco
         import motor_voz
         for repo, gb in motor_voz.limpiar_ia_viejas():
@@ -587,6 +592,8 @@ def poner_motores_al_dia():
             motivo = motor_ia_roto()
             if motivo and not motor_compat._appdata_de_claude():
                 _reparar_motor_ia(motivo, r, espera_s=REPARAR_ESPERA_S)
+            elif not motivo and not motor_compat._appdata_de_claude():
+                _terminar_ia_a_medias(r, espera_s=REPARAR_ESPERA_S)
         except Exception as e:
             r.aviso(f'Motor de voz e IA: no pude comprobarlo ({type(e).__name__}: {e}).', 'arranque')
     _MOTORES_AL_DIA['v'] = threading.Thread(target=trabajo, daemon=True, name='motores-al-dia')
@@ -697,6 +704,33 @@ def motor_ia_roto():
     f = salud._fila_motor_qwen(motor_voz)
     if f.get('ok') is False or (f.get('ok') is None and f.get('aviso')):
         return str(f.get('detalle') or 'incompleto')
+    return None
+
+
+def _terminar_ia_a_medias(r, espera_s=0.0):
+    """v6.12: la IA de texto buena (Gemma 4 E4B, 16 GB) cuya descarga se cortó —se cerró el instalador, se fue la red— no se retomaba nunca: con la
+    ligera ya en el disco nada estaba «roto» y GO se quedaba con ella hasta la siguiente versión. Se termina en segundo plano (sigue por donde iba);
+    un fallo no se repite hasta pasado un día. → la clave que quedó lista, o None."""
+    import archivos_seguros
+    import motor_voz
+    hay = motor_voz.modelos_texto_descargados()
+    repos = {clave: repo for clave, repo, *_ in motor_voz.MODELOS_TEXTO}
+    medias = [c for c in motor_voz.ia_texto_para_esta_gpu() if c not in hay and motor_voz.descarga_a_medias(repos[c])]
+    if not medias or motor_voz.instalando():
+        return None
+    marca = motor_voz.carpeta() / 'ia_texto_auto.json'
+    if time.time() - float((archivos_seguros.leer_json(marca, {}) or {}).get('fallo') or 0) < MAC_IA_REINTENTO_S:
+        return None
+    if espera_s:
+        time.sleep(espera_s)
+    nombre = motor_voz.NOMBRES_TEXTO.get(medias[0], medias[0])
+    r.info(f'IA de texto: la descarga de {nombre} se quedó a medias; la termino en segundo plano. Mientras, GO usa la ligera.', 'IA de texto')
+    motor_voz.completar_ia_texto()
+    if medias[0] in motor_voz.modelos_texto_descargados():
+        r.ok(f'IA de texto: {nombre} lista.', 'IA de texto')
+        return medias[0]
+    archivos_seguros.escribir_json(marca, {'fallo': time.time()})
+    r.aviso(f'IA de texto: no pude terminar la descarga de {nombre}; lo intento otra vez mañana. Mientras, GO usa la ligera.', 'IA de texto')
     return None
 
 

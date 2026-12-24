@@ -15,8 +15,12 @@ __webpack_require__.d(__webpack_exports__, {
 ;// ./node_modules/three/src/loaders/Cache.js
 /**
  * @class
- * @classdesc A simple caching system, used internally by {@link FileLoader}.
- * To enable caching across all loaders that use {@link FileLoader}, add `THREE.Cache.enabled = true.` once in your app.
+ * @classdesc A simple caching system, used internally by {@link FileLoader}, {@link ImageLoader}
+ * and {@link ImageBitmapLoader}. To enable caching across all loaders that use these classes, add
+ * `THREE.Cache.enabled = true.` once in your app.
+ *
+ * Keys are the resolved URLs prefixed with the loader type (`file:`, `image:` or `image-bitmap:`).
+ * Blob URLs are never cached.
  * @hideconstructor
  */
 const Cache = {
@@ -127,7 +131,7 @@ function isBlobURL( key ) {
 
 }
 
-;
+
 
 ;// ./node_modules/three/src/loaders/LoadingManager.js
 /**
@@ -153,8 +157,8 @@ class LoadingManager {
 	 * Constructs a new loading manager.
 	 *
 	 * @param {Function} [onLoad] - Executes when all items have been loaded.
-	 * @param {Function} [onProgress] - Executes when single items have been loaded.
-	 * @param {Function} [onError] - Executes when an error occurs.
+	 * @param {Function} [onProgress] - Executes when single items have been loaded. Receives `( url, itemsLoaded, itemsTotal )`.
+	 * @param {Function} [onError] - Executes when an error occurs. Receives the `url` of the item that failed.
 	 */
 	constructor( onLoad, onProgress, onError ) {
 
@@ -170,7 +174,8 @@ class LoadingManager {
 		// in the constructor
 
 		/**
-		 * Executes when an item starts loading.
+		 * Executes when the first item of a new loading batch starts loading.
+		 * Receives `( url, itemsLoaded, itemsTotal )`.
 		 *
 		 * @type {Function|undefined}
 		 * @default undefined
@@ -187,6 +192,7 @@ class LoadingManager {
 
 		/**
 		 * Executes when single items have been loaded.
+		 * Receives `( url, itemsLoaded, itemsTotal )`.
 		 *
 		 * @type {Function|undefined}
 		 * @default undefined
@@ -194,7 +200,7 @@ class LoadingManager {
 		this.onProgress = onProgress;
 
 		/**
-		 * Executes when an error occurs.
+		 * Executes when an error occurs. Receives the `url` of the item that failed.
 		 *
 		 * @type {Function|undefined}
 		 * @default undefined
@@ -318,7 +324,11 @@ class LoadingManager {
 		 * const objectURLs = [];
 		 * manager.setURLModifier( ( url ) => {
 		 *
-		 * 	url = URL.createObjectURL( blobs[ url ] );
+		 * 	// resources of the glTF asset are requested relative to it, e.g. './diffuse.png'
+		 * 	const blob = blobs[ url.replace( /^\.\//, '' ) ];
+		 * 	if ( blob === undefined ) return url;
+		 *
+		 * 	url = URL.createObjectURL( blob );
 		 * 	objectURLs.push( url );
 		 * 	return url;
 		 *
@@ -355,7 +365,7 @@ class LoadingManager {
 		 * manager.addHandler( /\.tga$/i, new TGALoader() );
 		 * ```
 		 *
-		 * @param {string} regex - A regular expression.
+		 * @param {RegExp} regex - A regular expression.
 		 * @param {Loader} loader - A loader that should handle matched cases.
 		 * @return {LoadingManager} A reference to this loading manager.
 		 */
@@ -370,7 +380,7 @@ class LoadingManager {
 		/**
 		 * Removes the loader for the given regular expression.
 		 *
-		 * @param {string} regex - A regular expression.
+		 * @param {RegExp} regex - The same regular expression instance that was passed to {@link LoadingManager#addHandler}.
 		 * @return {LoadingManager} A reference to this loading manager.
 		 */
 		this.removeHandler = function ( regex ) {
@@ -416,7 +426,8 @@ class LoadingManager {
 
 		/**
 		 * Can be used to abort ongoing loading requests in loaders using this manager.
-		 * The abort only works if the loaders implement {@link Loader#abort} and `AbortSignal.any()`
+		 * The abort only works for loaders that observe {@link LoadingManager#abortController}
+		 * (e.g. {@link FileLoader} and {@link ImageBitmapLoader}) and if `AbortSignal.any()`
 		 * is supported in the browser.
 		 *
 		 * @return {LoadingManager} A reference to this loading manager.
@@ -500,7 +511,7 @@ class Loader {
 		this.crossOrigin = 'anonymous';
 
 		/**
-		 * Whether the XMLHttpRequest uses credentials.
+		 * Whether cross-origin `fetch()` requests include credentials.
 		 *
 		 * @type {boolean}
 		 * @default false
@@ -609,10 +620,12 @@ class Loader {
 	}
 
 	/**
-	 * Whether the XMLHttpRequest uses credentials such as cookies, authorization
-	 * headers or TLS client certificates, see [XMLHttpRequest.withCredentials](https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/withCredentials).
+	 * Whether `fetch()` requests include credentials such as cookies, authorization
+	 * headers or TLS client certificates on cross-origin requests, see [Request.credentials](https://developer.mozilla.org/en-US/docs/Web/API/Request/credentials).
 	 *
 	 * Note: This setting has no effect if you are loading files locally or from the same domain.
+	 * Loaders using `HTMLImageElement` (e.g. {@link ImageLoader} or {@link TextureLoader}) ignore it,
+	 * use {@link Loader#setCrossOrigin} with `'use-credentials'` instead.
 	 *
 	 * @param {boolean} value - The `withCredentials` value.
 	 * @return {Loader} A reference to this instance.
@@ -780,7 +793,7 @@ class ImageLoader extends Loader {
 	 * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
 	 * @param {function(Image)} onLoad - Executed when the loading process has been finished.
 	 * @param {onProgressCallback} onProgress - Unsupported in this loader.
-	 * @param {onErrorCallback} onError - Executed when errors occur.
+	 * @param {function(Event)} onError - Executed when errors occur. Receives the image's `error` event, not an `Error` instance.
 	 * @return {Image} The image.
 	 */
 	load( url, onLoad, onProgress, onError ) {
@@ -826,7 +839,7 @@ class ImageLoader extends Loader {
 
 		}
 
-		const image = (0,utils/* createElementNS */.qq)( 'img' );
+		const image = utils/* createElementNS */.qq( 'img' );
 
 		function onImageLoad() {
 
@@ -907,7 +920,7 @@ class ImageLoader extends Loader {
 }
 
 
-;
+
 
 // EXTERNAL MODULE: ./node_modules/three/src/textures/Texture.js + 9 modules
 var Texture = __webpack_require__(5805);
@@ -923,9 +936,13 @@ var Texture = __webpack_require__(5805);
  * ```js
  * const loader = new THREE.TextureLoader();
  * const texture = await loader.loadAsync( 'textures/land_ocean_ice_cloud_2048.jpg' );
+ * texture.colorSpace = THREE.SRGBColorSpace;
  *
  * const material = new THREE.MeshBasicMaterial( { map:texture } );
  * ```
+ * The loaded texture keeps the default {@link Texture#colorSpace} `NoColorSpace`. For
+ * color textures like `map` or `emissiveMap`, set it to `SRGBColorSpace`.
+ *
  * Please note that `TextureLoader` has dropped support for progress
  * events in `r84`. For a `TextureLoader` that supports progress events, see
  * [this thread](https://github.com/mrdoob/three.js/issues/10439#issuecomment-293260145).
@@ -954,7 +971,7 @@ class TextureLoader extends Loader {
 	 * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
 	 * @param {function(Texture)} [onLoad] - Executed when the loading process has been finished.
 	 * @param {onProgressCallback} [onProgress] - Unsupported in this loader.
-	 * @param {onErrorCallback} [onError] - Executed when errors occur.
+	 * @param {function(Event)} [onError] - Executed when errors occur. Receives the image's `error` event, not an `Error` instance.
 	 * @return {Texture} The texture.
 	 */
 	load( url, onLoad, onProgress, onError ) {
@@ -987,7 +1004,7 @@ class TextureLoader extends Loader {
 }
 
 
-;
+
 
 
 /***/ }

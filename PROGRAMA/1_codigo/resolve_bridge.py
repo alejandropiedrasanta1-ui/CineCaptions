@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 import sidecar_lua
@@ -1543,7 +1544,32 @@ def _barrer_respuestas_huerfanas(max_edad_s=3600):
     except Exception:
         pass
     _podar_relevo()
+_TURNO_PUENTE = threading.RLock()
+
+
 def _encolar(accion, datos=None, timeout=90, on_progreso=None):
+    """v6.12: de uno en uno. Hay UN pendiente.json: con dos pedidos a la vez el segundo pisaba al primero (los subtítulos no se colocaban y salía
+    «El puente dejó de responder»). El segundo espera su turno."""
+    if not _TURNO_PUENTE.acquire(timeout=max(30, timeout)):
+        return (False, tr('El puente está ocupado con otro trabajo. Espera a que termine y vuelve a intentarlo.'))
+    try:
+        return _encolar_ya(accion, datos, timeout, on_progreso)
+    finally:
+        _TURNO_PUENTE.release()
+
+
+def retirar_pendiente(mas_viejo_que_s=0.0):
+    """v6.12: al cerrar la app, el trabajo que el Puente aún no recogió: si no, otro día, al abrir el Puente, colocaba esos subtítulos en el proyecto
+    que estuviera abierto. (Lo de un cierre a la fuerza lo quita la app al volver a abrirse.)"""
+    try:
+        if JOB_PENDIENTE.exists() and not JOB_TOMADO.exists() and time.time() - JOB_PENDIENTE.stat().st_mtime >= mas_viejo_que_s:
+            for f in (JOB_PENDIENTE, *sidecar_lua.rutas_sidecar(JOB_PENDIENTE)):
+                f.unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
+def _encolar_ya(accion, datos=None, timeout=90, on_progreso=None):
     """Deja un trabajo para el puente y espera su respuesta.\n\n    Devuelve (ok, mensaje). Si el puente no contesta antes del timeout,\n    devuelve False con un mensaje explicando que paso.\n    """
     CARPETA_TRABAJOS.mkdir(parents=True, exist_ok=True)
     _barrer_respuestas_huerfanas()
@@ -1587,7 +1613,20 @@ def _encolar(accion, datos=None, timeout=90, on_progreso=None):
     pendiente_retirado = False
     proxima_mirada = inicio + 8.0
     proxima_lectura = inicio + 1.0
-    while time.time() - inicio < timeout:
+
+    tomado = {'t': 0.0}
+
+    def tope():
+        """v6.12: con el trabajo TOMADO por el Puente no se vence a los 90 s: una colocación larga seguía apareciendo en Resolve mientras la app decía «no
+        respondió», y repetir GO colocaba todo dos veces. (Resolve colgado o cerrado se nota antes: estado_resolve, arriba del bucle.)"""
+        try:
+            if JOB_TOMADO.exists() and JOB_TOMADO.stat().st_mtime >= inicio - 2:
+                tomado['t'] = time.time()
+        except OSError:
+            pass
+        # (10 s de gracia: el Puente quita la marca un instante antes de dejar la respuesta)
+        return max(timeout, JOB_TOMADO_MAXIMO_S) if time.time() - tomado['t'] < 10 else timeout
+    while time.time() - inicio < tope():
         if time.time() >= proxima_mirada:                       # v5.4.40: no se espera los {timeout} s enteros a un Resolve colgado o cerrado: se avisa en cuanto se sabe
             proxima_mirada = time.time() + 4.0
             est = estado_resolve()
@@ -1658,6 +1697,12 @@ def _encolar(accion, datos=None, timeout=90, on_progreso=None):
     limpiar(JOB_PENDIENTE, sidecar, sidecar_free, JOB_TOMADO)
     return (False, tr('El puente no respondió en {timeout} segundos. Revisa la ventana de la consola de scripts en Resolve.',
                       timeout=timeout))
+def _tope_mcp(accion):
+    """v6.12: colocar los subtítulos de un video largo pasa de 120 s; al vencer, GO lo tomaba por un Resolve caído y lo lanzaba OTRA vez con el primero
+    aún trabajando. ejecutar_py ya corta antes si Resolve se cuelga, se cierra o se cae."""
+    return 900 if accion == 'subtitulos' else 120
+
+
 MENSAJE_SIN_PUENTE = tr('Para colocar los subtítulos, en Resolve pulsa una vez:\n\n    Área de trabajo > Scripts («Secuencias de comandos» si tu Resolve está en español) > CineCaptions_Subtitulos\n\n(En inglés el menú es Workspace > Scripts.)\nAparecen en tu línea de tiempo al pulsarlo, y este programa se entera solo cuando el script termine.\n\nPara que se coloquen SOLOS cada vez, deja corriendo CineCaptions_Puente (en esa misma carpeta; desde la v3.1.7 también en DaVinci Resolve 21.1).\n\n(Los archivos están en: {carpeta})\n\n(Si no ves los scripts en el menú, cierra Resolve y vuelve a abrirlo: arma el menú de Scripts al arrancar.)', carpeta=CARPETA_COMPARTIDA)
 PASOS_SCRIPTING = tr('Tienes DOS formas de arreglarlo (con una basta):\n\nA) Abre DaVinci Resolve > Preferencias > Sistema > General, pon «External scripting using» en «Local», y reinicia Resolve.\n\nB) Sin tocar preferencias: en Resolve, ve a Área de trabajo > Scripts («Secuencias de comandos» si tu Resolve está en español) y lanza «CineCaptions_Puente». Déjalo corriendo y vuelve a generar.')
 def paso_manual_pendiente(texto_resultado):
@@ -1705,14 +1750,14 @@ def ejecutar(accion, carpeta_scripts=None, datos=None, timeout=90, on_progreso=N
             pass
         if _mcp_conectado():
             import resolve_mcp
-            ok, mensaje = resolve_mcp.ejecutar_py(str(ruta), timeout=max(timeout, 120), on_progreso=on_progreso)
+            ok, mensaje = resolve_mcp.ejecutar_py(str(ruta), timeout=max(timeout, _tope_mcp(accion)), on_progreso=on_progreso)
             # si fallo el TRANSPORTE (no el script), se prueban los otros caminos
             if ok or not str(mensaje).startswith('MCP:'):
                 return _con_motivo_real(ok, mensaje, empezo)
         puente_vivo = puente_activo() or _puente_trabajando()
         if not puente_vivo and _reconectar_mcp():                   # v5.5.7: Resolve abierto con MCP que no contestó: se reconecta antes de caer a «falta un clic»
             import resolve_mcp
-            ok, mensaje = resolve_mcp.ejecutar_py(str(ruta), timeout=max(timeout, 120), on_progreso=on_progreso)
+            ok, mensaje = resolve_mcp.ejecutar_py(str(ruta), timeout=max(timeout, _tope_mcp(accion)), on_progreso=on_progreso)
             if ok or not str(mensaje).startswith('MCP:'):
                 return _con_motivo_real(ok, mensaje, empezo)
         if puente_vivo and (not puente_incompatible()):

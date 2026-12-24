@@ -41,6 +41,8 @@ import unicodedata
 
 os.environ.setdefault('HF_HUB_DISABLE_SYMLINKS_WARNING', '1')
 os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
+# v6.12: desde transformers 5.27, cargar un modelo bajaba «kernels» (código de terceros) de internet y sin red fallaba: apagado
+os.environ['USE_HUB_KERNELS'] = 'NO'
 # v6.07 (usuarios: «va muy lento»): descargas por HTTP normal, no por Xet. Medido el 2026-12-01 con Qwen3-ASR-0.6B: con Xet se quedó en
 # 12 MB más de 5 minutos; sin Xet, 1,6 GB en ~3 min. El motor auxiliar (motor_compat) ya lo hacía así; los tiempos de espera, los mismos.
 os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
@@ -97,47 +99,82 @@ def elegir_modelo(pedido, dispositivo, vram):
     return '1.7B' if dispositivo.startswith(('cuda', 'mps')) and vram >= 7.5 else '0.6B'
 
 
+def _con_motor_texto():
+    """El Python del motor es «embebido» (su ._pth) y NO pone la carpeta del script en sys.path (v5.67): sin esto «import motor_texto» falla."""
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    if aqui not in sys.path:
+        sys.path.insert(0, aqui)
+
+
 def descargar(modelo):
     from huggingface_hub import snapshot_download
     repos = [REPO_ASR[modelo], REPO_ALINEADOR]
+    _con_motor_texto()
+    from motor_texto import ya_descargado
     for i, repo in enumerate(repos):
-        decir('ESTADO', f'Descargando {repo}')
-        snapshot_download(repo_id=repo)
+        if ya_descargado(repo):              # v6.12: como la IA de texto (v5.64): al reparar se baja SOLO lo que falta, no una versión nueva de lo que hay
+            decir('ESTADO', f'Ya está: {repo}')
+        else:
+            decir('ESTADO', f'Descargando {repo}')
+            snapshot_download(repo_id=repo)
         decir('PROGRESO', f'{(i + 1) / len(repos):.3f}')
 
 
 def _limpio(palabra):
-    """Lo que el alineador ve de una palabra: letras y numeros, sin signos."""
-    return ''.join(ch for ch in unicodedata.normalize('NFKC', palabra)
-                   if unicodedata.category(ch)[0] in 'LNM')
+    """Lo que el alineador ve de una palabra: letras, numeros y apostrofos, sin signos (el MISMO filtro que Qwen3ASRProcessor._is_kept_char)."""
+    return ''.join(ch for ch in palabra if ch == "'" or unicodedata.category(ch)[0] in 'LN')
+
+
+def _sin_espacios(ch):
+    """Escrituras que no separan las palabras con espacios (chino, japones): cada unidad del alineador es una palabra."""
+    c = ord(ch)
+    return 0x3040 <= c <= 0x30FF or 0x3400 <= c <= 0x9FFF or 0xF900 <= c <= 0xFAFF or 0x20000 <= c <= 0x2FA1F
 
 
 def casar_con_texto(texto, items, offset):
     """Devuelve las palabras CON su puntuacion y con los tiempos del alineador.
 
     El alineador limpia los signos ("Hola," -> "Hola"); los subtitulos los
-    necesitan. Se recorre el texto original por espacios y cada palabra que
-    tiene letras toma el siguiente item; los signos sueltos se pegan a la
-    palabra anterior. Cada item: {'text', 'start_time', 'end_time'} (segundos).
+    necesitan. Cada item: {'text', 'start_time', 'end_time'} (segundos).
+    v6.12: se casa por CONTENIDO, no contando: cada palabra del texto toma las
+    unidades del alineador que cubren sus letras. Contando, bastaba una de mas
+    (coreano: parte «학교에» en 2; «™», un apostrofo suelto) para que todas las
+    siguientes llevaran el tiempo de otra; y el chino y el japones perdian los
+    signos (sin puntos no hay finales de frase).
     """
-    palabras = []
-    j = 0
+    def palabra(w, primero, ultimo):
+        return {'word': w, 'start': round(float(primero['start_time']) + offset, 3),
+                'end': round(float(ultimo['end_time']) + offset, 3)}
+    palabras, j = [], 0
     for w in texto.split():
-        if not _limpio(w):
+        letras = _limpio(w)
+        if not letras:
             if palabras:
                 palabras[-1]['word'] += w
             continue
         if j >= len(items):
             break
-        it = items[j]
-        j += 1
-        palabras.append({'word': w, 'start': round(float(it['start_time']) + offset, 3),
-                         'end': round(float(it['end_time']) + offset, 3)})
-    # idiomas sin espacios (chino, japones): el alineador parte en sus propias
-    # unidades; si el casado por espacios no cubrio, se usan sus items tal cual
-    if j < len(items) * 0.5:
-        palabras = [{'word': it['text'], 'start': round(float(it['start_time']) + offset, 3),
-                     'end': round(float(it['end_time']) + offset, 3)} for it in items]
+        ini, cubierto = j, ''
+        while j < len(items) and len(cubierto) < len(letras):
+            t = _limpio(str(items[j]['text']))
+            if cubierto and not letras.startswith(cubierto + t):
+                break                                  # (la unidad ya es de la palabra siguiente)
+            cubierto += t
+            j += 1
+        grupo = items[ini:j]
+        if len(grupo) > 1 and any(_sin_espacios(ch) for ch in letras):
+            pos = 0                                    # sin espacios: una palabra por unidad, con los signos que la siguen
+            for k, it in enumerate(grupo):
+                faltan, fin = len(_limpio(str(it['text']))), pos
+                while fin < len(w) and (faltan > 0 or not _limpio(w[fin])):
+                    faltan -= 1 if _limpio(w[fin]) else 0
+                    fin += 1
+                trozo = w[pos:] if k == len(grupo) - 1 else w[pos:fin]
+                pos = fin
+                if trozo:
+                    palabras.append(palabra(trozo, it, it))
+        else:
+            palabras.append(palabra(w, grupo[0], grupo[-1]))
     return palabras
 
 
@@ -190,11 +227,10 @@ class Motor:
         # se baja en mitad de GO ni, sin conexión, se espera el tiempo de espera de cada archivo.
         # v5.67: el Python del motor es «embebido» (su ._pth) y NO pone la carpeta del script en sys.path: sin esto el import fallaba y,
         # desde la 5.64, Qwen3-ASR caía siempre a Whisper («No module named 'motor_texto'»).
-        aqui = os.path.dirname(os.path.abspath(__file__))
-        if aqui not in sys.path:
-            sys.path.insert(0, aqui)
-        from motor_texto import ruta_local
-        asr, alineador = ruta_local(REPO_ASR[self.modelo]) or REPO_ASR[self.modelo], ruta_local(REPO_ALINEADOR) or REPO_ALINEADOR
+        _con_motor_texto()
+        from motor_texto import ruta_obligada
+        # v6.12: si no está entero, se dice y se sale YA (GO sigue con Whisper): antes from_pretrained se ponía a bajar 4 GB en mitad de GO
+        asr, alineador = ruta_obligada(REPO_ASR[self.modelo]), ruta_obligada(REPO_ALINEADOR)
         self.proc = AutoProcessor.from_pretrained(asr)
         self.asr = AutoModelForMultimodalLM.from_pretrained(asr, dtype=self.dtype, device_map=self.dispositivo).eval()
         self.proc_al = AutoProcessor.from_pretrained(alineador)
@@ -307,12 +343,37 @@ def transcribir(ruta_audio, idioma, salida, modelo_pedido, dispositivo_pedido, c
     transcribir_con(motor, ruta_audio, idioma, salida, dispositivo, modelo, t0, contexto)
 
 
+def adelantar_pesos(modelo):
+    """v6.12: mientras el procesador importa torch y transformers (~10 s) el disco estaba parado: un hilo va leyendo los pesos (voz + alineador, ~5 GB)
+    para que al cargarlos ya estén en la memoria de archivos de Windows. Solo la lectura: no ocupa memoria del programa y no cambia nada más."""
+    import threading
+
+    def leer():
+        try:
+            _con_motor_texto()
+            from motor_texto import ruta_local
+            trozo = bytearray(8 << 20)
+            for repo in (REPO_ASR[modelo], REPO_ALINEADOR):
+                carpeta = ruta_local(repo)
+                for n in sorted(os.listdir(carpeta)) if os.path.isdir(carpeta) else []:
+                    if n.endswith('.safetensors'):
+                        with open(os.path.join(carpeta, n), 'rb', buffering=0) as f:
+                            while f.readinto(trozo):
+                                pass
+        except Exception:
+            pass
+    if modelo in REPO_ASR:                                 # («auto» se decide al ver la tarjeta: entonces, como siempre)
+        threading.Thread(target=leer, daemon=True, name='adelantar-pesos').start()
+
+
 def servidor(modelo_pedido, dispositivo_pedido, inactivo):
     """El motor queda cargado y calentado; atiende pedidos por stdin hasta 'inactivo' segundos sin trabajo."""
     import queue
     import threading
     motor, dispositivo, modelo = cargar_modelo(modelo_pedido, dispositivo_pedido)
-    calentar(motor, dispositivo)
+    from motor_texto import hay_pedido
+    if not hay_pedido():
+        calentar(motor, dispositivo)                       # v6.12: con el audio del usuario ya esperando, la primera pasada es la suya
     cola = queue.Queue()
 
     def leer():
@@ -378,10 +439,13 @@ def main():
     if a.alineador:
         os.environ['CINECAPTIONS_ALINEADOR'] = a.alineador
     try:                                   # v6.02: si el programa se cierra, este motor sale ya (motor_texto.vigilar_padre)
+        _con_motor_texto()                 # (v6.12: sin esto el import fallaba en silencio con el Python embebido y el motor NO se cerraba)
         from motor_texto import vigilar_padre
         vigilar_padre()
     except Exception:
         pass
+    if a.servidor or a.audio:
+        adelantar_pesos(a.modelo)
     try:
         if a.servidor:
             servidor(a.modelo, a.dispositivo, a.inactivo)

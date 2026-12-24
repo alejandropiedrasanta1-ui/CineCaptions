@@ -505,7 +505,7 @@ def detectar_cortes(video, al_progreso=None, tope_s=None, por_fotograma=None):
         return cortes
     try:
         s = c.streams.video[0]
-        s.thread_type = 'AUTO'
+        s.codec_context.thread_type = 'AUTO'
         total = float(s.duration * s.time_base) if s.duration else (float(c.duration) / 1_000_000.0 if c.duration else 0.0)
         previo = None
         recientes = []

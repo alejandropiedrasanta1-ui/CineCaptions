@@ -47,7 +47,7 @@ var assertOptionalBoolean = (value, name) => {
 
 /***/ },
 
-/***/ 2640
+/***/ 8777
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -55,11 +55,108 @@ var assertOptionalBoolean = (value, name) => {
 /* harmony export */   Gl: () => (/* binding */ cleanupWebGpuSinglePass),
 /* harmony export */   JR: () => (/* binding */ getSharedWebGpuResources),
 /* harmony export */   UI: () => (/* binding */ applyWebGpuSinglePass),
-/* harmony export */   fH: () => (/* binding */ WEBGPU_SINGLE_PASS_VERTEX)
+/* harmony export */   VM: () => (/* binding */ writeEffectGeometry),
+/* harmony export */   c4: () => (/* binding */ createEffectGeometryBuffer),
+/* harmony export */   fH: () => (/* binding */ WEBGPU_SINGLE_PASS_VERTEX),
+/* harmony export */   lI: () => (/* binding */ EFFECT_COORDINATES_GLSL),
+/* harmony export */   x7: () => (/* binding */ elementUvToTextureUv),
+/* harmony export */   zl: () => (/* binding */ setEffectCoordinateUniforms)
 /* harmony export */ });
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3947);
 // src/webgpu-single-pass-runtime.ts
 
+
+// src/effect-coordinates.ts
+var elementUvToTextureUv = (uv, rect, width, height) => [
+  uv[0] * (rect.width / width) + rect.x / width,
+  uv[1] * (rect.height / height) + rect.y / height
+];
+var setEffectCoordinateUniforms = (gl, contentRectLocation, sizeLocation, rect, width, height) => {
+  gl.uniform4f(contentRectLocation, rect.x, rect.y, rect.width, rect.height);
+  gl.uniform2f(sizeLocation, width, height);
+};
+var EFFECT_COORDINATES_GLSL = `
+uniform vec4 uContentRect;
+uniform vec2 uEffectTextureSize;
+
+vec2 textureUvToElementUv(vec2 uv, vec2 textureSize) {
+	return uv * (textureSize / uContentRect.zw) - uContentRect.xy / uContentRect.zw;
+}
+
+vec2 elementUvToTextureUv(vec2 uv, vec2 textureSize) {
+	return uv * (uContentRect.zw / textureSize) + uContentRect.xy / textureSize;
+}
+
+vec2 texturePixelToElementPixelBottomLeft(vec2 pixel, float textureHeight) {
+	return pixel - vec2(uContentRect.x, textureHeight - (uContentRect.y + uContentRect.w));
+}
+
+vec2 textureUvToElementUvBottomLeft(vec2 uv, vec2 textureSize) {
+	vec2 origin = vec2(uContentRect.x, textureSize.y - (uContentRect.y + uContentRect.w));
+	return uv * (textureSize / uContentRect.zw) - origin / uContentRect.zw;
+}
+
+vec2 elementUvToTextureUvBottomLeft(vec2 uv, vec2 textureSize) {
+	vec2 origin = vec2(uContentRect.x, textureSize.y - (uContentRect.y + uContentRect.w));
+	return uv * (uContentRect.zw / textureSize) + origin / textureSize;
+}
+`;
+var EFFECT_COORDINATES_WGSL = `
+struct EffectGeometry {
+	contentRect: vec4f,
+	textureSize: vec2f,
+}
+@group(0) @binding(4) var<uniform> effectGeometry: EffectGeometry;
+
+fn textureUvToElementUv(uv: vec2f, textureSize: vec2f) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	return uv * (textureSize / rect.zw) - rect.xy / rect.zw;
+}
+
+fn elementUvToTextureUv(uv: vec2f, textureSize: vec2f) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	return uv * (rect.zw / textureSize) + rect.xy / textureSize;
+}
+
+fn texturePixelToElementPixelBottomLeft(pixel: vec2f, textureHeight: f32) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	return pixel - vec2f(rect.x, textureHeight - (rect.y + rect.w));
+}
+
+fn textureUvToElementUvBottomLeft(uv: vec2f, textureSize: vec2f) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	let origin = vec2f(rect.x, textureSize.y - (rect.y + rect.w));
+	return uv * (textureSize / rect.zw) - origin / rect.zw;
+}
+
+fn elementUvToTextureUvBottomLeft(uv: vec2f, textureSize: vec2f) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	let origin = vec2f(rect.x, textureSize.y - (rect.y + rect.w));
+	return uv * (rect.zw / textureSize) + origin / textureSize;
+}
+`;
+var createEffectGeometryBuffer = (device) => ({
+  buffer: device.createBuffer({
+    size: 32,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+  }),
+  data: new Float32Array(8),
+  lastRect: null
+});
+var writeEffectGeometry = (device, geometry, contentRect, width, height) => {
+  const { data } = geometry;
+  if (geometry.lastRect === contentRect && data[4] === width && data[5] === height) {
+    return;
+  }
+  data[0] = contentRect?.x ?? 0;
+  data[1] = contentRect?.y ?? 0;
+  data[2] = contentRect?.width ?? width;
+  data[3] = contentRect?.height ?? height;
+  data[4] = width;
+  data[5] = height;
+  device.queue.writeBuffer(geometry.buffer, 0, data);
+  geometry.lastRect = contentRect;
+};
 
 // src/shared-webgpu-resources.ts
 var deviceResources = new WeakMap;
@@ -112,7 +209,8 @@ fn ditherHash(pixel: vec2u) -> f32 {
 	let alpha = clamp(color.a, 0.0, 1.0);
 	// +/- 0.36 of an 8-bit step, so values that are exact 8-bit codes still
 	// round back to themselves after float16 storage.
-	let noise = (ditherHash(vec2u(input.position.xy)) - 0.5) * (0.72 / 255.0);
+	let pixel = vec2i(floor(input.position.xy - effectGeometry.contentRect.xy));
+	let noise = (ditherHash(bitcast<vec2u>(pixel)) - 0.5) * (0.72 / 255.0);
 	return vec4f(clamp(color.rgb + vec3f(noise), vec3f(0.0), vec3f(alpha)), alpha);
 }
 `;
@@ -126,6 +224,7 @@ var releasePrecise = (resources) => {
   resources.precise = null;
 };
 var WEBGPU_SINGLE_PASS_VERTEX = `
+${EFFECT_COORDINATES_WGSL}
 struct VertexOutput {
 	@builtin(position) position: vec4f,
 	@location(0) uv: vec2f,
@@ -150,6 +249,7 @@ var setupWebGpuSinglePass = (target, label) => {
 var cleanupWebGpuSinglePass = (state) => {
   state.resources?.source?.texture.destroy();
   state.resources?.uniforms.destroy();
+  state.resources?.geometry.buffer.destroy();
   state.resources?.auxiliary?.texture.destroy();
   if (state.resources)
     releasePrecise(state.resources);
@@ -160,9 +260,11 @@ var applyWebGpuSinglePass = ({
   state,
   source,
   device,
+  width: outputWidth,
+  height: outputHeight,
   shader,
   uniformData
-}, options = null) => {
+}, options = null, contentRect = null) => {
   const sourceFilter = options?.sourceFilter ?? "linear";
   const auxiliaryTexture = options?.auxiliaryTexture ?? null;
   const width = "displayWidth" in source ? source.displayWidth : ("videoWidth" in source) ? source.videoWidth : ("naturalWidth" in source) ? source.naturalWidth : typeof source.width === "number" ? source.width : source.width.baseVal.value;
@@ -206,6 +308,11 @@ var applyWebGpuSinglePass = ({
               binding: 2,
               visibility: GPUShaderStage.FRAGMENT,
               buffer: { type: "uniform" }
+            },
+            {
+              binding: 4,
+              visibility: GPUShaderStage.FRAGMENT,
+              buffer: { type: "uniform" }
             }
           ]
         });
@@ -246,6 +353,7 @@ var applyWebGpuSinglePass = ({
       pipelines: new Map,
       pipelineLayout: shared.pipelineLayout,
       uniforms,
+      geometry: createEffectGeometryBuffer(device),
       sampler: shared.sampler,
       bindGroupLayout: shared.bindGroupLayout,
       source: null,
@@ -293,7 +401,8 @@ var applyWebGpuSinglePass = ({
       ...resources.auxiliary ? [{ binding: 3, resource: resources.auxiliary.texture.createView() }] : [],
       { binding: 0, resource: view },
       { binding: 1, resource: resources.sampler },
-      { binding: 2, resource: { buffer: resources.uniforms } }
+      { binding: 2, resource: { buffer: resources.uniforms } },
+      { binding: 4, resource: { buffer: resources.geometry.buffer } }
     ]
   });
   const sourceFormat = float ? "rgba16float" : "rgba8unorm";
@@ -343,6 +452,7 @@ var applyWebGpuSinglePass = ({
       resources.auxiliary.uploadedData = auxiliaryTexture.data;
     }
     device.queue.writeBuffer(resources.uniforms, 0, uniformData);
+    writeEffectGeometry(device, resources.geometry, contentRect ?? link?.contentRect ?? null, outputWidth, outputHeight);
     const encoder = device.createCommandEncoder();
     const draw = (view, pipeline) => {
       const pass = encoder.beginRenderPass({
@@ -462,7 +572,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {
@@ -508,7 +618,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   pixelate: () => (/* binding */ pixelate)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3947);
@@ -554,6 +664,7 @@ void main() {
 `;
 var FRAGMENT_SHADER = `#version 300 es
 precision highp float;
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .EFFECT_COORDINATES_GLSL */ .lI}
 
 in vec2 vUv;
 out vec4 fragColor;
@@ -562,9 +673,10 @@ uniform float uBlockSize;
 uniform vec2 uResolution;
 
 void main() {
-    vec2 pixelSizeUv = vec2(uBlockSize) / uResolution;
+    vec2 origin = vec2(uContentRect.x, uResolution.y - uContentRect.y - uContentRect.w);
     // Use fragment pixels directly so fractional grid boundaries do not depend on UV interpolation.
-    vec2 blockUv = (floor(gl_FragCoord.xy / uBlockSize) + 0.5) * pixelSizeUv;
+    vec2 block = floor((gl_FragCoord.xy - origin) / uBlockSize);
+    vec2 blockUv = origin / uResolution + (block + 0.5) * (uBlockSize / uResolution);
     fragColor = texture(uSource, blockUv);
 }
 `;
@@ -655,42 +767,45 @@ var createPixelateState = (gl) => {
     vao,
     vbo,
     texture,
+    uContentRect: gl.getUniformLocation(program, "uContentRect"),
     uSource: gl.getUniformLocation(program, "uSource"),
     uResolution: gl.getUniformLocation(program, "uResolution"),
     uBlockSize: gl.getUniformLocation(program, "uBlockSize")
   };
 };
 var WEBGPU_SHADER = `
-${_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
 struct Params { resolutionBlockSize: vec4f, }
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var sourceSampler: sampler;
 @group(0) @binding(2) var<uniform> params: Params;
 @fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
-	let pixelSizeUv = vec2f(params.resolutionBlockSize.z) / params.resolutionBlockSize.xy;
+	let rect = effectGeometry.contentRect;
+	let origin = vec2f(rect.x, params.resolutionBlockSize.y - rect.y - rect.w);
 	// Keep the original grid anchored at the bottom-left corner.
 	let pixel = vec2f(input.position.x, params.resolutionBlockSize.y - input.position.y);
-	let blockUv = (floor(pixel / params.resolutionBlockSize.z) + 0.5) * pixelSizeUv;
+	let block = floor((pixel - origin) / params.resolutionBlockSize.z);
+	let blockUv = origin / params.resolutionBlockSize.xy + (block + 0.5) * (params.resolutionBlockSize.z / params.resolutionBlockSize.xy);
 	return textureSampleLevel(source, sourceSampler, vec2f(blockUv.x, 1.0 - blockUv.y), 0);
 }
 `;
 var pixelate = createEffect({
   type: "dev.remotion.effects.pixelate",
   label: "pixelate()",
-  documentationLink: "https://www.remotion.dev/docs/effects/pixelate",
+  documentationLink: "https://www.remotion.dev/effects/pixelate",
   calculateKey: (params) => {
     const r = resolve(params);
     return `pixelate-${r.blockSize}`;
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "pixelate"),
+      setup: (target) => (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "pixelate"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice) {
           throw new Error("A WebGPU device is required for the pixelate effect");
         }
         const r = resolve(params);
-        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
           source,
           width,
           height,
@@ -700,7 +815,7 @@ var pixelate = createEffect({
           uniformData: new Float32Array([width, height, r.blockSize, 0])
         });
       },
-      cleanup: _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
+      cleanup: _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
       setup: (target) => {
@@ -714,7 +829,15 @@ var pixelate = createEffect({
         }
         return createPixelateState(gl);
       },
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
         const r = resolve(params);
         state.gl.viewport(0, 0, width, height);
         state.gl.clearColor(0, 0, 0, 0);
@@ -731,8 +854,7 @@ var pixelate = createEffect({
           state.gl.uniform1i(state.uSource, 0);
         if (state.uBlockSize)
           state.gl.uniform1f(state.uBlockSize, r.blockSize);
-        if (state.uResolution)
-          state.gl.uniform2f(state.uResolution, width, height);
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setEffectCoordinateUniforms */ .zl)(state.gl, state.uContentRect, state.uResolution, contentRect, width, height);
         state.gl.drawArrays(state.gl.TRIANGLE_STRIP, 0, 4);
         state.gl.bindVertexArray(null);
         state.gl.bindTexture(state.gl.TEXTURE_2D, null);

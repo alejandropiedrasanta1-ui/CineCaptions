@@ -5435,6 +5435,18 @@
     "«Video sin editores» en horizontal: los subtítulos ya no quedan pegados al borde de abajo, bajo la barra del reproductor.": "가로 영상의 «편집기 없이 동영상»: 자막이 더 이상 플레이어 바 아래 하단 가장자리에 붙지 않아요.",
     "Neerlandés, turco y polaco traducidos por completo; y en todos los idiomas, las novedades, la página Sonido y las explicaciones de errores ya no salen en español.": "네덜란드어, 튀르키예어, 폴란드어를 완전히 번역했어요. 모든 언어에서 새 소식, 사운드 페이지, 오류 설명이 더 이상 스페인어로 나오지 않아요.",
     "El idioma detectado ya no pasa de un video al siguiente: un video en español después de uno en inglés se corrige en español.": "감지된 언어가 다음 영상으로 넘어가지 않아요. 영어 영상 다음의 스페인어 영상은 스페인어로 교정돼요.",
-    "Explicaciones más claras en el Registro: si se corta el enlace con DaVinci Resolve ya no dice «Sin conexión a internet», y los errores al guardar tus ajustes o al preparar Premiere Pro dicen qué hacer.": "로그의 설명이 더 분명해졌어요. DaVinci Resolve와의 연결이 끊겨도 «인터넷 연결 없음»이라고 나오지 않고, 설정 저장이나 Premiere Pro 준비 오류는 해결 방법을 알려줘요."
+    "Explicaciones más claras en el Registro: si se corta el enlace con DaVinci Resolve ya no dice «Sin conexión a internet», y los errores al guardar tus ajustes o al preparar Premiere Pro dicen qué hacer.": "로그의 설명이 더 분명해졌어요. DaVinci Resolve와의 연결이 끊겨도 «인터넷 연결 없음»이라고 나오지 않고, 설정 저장이나 Premiere Pro 준비 오류는 해결 방법을 알려줘요.",
+    "Hablando con DaVinci Resolve…": "DaVinci Resolve와 통신 중…",
+    "El puente está ocupado con otro trabajo. Espera a que termine y vuelve a intentarlo.": "브리지가 다른 작업을 하고 있습니다. 끝날 때까지 기다린 후 다시 시도하세요.",
+    "Este video no tiene sonido: no hay voz que transcribir. Usa uno con audio o suelta también sus subtítulos (.srt o .vtt).": "이 영상에는 소리가 없어 받아쓸 음성이 없습니다. 오디오가 있는 영상을 쓰거나 자막(.srt 또는 .vtt)도 함께 놓으세요.",
+    "La voz carga antes: el primer texto aparece unos segundos más rápido y, en «Video sin editores», el siguiente GO ya no espera a que vuelva a cargar.": "음성이 더 빨리 로드됩니다. 첫 텍스트가 몇 초 더 빨리 나타나고, «편집기 없는 영상»에서는 다음 GO가 다시 로드되기를 기다리지 않습니다.",
+    "Las cifras salen como las dices: «7,5 %», «250 metros» o «3,5 millones» en tarjetas y gráficas, sin datos inventados, y el anillo de porcentaje se llena en su proporción.": "숫자가 말한 그대로 나옵니다. 카드와 그래프에 «7.5%», «250미터», «350만»이 정확히 표시되고, 지어낸 데이터가 없으며, 퍼센트 링도 실제 비율만큼 채워집니다.",
+    "Tus efectos de sonido puestos a mano en una pista «SFX» de DaVinci Resolve ya no se borran al generar.": "DaVinci Resolve의 «SFX» 트랙에 직접 넣은 효과음이 생성할 때 더 이상 지워지지 않습니다.",
+    "Cancelar GO cancela de verdad en cualquier momento, y un video largo ya no se coloca dos veces.": "GO 취소가 언제든 확실히 적용되고, 긴 영상이 두 번 배치되지 않습니다.",
+    "Con un video sin sonido, GO lo dice al momento; y recién actualizado y sin internet, la voz sigue funcionando.": "소리 없는 영상이면 GO가 바로 알려 주고, 업데이트 직후 인터넷이 없어도 음성은 계속 작동합니다.",
+    "Subtítulos .srt y .vtt: las frases repetidas y dos personas hablando a la vez ya no se pierden.": ".srt 및 .vtt 자막: 반복되는 문장과 두 사람이 동시에 말하는 부분이 더 이상 사라지지 않습니다.",
+    "Emojis más acertados en español, inglés, francés, italiano y alemán, y el corrector arregla más faltas («aorra», «enpezamos»).": "스페인어, 영어, 프랑스어, 이탈리아어, 독일어에서 이모지가 더 정확해졌고, 스페인어 맞춤법 검사가 더 많은 오류를 고칩니다.",
+    "Dos videos con el mismo nombre en carpetas distintas ya no comparten sus correcciones.": "서로 다른 폴더에 있는 같은 이름의 두 영상이 더 이상 수정 내용을 공유하지 않습니다.",
+    "Librerías al día: PyTorch 2.16, Transformers 5.27, Remotion 4.0.551 y más.": "라이브러리 업데이트: PyTorch 2.16, Transformers 5.27, Remotion 4.0.551 등."
   }
 }

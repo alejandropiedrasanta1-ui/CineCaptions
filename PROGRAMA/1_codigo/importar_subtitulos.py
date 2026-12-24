@@ -84,16 +84,27 @@ def leer(ruta):
                 actual['lineas'].append(linea)
     if actual is not None:
         bloques.append(actual)
-    salida, anteriores = [], []
+    salida, anteriores, fin_antes = [], [], None
     for b in sorted(bloques, key=lambda b: (b['start'], b['end'])):
         lineas = [l for l in (_limpiar(x) for x in b['lineas']) if l]
         propias = list(lineas)
-        while propias and propias[0] in anteriores:            # YouTube «enrollado»: la línea del bloque anterior se repite arriba
-            propias.pop(0)
+        # YouTube «enrollado»: la línea del bloque anterior se repite arriba. v6.12: solo si va PEGADO al anterior y trae algo más (o dura un suspiro,
+        # que es como YouTube repite); un «¡Vamos!» o un «No.» dichos otra vez, y los estribillos, desaparecían sin aviso
+        pegado = fin_antes is not None and b['start'] - fin_antes < 0.05
+        if pegado and (any(l not in anteriores for l in lineas) or b['end'] - b['start'] < 0.1):
+            while propias and propias[0] in anteriores:
+                propias.pop(0)
         if lineas:
-            anteriores = lineas
+            anteriores, fin_antes = lineas, b['end']
         txt = ' '.join(propias).strip()
         if txt and b['end'] > b['start']:
+            previa = salida[-1] if salida else None
+            if previa and b['start'] - previa['start'] < 0.05 and previa['end'] - b['start'] > 0.1:
+                # v6.12: dos personas a la vez (dos bloques con el mismo inicio): se leen seguidas en el tiempo de las dos; antes la segunda se
+                # aplastaba en 0,05 s o se perdía
+                previa['texto'] += ' ' + txt
+                previa['end'] = round(max(previa['end'], b['end']), 3)
+                continue
             salida.append({'start': round(b['start'], 3), 'end': round(b['end'], 3), 'texto': txt})
     if not salida:
         raise ValueError('no encontré ninguna línea con texto y tiempos')

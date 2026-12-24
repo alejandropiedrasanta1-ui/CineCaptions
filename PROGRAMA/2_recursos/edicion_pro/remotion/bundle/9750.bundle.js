@@ -8,9 +8,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   glow: () => (/* binding */ glow)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
-/* harmony import */ var _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9992);
-/* harmony import */ var _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(991);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
+/* harmony import */ var _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6865);
+/* harmony import */ var _index_b6b9k69d_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4743);
 /* harmony import */ var _index_evy8hyah_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(9028);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(4075);
@@ -386,7 +386,7 @@ var applyGlow = ({
 
 // src/glow/webgpu-shaders.ts
 var GLOW_EXTRACT_WEBGPU_SHADER = `
-${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+${_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
 struct Params {color: vec4f, values: vec4f,}
 @fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
  let color = textureSampleLevel(source, sourceSampler, input.uv, 0);
@@ -400,7 +400,7 @@ struct Params {color: vec4f, values: vec4f,}
 }
 `;
 var GLOW_COMPOSITE_WEBGPU_SHADER = `
-${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+${_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
 struct Params {values: vec4f,}
 @fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
  let color=textureSampleLevel(source,sourceSampler,input.uv,0)+textureSampleLevel(secondary,sourceSampler,input.uv,0)*max(params.values.x,0.0);
@@ -467,7 +467,7 @@ var validateGlowParams = (params) => {
 var glow = createEffect({
   type: "dev.remotion.effects.glow",
   label: "glow()",
-  documentationLink: "https://www.remotion.dev/docs/effects/glow",
+  documentationLink: "https://www.remotion.dev/effects/glow",
   calculateKey: (params) => {
     const r = resolve(params);
     return `glow-${r.radius}-${r.intensity}-${r.threshold}-${r.color}`;
@@ -482,7 +482,7 @@ var glow = createEffect({
         if (!colorCtx)
           throw new Error("Could not create color parser");
         return {
-          ...(0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "glow"),
+          ...(0,_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "glow"),
           colorCtx,
           cachedColor: null,
           cachedRgba: [0, 0, 0, 0]
@@ -497,7 +497,7 @@ var glow = createEffect({
           state.cachedRgba = (0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_4__/* .parseColorRgba */ .zp)(state.colorCtx, r.color);
         }
         const color = state.cachedRgba.map((channel) => channel / 255);
-        (0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
+        (0,_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
           auxiliarySource: null,
           state,
           source,
@@ -512,7 +512,7 @@ var glow = createEffect({
               secondary: -1
             },
             {
-              shader: _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
+              shader: _index_b6b9k69d_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
               uniforms: new Float32Array([
                 width,
                 height,
@@ -535,7 +535,7 @@ var glow = createEffect({
               secondary: -1
             },
             {
-              shader: _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
+              shader: _index_b6b9k69d_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
               uniforms: new Float32Array([
                 width,
                 height,
@@ -566,7 +566,7 @@ var glow = createEffect({
           ]
         });
       },
-      cleanup: _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
+      cleanup: _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_6__.Internals.createEffectImplementation({
       setup: (target) => setupGlow(target),
@@ -594,6 +594,66 @@ var glow = createEffect({
   schema: glowSchema,
   validateParams: validateGlowParams
 });
+
+
+
+/***/ },
+
+/***/ 4743
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   j: () => (/* binding */ GAUSSIAN_BLUR_WEBGPU_SHADER)
+/* harmony export */ });
+/* harmony import */ var _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6865);
+
+
+// src/gaussian-blur-webgpu-shader.ts
+var GAUSSIAN_BLUR_WEBGPU_SHADER = `
+${_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+struct Params { resolution: vec2f, direction: vec2f, values: vec4f, startEnd: vec4f, radial: vec4f, }
+fn radiusAt(uv: vec2f) -> f32 {
+ let mode = params.values.y;
+ if (mode == 0.0) {return params.values.x;}
+ if (mode == 1.0) {
+  let gradient = params.startEnd.zw - params.startEnd.xy;
+  let lengthSq = dot(gradient, gradient);
+  if (lengthSq <= 0.0000001) {return max(0.0, params.values.z);}
+  let progress = clamp(dot(uv - params.startEnd.xy, gradient) / lengthSq, 0.0, 1.0);
+  return max(0.0, mix(params.values.z, params.values.w, progress));
+ }
+ let radii = params.startEnd.zw * effectGeometry.contentRect.zw * 0.5;
+ if (radii.x <= 0.0000001 || radii.y <= 0.0000001) {return max(0.0, params.values.z);}
+ let delta = (uv - params.startEnd.xy) * effectGeometry.contentRect.zw;
+ let angle = radians(params.radial.x);
+ let c = cos(angle); let s = sin(angle);
+ let local = vec2f(c * delta.x + s * delta.y, -s * delta.x + c * delta.y);
+ let ellipseProgress = clamp(length(local / radii), 0.0, 1.0);
+ let distance = 1.0 - params.radial.y;
+ var progress = step(params.radial.y, ellipseProgress);
+ if (abs(distance) > 0.0000001) {progress = clamp((ellipseProgress - params.radial.y) / distance, 0.0, 1.0);}
+ return max(0.0, mix(params.values.z, params.values.w, progress));
+}
+@fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
+ let radius = radiusAt(textureUvToElementUv(input.uv, params.resolution));
+ if (radius <= 0.0) {return textureSampleLevel(source, sourceSampler, input.uv, 0);}
+ let halfKernel = i32(clamp(ceil(radius / 2.0), 4.0, 32.0));
+ let stride = radius / f32(halfKernel);
+ let sigma = select(max(radius / 3.0, 0.0001), radius / 3.0, params.values.y == 0.0);
+ let twoSigmaSq = 2.0 * sigma * sigma;
+ var sum = vec4f(0); var weightSum = 0.0;
+ for (var i = -32; i <= 32; i++) {
+  if (abs(i) > halfKernel) {continue;}
+  let offset = f32(i) * stride;
+  let weight = exp(-(offset * offset) / twoSigmaSq);
+  let uv = input.uv + params.direction / params.resolution * offset;
+  sum += textureSampleLevel(source, sourceSampler, uv, 0) * weight;
+  weightSum += weight;
+ }
+ return sum / weightSum;
+}
+`;
+
 
 
 
@@ -664,66 +724,6 @@ void main() {
 
 /***/ },
 
-/***/ 991
-(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
-
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   j: () => (/* binding */ GAUSSIAN_BLUR_WEBGPU_SHADER)
-/* harmony export */ });
-/* harmony import */ var _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9992);
-
-
-// src/gaussian-blur-webgpu-shader.ts
-var GAUSSIAN_BLUR_WEBGPU_SHADER = `
-${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
-struct Params { resolution: vec2f, direction: vec2f, values: vec4f, startEnd: vec4f, radial: vec4f, }
-fn radiusAt(uv: vec2f) -> f32 {
- let mode = params.values.y;
- if (mode == 0.0) {return params.values.x;}
- if (mode == 1.0) {
-  let gradient = params.startEnd.zw - params.startEnd.xy;
-  let lengthSq = dot(gradient, gradient);
-  if (lengthSq <= 0.0000001) {return max(0.0, params.values.z);}
-  let progress = clamp(dot(uv - params.startEnd.xy, gradient) / lengthSq, 0.0, 1.0);
-  return max(0.0, mix(params.values.z, params.values.w, progress));
- }
- let radii = params.startEnd.zw * params.resolution * 0.5;
- if (radii.x <= 0.0000001 || radii.y <= 0.0000001) {return max(0.0, params.values.z);}
- let delta = (uv - params.startEnd.xy) * params.resolution;
- let angle = radians(params.radial.x);
- let c = cos(angle); let s = sin(angle);
- let local = vec2f(c * delta.x + s * delta.y, -s * delta.x + c * delta.y);
- let ellipseProgress = clamp(length(local / radii), 0.0, 1.0);
- let distance = 1.0 - params.radial.y;
- var progress = step(params.radial.y, ellipseProgress);
- if (abs(distance) > 0.0000001) {progress = clamp((ellipseProgress - params.radial.y) / distance, 0.0, 1.0);}
- return max(0.0, mix(params.values.z, params.values.w, progress));
-}
-@fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
- let radius = radiusAt(input.uv);
- if (radius <= 0.0) {return textureSampleLevel(source, sourceSampler, input.uv, 0);}
- let halfKernel = i32(clamp(ceil(radius / 2.0), 4.0, 32.0));
- let stride = radius / f32(halfKernel);
- let sigma = select(max(radius / 3.0, 0.0001), radius / 3.0, params.values.y == 0.0);
- let twoSigmaSq = 2.0 * sigma * sigma;
- var sum = vec4f(0); var weightSum = 0.0;
- for (var i = -32; i <= 32; i++) {
-  if (abs(i) > halfKernel) {continue;}
-  let offset = f32(i) * stride;
-  let weight = exp(-(offset * offset) / twoSigmaSq);
-  let uv = input.uv + params.direction / params.resolution * offset;
-  sum += textureSampleLevel(source, sourceSampler, uv, 0) * weight;
-  weightSum += weight;
- }
- return sum / weightSum;
-}
-`;
-
-
-
-
-/***/ },
-
 /***/ 8197
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -785,7 +785,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {

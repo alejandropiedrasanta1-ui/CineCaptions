@@ -88,7 +88,8 @@ def guardar_idioma(codigo, ruta=None):
     ruta = Path(ruta or ARCHIVO_INI)
     try:
         ruta.parent.mkdir(parents=True, exist_ok=True)
-        ruta.write_text(f'[ui]\nidioma={codigo}\n', encoding='utf-8')
+        import archivos_seguros
+        archivos_seguros.escribir_texto(ruta, f'[ui]\nidioma={codigo}\n')
         return True
     except OSError:
         return False

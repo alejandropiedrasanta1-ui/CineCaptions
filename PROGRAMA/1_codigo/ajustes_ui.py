@@ -595,6 +595,17 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.12', [
+        'La voz carga antes: el primer texto aparece unos segundos más rápido y, en «Video sin editores», el siguiente GO ya no espera a que vuelva a cargar.',
+        'Las cifras salen como las dices: «7,5 %», «250 metros» o «3,5 millones» en tarjetas y gráficas, sin datos inventados, y el anillo de porcentaje se llena en su proporción.',
+        'Tus efectos de sonido puestos a mano en una pista «SFX» de DaVinci Resolve ya no se borran al generar.',
+        'Cancelar GO cancela de verdad en cualquier momento, y un video largo ya no se coloca dos veces.',
+        'Con un video sin sonido, GO lo dice al momento; y recién actualizado y sin internet, la voz sigue funcionando.',
+        'Subtítulos .srt y .vtt: las frases repetidas y dos personas hablando a la vez ya no se pierden.',
+        'Emojis más acertados en español, inglés, francés, italiano y alemán, y el corrector arregla más faltas («aorra», «enpezamos»).',
+        'Dos videos con el mismo nombre en carpetas distintas ya no comparten sus correcciones.',
+        'Librerías al día: PyTorch 2.16, Transformers 5.27, Remotion 4.0.551 y más.',
+    ]),
     ('6.11', [
         'Nuevo: suelta en Inicio unos subtítulos .srt o .vtt (solos o junto con el video) y GO usa su texto y sus tiempos en lugar de transcribir. El chip «Subtítulos» los quita con un clic.',
         'Los subtítulos van al ritmo de la voz aunque se hable muy rápido (Estilos 3, 4, 5, 7, 8 y 9): antes se iban retrasando y en el Estilo 7 podían acabar después del video.',

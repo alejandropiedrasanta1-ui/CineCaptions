@@ -2477,7 +2477,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                 pass
     if not con_emojis:                               # v5.55: sin «Emojis animados», ninguna pieza con emojis (antes de colocarlas: no ocupan sitio)
         plan['piezas'] = quitar_emojis(plan.get('piezas') or [])
-    clave = hashlib.sha1(f'{video}|{W}x{H}@{fps}'.encode('utf-8')).hexdigest()[:10]
+    clave = clave_de_video(video, W, H, fps)
     carpeta = OG.ruta_larga(CARPETA / clave)
     carpeta.mkdir(parents=True, exist_ok=True)
     # v5.5.13: Tema 1 neón con la PRO: la PLACA del kit (cámara con muelle, deriva, desenfoques) renderizada en otro hilo mientras va lo demás;
@@ -2638,7 +2638,8 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
         elif usar_ia:
             decir('Edición PRO: recortando a la persona con IA local…')
             lado = PE.lado_recorte(W, H)                              # v5.82: el recorte al tamaño del timeline (4K: 3840), no a 1920
-            destino = carpeta / (f'persona_{f0}_{f1}.mov' if lado == 1920 else f'persona_{f0}_{f1}_{lado}.mov')
+            origen = f'{f0}_{f1}_{int(round(t_src * 1000))}'          # v6.12: con el instante del video: al quitar pausas el mismo tramo enseña otra cosa
+            destino = carpeta / (f'persona_{origen}.mov' if lado == 1920 else f'persona_{origen}_{lado}.mov')
             try:
                 if not destino.exists():
                     PE.recorte_prores(ruta, t_src, t_src + (b - a) + MARGEN_RECORTE_S, destino, lado_max=lado)
@@ -3431,20 +3432,44 @@ def carpeta_recursos() -> Path:
         return Path(__file__).resolve().parent.parent / '2_recursos' / 'edicion_pro'
 
 
-def limpiar_cache(maximo_mb=1500, conservar=None):
+def clave_de_video(video, W, H, fps):
+    """v6.12: la carpeta de un video en la caché de la PRO: su ruta, el formato y también su tamaño y su fecha. Solo con la ruta, un video vuelto a
+    exportar con el mismo nombre llevaba encima la silueta de la persona (y las placas) del anterior."""
+    try:
+        st = Path(str(video)).stat()
+        marca = f'|{st.st_size}|{st.st_mtime_ns}'
+    except OSError:
+        marca = ''
+    return hashlib.sha1(f'{video}|{W}x{H}@{fps}{marca}'.encode('utf-8')).hexdigest()[:10]
+
+
+CACHE_DIAS = 45
+
+
+def limpiar_cache(maximo_mb=4000, conservar=None):
     """Borra lo más viejo de ~/DaVinciSubtitles/edicion_pro si pasa de `maximo_mb` (los .ograf y los recortes se rehacen solos). NUNCA la carpeta
     `conservar` (la del video que se acaba de editar): v5.4.52, con muchas pasadas del mismo video esa carpeta sola pasaba del tope y se borraban
-    los clips recién hechos (Resolve «no colocó ningún gráfico»)."""
+    los clips recién hechos (Resolve «no colocó ningún gráfico»).
+    v6.12: ni lo de los últimos CACHE_DIAS días: las líneas de tiempo de Resolve ENLAZAN esos clips, y con varios videos en una tarde el primero
+    aparecía «Media Offline» al reabrir su proyecto. Lo que se borra se dice en el Registro."""
     try:
         guardar = Path(str(conservar)).resolve() if conservar else None
         cajas = sorted((d for d in CARPETA.iterdir() if d.is_dir() and d.name not in ('modelos', 'pruebas')
                         and (guardar is None or d.resolve() != guardar)), key=lambda d: d.stat().st_mtime)
         total = sum(f.stat().st_size for d in cajas for f in d.rglob('*') if f.is_file())
+        corte = time.time() - CACHE_DIAS * 86400
         while cajas and total > maximo_mb * 1e6:
             d = cajas.pop(0)
+            if d.stat().st_mtime > corte:
+                break                                  # (van de la más vieja a la más nueva)
             tam = sum(f.stat().st_size for f in d.rglob('*') if f.is_file())
             import shutil
             shutil.rmtree(d, ignore_errors=True)
             total -= tam
+            try:
+                import registro
+                registro.info(f'Edición PRO: borré de la caché los gráficos de un video de hace más de {CACHE_DIAS} días ({tam / 1e6:.0f} MB).', 'edición PRO')
+            except Exception:
+                pass
     except Exception:
         pass

@@ -13,7 +13,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     .cf\   (1 archivos)
         icono.ico
     herramientas_dev\   (51 archivos)
-    remotion\   (17064 archivos)
+    remotion\   (17366 archivos)
     actualizaciones.py
         actualizaciones automáticas: lee un version.json publicado, descarga el instalador, comprueba su huella SHA-256 y lo lanza.
     actualizar_fondo.py
@@ -306,6 +306,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     musica_go.py
         música de fondo automática para GO (v5.4.8): elige, alinea al pulso, nivela y baja sola cuando se habla.
     novedades_visuales.py
+    numeros_hablados.py
+        las cifras que se DICEN: «doscientos cincuenta», «7,5 por ciento», «200 mil», «twenty five».
     orbe_mecanica.py
         el botón GO como un astrolabio mecánico: anillo de runas, engranaje de bronce, filigrana y gema de esmeralda.
     ortografia.py
@@ -358,6 +360,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         prueba del estilo «VIRAL»: laboratorio de comps, planificador sobre un video real y render con hoja de cuadros.
     probar_viral_app.py
         prueba del estilo «VIRAL» DENTRO de la app (sin pantalla y SIN Resolve): GO, Creativo (palabras marcadas), sonidos y emojis.
+    procesos_hijos.py
+        los programas que lanza la app (Node y sus Chrome) no la sobreviven.
     proyecto_pruebas.py
         un proyecto TEMPORAL y vacío de Resolve para probar sin ensuciar el del usuario.
     proyecto_ui.py

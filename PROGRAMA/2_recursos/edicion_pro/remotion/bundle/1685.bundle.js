@@ -1,6 +1,114 @@
 "use strict";
 (Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[1685],{
 
+/***/ 2737
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   y: () => (/* binding */ createRectTransformImplementations)
+/* harmony export */ });
+/* harmony import */ var _index_zqvy14tj_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(49);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8777);
+/* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(3947);
+
+
+
+// src/rect-transform-runtime.ts
+
+var WEBGL_SHADER = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+uniform sampler2D uSource;
+uniform vec2 uResolution;
+uniform vec4 uRect;
+void main() {
+	vec2 p = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y);
+	vec2 coverage = clamp(min(p + 0.5, uRect.xy + uRect.zw) - max(p - 0.5, uRect.xy), 0.0, 1.0);
+	vec2 uv = (p - uRect.xy) / uRect.zw;
+	if (any(lessThanEqual(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { fragColor = vec4(0.0); return; }
+	fragColor = texture(uSource, vec2(uv.x, 1.0 - uv.y)) * min(coverage.x, coverage.y);
+}
+`;
+var WEBGPU_SHADER = `
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_1__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
+struct Params {
+	resolution: vec2f,
+	padding: vec2f,
+	rect: vec4f,
+}
+@group(0) @binding(0) var source: texture_2d<f32>;
+@group(0) @binding(1) var sourceSampler: sampler;
+@group(0) @binding(2) var<uniform> params: Params;
+@fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
+	let p = input.position.xy;
+	let coverage = clamp(min(p + vec2f(0.5), params.rect.xy + params.rect.zw) - max(p - vec2f(0.5), params.rect.xy), vec2f(0), vec2f(1));
+	let uv = (p - params.rect.xy) / params.rect.zw;
+	if (any(uv <= vec2f(0)) || any(uv > vec2f(1))) { return vec4f(0); }
+	return textureSampleLevel(source, sourceSampler, uv, 0) * min(coverage.x, coverage.y);
+}
+`;
+var createRectTransformImplementations = (label, getRect) => ({
+  webgl2: remotion__WEBPACK_IMPORTED_MODULE_2__.Internals.createEffectImplementation({
+    setup: (target) => (0,_index_zqvy14tj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupSinglePass */ .zE)(target, WEBGL_SHADER, label, ["uResolution", "uRect"]),
+    apply: ({
+      source,
+      width,
+      height,
+      contentRect,
+      params,
+      state,
+      flipSourceY
+    }) => {
+      const rect = getRect(params, width, height, contentRect);
+      (0,_index_zqvy14tj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .prepareSinglePassSource */ .yc)({
+        state,
+        source,
+        width,
+        height,
+        flipSourceY
+      });
+      state.gl.uniform2f(state.uniforms.uResolution, width, height);
+      state.gl.uniform4f(state.uniforms.uRect, rect.x, rect.y, rect.width, rect.height);
+      (0,_index_zqvy14tj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .drawSinglePass */ .CT)(state);
+    },
+    cleanup: _index_zqvy14tj_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupSinglePass */ .ww
+  }),
+  webgpu: remotion__WEBPACK_IMPORTED_MODULE_2__.Internals.createEffectImplementation({
+    setup: (target) => (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuSinglePass */ .DS)(target, label),
+    apply: ({ source, width, height, contentRect, params, state, gpuDevice }) => {
+      if (!gpuDevice) {
+        throw new Error(`A WebGPU device is required for the ${label} effect`);
+      }
+      const rect = getRect(params, width, height, contentRect);
+      (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuSinglePass */ .UI)({
+        state,
+        source,
+        width,
+        height,
+        device: gpuDevice,
+        shader: WEBGPU_SHADER,
+        uniformData: new Float32Array([
+          width,
+          height,
+          0,
+          0,
+          rect.x,
+          rect.y,
+          rect.width,
+          rect.height
+        ])
+      });
+    },
+    cleanup: _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuSinglePass */ .Gl
+  })
+});
+
+
+
+
+/***/ },
+
 /***/ 8197
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
@@ -62,7 +170,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {
@@ -109,9 +217,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   uvTranslate: () => (/* binding */ uvTranslate),
 /* harmony export */   xyTranslate: () => (/* binding */ xyTranslate)
 /* harmony export */ });
-/* harmony import */ var _index_8p04sssx_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6359);
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(2640);
-/* harmony import */ var _index_hhhd67tt_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(229);
+/* harmony import */ var _index_zqvy14tj_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(49);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8777);
+/* harmony import */ var _index_vhyajh3z_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(2737);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(3947);
@@ -192,13 +300,13 @@ var applyTranslate = ({
 var xyTranslate = createEffect({
   type: "dev.remotion.effects.xyTranslate",
   label: "xyTranslate()",
-  documentationLink: "https://www.remotion.dev/docs/effects/xy-translate",
+  documentationLink: "https://www.remotion.dev/effects/xy-translate",
   calculateKey: (params) => {
     const r = resolveXyTranslate(params);
     return `xy-translate-${r.x}-${r.y}`;
   },
   implementations: {
-    ...(0,_index_hhhd67tt_mjs__WEBPACK_IMPORTED_MODULE_2__/* .createRectTransformImplementations */ .y)("xyTranslate", (params, width, height) => {
+    ...(0,_index_vhyajh3z_mjs__WEBPACK_IMPORTED_MODULE_2__/* .createRectTransformImplementations */ .y)("xyTranslate", (params, width, height) => {
       const r = resolveXyTranslate(params);
       return { x: r.x, y: r.y, width, height };
     }),
@@ -226,27 +334,32 @@ var xyTranslate = createEffect({
 var uvTranslate = createEffect({
   type: "dev.remotion.effects.uvTranslate",
   label: "uvTranslate()",
-  documentationLink: "https://www.remotion.dev/docs/effects/uv-translate",
+  documentationLink: "https://www.remotion.dev/effects/uv-translate",
   calculateKey: (params) => {
     const r = resolveUvTranslate(params);
     return `uv-translate-${r.u}-${r.v}`;
   },
   implementations: {
-    ...(0,_index_hhhd67tt_mjs__WEBPACK_IMPORTED_MODULE_2__/* .createRectTransformImplementations */ .y)("uvTranslate", (params, width, height) => {
+    ...(0,_index_vhyajh3z_mjs__WEBPACK_IMPORTED_MODULE_2__/* .createRectTransformImplementations */ .y)("uvTranslate", (params, width, height, contentRect) => {
       const r = resolveUvTranslate(params);
-      return { x: r.u * width, y: r.v * height, width, height };
+      return {
+        x: r.u * contentRect.width,
+        y: r.v * contentRect.height,
+        width,
+        height
+      };
     }),
     "2d": remotion__WEBPACK_IMPORTED_MODULE_5__.Internals.createEffectImplementation({
       setup: () => null,
-      apply: ({ source, target, width, height, params }) => {
+      apply: ({ source, target, width, height, contentRect, params }) => {
         const r = resolveUvTranslate(params);
         applyTranslate({
           source,
           target,
           width,
           height,
-          x: r.u * width,
-          y: r.v * height
+          x: r.u * contentRect.width,
+          y: r.v * contentRect.height
         });
       },
       cleanup: () => {

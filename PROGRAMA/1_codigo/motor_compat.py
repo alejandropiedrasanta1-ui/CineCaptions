@@ -103,6 +103,8 @@ def info_instalado():
         if _faltan_en_proceso():
             return None
         return {'version': VERSION, 'python': '.'.join(map(str, sys.version_info[:3])), 'en_proceso': True}
+    if _ANTERIOR['datos'] and time.time() < _ANTERIOR['hasta']:
+        return _ANTERIOR['datos']                          # (v6.12: no se pudo poner al día hace un momento: el de antes, que carga)
     if sys.platform != 'win32' or not python_motor().is_file():
         return None
     try:
@@ -234,7 +236,44 @@ def instalar(progreso=None, aviso=None):
     v5.72: de uno en uno (al abrir el programa lo pone al día vigilancia.poner_motores_al_dia en segundo plano, y _servidor() lo llama si
     hace falta): el segundo espera y, como ya no queda nada pendiente, termina en un momento."""
     with _LOCK_INSTALAR:
-        return _instalar(progreso, aviso)
+        try:
+            return _instalar(progreso, aviso)
+        except Exception as e:
+            datos = None if _appdata_de_claude() else _el_de_antes_sirve()
+            if not datos:
+                raise
+            # v6.12: recién actualizado el programa y sin internet (o con PyPI caído), pip fallaba y GO se quedaba SIN voz teniendo un motor entero:
+            # se sigue con las librerías de la versión anterior y se vuelve a intentar más tarde
+            _ANTERIOR.update(datos=datos, hasta=time.time() + REINTENTO_AL_DIA_S)
+            try:
+                import registro
+                registro.aviso(f'Motor auxiliar: no pude ponerlo al día ({type(e).__name__}: {str(e)[:160]}). Sigo con las librerías de la versión '
+                               'anterior, que funcionan, y lo reintento más tarde.', 'voz')
+            except Exception:
+                pass
+            return datos
+
+
+REINTENTO_AL_DIA_S = 1800
+_ANTERIOR = {'datos': None, 'hasta': 0.0}
+_PRUEBA_CARGA = 'import ctranslate2, faster_whisper, onnxruntime, tokenizers, av, numpy; print("ok")'
+
+
+def _el_de_antes_sirve():
+    """v6.12: el motor ya instalado, aunque no tenga las versiones de hoy: sus datos si están todas sus librerías y CARGAN de verdad, o None."""
+    if EN_PROCESO or not python_motor().is_file():
+        return None
+    versiones = _versiones()
+    if not versiones or any(not versiones.get(n) for n in _fijados()):
+        return None
+    try:
+        r = subprocess.run([str(python_motor()), '-s', '-c', _PRUEBA_CARGA], capture_output=True, text=True, encoding='utf-8', errors='replace',
+                           env=_entorno_proceso(), creationflags=SIN_VENTANA, timeout=120, cwd=str(carpeta()))
+    except Exception:
+        return None
+    if r.returncode or 'ok' not in (r.stdout or ''):
+        return None
+    return {'version': VERSION, 'python': '.'.join(map(str, PYTHON_VERSION)), 'paquetes': versiones, 'anterior': True}
 
 
 def _instalar(progreso=None, aviso=None):

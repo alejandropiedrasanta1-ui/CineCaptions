@@ -8,7 +8,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   exposure: () => (/* binding */ exposure)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
 /* harmony import */ var _index_6jkps947_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(22);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
@@ -88,7 +88,7 @@ void main() {
 }
 `;
 var WEBGPU_SHADER = `
-${_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
 struct Params {
 	stops: f32,
 	padding0: f32,
@@ -202,20 +202,20 @@ var setupExposure = (target) => {
 var exposure = createEffect({
   type: "remotion/exposure",
   label: "exposure()",
-  documentationLink: "https://www.remotion.dev/docs/effects/exposure",
+  documentationLink: "https://www.remotion.dev/effects/exposure",
   calculateKey: (params) => {
     const { stops } = resolve(params);
     return `exposure-${stops}`;
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "exposure"),
+      setup: (target) => (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "exposure"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice) {
           throw new Error("A WebGPU device is required for the exposure effect");
         }
         const r = resolve(params);
-        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
           state,
           source,
           width,
@@ -225,7 +225,7 @@ var exposure = createEffect({
           uniformData: new Float32Array([r.stops, 0, 0, 0])
         });
       },
-      cleanup: _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
+      cleanup: _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: setupExposure,

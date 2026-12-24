@@ -5435,6 +5435,18 @@
     "«Video sin editores» en horizontal: los subtítulos ya no quedan pegados al borde de abajo, bajo la barra del reproductor.": "横向きの「編集ソフトなしの動画（DaVinci・Premiere）」：字幕がプレーヤーのバーの下、画面の下端に張り付かなくなりました。",
     "Neerlandés, turco y polaco traducidos por completo; y en todos los idiomas, las novedades, la página Sonido y las explicaciones de errores ya no salen en español.": "オランダ語・トルコ語・ポーランド語を完全に翻訳しました。どの言語でも、新機能、サウンドページ、エラーの説明がスペイン語で表示されなくなりました。",
     "El idioma detectado ya no pasa de un video al siguiente: un video en español después de uno en inglés se corrige en español.": "検出した言語が次の動画に引き継がれなくなりました。英語の動画の後のスペイン語の動画は、スペイン語で修正されます。",
-    "Explicaciones más claras en el Registro: si se corta el enlace con DaVinci Resolve ya no dice «Sin conexión a internet», y los errores al guardar tus ajustes o al preparar Premiere Pro dicen qué hacer.": "ログの説明がわかりやすくなりました。DaVinci Resolve との接続が切れても「インターネット接続がありません」とは表示されず、設定の保存や Premiere Pro の準備に失敗したときは対処法が表示されます。"
+    "Explicaciones más claras en el Registro: si se corta el enlace con DaVinci Resolve ya no dice «Sin conexión a internet», y los errores al guardar tus ajustes o al preparar Premiere Pro dicen qué hacer.": "ログの説明がわかりやすくなりました。DaVinci Resolve との接続が切れても「インターネット接続がありません」とは表示されず、設定の保存や Premiere Pro の準備に失敗したときは対処法が表示されます。",
+    "Hablando con DaVinci Resolve…": "DaVinci Resolve と通信中…",
+    "El puente está ocupado con otro trabajo. Espera a que termine y vuelve a intentarlo.": "ブリッジは別の作業中です。終わるまで待ってから、もう一度お試しください。",
+    "Este video no tiene sonido: no hay voz que transcribir. Usa uno con audio o suelta también sus subtítulos (.srt o .vtt).": "この動画には音声がないため、文字起こしする声がありません。音声付きの動画を使うか、字幕(.srt または .vtt)も一緒にドロップしてください。",
+    "La voz carga antes: el primer texto aparece unos segundos más rápido y, en «Video sin editores», el siguiente GO ya no espera a que vuelva a cargar.": "音声の読み込みが早くなりました。最初の文字が数秒早く表示され、「エディターなしの動画」では次の GO で再読み込みを待つ必要がありません。",
+    "Las cifras salen como las dices: «7,5 %», «250 metros» o «3,5 millones» en tarjetas y gráficas, sin datos inventados, y el anillo de porcentaje se llena en su proporción.": "数字は話したとおりに表示されます。「7.5%」「250メートル」「350万」がカードやグラフに正しく出て、作り物のデータはなく、パーセントのリングも実際の割合で満たされます。",
+    "Tus efectos de sonido puestos a mano en una pista «SFX» de DaVinci Resolve ya no se borran al generar.": "DaVinci Resolve の「SFX」トラックに手で置いた効果音が、生成時に削除されなくなりました。",
+    "Cancelar GO cancela de verdad en cualquier momento, y un video largo ya no se coloca dos veces.": "GO のキャンセルがいつでも確実に効くようになり、長い動画が二重に配置されることもなくなりました。",
+    "Con un video sin sonido, GO lo dice al momento; y recién actualizado y sin internet, la voz sigue funcionando.": "音声のない動画では GO がすぐに知らせます。更新直後にインターネットがなくても、音声認識は動き続けます。",
+    "Subtítulos .srt y .vtt: las frases repetidas y dos personas hablando a la vez ya no se pierden.": ".srt と .vtt の字幕:繰り返しのセリフや二人同時の会話が失われなくなりました。",
+    "Emojis más acertados en español, inglés, francés, italiano y alemán, y el corrector arregla más faltas («aorra», «enpezamos»).": "スペイン語・英語・フランス語・イタリア語・ドイツ語で絵文字がより的確になり、スペイン語の校正もより多くの誤りを直します。",
+    "Dos videos con el mismo nombre en carpetas distintas ya no comparten sus correcciones.": "別々のフォルダーにある同じ名前の動画が、修正内容を共有しなくなりました。",
+    "Librerías al día: PyTorch 2.16, Transformers 5.27, Remotion 4.0.551 y más.": "ライブラリを更新:PyTorch 2.16、Transformers 5.27、Remotion 4.0.551 など。"
   }
 }

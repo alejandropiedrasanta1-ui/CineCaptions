@@ -114,14 +114,13 @@ def _tiempos(pal, idx):
 
 def _cifras(texto):
     """Los números de 2 a 99 dichos con letra, en cifra («tres jóvenes» → «3 jóvenes»); «un/una/uno» no (son artículos)."""
-    import edicion_pro_planificador as PL
-    out = []
-    for p in str(texto).split():
-        limpio = p.strip('.,;:!?¡¿"\'')
-        v = PL.NUM_PALABRAS.get(PL.plegar(limpio))
-        if isinstance(v, int) and 2 <= v <= 99 and PL.plegar(limpio) not in PL._NO_CIFRA:
-            p = p.replace(limpio, str(v))
-        out.append(p)
+    import numeros_hablados
+    out = str(texto).split()
+    # v6.12: el número entero («treinta y cinco» → 35); «doscientos cincuenta» se queda en letra (salía «doscientos 50»)
+    for g in reversed([g for g in numeros_hablados.grupos(out) if g['letra'] and not g['pct'] and 2 <= g['valor'] <= 99 and g['valor'] == int(g['valor'])]):
+        ultima = out[g['fin'] - 1]
+        limpia = ultima.strip('.,;:!?¡¿"\'')
+        out[g['ini']:g['fin']] = [ultima.replace(limpia, str(int(g['valor'])))]
     return ' '.join(out)
 
 

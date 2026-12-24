@@ -18,8 +18,11 @@ de ~3 fotogramas en su sitio final, halo blanco suave, letras apretadas.
 - El MP4 se escribe con un nombre temporal y se renombra al final: si se cancela o falla no queda un archivo a medias.
 - Vertical: el diseño ocupa el ancho del video (1080×1920 = el de Resolve). Horizontal: el mismo bloque, más grande, en el tercio inferior.
 """
+import contextlib
 import os
+import queue
 import sys
+import threading
 import time
 from collections import deque
 from concurrent.futures.thread import ThreadPoolExecutor      # (Python 3.15: NO desde concurrent.futures, que la da «lazy»: ver CLAUDE.md)
@@ -265,6 +268,16 @@ def _fuerza(c, t):
     return k
 
 
+def _pixeles(c):
+    """v6.12: (filas, columnas, alfa, color) SOLO de los píxeles de la capa que pintan algo (en un texto con su halo, ~12 %); None si son casi todos.
+    Se calcula una vez por capa. Donde el alfa es 0, componer dejaba el píxel como estaba: saltárselo da el mismo resultado, exacto."""
+    px = c.get('_px')
+    if px is None:
+        ys, xs = np.nonzero(c['a'][..., 0] > 0)
+        px = c['_px'] = (ys, xs, c['a'][ys, xs], c['rgb'][ys, xs]) if ys.size < 0.5 * c['a'][..., 0].size else ()
+    return px or None
+
+
 def componer(arr, capas, t):
     """Dibuja sobre `arr` (HxWx3 uint8, se modifica) las capas visibles en t. Devuelve cuántas se dibujaron."""
     alto, ancho = arr.shape[:2]
@@ -284,12 +297,24 @@ def componer(arr, capas, t):
         x1, y1 = min(ancho, c['x'] + w), min(alto, cy + h)
         if x1 <= x0 or y1 <= y0:
             continue
+        n += 1
+        px = _pixeles(c) if arr.flags.c_contiguous else None
+        if px is not None:
+            ys, xs, a, rgb = px
+            if x1 - x0 < w or y1 - y0 < h:                # (se sale del cuadro: solo lo que cae dentro)
+                dentro = (ys >= y0 - cy) & (ys < y1 - cy) & (xs >= x0 - c['x']) & (xs < x1 - c['x'])
+                ys, xs, a, rgb = ys[dentro], xs[dentro], a[dentro], rgb[dentro]
+            donde = (ys + cy) * ancho + (xs + c['x'])
+            plano = arr.reshape(-1, 3)
+            reg = plano.take(donde, axis=0).astype(np.float32)
+            reg += (rgb - reg) * (a * k)
+            plano[donde] = np.clip(reg + 0.5, 0, 255).astype(np.uint8)
+            continue
         sx, sy = x0 - c['x'], y0 - cy
         a = c['a'][sy:sy + (y1 - y0), sx:sx + (x1 - x0)] * k
         reg = arr[y0:y1, x0:x1].astype(np.float32)
         reg += (c['rgb'][sy:sy + (y1 - y0), sx:sx + (x1 - x0)] - reg) * a
         arr[y0:y1, x0:x1] = np.clip(reg + 0.5, 0, 255).astype(np.uint8)
-        n += 1
     return n
 
 
@@ -458,7 +483,7 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
             total_cuadros = max(1, int(round(dur * float(fps))))
         else:
             vin = entrada.streams.video[0]
-            vin.thread_type = 'AUTO'
+            vin.codec_context.thread_type = 'AUTO'
             tb = vin.time_base
             inicio_pts = vin.start_time or 0
             fps = vin.average_rate or vin.guessed_rate or Fraction(30, 1)
@@ -519,11 +544,49 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
                     arr = np.ascontiguousarray(np.rot90(arr, k=int(round(rot / 90.0)) % 4))
                 yield arr, ((fr.pts - inicio_pts) if fr.pts is not None else None)
 
+        def adelantados(maximo):
+            """v6.12: los mismos fotogramas en el mismo orden, pero leídos por OTRO hilo que va por delante (hasta `maximo` en espera): decodificar
+            (~4 s por cada 30 s de 1080p) ya no le quita tiempo al hilo que codifica. El MP4 sale idéntico byte a byte."""
+            cola, parar = queue.Queue(maxsize=max(2, maximo)), threading.Event()
+
+            def poner(x):
+                while not parar.is_set():
+                    try:
+                        cola.put(x, timeout=0.2)
+                        return True
+                    except queue.Full:
+                        pass
+                return False
+
+            def leer():
+                try:
+                    for c in cuadros():
+                        if not poner((c, None)):
+                            return
+                    poner((None, None))
+                except BaseException as e:                 # (se lanza en el hilo de GO, como cuando se leía allí)
+                    poner((None, e))
+            hilo = threading.Thread(target=leer, daemon=True, name='leer-mp4')
+            hilo.start()
+            try:
+                while True:
+                    c, error = cola.get()
+                    if error is not None:
+                        raise error
+                    if c is None:
+                        return
+                    yield c
+            finally:                                       # (cancelado o con un fallo: el hilo suelta el video antes de que se cierre)
+                parar.set()
+                hilo.join(timeout=30)
+
         def hacer_cuadro(arr, pts, i):
             """Compone los captions sobre un fotograma y lo pasa a VideoFrame (en un hilo del grupo: solo toca SU fotograma; `capas` se lee)."""
             t = float(pts * tb) if pts is not None else i / float(fps)
             componer(arr, capas, t)
             nf = av.VideoFrame.from_ndarray(arr, format='rgb24')
+            if vs.pix_fmt == 'yuv420p':
+                nf = nf.reformat(format='yuv420p')         # v6.12: aquí, en paralelo (encode() lo hacía él, en el hilo que codifica; mismo resultado)
             if pts is not None:
                 nf.pts = pts
                 nf.time_base = tb
@@ -547,8 +610,9 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
         hilos = HILOS_COMPONER or max(1, min(6, (os.cpu_count() or 2) // 2))
         pendientes = deque()
         i_cuadro = 0
-        with ThreadPoolExecutor(max_workers=hilos, thread_name_prefix='componer-mp4') as grupo:
-            for arr, pts in cuadros():
+        with (ThreadPoolExecutor(max_workers=hilos, thread_name_prefix='componer-mp4') as grupo,
+              contextlib.closing(adelantados(hilos)) as fotogramas):
+            for arr, pts in fotogramas:
                 mirar_cancelar()
                 if arr.shape[0] % 2 or arr.shape[1] % 2:          # yuv420p pide lados pares
                     arr = np.ascontiguousarray(arr[:arr.shape[0] // 2 * 2, :arr.shape[1] // 2 * 2])

@@ -396,7 +396,9 @@ def texto_corregido(words, finales):
         return [dict(w, word=cambio[id(w)]) if id(w) in cambio else w for w in words]
     except Exception:
         return words
-def guardar_marcas(project_name, palabras, roles):
+def _mismo_video(a, b):
+    return os.path.normcase(os.path.abspath(str(a))) == os.path.normcase(os.path.abspath(str(b)))
+def guardar_marcas(project_name, palabras, roles, video=None):
     """Deja en disco las palabras (ya corregidas) y sus marcas.
 
     Se guardan las palabras completas — no solo los roles — porque el usuario
@@ -406,17 +408,22 @@ def guardar_marcas(project_name, palabras, roles):
     ruta = ruta_marcas(project_name)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     # atómico y con copia del guardado anterior: un corte a mitad del autoguardado ya no puede dejar el trabajo del usuario a medias
-    archivos_seguros.escribir_json(ruta, {'project': project_name, 'words': palabras, 'roles': roles, 'guardado_en': time.time()}, respaldo=True, indent=2)
+    # v6.12: y de qué video son: «bodaA/video.mp4» y «bodaB/video.mp4» comparten nombre, y el segundo recibía el texto del primero
+    video = str(video) if video else (archivos_seguros.leer_json(ruta, {}) or {}).get('video')
+    archivos_seguros.escribir_json(ruta, {'project': project_name, 'video': video, 'words': palabras, 'roles': roles, 'guardado_en': time.time()}, respaldo=True, indent=2)
     return ruta
-def cargar_marcas(project_name):
+def cargar_marcas(project_name, video=None):
     """Devuelve (palabras, roles) de lo guardado, o None si no hay nada
-    utilizable para ese proyecto."""
+    utilizable para ese proyecto. v6.12: con `video`, solo si son de ESE archivo
+    (las guardadas antes de la 6.12 no lo dicen: valen como siempre)."""
     ruta = ruta_marcas(project_name)
     if not ruta.exists():
         return
     for origen in (ruta, ruta.with_name(ruta.name + '.bak')):          # si el principal está roto, la copia del guardado anterior
         try:
-            datos = json.loads(origen.read_text(encoding='utf-8'))
+            datos = archivos_seguros._leer(origen)                     # (v6.12: con reintentos: el antivirus abriéndolo no manda a la copia vieja)
+            if video and datos.get('video') and not _mismo_video(video, datos['video']):
+                return None
             palabras = datos['words']
             roles = datos['roles']
         except Exception:
@@ -2795,7 +2802,10 @@ class PlantillasWindow(QWidget):
     def _borrar(self, nombre):
         if not messagebox.askyesno(tr('Quitar el pack'), tr('¿Quitar «{nombre}»?\n\nSolo se borra el pack. Tu timeline de Resolve y tus proyectos no se tocan, y puedes volver a importarlo cuando quieras.', nombre=nombre), parent=self):
             return
-        plantillas.borrar_pack(nombre)
+        try:
+            plantillas.borrar_pack(nombre)
+        except Exception as e:                             # v6.12: un archivo del pack abierto en otro programa: se dice (como en _quitar_basicos)
+            messagebox.showerror(tr('No pude quitarla'), str(e), parent=self)
         _CACHE_ESTILOS.pop(nombre, None)
         if self.seleccion.get() == nombre:
             self.seleccion.set('auto')
@@ -3667,6 +3677,7 @@ class WordTagWindow(QWidget):
         self.modo = modo
         self.idioma = idioma
         self.project_name = project_name
+        self.video_path = None            # v6.12: de qué video son estas palabras (lo pone quien abre la ventana): «bodaA/video» y «bodaB/video» comparten nombre
         self.roles = list(roles_iniciales)
         self.dudosas = set()
         self.palabras = [dict(w) for w in palabras]
@@ -3891,7 +3902,7 @@ class WordTagWindow(QWidget):
         if not self.project_name:
             return
         try:
-            guardar_marcas(self.project_name, self.palabras, self.roles)
+            guardar_marcas(self.project_name, self.palabras, self.roles, self.video_path)
         except Exception:
             return
         else:
@@ -5939,7 +5950,7 @@ class WordTagWindow(QWidget):
             messagebox.showinfo(tr('No se puede guardar'), tr('No sé a qué proyecto pertenecen estas marcas.'), parent=self)
             return
         try:
-            ruta = guardar_marcas(self.project_name, self.palabras, self.roles)
+            ruta = guardar_marcas(self.project_name, self.palabras, self.roles, self.video_path)
         except Exception as e:
             messagebox.showerror(tr('No pude guardar'), str(e), parent=self)
             return None
@@ -6249,7 +6260,7 @@ class WordTagWindow(QWidget):
         if not self.project_name:
             return
         try:
-            guardar_marcas(self.project_name, self.palabras, self.roles)
+            guardar_marcas(self.project_name, self.palabras, self.roles, self.video_path)
         except Exception:
             return None
     def _soltar_filtro(self):
@@ -6457,7 +6468,7 @@ def _picos_todo_el_audio(c, a, dur, n, np):
         sumas, cuentas = np.zeros(n), np.zeros(n)
         t_acum, t_ini = 0.0, None
         try:
-            a.thread_type = 'AUTO'
+            a.codec_context.thread_type = 'AUTO'
         except Exception:
             pass
         for frame in c.decode(a):
@@ -6856,7 +6867,7 @@ class SubtitleApp(QWidget):
         try:
             ruta = self.video_var.get().strip().strip('"')
             if ruta:
-                guardadas = cargar_marcas(Path(ruta).expanduser().stem)
+                guardadas = cargar_marcas(Path(ruta).expanduser().stem, Path(ruta).expanduser())
                 if guardadas:
                     return [{'word': w.get('word', ''), 'start': w.get('start'), 'end': w.get('end')} for w in guardadas[0]]
         except Exception:
@@ -7647,10 +7658,17 @@ class SubtitleApp(QWidget):
         subs = [r for r in rutas if importar_subtitulos.es_subtitulo(r)]
         otros = [r for r in rutas if not importar_subtitulos.es_subtitulo(r)]
         if subs and otros:
-            self._soltar_archivo(subs[0], luego=lambda: self._soltar_archivo(otros[0]))
+            self._soltar_archivo(subs[0], luego=lambda: self._soltar_archivo(otros[0]), si_falla=lambda: self._elegir_sin_arrancar(otros[0]))
         elif rutas:
             self._soltar_archivo((subs or otros)[0])
-    def _soltar_archivo(self, ruta, cambiar_pagina=True, luego=None):
+    def _elegir_sin_arrancar(self, ruta):
+        """v6.12: el video que vino con unos subtítulos que no se pudieron leer: queda elegido (antes se perdía sin decir nada), pero GO no
+        arranca solo: el usuario quería SU texto y decide si se transcribe."""
+        self.video_var.set(str(ruta))
+        self._olvidar_marca(tr('soltaste un archivo'))
+        self._go_archivo = str(ruta)
+        self._pintar_go_reposo()
+    def _soltar_archivo(self, ruta, cambiar_pagina=True, luego=None, si_falla=None):
         """Un video o audio soltado en la ventana (o en la zona de Inicio). cambiar_pagina=False (v5.85, el que llega de otra copia: icono o
         «Abrir con» con la ventana ya abierta): fuera de Inicio queda elegido sin llevarte a Estilos. v6.10: unos subtítulos .srt/.vtt quedan
         listos para el próximo GO (`luego`: lo que se hace cuando están leídos, p. ej. soltar el video que vino con ellos)."""
@@ -7671,7 +7689,7 @@ class SubtitleApp(QWidget):
                 pass
             return
         if p.suffix.lower() in ('.srt', '.vtt'):          # v6.10 (P28): subtítulos que ya tienes, en lugar de transcribir
-            self._cargar_subtitulos(p, luego)
+            self._cargar_subtitulos(p, luego, si_falla)
             return
         if p.suffix.lower() not in self.EXTENSIONES_MEDIO:
             registro.aviso(tr('«{n}» no parece un video ni un audio.', n=p.name), 'GO · soltar archivo')
@@ -7692,7 +7710,7 @@ class SubtitleApp(QWidget):
                 despues(120, self._go, self)
         elif cambiar_pagina:
             self.ir_a('estilos')
-    def _cargar_subtitulos(self, p, luego=None):
+    def _cargar_subtitulos(self, p, luego=None, si_falla=None):
         """v6.10 (P28 del plan de mejoras): un .srt/.vtt soltado se lee en un hilo (importar_subtitulos.cargar) y, si vale, el próximo GO usa su
         texto y sus tiempos en lugar de transcribir; en Inicio sale el chip «Subtítulos» (ámbar, con ✕ para quitarlos). Van con el primer video con
         el que se usen (_go): soltar otro video los quita."""
@@ -7705,6 +7723,8 @@ class SubtitleApp(QWidget):
                 texto = (tr('No pude usar «{n}» como subtítulos: no tiene líneas con texto y tiempos (¿es un .srt o un .vtt?).', n=p.name)
                          if isinstance(error, ValueError) or not r else tr('No pude leer «{n}»: {e}', n=p.name, e=error))
                 registro.aviso(texto, 'GO · subtítulos')
+                if si_falla:
+                    si_falla()
                 try:
                     self.aviso_inicio.configure(text=texto)
                 except Exception:
@@ -9568,6 +9588,8 @@ class SubtitleApp(QWidget):
         except Exception:
             pass
         t = str(err or '').lower()
+        if 'puede seguir dentro de resolve' in t:
+            return False                                  # v6.12: sigue trabajando: repetir el paso pondría dos scripts a la vez sobre el timeline
         return any(x in t for x in ('mcp:', 'not running', 'no contestó', 'did not respond', 'timed out', 'timeout', 'se reinició mientras',
                                     'no terminó en', 'resolvemcp', 'resolve no responde', 'dejó de responder'))
     def _go_reparar_resolve(self, al_estado=None, motivo='', inmediato=False):
@@ -9965,8 +9987,15 @@ class SubtitleApp(QWidget):
             if getattr(self, '_cancelar_go', False) or getattr(self, '_go_corriendo', False):
                 self._go_cancelado()
         _correr_en_hilo(self, cerrar_todo, fin)
+    def _go_caducado(self):
+        """v6.12: ¿este hilo es de un GO que ya se canceló? Cancelar sube el turno (_go_cancelado): un hilo que tardara en parar (la PRO «pensando»)
+        veía _cancelar_go otra vez en False, seguía como si nada y acababa COLOCANDO los captions, incluso con otro GO ya en marcha."""
+        turno = getattr(threading.current_thread(), 'cc_turno', None)
+        return turno is not None and turno != getattr(self, '_go_turno', 0)
     def _punto_control_go(self):
         """Lo llama el HILO de trabajo en cada avance: si GO está en pausa espera; si se canceló, termina (SystemExit llega al manejo de errores de siempre)."""
+        if self._go_caducado():
+            raise SystemExit(tr('GO cancelado.'))
         if not getattr(self, '_un_clic', False):
             return
         while getattr(self, '_pausa_go', False) and not getattr(self, '_cancelar_go', False):
@@ -9981,6 +10010,7 @@ class SubtitleApp(QWidget):
         if not getattr(self, '_go_corriendo', False) and not getattr(self, '_cancelar_go', False):
             return                                                # (ya se hizo)
         registro.info('GO cancelado por el usuario', 'GO')
+        self._go_turno = getattr(self, '_go_turno', 0) + 1                 # (lo que quede en marcha de este GO ya no puede terminar en Resolve)
         self._fin_tarea(False, tr('GO cancelado'), cancelado=True)       # v5.82: cancelar no es un fallo (salía «terminó con fallo» en errores.log)
         self._borrar_go_en_curso()
         self._go_corriendo = False
@@ -10175,6 +10205,9 @@ class SubtitleApp(QWidget):
         except Exception:
             pro = True
         hilo_dir = getattr(self, '_director_hilo', None)
+        if getattr(self, '_go_sin_resolve', False) and not pro:
+            return                # v6.12: el MP4 se graba con el procesador y Resolve no interviene: la voz sigue cargada y el siguiente GO no espera
+                                  # otra vez a que cargue (~28 s medidos); sin uso, se cierra sola (INACTIVO_VOZ_S)
 
         def trabajo():
             try:
@@ -11698,7 +11731,7 @@ class SubtitleApp(QWidget):
         if self._cache_estimados and self._cache_estimados[0] == clave:
             return self._cache_estimados[1]
         texto = '—'
-        guardadas = cargar_marcas(nombre) if sello is not None else None
+        guardadas = cargar_marcas(nombre, ruta or None) if sello is not None else None
         if guardadas and modo != 'destacados':
             palabras, roles = guardadas
             try:
@@ -12504,11 +12537,24 @@ class SubtitleApp(QWidget):
         except Exception:
             registro.excepcion(origen='GO · emojis')              # v5.85 (auditoría): antes GO salía sin emojis y el Registro no decía nada
             return {}
+    def _manda_el_director(self):
+        """¿El sonido de este GO lo decide el AI Sound Director? (la misma condición que _preparar_sfx)."""
+        try:
+            import director_sonido
+            import sonido_skill
+            return bool(director_sonido.activo() and not getattr(self, '_go_sin_resolve', False)
+                        and not (sonido_skill.activo() and not sonido_skill.disponible()))
+        except Exception:
+            return False
     def _sfx_de_emojis(self, bloques, pista_sfx):
         """v5.7: cada emoji suena (fuego → fuego, beso → beso…). Suma un evento de sonido por bloque con emoji y devuelve la pista de efectos
         (con la categoría «Emojis»). Un fallo aquí NO tumba la generación: sin sonidos de emojis, todo lo demás sale igual."""
         try:
             import emojis_sfx
+            if not pista_sfx and self._manda_el_director():
+                # v6.12: con el AI Sound Director encendido, él es el único dueño del sonido: al sumar aquí los emojis, la pista volvía a existir y
+                # Resolve colocaba también TODOS los toques de las reglas (sfx_eventos), encima de su diseño
+                return pista_sfx
             n, pista = emojis_sfx.agregar_eventos(bloques, pista_sfx)
             if n:
                 self.msg_queue.put(('status', tr('Sonidos de emojis: {n}.', n=n)))
@@ -14630,6 +14676,8 @@ class SubtitleApp(QWidget):
         v5.1: se MEZCLA con lo que ya habia: Ajustes guarda en el mismo
         archivo claves que esta funcion no conoce (tema, acento, motor de
         voz, canal beta...) y reescribirlo entero las borraba."""
+        if getattr(self, '_prefs_ilegibles', False):
+            return
         try:
             st.SHARED_FOLDER.mkdir(parents=True, exist_ok=True)
             ruta_prefs = st.SHARED_FOLDER / 'preferencias.json'
@@ -14683,7 +14731,12 @@ class SubtitleApp(QWidget):
             if not ruta.exists():
                 self._refrescar_estrella()
                 return
-            p = json.loads(ruta.read_text(encoding='utf-8'))
+            p = archivos_seguros._leer(ruta)
+        except PermissionError:
+            # v6.12: bloqueado (antivirus, copia de seguridad) más de 1 s: los ajustes de fábrica de esta sesión NO se escriben encima de los suyos
+            self._prefs_ilegibles = True
+            registro.aviso('No pude leer tus preferencias (otro programa tiene abierto el archivo): esta vez no las toco.', 'preferencias')
+            return
         except Exception:
             return
         codigo = _codigo_de(p.get('idioma'))
@@ -14968,7 +15021,7 @@ class SubtitleApp(QWidget):
             messagebox.showwarning(tr('Falta el video'), tr('Elige el mismo video que ya transcribiste, para saber qué marcas cargar.'), parent=self)
             return
         project_name = Path(raw_path).expanduser().stem
-        guardadas = cargar_marcas(project_name)
+        guardadas = cargar_marcas(project_name, Path(raw_path).expanduser())
         if not guardadas:
             messagebox.showinfo(tr('No hay marcas guardadas'), tr('No encontré marcas guardadas para \'{project_name}\'.\n\nGenera los subtítulos una primera vez (las marcas se guardan solas al continuar) y después podrás volver acá para retocarlas.', project_name=project_name), parent=self)
             return
@@ -14978,6 +15031,7 @@ class SubtitleApp(QWidget):
             self._asegurar_pack_luxe()          # auditoría v5.11: el editor se construye con el MISMO pack con el que luego se genera
         self._sincronizar_sfx()
         ventana = WordTagWindow(self, palabras, roles, project_name, modo=WordTagWindow.MODO_TEXTO if modo == 'normal' else WordTagWindow.MODO_MARCAS, idioma=self._codigo_idioma())
+        ventana.video_path = str(Path(raw_path).expanduser())
         resultado = self._sesion_editor(ventana)
         if resultado is None:
             self.status_var.set(tr('Edición cancelada, no se cambió nada.'))
@@ -15189,7 +15243,7 @@ class SubtitleApp(QWidget):
             messagebox.showwarning(tr('Traducción innecesaria'), tr('El vídeo ya está en {lower}: traducirlo al mismo idioma no haría nada.\n\nElige otro idioma de destino o quita la casilla de traducir.', lower=_idioma_en_frase(nombre)), parent=self)
             return
         reusar = None
-        guardadas = cargar_marcas(media_path.stem)
+        guardadas = cargar_marcas(media_path.stem, media_path)
         if guardadas and guardadas[0]:
                 if messagebox.askyesno(tr('Ya transcribiste este video'), tr('Encontré la transcripción de «{stem}» (con tus correcciones y marcas).\n\n¿La reutilizo? Es instantáneo.\n\n(Si dices que no, se vuelve a transcribir el audio.)', stem=media_path.stem), parent=self):
                     reusar = guardadas
@@ -15844,6 +15898,7 @@ class SubtitleApp(QWidget):
                       max_lines, modo='dinamico', con_sfx=False,
                       fuentes=None, reusar=None):
         ui.prioridad_hilo(-1)            # el trabajo pesado cede el paso a la interfaz
+        threading.current_thread().cc_turno = getattr(self, '_go_turno', 0)            # v6.12: ver _go_caducado
         if not getattr(self, '_un_clic', False):
             self._vigilar_tarea('generar', 'voz', hilo=threading.current_thread())          # v5.11 (GO ya se vigila desde _go)
         """Corre en un hilo aparte. NO toca widgets: solo escribe en la cola.
@@ -15869,6 +15924,7 @@ class SubtitleApp(QWidget):
             except Exception:
                 pass
             project_name = media_path.stem
+            self._video_en_curso = str(media_path)
             import archivos_seguros as _as     # v5.88: Windows sin rutas largas: <nombre>.es.kinetic.json.free.lua no se podría escribir (fallaba a mitad de GO)
             _cola = len(str(st.SHARED_FOLDER / '.es.kinetic.json.free.lua')) + _as.MARGEN_TEMPORAL
             if not _as.rutas_largas_permitidas() and len(project_name) + _cola > _as.TOPE_RUTA_WIN:
@@ -15899,6 +15955,12 @@ class SubtitleApp(QWidget):
             except Exception:
                 pass
             subs = getattr(self, '_subs_importados', None)
+            if subs and subs.get('video') and os.path.normcase(os.path.abspath(subs['video'])) != os.path.normcase(os.path.abspath(str(media_path))):
+                # v6.12: también aquí (GO desde la línea de tiempo y «Generar» no pasaban por la comprobación de _go): son de otro video
+                registro.aviso(tr('Quité los subtítulos «{n}»: eran de otro video.', n=Path(subs['ruta']).name), 'GO · subtítulos')
+                self._subs_importados = subs = None
+            elif subs and not subs.get('video'):
+                subs['video'] = str(media_path)
             if reusar:
                 words = [dict(w) for w in reusar[0]]
                 self._registrar_sfx_manuales(words)
@@ -15951,10 +16013,12 @@ class SubtitleApp(QWidget):
                     self.msg_queue.put(('status', tr('Este video ya estaba transcrito: uso esa transcripción.')))
                     self.msg_queue.put(('progress', transcribe_share))
                 else:
+                    if st.sin_audio(media_path):
+                        raise SystemExit(tr('Este video no tiene sonido: no hay voz que transcribir. Usa uno con audio o suelta también sus subtítulos (.srt o .vtt).'))
                     words = st.transcribe(str(media_path), source_lang, MODEL_SIZE, contexto=contexto_voz, progress_callback=on_transcribe_progress, model_loaded_callback=on_model_loaded, status_callback=lambda t: self.msg_queue.put(('status', t)))
                     try:
                         import cache_voz
-                        cache_voz.guardar(media_path, source_lang, modelo_cache, words)
+                        cache_voz.guardar(media_path, source_lang, modelo_cache, words, provisional=st.fue_provisional(), idioma_oido=st.idioma_detectado(words))
                     except Exception:
                         pass
             try:                                         # v5.5.17: las variantes ya corregidas («Shela» → «Xela») y un nombre escrito de dos formas, a una
@@ -16088,7 +16152,7 @@ class SubtitleApp(QWidget):
                         except Exception:
                             registro.excepcion(origen='GO · marcas del estilo guion')
                         try:
-                            guardar_marcas(project_name, palabras_finales, roles_guardar)
+                            guardar_marcas(project_name, palabras_finales, roles_guardar, media_path)
                         except Exception:
                             pass
                         self.msg_queue.put(('paso', 'diseno'))
@@ -16213,14 +16277,19 @@ class SubtitleApp(QWidget):
                     self._go_tl_error = tr('Resolve no terminó de armar el timeline con tu video')
             self._go_tl_listo = None
             self._abortar_si_fallo_el_timeline()
-            self.msg_queue.put(('done', (n_bloques, langs, str(st.SHARED_FOLDER))))
+            self._punto_control_go()                     # v6.12: Cancelar mientras la PRO o el sonido «piensan» (minutos) también cuenta
+            self.msg_queue.put(('done', (n_bloques, langs, str(st.SHARED_FOLDER), getattr(threading.current_thread(), 'cc_turno', None))))
         except SystemExit as e:
+            if self._go_caducado():
+                return None                              # (ya se dijo «GO cancelado»; puede haber otro GO en marcha)
             editor_cerrado = isinstance(e, GeneracionCancelada)  # v5.82: cerrar el editor de palabras también es cancelar
             if not getattr(self, '_cancelar_go', False) and not editor_cerrado:   # v5.5.12: cancelar no es un fallo (salía «Fallo inesperado» en el Registro)
                 guardar_log_de_error(traceback.format_exc())
             self.msg_queue.put(('cancelado' if editor_cerrado else 'error', str(e)))
             return None
         except Exception as e:
+            if self._go_caducado():
+                return None
             log = guardar_log_de_error(traceback.format_exc())
             msg = f'{type(e).__name__}: {e}'
             if log:
@@ -16392,7 +16461,9 @@ class SubtitleApp(QWidget):
                         self.status_var.set(tr('No pude detectar el audio: {v}', v=err[:180]))
                         messagebox.showerror(tr('Detectar de Resolve'), tr('Resolve respondió con error:\n\n') + err[:600], parent=self)
                 elif kind == 'done':
-                    n_cues, langs, folder = payload
+                    n_cues, langs, folder, *resto = payload
+                    if resto and resto[0] is not None and (resto[0] != getattr(self, '_go_turno', 0) or getattr(self, '_cancelar_go', False)):
+                        continue                         # v6.12: es de un GO cancelado: no se coloca nada
                     self._parar_reloj()
                     self.progress.stop()
                     self.progress.configure(mode='determinate')
@@ -16459,7 +16530,7 @@ class SubtitleApp(QWidget):
         """Corre en el hilo principal: muestra el editor de palabras, guarda
         el resultado y libera al hilo de trabajo que esta esperando en
         self._tag_event."""
-        guardadas = cargar_marcas(proyecto) if proyecto else None
+        guardadas = cargar_marcas(proyecto, getattr(self, '_video_en_curso', None)) if proyecto else None
         if guardadas and len(guardadas[0]) == len(palabras) and getattr(self, '_reusando', False):
             palabras, sugeridos = guardadas
         else:
@@ -16474,6 +16545,7 @@ class SubtitleApp(QWidget):
                 self._asegurar_pack_luxe()      # auditoría v5.11: el editor se construye con el MISMO pack con el que luego se genera
             self._sincronizar_sfx()
             ventana = WordTagWindow(self, palabras, sugeridos, proyecto, idioma=self._codigo_idioma())
+            ventana.video_path = getattr(self, '_video_en_curso', None)
             self._tag_result = self._sesion_editor(ventana)
         finally:
             self._esperando_al_usuario(False)
@@ -16486,7 +16558,7 @@ class SubtitleApp(QWidget):
         palabras ya corregidas.
         """
         roles = [None] * len(palabras)
-        guardadas = cargar_marcas(proyecto) if proyecto else None
+        guardadas = cargar_marcas(proyecto, getattr(self, '_video_en_curso', None)) if proyecto else None
         if guardadas and len(guardadas[0]) == len(palabras) and getattr(self, '_reusando', False):
             palabras, roles = guardadas
         else:
@@ -16498,6 +16570,7 @@ class SubtitleApp(QWidget):
         self._esperando_al_usuario(True)
         try:
             ventana = WordTagWindow(self, palabras, roles, proyecto, modo=WordTagWindow.MODO_TEXTO, idioma=idioma)
+            ventana.video_path = getattr(self, '_video_en_curso', None)
             self._tag_result = self._sesion_editor(ventana)
         finally:
             self._esperando_al_usuario(False)
@@ -16912,6 +16985,10 @@ def main():
         import atexit
         import logging
         atexit._run_exitfuncs()
+        import procesos_hijos                    # v6.12: Node y sus Chrome (un render a medias) no se quedan trabajando sin ventana
+        procesos_hijos.terminar_todos()
+        import resolve_bridge
+        resolve_bridge.retirar_pendiente()
         logging.shutdown()
         for flujo in (sys.stdout, sys.stderr):
             try:

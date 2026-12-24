@@ -8,7 +8,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   fractalNoise: () => (/* binding */ fractalNoise)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
 /* harmony import */ var _index_4z6pt3ka_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7191);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
@@ -28,6 +28,7 @@ precision highp int;
 
 in vec2 vUv;
 out vec4 fragColor;
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .EFFECT_COORDINATES_GLSL */ .lI}
 uniform sampler2D uSource;
 uniform vec2 uResolution;
 uniform vec2 uOffset;
@@ -74,7 +75,7 @@ void main() {
   }
   // Use exact pixel centers so block noise stays stable at cell boundaries.
   vec2 pixel = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y);
-  vec2 base = (pixel - uResolution * 0.5 - uOffset) / uScale;
+  vec2 base = (pixel - uContentRect.xy - uContentRect.zw * 0.5 - uOffset) / uScale;
   float sum = 0.0;
   float norm = 0.0;
   float amplitude = 1.0;
@@ -114,7 +115,7 @@ void main() {
 
 // src/fractal-noise/webgpu-shader.ts
 var FRACTAL_NOISE_WEBGPU_SHADER = `
-${_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var sourceSampler: sampler;
 @group(0) @binding(2) var<uniform> params: Params;
@@ -139,7 +140,7 @@ fn shape(n: f32) -> f32 {
   let color=textureSampleLevel(source,sourceSampler,input.uv,0);
   if(color.a==0.0 || params.amount==0.0) { return color; }
   let pixel=input.position.xy;
-  let base=(pixel-params.size*0.5-params.offset)/params.scale;
+  let base=(pixel-effectGeometry.contentRect.xy-effectGeometry.contentRect.zw*0.5-params.offset)/params.scale;
   var sum=0.0; var norm=0.0; var amplitude=1.0; var frequency=1.0; var best=0.0;
   for(var octave=0;octave<20;octave++) {
     let weight=clamp(params.complexity-f32(octave),0.0,1.0);
@@ -504,6 +505,7 @@ var setupFractalNoise = (target) => {
     vbo,
     texture,
     uSource: gl.getUniformLocation(program, "uSource"),
+    uContentRect: gl.getUniformLocation(program, "uContentRect"),
     uResolution: gl.getUniformLocation(program, "uResolution"),
     uOffset: gl.getUniformLocation(program, "uOffset"),
     uFractalType: gl.getUniformLocation(program, "uFractalType"),
@@ -525,14 +527,14 @@ var setupFractalNoise = (target) => {
 var fractalNoise = createEffect({
   type: "remotion/fractal-noise",
   label: "fractalNoise()",
-  documentationLink: "https://www.remotion.dev/docs/effects/fractal-noise",
+  documentationLink: "https://www.remotion.dev/effects/fractal-noise",
   calculateKey: (params) => {
     const r = resolve(params);
     return `fractal-noise-${JSON.stringify(r)}`;
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "index"),
+      setup: (target) => (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "index"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for the index effect");
@@ -560,7 +562,7 @@ var fractalNoise = createEffect({
           0
         ]);
         new Uint32Array(uniformData.buffer)[13] = r.seed;
-        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
           state,
           source,
           width,
@@ -570,11 +572,19 @@ var fractalNoise = createEffect({
           uniformData
         });
       },
-      cleanup: _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
+      cleanup: _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: (target) => setupFractalNoise(target),
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
         const r = resolve(params);
         const { gl, program, texture, vao } = state;
         gl.viewport(0, 0, width, height);
@@ -586,6 +596,7 @@ var fractalNoise = createEffect({
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipSourceY);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
         gl.useProgram(program);
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setEffectCoordinateUniforms */ .zl)(gl, state.uContentRect, null, contentRect, width, height);
         if (state.uSource)
           gl.uniform1i(state.uSource, 0);
         if (state.uResolution)

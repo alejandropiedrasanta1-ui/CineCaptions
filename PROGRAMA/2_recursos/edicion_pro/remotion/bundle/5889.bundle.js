@@ -47,7 +47,7 @@ var assertOptionalBoolean = (value, name) => {
 
 /***/ },
 
-/***/ 2640
+/***/ 8777
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -55,11 +55,108 @@ var assertOptionalBoolean = (value, name) => {
 /* harmony export */   Gl: () => (/* binding */ cleanupWebGpuSinglePass),
 /* harmony export */   JR: () => (/* binding */ getSharedWebGpuResources),
 /* harmony export */   UI: () => (/* binding */ applyWebGpuSinglePass),
-/* harmony export */   fH: () => (/* binding */ WEBGPU_SINGLE_PASS_VERTEX)
+/* harmony export */   VM: () => (/* binding */ writeEffectGeometry),
+/* harmony export */   c4: () => (/* binding */ createEffectGeometryBuffer),
+/* harmony export */   fH: () => (/* binding */ WEBGPU_SINGLE_PASS_VERTEX),
+/* harmony export */   lI: () => (/* binding */ EFFECT_COORDINATES_GLSL),
+/* harmony export */   x7: () => (/* binding */ elementUvToTextureUv),
+/* harmony export */   zl: () => (/* binding */ setEffectCoordinateUniforms)
 /* harmony export */ });
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(3947);
 // src/webgpu-single-pass-runtime.ts
 
+
+// src/effect-coordinates.ts
+var elementUvToTextureUv = (uv, rect, width, height) => [
+  uv[0] * (rect.width / width) + rect.x / width,
+  uv[1] * (rect.height / height) + rect.y / height
+];
+var setEffectCoordinateUniforms = (gl, contentRectLocation, sizeLocation, rect, width, height) => {
+  gl.uniform4f(contentRectLocation, rect.x, rect.y, rect.width, rect.height);
+  gl.uniform2f(sizeLocation, width, height);
+};
+var EFFECT_COORDINATES_GLSL = `
+uniform vec4 uContentRect;
+uniform vec2 uEffectTextureSize;
+
+vec2 textureUvToElementUv(vec2 uv, vec2 textureSize) {
+	return uv * (textureSize / uContentRect.zw) - uContentRect.xy / uContentRect.zw;
+}
+
+vec2 elementUvToTextureUv(vec2 uv, vec2 textureSize) {
+	return uv * (uContentRect.zw / textureSize) + uContentRect.xy / textureSize;
+}
+
+vec2 texturePixelToElementPixelBottomLeft(vec2 pixel, float textureHeight) {
+	return pixel - vec2(uContentRect.x, textureHeight - (uContentRect.y + uContentRect.w));
+}
+
+vec2 textureUvToElementUvBottomLeft(vec2 uv, vec2 textureSize) {
+	vec2 origin = vec2(uContentRect.x, textureSize.y - (uContentRect.y + uContentRect.w));
+	return uv * (textureSize / uContentRect.zw) - origin / uContentRect.zw;
+}
+
+vec2 elementUvToTextureUvBottomLeft(vec2 uv, vec2 textureSize) {
+	vec2 origin = vec2(uContentRect.x, textureSize.y - (uContentRect.y + uContentRect.w));
+	return uv * (uContentRect.zw / textureSize) + origin / textureSize;
+}
+`;
+var EFFECT_COORDINATES_WGSL = `
+struct EffectGeometry {
+	contentRect: vec4f,
+	textureSize: vec2f,
+}
+@group(0) @binding(4) var<uniform> effectGeometry: EffectGeometry;
+
+fn textureUvToElementUv(uv: vec2f, textureSize: vec2f) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	return uv * (textureSize / rect.zw) - rect.xy / rect.zw;
+}
+
+fn elementUvToTextureUv(uv: vec2f, textureSize: vec2f) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	return uv * (rect.zw / textureSize) + rect.xy / textureSize;
+}
+
+fn texturePixelToElementPixelBottomLeft(pixel: vec2f, textureHeight: f32) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	return pixel - vec2f(rect.x, textureHeight - (rect.y + rect.w));
+}
+
+fn textureUvToElementUvBottomLeft(uv: vec2f, textureSize: vec2f) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	let origin = vec2f(rect.x, textureSize.y - (rect.y + rect.w));
+	return uv * (textureSize / rect.zw) - origin / rect.zw;
+}
+
+fn elementUvToTextureUvBottomLeft(uv: vec2f, textureSize: vec2f) -> vec2f {
+	let rect = effectGeometry.contentRect;
+	let origin = vec2f(rect.x, textureSize.y - (rect.y + rect.w));
+	return uv * (rect.zw / textureSize) + origin / textureSize;
+}
+`;
+var createEffectGeometryBuffer = (device) => ({
+  buffer: device.createBuffer({
+    size: 32,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+  }),
+  data: new Float32Array(8),
+  lastRect: null
+});
+var writeEffectGeometry = (device, geometry, contentRect, width, height) => {
+  const { data } = geometry;
+  if (geometry.lastRect === contentRect && data[4] === width && data[5] === height) {
+    return;
+  }
+  data[0] = contentRect?.x ?? 0;
+  data[1] = contentRect?.y ?? 0;
+  data[2] = contentRect?.width ?? width;
+  data[3] = contentRect?.height ?? height;
+  data[4] = width;
+  data[5] = height;
+  device.queue.writeBuffer(geometry.buffer, 0, data);
+  geometry.lastRect = contentRect;
+};
 
 // src/shared-webgpu-resources.ts
 var deviceResources = new WeakMap;
@@ -112,7 +209,8 @@ fn ditherHash(pixel: vec2u) -> f32 {
 	let alpha = clamp(color.a, 0.0, 1.0);
 	// +/- 0.36 of an 8-bit step, so values that are exact 8-bit codes still
 	// round back to themselves after float16 storage.
-	let noise = (ditherHash(vec2u(input.position.xy)) - 0.5) * (0.72 / 255.0);
+	let pixel = vec2i(floor(input.position.xy - effectGeometry.contentRect.xy));
+	let noise = (ditherHash(bitcast<vec2u>(pixel)) - 0.5) * (0.72 / 255.0);
 	return vec4f(clamp(color.rgb + vec3f(noise), vec3f(0.0), vec3f(alpha)), alpha);
 }
 `;
@@ -126,6 +224,7 @@ var releasePrecise = (resources) => {
   resources.precise = null;
 };
 var WEBGPU_SINGLE_PASS_VERTEX = `
+${EFFECT_COORDINATES_WGSL}
 struct VertexOutput {
 	@builtin(position) position: vec4f,
 	@location(0) uv: vec2f,
@@ -150,6 +249,7 @@ var setupWebGpuSinglePass = (target, label) => {
 var cleanupWebGpuSinglePass = (state) => {
   state.resources?.source?.texture.destroy();
   state.resources?.uniforms.destroy();
+  state.resources?.geometry.buffer.destroy();
   state.resources?.auxiliary?.texture.destroy();
   if (state.resources)
     releasePrecise(state.resources);
@@ -160,9 +260,11 @@ var applyWebGpuSinglePass = ({
   state,
   source,
   device,
+  width: outputWidth,
+  height: outputHeight,
   shader,
   uniformData
-}, options = null) => {
+}, options = null, contentRect = null) => {
   const sourceFilter = options?.sourceFilter ?? "linear";
   const auxiliaryTexture = options?.auxiliaryTexture ?? null;
   const width = "displayWidth" in source ? source.displayWidth : ("videoWidth" in source) ? source.videoWidth : ("naturalWidth" in source) ? source.naturalWidth : typeof source.width === "number" ? source.width : source.width.baseVal.value;
@@ -206,6 +308,11 @@ var applyWebGpuSinglePass = ({
               binding: 2,
               visibility: GPUShaderStage.FRAGMENT,
               buffer: { type: "uniform" }
+            },
+            {
+              binding: 4,
+              visibility: GPUShaderStage.FRAGMENT,
+              buffer: { type: "uniform" }
             }
           ]
         });
@@ -246,6 +353,7 @@ var applyWebGpuSinglePass = ({
       pipelines: new Map,
       pipelineLayout: shared.pipelineLayout,
       uniforms,
+      geometry: createEffectGeometryBuffer(device),
       sampler: shared.sampler,
       bindGroupLayout: shared.bindGroupLayout,
       source: null,
@@ -293,7 +401,8 @@ var applyWebGpuSinglePass = ({
       ...resources.auxiliary ? [{ binding: 3, resource: resources.auxiliary.texture.createView() }] : [],
       { binding: 0, resource: view },
       { binding: 1, resource: resources.sampler },
-      { binding: 2, resource: { buffer: resources.uniforms } }
+      { binding: 2, resource: { buffer: resources.uniforms } },
+      { binding: 4, resource: { buffer: resources.geometry.buffer } }
     ]
   });
   const sourceFormat = float ? "rgba16float" : "rgba8unorm";
@@ -343,6 +452,7 @@ var applyWebGpuSinglePass = ({
       resources.auxiliary.uploadedData = auxiliaryTexture.data;
     }
     device.queue.writeBuffer(resources.uniforms, 0, uniformData);
+    writeEffectGeometry(device, resources.geometry, contentRect ?? link?.contentRect ?? null, outputWidth, outputHeight);
     const encoder = device.createCommandEncoder();
     const draw = (view, pipeline) => {
       const pass = encoder.beginRenderPass({
@@ -462,7 +572,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {
@@ -508,7 +618,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   paper: () => (/* binding */ paper)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(3947);
@@ -521,19 +631,18 @@ __webpack_require__.r(__webpack_exports__);
 
 // src/paper-webgpu-shader.ts
 var PAPER_WEBGPU_SHADER = `
-diagnostic(off, derivative_uniformity);
-${_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
 @group(0) @binding(0) var source: texture_2d<f32>;
 @group(0) @binding(1) var sourceSampler: sampler;
 @group(0) @binding(2) var<uniform> params: Params;
-struct Params { size: vec2f, aspectRatio: f32, amount: f32, colorFront: vec4f, colorBack: vec4f, contrast: f32, roughness: f32, fiber: f32, fiberSize: f32, crumples: f32, crumpleSize: f32, folds: f32, foldCount: f32, drops: f32, fade: f32, seed: f32, scale: f32, offsetY: f32, }
+struct Params { size: vec2f, aspectRatio: f32, amount: f32, colorFront: vec4f, colorBack: vec4f, contrast: f32, roughness: f32, fiber: f32, fiberSize: f32, crumples: f32, crumpleSize: f32, folds: f32, foldCount: f32, drops: f32, fade: f32, seed: f32, scale: f32, }
 @group(0) @binding(3) var noiseTexture: texture_2d<f32>;
 const TWO_PI=6.28318530718;
 const PI=3.14159265358979323846;
 fn getUvFrame(uv: vec2f) -> f32 {
 
-	var aax: f32 = 2.0 * fwidth(uv.x);
-	var aay: f32 = 2.0 * fwidth(uv.y);
+	var aax: f32 = 2.0 / effectGeometry.contentRect.z;
+	var aay: f32 = 2.0 / effectGeometry.contentRect.w;
 
 	var left: f32 = smoothstep(0.0, aax, uv.x);
 	var right: f32 = 1.0 - smoothstep(1.0 - aax, 1.0, uv.x);
@@ -734,8 +843,10 @@ fn drops(uv: vec2f) -> f32 {
 }
 
 @fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
- let pixel=vec2f(input.position.x,params.size.y+params.offsetY-input.position.y);
+ let pixel=vec2f(input.position.x,params.size.y-input.position.y);
  let vUv=pixel/params.size;
+ let paperPx = texturePixelToElementPixelBottomLeft(pixel, params.size.y);
+ let paperUv = paperPx / effectGeometry.contentRect.zw;
 	var color: vec4f = textureSampleLevel(source,sourceSampler,vec2f(vUv.x,1.0-vUv.y),0);
 	var sourceAlpha: f32 = color.a;
 
@@ -744,13 +855,13 @@ fn drops(uv: vec2f) -> f32 {
 	}
 
 	var sourceRgb: vec3f = color.rgb / sourceAlpha;
-	var imageUV: vec2f = vUv;
-	var patternUV: vec2f = vUv - vec2f(0.5);
+	var imageUV: vec2f = paperUv;
+	var patternUV: vec2f = paperUv - vec2f(0.5);
 	patternUV /= max(params.scale, 0.001);
 	patternUV = 5.0 * (patternUV * vec2f(params.aspectRatio, 1.0));
 
 	var roughnessUv: vec2f =
-		1.5 * (pixel - 0.5 * params.size) +
+		1.5 * (paperPx - 0.5 * effectGeometry.contentRect.zw) +
 		128.0 * seedOffset(1.0);
 	var roughness: f32 =
 		roughnessNoise(roughnessUv + vec2f(1.0, 0.0)) -
@@ -807,6 +918,7 @@ fn drops(uv: vec2f) -> f32 {
 
 	imageUV += 0.02 * normalImage;
 	var frame: f32 = getUvFrame(imageUV);
+	imageUV = elementUvToTextureUvBottomLeft(imageUV, params.size);
 	var displacedSource: vec4f = textureSampleLevel(source,sourceSampler,clamp(vec2f(imageUV.x,1.0-imageUV.y),vec2f(0),vec2f(1)),0);
 	var displacedRgb: vec3f = select(sourceRgb,displacedSource.rgb / max(displacedSource.a,0.001),displacedSource.a > 0.001);
 	displacedRgb += vec3f(0.6 * pow(params.contrast, 0.4) * (res - 0.7));
@@ -823,15 +935,6 @@ fn drops(uv: vec2f) -> f32 {
 	return vec4f(finalRgb * sourceAlpha, sourceAlpha);
 }
 
-`;
-var PAPER_CROP_WEBGPU_SHADER = `
-${_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_SINGLE_PASS_VERTEX */ .fH}
-@group(0) @binding(0) var source: texture_2d<f32>;
-@group(0) @binding(1) var sourceSampler: sampler;
-@group(0) @binding(2) var<uniform> params: vec4f;
-@fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
-  return textureLoad(source,vec2i(input.position.xy)+vec2i(0,1),0);
-}
 `;
 
 // src/paper.ts
@@ -1065,7 +1168,7 @@ in vec2 vUv;
 out vec4 fragColor;
 
 uniform sampler2D uSource;
-uniform vec2 uResolution;
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .EFFECT_COORDINATES_GLSL */ .lI}
 uniform float uImageAspectRatio;
 
 uniform vec4 uColorFront;
@@ -1089,8 +1192,8 @@ uniform sampler2D uNoiseTexture;
 #define PI 3.14159265358979323846
 
 float getUvFrame(vec2 uv) {
-	float aax = 2.0 * fwidth(uv.x);
-	float aay = 2.0 * fwidth(uv.y);
+	float aax = 2.0 / uContentRect.z;
+	float aay = 2.0 / uContentRect.w;
 
 	float left = smoothstep(0.0, aax, uv.x);
 	float right = 1.0 - smoothstep(1.0 - aax, 1.0, uv.x);
@@ -1274,8 +1377,9 @@ float drops(vec2 uv) {
 }
 
 void main() {
-	vec2 paperUv = gl_FragCoord.xy / uResolution;
-	vec4 source = texture(uSource, paperUv);
+	vec2 paperPx = texturePixelToElementPixelBottomLeft(gl_FragCoord.xy, uEffectTextureSize.y);
+	vec2 paperUv = paperPx / uContentRect.zw;
+	vec4 source = texture(uSource, gl_FragCoord.xy / uEffectTextureSize);
 	float sourceAlpha = source.a;
 
 	if (sourceAlpha <= 0.001 || uAmount <= 0.0) {
@@ -1290,7 +1394,7 @@ void main() {
 	patternUV = 5.0 * (patternUV * vec2(uImageAspectRatio, 1.0));
 
 	vec2 roughnessUv =
-		1.5 * (gl_FragCoord.xy - 0.5 * uResolution) +
+		1.5 * (paperPx - 0.5 * uContentRect.zw) +
 		128.0 * seedOffset(1.0);
 	float roughness =
 		roughnessNoise(roughnessUv + vec2(1.0, 0.0)) -
@@ -1347,6 +1451,7 @@ void main() {
 
 	imageUV += 0.02 * normalImage;
 	float frame = getUvFrame(imageUV);
+	imageUV = elementUvToTextureUvBottomLeft(imageUV, uEffectTextureSize);
 	vec4 displacedSource = texture(uSource, clamp(imageUV, vec2(0.0), vec2(1.0)));
 	vec3 displacedRgb = displacedSource.a > 0.001
 		? displacedSource.rgb / displacedSource.a
@@ -1528,7 +1633,8 @@ var setupPaper = (target) => {
     sourceTexture,
     noiseTexture,
     uSource: gl.getUniformLocation(program, "uSource"),
-    uResolution: gl.getUniformLocation(program, "uResolution"),
+    uEffectTextureSize: gl.getUniformLocation(program, "uEffectTextureSize"),
+    uContentRect: gl.getUniformLocation(program, "uContentRect"),
     uImageAspectRatio: gl.getUniformLocation(program, "uImageAspectRatio"),
     uColorFront: gl.getUniformLocation(program, "uColorFront"),
     uColorBack: gl.getUniformLocation(program, "uColorBack"),
@@ -1560,7 +1666,7 @@ var normalizedRgba = (color) => {
 var paper = createEffect({
   type: "dev.remotion.effects.paper",
   label: "paper()",
-  documentationLink: "https://www.remotion.dev/docs/effects/paper",
+  documentationLink: "https://www.remotion.dev/effects/paper",
   calculateKey: (params) => {
     const r = resolve(params);
     return `paper-${r.amount}-${r.colorFront}-${r.colorBack}-${r.contrast}-${r.roughness}-${r.fiber}-${r.fiberSize}-${r.crumples}-${r.crumpleSize}-${r.folds}-${r.foldCount}-${r.drops}-${r.fade}-${r.seed}-${r.scale}`;
@@ -1574,29 +1680,29 @@ var paper = createEffect({
         const colorCtx = canvas.getContext("2d", { willReadFrequently: true });
         if (!colorCtx)
           throw new Error("Could not create paper color parsing context");
-        const paddedCanvas = document.createElement("canvas");
         return {
-          ...(0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "paper"),
+          ...(0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(target, "paper"),
           colorCtx,
           noiseData: new Uint8Array(0),
-          noiseSeed: null,
-          paddedCanvas,
-          paddedState: (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setupWebGpuSinglePass */ .DS)(paddedCanvas, "paper")
+          noiseSeed: null
         };
       },
-      apply: ({ source, width, height, params, state, gpuDevice }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        gpuDevice
+      }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for the paper effect");
         const r = resolve(params);
-        const offsetY = height % 2;
-        if (offsetY && (state.paddedCanvas.width !== width || state.paddedCanvas.height !== height + 1)) {
-          state.paddedCanvas.width = width;
-          state.paddedCanvas.height = height + 1;
-        }
         const uniformData = new Float32Array([
           width,
           height,
-          width / height,
+          contentRect.width / contentRect.height,
           r.amount,
           ...normalizedRgba((0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .parseColorRgba */ .zp)(state.colorCtx, r.colorFront)),
           ...normalizedRgba((0,_index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_1__/* .parseColorRgba */ .zp)(state.colorCtx, r.colorBack)),
@@ -1611,18 +1717,14 @@ var paper = createEffect({
           r.drops,
           r.fade,
           r.seed,
-          r.scale,
-          offsetY,
-          0,
-          0,
-          0
+          r.scale
         ]);
         if (state.noiseSeed !== r.seed) {
           state.noiseData = createNoiseData(r.seed);
           state.noiseSeed = r.seed;
         }
-        ;(0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
-          state: offsetY ? state.paddedState : state,
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
+          state,
           source,
           width,
           height,
@@ -1638,26 +1740,20 @@ var paper = createEffect({
             format: "rgba8unorm"
           }
         });
-        if (offsetY) {
-          (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .applyWebGpuSinglePass */ .UI)({
-            state,
-            source: state.paddedCanvas,
-            width,
-            height,
-            device: gpuDevice,
-            shader: PAPER_CROP_WEBGPU_SHADER,
-            uniformData: new Float32Array([width, height, 0, 0])
-          });
-        }
       },
-      cleanup: (state) => {
-        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl)(state.paddedState);
-        (0,_index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl)(state);
-      }
+      cleanup: _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cleanupWebGpuSinglePass */ .Gl
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_3__.Internals.createEffectImplementation({
       setup: (target) => setupPaper(target),
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
         const r = resolve(params);
         const { gl, program, vao, sourceTexture, noiseTexture } = state;
         if (state.cachedColorFront !== r.colorFront) {
@@ -1689,10 +1785,9 @@ var paper = createEffect({
         }
         if (state.uSource)
           gl.uniform1i(state.uSource, 0);
-        if (state.uResolution)
-          gl.uniform2f(state.uResolution, width, height);
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setEffectCoordinateUniforms */ .zl)(gl, state.uContentRect, state.uEffectTextureSize, contentRect, width, height);
         if (state.uImageAspectRatio)
-          gl.uniform1f(state.uImageAspectRatio, width / height);
+          gl.uniform1f(state.uImageAspectRatio, contentRect.width / contentRect.height);
         if (state.uColorFront)
           gl.uniform4f(state.uColorFront, frontRed, frontGreen, frontBlue, frontAlpha);
         if (state.uColorBack)

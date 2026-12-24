@@ -407,7 +407,8 @@ def escribir(cues, ruta, idioma='es'):
     ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     datos = {'language': idioma, 'cues': cues}
-    ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding='utf-8')
+    import archivos_seguros
+    archivos_seguros.escribir_json(ruta, datos, indent=1)
     try:                                         # v5.4.16: Resolve Free 21.1 no deja a los scripts leer archivos (sin io): lee este mismo dato por su gemelo «<archivo>.lua»
         import sidecar_lua
         sidecar_lua.escribir_sidecar(ruta, datos)

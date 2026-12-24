@@ -28,6 +28,8 @@ import threading
 import time
 from pathlib import Path
 
+import procesos_hijos
+
 AQUI = Path(__file__).resolve().parent
 
 
@@ -141,6 +143,11 @@ def salida_para(ident, props, carpeta) -> Path:
     return Path(carpeta) / f'rm_{ident}_{h}.mov'
 
 
+def _parcial(salida) -> Path:
+    s = Path(salida)
+    return s.with_name(s.stem + '.parcial' + s.suffix)
+
+
 def renderizar(trabajos, al_estado=None, timeout=900):
     """Renderiza los que falten. Devuelve {ruta de salida: ok}."""
     hechos = {str(t['salida']): Path(t['salida']).exists() and Path(t['salida']).stat().st_size > 10000 for t in trabajos}
@@ -150,8 +157,10 @@ def renderizar(trabajos, al_estado=None, timeout=900):
     if al_estado:
         al_estado(f'Edición PRO: animando con Remotion ({len(pendientes)})…')
     _permisos()
+    # v6.12: cada clip se escribe como «parcial» y toma su nombre al terminar: uno cortado a mitad no se queda en la caché como bueno
+    finales = {str(_parcial(t['salida'])): str(t['salida']) for t in pendientes}
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
-        json.dump({'bundle': str(bundle()), 'navegador': _chrome(), 'trabajos': [{**t, 'salida': str(t['salida'])} for t in pendientes]}, f, ensure_ascii=False)
+        json.dump({'bundle': str(bundle()), 'navegador': _chrome(), 'trabajos': [{**t, 'salida': str(_parcial(t['salida']))} for t in pendientes]}, f, ensure_ascii=False)
         ruta = f.name
     # v5.5.13: las piezas se leen AL TERMINAR cada una y se avisa «k de N»: el Tema 1 neón anima ~30 clips (más de 4 min) y, sin señales, el
     # vigilante de GO lo daba por atascado y cerraba la conexión con Resolve. El tope de tiempo crece con las piezas (~10 s cada una).
@@ -159,7 +168,8 @@ def renderizar(trabajos, al_estado=None, timeout=900):
         mjs = _render_mjs()
         p = subprocess.Popen([_node(), str(mjs), ruta], cwd=str(mjs.parent), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                              encoding='utf-8', errors='replace', **opciones_proceso())
-        tope = threading.Timer(max(float(timeout), 45.0 * len(pendientes)), p.kill)
+        procesos_hijos.atar(p)                       # v6.12: cerrar el programa cierra también Node y sus Chrome
+        tope = threading.Timer(max(float(timeout), 45.0 * len(pendientes)), procesos_hijos.matar, args=(p,))
         tope.daemon = True
         tope.start()
         n, t_aviso = 0, time.time()
@@ -170,7 +180,13 @@ def renderizar(trabajos, al_estado=None, timeout=900):
                 except ValueError:
                     continue
                 if r.get('hecho'):
-                    hechos[str(Path(r['hecho']))] = True
+                    final = finales.get(str(Path(r['hecho'])))
+                    if final:
+                        try:
+                            os.replace(r['hecho'], final)
+                            hechos[final] = True
+                        except OSError:
+                            pass
                     n += 1
                     if al_estado and len(pendientes) > 1:
                         al_estado(f'Edición PRO: animando con Remotion ({n} de {len(pendientes)})…')
@@ -182,7 +198,7 @@ def renderizar(trabajos, al_estado=None, timeout=900):
         finally:
             tope.cancel()
             if p.poll() is None:
-                p.kill()
+                procesos_hijos.matar(p)
     except (OSError, subprocess.SubprocessError):
         pass
     finally:
@@ -192,5 +208,6 @@ def renderizar(trabajos, al_estado=None, timeout=900):
             pass
     for t in pendientes:                                              # lo que haya quedado en disco cuenta
         s = str(t['salida'])
+        _parcial(s).unlink(missing_ok=True)
         hechos[s] = hechos.get(s) or (Path(s).exists() and Path(s).stat().st_size > 10000)
     return hechos

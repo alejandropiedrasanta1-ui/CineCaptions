@@ -28,9 +28,13 @@ import os
 import re
 import subprocess
 import tempfile
+import threading
 import time
 import unicodedata
 from pathlib import Path
+
+import numeros_hablados
+import procesos_hijos
 
 MIN_S, MAX_S = 1.5, 4.0                     # duración de cada tramo (se juntan frases hasta MIN_S, sin pasar de MAX_S): el ritmo de los reels
 VACIAS = set('''a al o u e y the and or of in on at to is it its as be by if so we my me i you your our de del la las el los lo un una unos unas en con
@@ -63,8 +67,8 @@ REEL = {
              'vistas people audience understand followers phone viral views viewers',
     'chat': 'dice dices dicen decir dijo dijiste pregunta preguntas preguntan cliente clientes mensaje mensajes comentario comentarios piden pide say '
             'says said ask asks client clients message comment comments',
-    'abc': 'version versiones opcion opciones alternativa alternativas diferente diferentes distinto distinta probar probemos probamos cambiar versions '
-           'option options alternative different try',
+    # v6.12: sin «cambiar», «probar», «diferente»…: «cambia tu vida» y «probamos sushi» sacaban los botones de versiones «Directa / Con historia»
+    'abc': 'version versiones opcion opciones alternativa alternativas versions option options alternative alternatives',
     'ideas': 'ideas idea cabeza mente creatividad creativo creativa inspiracion imaginar imagina ocurre ocurren head mind creative creativity '
              'inspiration imagine',
     # v5.5.9, para cualquier tema (el reel de referencia solo hablaba de editar): las tarjetas de un evento, un negocio, una noticia…
@@ -444,19 +448,32 @@ def _comun(texto, idioma='es'):
     return False
 
 
+# v6.12: lo que salía de elemento en las listas sin serlo («Hoy / Mejor / Pasta», «Necesitas / Tomate», «Cambié / Estrategia»): verbos conjugados
+# corrientes y adverbios. Los pasados terminan en é/ó/í con tilde («cambié», «subió», «invertí»), salvo las cosas de _CON_TILDE_FINAL
+_NO_SON_COSAS = set('necesitas necesita necesitan necesitamos tienes tiene tienen tenemos quiero quieres quiere quieren puedes puede pueden podemos pon pones haz '
+                    'haces hace hacen mira mires usa usas usan sabes sabe saben creo crees cree creen gusta gustan comenta guarda comparte sigue sigueme cuento '
+                    'cuenta hablarte contarte vamos vas voy viene vienen hoy ayer ahora mejor peor luego siempre todavia need needs want wants have make makes '
+                    'today now better best worst follow share save comment'.split())
+_CON_TILDE_FINAL = set('cafe bebe comite pure chale canape bufe pate pie rubi mani esqui jabali colibri popurri bongo'.split())
+
+
 def _contenido(idx, textos, plegadas, mapas, idioma='es'):
     """Las palabras con contenido de un tramo, con su icono (si hay) y si van con mayúscula (candidatas a nombre propio)."""
     out = []
+    en_letra = {n for g in numeros_hablados.grupos([textos[j] for j in idx]) for n in range(g['ini'], g['fin'])}     # («quinientos», «por ciento»: no son cosas)
     for n, j in enumerate(idx):
         p = plegadas[j]
-        if not p or p in VACIAS or (len(p) < 3 and not p.isdigit()):
+        if not p or p in VACIAS or (len(p) < 3 and not p.isdigit()) or (n in en_letra and not re.search(r'\d', p)):
             continue
         t = textos[j]
         mayus = (t[:1].isupper() and n > 0) or (t.isupper() and 1 < len(t) <= 5)
         comun = _comun(t, idioma) if mayus else True
         raro = mayus and not comun                                         # un nombre propio no lleva icono («Chela» es Xela, no una cerveza)
         out.append({'j': j, 'texto': t, 'pleg': p, 'icono': None if raro else _icono_de(p, mapas), 'mayus': mayus,
-                    'sigla': t.isupper() and 1 < len(t) <= 5 and not comun, 'raro': raro, 'verbo': p.endswith(_VERBO)})
+                    'sigla': t.isupper() and 1 < len(t) <= 5 and not comun, 'raro': raro,
+                    'verbo': p.endswith(_VERBO) or p in _NO_SON_COSAS or (len(p) > 3 and t.lower()[-1] in 'éóí' and p not in _CON_TILDE_FINAL),
+                    # v6.12: «no te rindas» daba el elemento «Rindas» en las listas: lo que se niega no se enumera
+                    'negada': any(plegadas[k] in _NEGACION for k in idx[max(0, n - 2):n])})
     return out
 
 
@@ -495,12 +512,9 @@ def _clave(cont):
 
 def _cifra(idx, textos, plegadas):
     """La primera cifra que se dice, con su unidad («3 horas» → '3 h'), o None."""
-    for n, j in enumerate(idx):
-        valor, suf = _numero(textos[j])
-        valor = NUMEROS.get(plegadas[j], valor)
-        if valor is not None:
-            sig = plegadas[idx[n + 1]] if n + 1 < len(idx) else ''
-            return valor, (suf or UNIDAD.get(sig, '')).strip()
+    for _ini, fin, valor, suf, _letra in _cifras_dichas(idx, textos):
+        sig = plegadas[idx[fin]] if fin < len(idx) else ''
+        return valor, (suf or UNIDAD.get(sig, '')).strip()
     return None, ''
 
 
@@ -520,11 +534,20 @@ def _nombres(cont, excluir=()):
             out.append(e)
     for x in cont:
         pl = x['pleg']
-        if x['verbo'] or pl.endswith(_VERBO_MAS) or pl in dentro or pl in vistos or len(pl) < 3:
+        if x.get('negada') or x['verbo'] or pl.endswith(_VERBO_MAS) or pl in dentro or pl in vistos or len(pl) < 3:
             continue
         vistos.add(pl)
         out.append(x['texto'][:1].upper() + x['texto'][1:].lower() if x['texto'].isupper() else x['texto'][:1].upper() + x['texto'][1:])
     return out
+
+
+_BOLETO = set('entrada entradas boleto boletos ticket tickets evento concierto festival pase pases acceso admission ingresso ingressos'.split())
+_NEGACION = {'no', 'nunca', 'jamas', 'sin', 'tampoco', 'ni', 'not', 'never', 'without', 'nao', 'sem'}
+
+
+def _con_miles(valor):
+    """185000 → «185.000», 7.5 → «7,5»."""
+    return numeros_hablados.formato(valor)
 
 
 def _tarjeta(nombre, idx, cont, textos, plegadas, crudos, L, hits):
@@ -605,9 +628,15 @@ def _tarjeta(nombre, idx, cont, textos, plegadas, crudos, L, hits):
     elif nombre == 'entrada':
         gratis = any(plegadas[j] in GRATIS for j in idx)
         moneda = next((MONEDA[plegadas[j]] for j in idx if plegadas[j] in MONEDA), '')
-        precio = f'{moneda}{valor}' if valor and not gratis and suf != '%' else ''
-        c['wp'] = {'valor': L['gratis'] if gratis or not precio else precio, 'titulo': L['entrada'],
-                   'sub': cap(textos[objeto]) if objeto is not None and plegadas[objeto] not in GRATIS and not textos[objeto][:1].isdigit() else '',
+        precio = f'{moneda}{_con_miles(valor)}{suf if suf in ("K", "M") else ""}' if valor and not gratis and suf != '%' else ''
+        if not gratis and not precio and not (valor and suf == '%'):
+            return None                            # v6.12: sin precio ni «gratis» DICHOS no hay billete (ponía «GRATIS» a «invertí quinientos dólares»)
+        # v6.12: «Entrada» solo si se habla de una entrada: el precio de una casa o de la gasolina salía rotulado así
+        boleto = any(plegadas[j] in _BOLETO for j in idx)
+        c['wp'] = {'valor': L['gratis'] if gratis else precio or f'-{_con_miles(valor)}%',
+                   'titulo': L['entrada'] if boleto else (cap(textos[objeto]) if objeto is not None and not textos[objeto][:1].isdigit()
+                                                         and plegadas[objeto] not in MONEDA and plegadas[objeto] not in GRATIS else ''),
+                   'sub': cap(textos[objeto]) if boleto and objeto is not None and plegadas[objeto] not in GRATIS and not textos[objeto][:1].isdigit() else '',
                    'sello': f'{valor}%' if valor and suf == '%' else ''}
         c['_estilos'] = {j: 'clave' for j in idx if plegadas[j] in GRATIS} or {hit: 'clave'}
     elif nombre == 'personas':
@@ -685,10 +714,14 @@ def _tarjeta(nombre, idx, cont, textos, plegadas, crudos, L, hits):
         c['_estilos'] = {hit if hit is not None else clave: 'clave'}
     elif nombre == 'grafica':
         doble = next((m for j in idx for w, m in (('duplica', '×2'), ('double', '×2'), ('triplica', '×3')) if plegadas[j].startswith(w)), '')
-        c['wp'] = {'valor': f'+{valor}%' if valor and suf == '%' else (doble or (f'+{valor}' if valor else '+40%')),
+        if not valor and not doble:
+            return None                            # v6.12: sin una cifra dicha no hay gráfica (inventaba «+40%»)
+        c['wp'] = {'valor': f'+{_con_miles(valor)}%' if valor and suf == '%' else (doble or f'+{_con_miles(valor)}{suf if suf in ("K", "M") else ""}'),
                    'etiqueta': cap(textos[objeto]) if objeto is not None else ''}
         c['_estilos'] = {hit if hit is not None else clave: 'clave'}
     elif nombre == 'golpe':
+        if clave is not None and any(plegadas[j] in _NEGACION for j in idx if clave - 3 <= j < clave):
+            return None                            # v6.12: «Nunca te rindas» acababa en un «rindas» enorme: lo contrario de lo que se dice
         palabra = re.sub(r'[^\w\-ÁÉÍÓÚÜÑáéíóúüñ]+', '', crudos[clave]) if clave is not None else ''
         c['wp'] = {'palabra': palabra}
         c['_estilos'] = {}
@@ -843,8 +876,9 @@ def planificar(bloques, dur, idioma='es', perfil=None, video='', vertical=True, 
         fuerte = bool(idx) and (crudos[idx[-1]].endswith('!') or len(idx) <= 4)
         if clave is not None and fuerte and s['fin'] - s['ini'] <= 2.6 and len(textos[clave]) >= 3:
             g = _tarjeta('golpe', idx, cont, textos, plegadas, crudos, L, [])
-            g['peso'] = PESO['golpe']
-            cands[k].append(g)
+            if g:
+                g['peso'] = PESO['golpe']
+                cands[k].append(g)
         if k > 0:
             cands[k].append({'tipo': 'reel', 'reel': '_sigue', 'wp': {}, 'peso': PESO['sigue'], '_sigue': True})
     if not emojis:                                                         # v5.55: ninguna tarjeta con emojis fijos en su dibujo
@@ -927,10 +961,19 @@ def _palabras_titular(s, frases, textos, plegadas, tiempos, mapas, idioma, crudo
     return [{'t': round(min(tope, max(0.08, tiempos[j] - s['ini'])), 3), 'texto': crudos[j], **({'estilo': estilos[j]} if j in estilos else {})} for j in idx]
 
 
-def _numero(texto):
-    t = str(texto).replace(',', '').replace('.', '')
-    m = re.match(r'^(\d{1,7})(%|h|k)?$', t.lower())
-    return (int(m.group(1)), (m.group(2) or '').replace('k', 'K')) if m else (None, '')
+def _cifras_dichas(idx, textos):
+    """v6.12: [(desde, hasta, valor, sufijo, con_letra)] de las cifras del tramo, enteras (numeros_hablados): «7,5 por ciento» → 7.5 '%' (borraba la coma:
+    75), «doscientos cincuenta» → 250, «200 mil» → 200 'K'. desde/hasta: posiciones en idx (hasta: la primera que ya no es del número)."""
+    out = []
+    for g in numeros_hablados.grupos([textos[j] for j in idx]):
+        v, crudo = g['valor'], str(textos[idx[g['ini']]]).strip(' .,;:!?').lower()
+        suf = '%' if g['pct'] else ''
+        if not suf and v >= 1_000_000 and v % 100_000 == 0:
+            v, suf = v / 1_000_000, 'M'
+        elif not suf and v >= 10_000 and v % 1000 == 0 and (g['fin'] - g['ini'] > 1 or crudo.endswith('k')):
+            v, suf = v / 1000, 'K'
+        out.append((g['ini'], g['fin'], int(v) if v == int(v) else v, suf, g['letra']))
+    return [c if c[3] or not re.fullmatch(r'\d+h', str(textos[idx[c[0]]]).lower()) else (*c[:3], 'h', c[4]) for c in out]
 
 
 def _widgets(idx, cont, items, textos, plegadas, emojis=False):
@@ -942,19 +985,18 @@ def _widgets(idx, cont, items, textos, plegadas, emojis=False):
     clave = max(nombres, key=lambda c: (bool(c['raro'] or c['icono']), len(c['pleg'])), default=None)
     cosa = lambda c: {'texto': _corto(c['texto'].capitalize() if c['texto'].isupper() else c['texto'], 18), **({'icono': c['icono']} if c['icono'] else {})}
     # contador: una cifra que se dice, con su unidad («24 horas», «100%», «más de 500 clientes»)
-    for n, j in enumerate(idx):
-        valor, suf = _numero(textos[j])
-        if valor is None or valor < 2:
+    for n, fin, valor, suf, letra in _cifras_dichas(idx, textos):
+        if valor < 2 or valor != int(valor) or (letra and valor < 10 and not suf):       # (el contador cuenta enteros)
             continue
-        sig = plegadas[idx[n + 1]] if n + 1 < len(idx) else ''
+        sig = plegadas[idx[fin]] if fin < len(idx) else ''
         suf = suf or UNIDAD.get(sig, '')
         if suf == 'h' and valor > 999:
             continue
         etiqueta = ''
         if sig and sig not in UNIDAD and sig not in VACIAS and len(sig) > 2:
-            etiqueta = _limpio(textos[idx[n + 1]])
-        elif n + 2 < len(idx) and plegadas[idx[n + 2]] not in VACIAS:
-            etiqueta = _limpio(textos[idx[n + 2]])
+            etiqueta = _limpio(textos[idx[fin]])
+        elif fin + 1 < len(idx) and plegadas[idx[fin + 1]] not in VACIAS:
+            etiqueta = _limpio(textos[idx[fin + 1]])
         mas = n > 0 and plegadas[idx[n - 1]] in ('mas', 'more', 'over') or (n > 1 and plegadas[idx[n - 2]] in ('mas', 'more'))
         out.append({'tipo': 'contador', 'valor': valor, 'sufijo': ('+' if mas and not suf else '') + suf if suf != '%' else '%',
                     'etiqueta': _corto(etiqueta, 18), 'peso': PESO['contador'] + (0.5 if suf else 0)})
@@ -1158,7 +1200,8 @@ def crear(bloques, dur, W, H, fps, carpeta, idioma='es', perfil=None, video='', 
         return None
     props.update(estilo or {})
     props.update(_ancho=int(W), _alto=int(H), _fps=float(fps), _dur=round(float(dur), 3))
-    huella = hashlib.sha1(json.dumps(props, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:14]
+    # v6.12: con la generación de las animaciones (como los clips sueltos): tras actualizar el programa se servía el video hecho con las viejas
+    huella = hashlib.sha1((json.dumps(props, sort_keys=True, ensure_ascii=False) + RM._huella_bundle()).encode('utf-8')).hexdigest()[:14]
     salida = Path(carpeta) / f'motions_completo_{huella}.mp4'
     try:                                                                   # lo que pasa y cuándo (sin fotos): de aquí salen sus sonidos
         salida.parent.mkdir(parents=True, exist_ok=True)
@@ -1189,16 +1232,23 @@ def _renderizar(RM, props, salida, dur, decir, comp='MotionsCompleto'):
     """Una llamada a render.mjs (modo opaco) leyendo su avance línea a línea."""
     salida.parent.mkdir(parents=True, exist_ok=True)
     RM._permisos()
+    # v6.12: a un archivo «parcial» que solo toma su nombre al terminar: uno cortado a mitad (apagón, tope de tiempo) se quedaba en la caché como bueno
+    parcial = salida.with_name(salida.stem + '.parcial' + salida.suffix)
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
         json.dump({'bundle': str(RM.bundle()), 'navegador': RM._chrome(),
-                   'trabajos': [{'id': comp, 'props': props, 'salida': str(salida), 'opaco': True}]}, f, ensure_ascii=False)     # (v5.5.17: el Tema 1, KitNeon)
+                   'trabajos': [{'id': comp, 'props': props, 'salida': str(parcial), 'opaco': True}]}, f, ensure_ascii=False)     # (v5.5.17: el Tema 1, KitNeon)
         ruta = f.name
     hecho = False
+    reloj = None
     try:
         mjs = RM._render_mjs()
         p = subprocess.Popen([RM._node(), str(mjs), ruta], cwd=str(mjs.parent), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                              encoding='utf-8', errors='replace', **RM.opciones_proceso())
-        tope = time.time() + max(900.0, float(dur) * 25.0)
+        procesos_hijos.atar(p)
+        # v6.12: el tope con un reloj aparte: mirándolo solo al llegar una línea, un Chrome colgado (que no escribe nada) dejaba a GO esperando para siempre
+        reloj = threading.Timer(max(900.0, float(dur) * 25.0), procesos_hijos.matar, args=(p,))
+        reloj.daemon = True
+        reloj.start()
         for linea in p.stdout:
             try:
                 r = json.loads(linea)
@@ -1208,13 +1258,15 @@ def _renderizar(RM, props, salida, dur, decir, comp='MotionsCompleto'):
                 decir(f"Motions completo: animando… {int(float(r['progreso']) * 100)} %")
             elif r.get('hecho'):
                 hecho = True
-            if time.time() > tope:
-                p.kill()
-                break
         p.wait(timeout=60)
+        if hecho and parcial.exists() and parcial.stat().st_size > 50_000:
+            os.replace(parcial, salida)
     except (OSError, subprocess.SubprocessError):
         pass
     finally:
+        if reloj is not None:
+            reloj.cancel()
+        parcial.unlink(missing_ok=True)
         try:
             os.remove(ruta)
         except OSError:

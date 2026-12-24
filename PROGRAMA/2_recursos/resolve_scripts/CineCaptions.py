@@ -46,7 +46,7 @@ TEMPLATE_CLIP_NAME = "Subtitle Template"
 # coincide con la del programa (ver version.py). Se estampa en
 # ultimo_resultado.json: hasta la v1.0.28 este archivo no tenia version
 # ninguna y no habia forma de saber que build habia colocado los subtitulos.
-VERSION = "6.11 (subtitulos)"
+VERSION = "6.12 (subtitulos)"
 
 # Donde se escribe el resultado para que la app lo lea. Hasta la v1.0.26 este
 # script no escribia nada aca -a diferencia del de Importar Estilos, que si
@@ -1738,9 +1738,41 @@ def _pista_video_reutilizable(timeline, indice):
     return all(_es_clip_texto_nuestro(it) for it in items)
 
 
+_SFX_NUESTROS = {"rutas": set(), "carpetas": []}
+
+
+def _anotar_sfx_nuestros(cues, track_info):
+    """v6.12: de donde salen los sonidos de ESTA corrida (la biblioteca elegida puede vivir fuera del programa)."""
+    def norma(r):
+        return str(r or "").replace("\\", "/").lower()
+    rutas = set()
+    for dados in (track_info.get("sfx_archivos") or {}).values():
+        for r in (dados if isinstance(dados, (list, tuple)) else [dados]):
+            rutas.add(norma(r.get("ruta") if isinstance(r, dict) else r))
+    for c in cues or []:
+        for ev in c.get("sfx_eventos") or []:
+            rutas.update((norma(ev.get("sfx_archivo")), norma(ev.get("sfx_original"))))
+        rutas.add(norma(c.get("sfx_archivo")))
+    rutas.discard("")
+    libreria = norma(track_info.get("sfx_library")).rstrip("/")
+    _SFX_NUESTROS["rutas"] = rutas
+    _SFX_NUESTROS["carpetas"] = ["davincisubtitles/", "cinecaptions"] + ([libreria + "/"] if libreria else [])
+
+
+def _audio_es_nuestro(item):
+    """v6.12: ¿ese clip de audio lo puso CineCaptions? Por el archivo del que sale. Antes bastaba con que fuera corto, y los efectos que el usuario
+    ponia a mano en una pista llamada «SFX» (un nombre muy comun) se BORRABAN al generar. Ante la duda, es suyo."""
+    try:
+        mpi = item.GetMediaPoolItem()
+        ruta = str(mpi.GetClipProperty("File Path") or "").replace("\\", "/").lower() if mpi else ""
+    except Exception:
+        return False
+    return bool(ruta) and (ruta in _SFX_NUESTROS["rutas"] or any(c in ruta for c in _SFX_NUESTROS["carpetas"]))
+
+
 def _pista_audio_reutilizable(timeline, indice, duracion_maxima_frames):
     """True si una pista de audio existente es segura de limpiar: vacia, o
-    con clips cortos (duracion tipica de un efecto de sonido). Si hay algo
+    con clips cortos (duracion tipica de un efecto de sonido) y NUESTROS (v6.12). Si hay algo
     mas largo que 'duracion_maxima_frames' (musica, voz, ambiente), se
     trata como ajeno y no se toca. Con candado (v3.0.3) tampoco."""
     if _pista_bloqueada(timeline, "audio", indice):
@@ -1754,7 +1786,7 @@ def _pista_audio_reutilizable(timeline, indice, duracion_maxima_frames):
             dur = it.GetDuration()
         except Exception:
             return False  # si no podemos confirmar que es corto, no arriesgamos
-        if dur is None or dur > duracion_maxima_frames:
+        if dur is None or dur > duracion_maxima_frames or not _audio_es_nuestro(it):
             return False
     return True
 
@@ -6641,6 +6673,7 @@ def place_sfx_track(timeline, media_pool, cues, track_info, fps,
     if not con_efecto:
         return
 
+    _anotar_sfx_nuestros(cues, track_info)
     config = track_info.get("sfx_config") or {}
     nombre_pista = config.get("nombre_pista_audio") or "SFX"
 

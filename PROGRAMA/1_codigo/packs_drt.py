@@ -144,7 +144,7 @@ def leer(ruta):
         for nombre in sorted(secuencias):
             try:
                 xml += zf.read(nombre).decode('utf-8', 'replace')
-            except (KeyError, OSError, zlib.error) as exc:
+            except (KeyError, OSError, zlib.error, zipfile.BadZipFile) as exc:
                 avisos.append(tr("No pude leer '{nombre}' ({exc}).",
                                  nombre=nombre, exc=exc))
 
@@ -298,7 +298,7 @@ def estilos(ruta):
             for nombre in sorted((n for n in zf.namelist() if n.startswith('SeqContainer/') and n.endswith('.xml'))):
                 try:
                     xml += zf.read(nombre).decode('utf-8', 'replace')
-                except (KeyError, OSError, zlib.error):
+                except (KeyError, OSError, zlib.error, zipfile.BadZipFile):
                     pass
                 else:
                     pass
@@ -491,7 +491,7 @@ def _leer_drb(ruta, con_estilos=False):
         for entrada in sorted(carpetas):
             try:
                 xml = zf.read(entrada).decode('utf-8', 'replace')
-            except (KeyError, OSError, zlib.error):
+            except (KeyError, OSError, zlib.error, zipfile.BadZipFile):
                 continue
             vistos = _NOMBRE.findall(xml)
             nombres.extend(vistos[1:])
@@ -637,7 +637,7 @@ def fuentes_de_drb(ruta):
                 continue
             try:
                 xml = zf.read(nombre).decode('utf-8', 'replace')
-            except (KeyError, OSError, zlib.error):
+            except (KeyError, OSError, zlib.error, zipfile.BadZipFile):
                 continue
             for blob in _COMP.findall(xml):
                 try:
@@ -677,7 +677,7 @@ def settings(ruta):
                              and n.endswith('.xml')):
             try:
                 xml += zf.read(nombre).decode('utf-8', 'replace')
-            except (KeyError, OSError, zlib.error):
+            except (KeyError, OSError, zlib.error, zipfile.BadZipFile):
                 continue
     for bloque_clip in _CLIP.findall(xml):
         m = _NOMBRE.search(bloque_clip)

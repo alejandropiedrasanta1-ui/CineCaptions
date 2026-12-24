@@ -51,6 +51,14 @@ en 144 s, Qwen3-ASR 0.6B en la CPU transcribió una voz de `say` con tiempos por
 
 **Voz ligera en el disco (v6.07):** `voz_ligera_conviene` (tarjetas de < 20 GB; Mac con < 20 GB usables) y `completar_voz_ligera` bajan el 0.6B (1,6 GB) al instalar (`instalar`, si eligió el 1.7B) y al actualizar un motor ya instalado (`tareas_instalador._tarea_motor_ia`). **Descargas sin Xet:** `motor_qwen.py` y `motor_texto.py` ponen `HF_HUB_DISABLE_XET=1` (+ tiempos de espera 20/30 s, como `motor_compat`): con Xet la descarga del 0.6B se quedó en 12 MB más de 5 minutos; por HTTP bajó 1,6 GB en ~3 min.
 
+**Librerías y PyTorch 2.16 (v6.12):** transformers 5.27.1 bajaba «kernels» (código de terceros) de internet al cargar un modelo y sin red fallaba: `motor_qwen.py` y `motor_texto.py` ponen `USE_HUB_KERNELS=NO`. torch 2.16 trae CUDA en paquetes `nvidia-*` aparte (instalar CON dependencias; con `pip --target` no los encuentra: probar con una copia entera del motor y `LOCALAPPDATA` a otra carpeta). Los motores con torch 2.15 siguen valiendo (`TORCH_ACEPTADOS`). tokenizers NO sube a 1.0: transformers pide <0.24 y faster-whisper <1. A/B con el motor real: mismo texto y mismos tiempos.
+
+**Sin internet recién actualizado (v6.12):** si `motor_compat.instalar` no puede poner al día las librerías pero el motor anterior está entero y CARGA (`_el_de_antes_sirve`), GO sigue con él y lo reintenta a los 30 min (`_ANTERIOR`). Antes GO se quedaba sin voz.
+
+**Carga de la voz (v6.12):** `adelantar_pesos` lee los pesos del disco mientras se importa torch, y con un pedido ya esperando (`motor_texto.hay_pedido`) se salta el calentamiento. OJO: `hay_pedido` MIRA la tubería (PeekNamedPipe) sin leerla: un hilo leyendo stdin mientras se importan torch o transformers los deja colgados en Windows (medido: 7 min). Medido en frío hasta el primer texto: 23,2 → 16,1 s y 16,2 → 14,3 s (con el equipo ocupado por otros programas).
+
+**Un video sin sonido (v6.12):** `subtitle_transcriber.sin_audio` lo dice al momento; antes probaba los tres motores y acababa en «tuple index out of range».
+
 ## voz-vocabulario — Vocabulario del usuario, caché por generación del motor y filtro de la IA (v5.5.17)
 
 **Pedido:** «mejora la inteligencia de la transcripción… que no tenga errores ortográficos». **Medido** con `herramientas_dev/banco_voz.py` (WER contra `banco_voz/prueba_espanol.txt`, PRUEBA ESPAÑOL): lo que GO servía de la caché (motor viejo) 7,1 %; motor actual 4,4 % (3,3 % sin contar «100%»); con la IA de texto de antes SUBÍA a 4,9 % (cambiaba palabras bien escritas); ahora 2,7 % sin vocabulario y ~1 % con él (solo queda el «&», que no se pronuncia).

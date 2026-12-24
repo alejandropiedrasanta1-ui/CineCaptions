@@ -8,8 +8,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   tear: () => (/* binding */ tear)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
-/* harmony import */ var _index_j2ysy0ha_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(3234);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
+/* harmony import */ var _index_dxpmbyng_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6275);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(3947);
@@ -23,22 +23,33 @@ __webpack_require__.r(__webpack_exports__);
 
 // src/tear-webgpu-shader.ts
 var TEAR_WEBGPU_SHADER = `
-struct Params {resolution: vec2f, angle: f32, progress: f32, rotation: f32, jaggedness: f32,}
+struct Params {resolution: vec2f, angle: f32, progress: f32, rotation: f32, jaggedness: f32, contentRect: vec4f,}
 struct VertexOutput {@builtin(position) position: vec4f, @location(0) uv: vec2f,}
 @group(0) @binding(0) var sourceTexture: texture_2d<f32>;
 @group(0) @binding(1) var sourceSampler: sampler;
 @group(0) @binding(2) var<uniform> params: Params;
 @vertex fn vertex(@builtin(vertex_index) index: u32, @builtin(instance_index) instance: u32) -> VertexOutput {
- let aPos=vec2f(f32(index%2u),f32(index/2u)/192.0);
- let side=select(-1.0,1.0,instance!=0u);
+ let aPos=vec2f(f32(index%2u),(f32(index/2u)-1.0)/192.0);
+ let padded=any(params.contentRect.zw!=params.resolution);
+ let side=select(-1.0,1.0,select(instance!=0u,instance>=2u,padded));
+ let paddingStrip=padded && instance%2u==0u;
  let direction=radians(params.angle);let dc=cos(direction);let ds=sin(direction);
  let toCanvas=mat2x2f(vec2f(dc,-ds),vec2f(ds,dc));
- let extent=vec2f(abs(dc)*params.resolution.x+abs(ds)*params.resolution.y,abs(ds)*params.resolution.x+abs(dc)*params.resolution.y);
- let outerEdge=select(0.0,extent.x,side>=0.0);
- let zigzag=1.0-4.0*abs(fract(aPos.y*6.0+0.25)-0.5);
+ let projectedSize=mat2x2f(vec2f(abs(dc),abs(ds)),vec2f(abs(ds),abs(dc)));
+ let extent=projectedSize*params.contentRect.zw;
+ let center=params.contentRect.xy+params.contentRect.zw*0.5;
+ let textureExtent=projectedSize*params.resolution;
+ let textureMid=extent*0.5+transpose(toCanvas)*(params.resolution*0.5-center);
+ let low=textureMid-textureExtent*0.5;
+ let high=textureMid+textureExtent*0.5;
+ let row=select(select(aPos.y,high.y/extent.y,aPos.y>1.0),low.y/extent.y,aPos.y<0.0);
+ let elementEdge=select(0.0,extent.x,side>=0.0);
+ let textureEdge=select(low.x,high.x,side>=0.0);
+ let outerEdge=select(elementEdge,textureEdge,paddingStrip);
+ let zigzag=1.0-4.0*abs(fract(row*6.0+0.25)-0.5);
  let seam=extent.x*0.5+zigzag*min(params.jaggedness,extent.x*0.45);
- let source=vec2f(mix(outerEdge,seam,aPos.x),aPos.y*extent.y);
- let sourceCanvas=toCanvas*(source-extent*0.5)+params.resolution*0.5;
+ let source=vec2f(mix(outerEdge,select(seam,elementEdge,paddingStrip),aPos.x),row*extent.y);
+ let sourceCanvas=toCanvas*(source-extent*0.5)+center;
  let tearProgress=min(params.progress,1.0);
  let tipY=tearProgress*extent.y;
  let pivot=vec2f(extent.x*0.5,tipY);
@@ -49,7 +60,7 @@ struct VertexOutput {@builtin(position) position: vec4f, @location(0) uv: vec2f,
  let delta=source-pivot;
  var position=pivot+vec2f(c*delta.x-s*delta.y,s*delta.x+c*delta.y);
  position.x+=side*max(params.progress-1.0,0.0)*extent.x*0.5;
- position=toCanvas*(position-extent*0.5)+params.resolution*0.5;
+ position=toCanvas*(position-extent*0.5)+center;
  var output: VertexOutput;
  // Mesh runtime restores orientation after resolving WebGL-compatible samples.
  output.position=vec4f(position.x/params.resolution.x*2.0-1.0,position.y/params.resolution.y*2.0-1.0,0,1);
@@ -130,6 +141,7 @@ var validateTearParams = (params) => {
 var VERTEX_SHADER = `#version 300 es
 in vec2 aPos;
 out vec2 vUv;
+uniform vec4 uContentRect;
 uniform vec2 uResolution;
 uniform float uAngle;
 uniform float uProgress;
@@ -152,13 +164,23 @@ void main() {
 	float dc = cos(direction);
 	float ds = sin(direction);
 	mat2 toCanvas = mat2(dc, -ds, ds, dc);
-	vec2 extent = vec2(
-		abs(dc) * uResolution.x + abs(ds) * uResolution.y,
-		abs(ds) * uResolution.x + abs(dc) * uResolution.y
-	);
-	float outerEdge = uSide < 0.0 ? 0.0 : extent.x;
-	vec2 source = vec2(mix(outerEdge, seam(aPos.y, extent.x), aPos.x), aPos.y * extent.y);
-	vec2 sourceCanvas = toCanvas * (source - extent * 0.5) + uResolution * 0.5;
+	mat2 projectedSize = mat2(abs(dc), abs(ds), abs(ds), abs(dc));
+	vec2 extent = projectedSize * uContentRect.zw;
+	vec2 center = uContentRect.xy + uContentRect.zw * 0.5;
+	vec2 textureExtent = projectedSize * uResolution;
+	vec2 textureMid = extent * 0.5 + transpose(toCanvas) * (uResolution * 0.5 - center);
+	vec2 low = textureMid - textureExtent * 0.5;
+	vec2 high = textureMid + textureExtent * 0.5;
+	// Keep the original mesh rows on the sheet, with one extra row on each side
+	// to carry any upstream pixels in the padding through the same deformation.
+	float row = aPos.y < 0.0 ? low.y / extent.y : aPos.y > 1.0 ? high.y / extent.y : aPos.y;
+	float elementEdge = uSide < 0.0 ? 0.0 : extent.x;
+	float textureEdge = uSide < 0.0 ? low.x : high.x;
+	bool paddingStrip = abs(uSide) > 1.0;
+	float outerEdge = paddingStrip ? textureEdge : elementEdge;
+	float innerEdge = paddingStrip ? elementEdge : seam(row, extent.x);
+	vec2 source = vec2(mix(outerEdge, innerEdge, aPos.x), row * extent.y);
+	vec2 sourceCanvas = toCanvas * (source - extent * 0.5) + center;
 	vUv = vec2(sourceCanvas.x / uResolution.x, 1.0 - sourceCanvas.y / uResolution.y);
 
 	float tearProgress = min(uProgress, 1.0);
@@ -174,15 +196,15 @@ void main() {
 	// rows cannot fold over each other at the outside edges.
 	float bendHeight = max(extent.y * 0.15, fullAngle * extent.x * 1.5);
 	float bend = smoothstep(0.0, bendHeight, tipY - source.y);
-	float angle = uSide * fullAngle * bend;
+	float angle = sign(uSide) * fullAngle * bend;
 	float c = cos(angle);
 	float s = sin(angle);
 	vec2 delta = source - pivot;
 	vec2 position = pivot + vec2(c * delta.x - s * delta.y, s * delta.x + c * delta.y);
 	// After the tear reaches the bottom, keep the rotation stable and
 	// move each piece outward by half a canvas width per unit of progress.
-	position.x += uSide * max(uProgress - 1.0, 0.0) * extent.x * 0.5;
-	position = toCanvas * (position - extent * 0.5) + uResolution * 0.5;
+	position.x += sign(uSide) * max(uProgress - 1.0, 0.0) * extent.x * 0.5;
+	position = toCanvas * (position - extent * 0.5) + center;
 	gl_Position = vec4(position.x / uResolution.x * 2.0 - 1.0, 1.0 - position.y / uResolution.y * 2.0, 0.0, 1.0);
 }
 `;
@@ -241,9 +263,9 @@ var createTearState = (gl) => {
     throw new Error("Failed to create WebGL vertex array");
   }
   gl.bindVertexArray(vao);
-  const data = new Float32Array((MESH_ROWS + 1) * 4);
-  for (let row = 0;row <= MESH_ROWS; row++) {
-    data.set([0, row / MESH_ROWS, 1, row / MESH_ROWS], row * 4);
+  const data = new Float32Array((MESH_ROWS + 3) * 4);
+  for (let row = -1;row <= MESH_ROWS + 1; row++) {
+    data.set([0, row / MESH_ROWS, 1, row / MESH_ROWS], (row + 1) * 4);
   }
   const vbo = gl.createBuffer();
   if (!vbo) {
@@ -272,6 +294,7 @@ var createTearState = (gl) => {
     vbo,
     texture,
     uSource: gl.getUniformLocation(program, "uSource"),
+    uContentRect: gl.getUniformLocation(program, "uContentRect"),
     uResolution: gl.getUniformLocation(program, "uResolution"),
     uAngle: gl.getUniformLocation(program, "uAngle"),
     uProgress: gl.getUniformLocation(program, "uProgress"),
@@ -283,19 +306,27 @@ var createTearState = (gl) => {
 var tear = createEffect({
   type: "dev.remotion.effects.tear",
   label: "tear()",
-  documentationLink: "https://www.remotion.dev/docs/effects/tear",
+  documentationLink: "https://www.remotion.dev/effects/tear",
   calculateKey: (params) => {
     const r = resolve(params);
     return `tear-${r.progress}-${r.rotation}-${r.jaggedness}-${r.angle}`;
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_j2ysy0ha_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMesh */ .pr)(target, "tear"),
-      apply: ({ source, width, height, params, state, gpuDevice }) => {
+      setup: (target) => (0,_index_dxpmbyng_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMesh */ .pr)(target, "tear"),
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        gpuDevice
+      }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for tear");
         const r = resolve(params);
-        (0,_index_j2ysy0ha_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMesh */ .wQ)({
+        (0,_index_dxpmbyng_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMesh */ .wQ)({
           state,
           source,
           width,
@@ -310,16 +341,20 @@ var tear = createEffect({
             r.rotation,
             r.jaggedness,
             0,
-            0
+            0,
+            contentRect.x,
+            contentRect.y,
+            contentRect.width,
+            contentRect.height
           ]),
           vertices: null,
           topology: "triangle-strip",
           blend: false,
-          vertexCount: (MESH_ROWS + 1) * 2,
-          instanceCount: 2
+          vertexCount: (MESH_ROWS + 3) * 2,
+          instanceCount: contentRect.width === width && contentRect.height === height ? 2 : 4
         });
       },
-      cleanup: _index_j2ysy0ha_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMesh */ .KX
+      cleanup: _index_dxpmbyng_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMesh */ .KX
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.createEffectImplementation({
       setup: (target) => {
@@ -333,7 +368,15 @@ var tear = createEffect({
         }
         return createTearState(gl);
       },
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
         const r = resolve(params);
         state.gl.viewport(0, 0, width, height);
         state.gl.bindFramebuffer(state.gl.FRAMEBUFFER, null);
@@ -346,6 +389,7 @@ var tear = createEffect({
         state.gl.pixelStorei(state.gl.UNPACK_FLIP_Y_WEBGL, flipSourceY);
         state.gl.pixelStorei(state.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
         state.gl.texImage2D(state.gl.TEXTURE_2D, 0, state.gl.RGBA, state.gl.RGBA, state.gl.UNSIGNED_BYTE, source);
+        (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setEffectCoordinateUniforms */ .zl)(state.gl, state.uContentRect, null, contentRect, width, height);
         if (state.uSource)
           state.gl.uniform1i(state.uSource, 0);
         if (state.uAngle)
@@ -358,10 +402,11 @@ var tear = createEffect({
           state.gl.uniform1f(state.uJaggedness, r.jaggedness);
         if (state.uResolution)
           state.gl.uniform2f(state.uResolution, width, height);
-        for (const side of [-1, 1]) {
+        const sides = contentRect.width === width && contentRect.height === height ? [-1, 1] : [-2, -1, 2, 1];
+        for (const side of sides) {
           if (state.uSide)
             state.gl.uniform1f(state.uSide, side);
-          state.gl.drawArrays(state.gl.TRIANGLE_STRIP, 0, (MESH_ROWS + 1) * 2);
+          state.gl.drawArrays(state.gl.TRIANGLE_STRIP, 0, (MESH_ROWS + 3) * 2);
         }
         state.gl.bindVertexArray(null);
         state.gl.bindTexture(state.gl.TEXTURE_2D, null);

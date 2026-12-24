@@ -171,7 +171,7 @@ def _ultimo_cuadro(ruta):
         ultimo = None
         with av.open(str(ruta)) as contenedor:
             flujo = contenedor.streams.video[0]
-            flujo.thread_type = 'NONE'
+            flujo.codec_context.thread_type = 'NONE'
             for cuadro in contenedor.decode(flujo):
                 ultimo = cuadro
         return ultimo.to_image().convert('RGB') if ultimo is not None else None

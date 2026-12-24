@@ -143,7 +143,7 @@ def fotograma(video, t):
     try:
         with av.open(str(video)) as c:
             vs = c.streams.video[0]
-            vs.thread_type = 'AUTO'
+            vs.codec_context.thread_type = 'AUTO'
             tb = float(vs.time_base)
             c.seek(max(0, int((t - 0.5) / tb)), stream=vs, backward=True, any_frame=False)
             ultimo = None
@@ -745,7 +745,7 @@ def recorte_prores(video, t0, t1, destino, al_progreso=None, lado_max=1920, cort
     try:
         with av.open(str(video)) as c:
             vs = c.streams.video[0]
-            vs.thread_type = 'AUTO'
+            vs.codec_context.thread_type = 'AUTO'
             tb = float(vs.time_base)
             fps = vs.average_rate or 30
             import rotacion_video as RV                                   # v5.5.8: el recorte sale derecho, como el clip en Resolve

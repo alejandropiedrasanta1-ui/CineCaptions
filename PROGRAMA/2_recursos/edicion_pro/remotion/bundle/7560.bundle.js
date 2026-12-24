@@ -8420,7 +8420,7 @@ function compile(schema, options) {
  */
 function withParser(schema, parser) {
     // generated code never receives the parse context, so only the runtime can close a reference cycle; compileFn refuses these too
-    if ((0,memoizer/* isRecursiveSchema */.Kw)(schema)) {
+    if (memoizer/* isRecursiveSchema */.Kw(schema)) {
         throw new ZodCompileUnsupportedError("a schema whose subtree contains a reference cycle");
     }
     const clone = util.clone(schema);
@@ -8436,7 +8436,7 @@ function withParser(schema, parser) {
             return originalRun(payload, ctx);
         }
         // A memoized back-edge: only the runtime can close a reference cycle, and a transform on one must raise $ZodCyclicError from its own parse.
-        if (ctx && (0,memoizer/* isBackEdge */.TE)(ctx, payload.value)) {
+        if (ctx && memoizer/* isBackEdge */.TE(ctx, payload.value)) {
             return originalRun(payload, ctx);
         }
         const out = parser(payload.value);
@@ -8492,7 +8492,7 @@ function compileFn(schema, options) {
     // Cycle-breaking is keyed on the parse context, which generated code never receives. `shape` can be a getter that throws (z.pick() with an unrecognized mask key), so treat "can't tell" as recursive.
     let recursive = true;
     try {
-        recursive = (0,memoizer/* isRecursiveSchema */.Kw)(schema);
+        recursive = memoizer/* isRecursiveSchema */.Kw(schema);
     }
     catch { }
     if (recursive) {
@@ -10271,7 +10271,7 @@ class JSONSchemaGenerator {
             normalizedTarget = "draft-04";
         if (normalizedTarget === "draft-7")
             normalizedTarget = "draft-07";
-        this.ctx = (0,to_json_schema/* initializeContext */.az)({
+        this.ctx = to_json_schema/* initializeContext */.az({
             processors: json_schema_processors/* allProcessors */.Df,
             target: normalizedTarget,
             ...(params?.metadata && { metadata: params.metadata }),
@@ -10285,7 +10285,7 @@ class JSONSchemaGenerator {
      * This must be called before emit().
      */
     process(schema, _params = { path: [], schemaPath: [] }) {
-        return (0,to_json_schema/* processSchema */.Lp)(schema, this.ctx, _params);
+        return to_json_schema/* processSchema */.Lp(schema, this.ctx, _params);
     }
     /**
      * Emit the final JSON Schema after processing.
@@ -10304,8 +10304,8 @@ class JSONSchemaGenerator {
         // extractDefs/finalize skip their whole-map passes when they have already run for this `external`, but they also branch on `cycles`, `reused`, `seen.count` and the metadata registry — any of which can change between emits, including with no params at all. Drop the guards so the passes re-run. The registry conversion calls extractDefs/finalize directly and never routes through here, so it keeps skipping them.
         this.ctx.sharedDefsExtractedFor = undefined;
         this.ctx.sharedEmitDoneFor = undefined;
-        (0,to_json_schema/* extractDefs */.Wb)(this.ctx, schema);
-        const result = (0,to_json_schema/* finalize */.jE)(this.ctx, schema);
+        to_json_schema/* extractDefs */.Wb(this.ctx, schema);
+        const result = to_json_schema/* finalize */.jE(this.ctx, schema);
         // Strip ~standard property to match old implementation's return type
         const { "~standard": _, ...plainResult } = result;
         return plainResult;
@@ -11176,7 +11176,7 @@ function convertBaseSchema(schema, ctx) {
             for (const [key, propSchema] of Object.entries(properties)) {
                 const propZodSchema = convertSchema(propSchema, ctx);
                 // If not in required array, make it optional. assignProp so a __proto__ key becomes an own property instead of hitting the inherited setter
-                (0,util.assignProp)(shape, key, requiredSet.has(key) ? propZodSchema : propZodSchema.optional());
+                util.assignProp(shape, key, requiredSet.has(key) ? propZodSchema : propZodSchema.optional());
             }
             // Handle patternProperties
             if (schema.patternProperties) {
@@ -11216,7 +11216,7 @@ function convertBaseSchema(schema, ctx) {
                     const patterns = patternKeys.map((p) => new RegExp(p));
                     const basePatternSchema = zodSchema;
                     zodSchema = zodSchema.check((payload) => {
-                        if (!(0,util.isPlainObject)(payload.value))
+                        if (!util.isPlainObject(payload.value))
                             return;
                         const unrecognized = [];
                         for (const key of Object.keys(payload.value)) {
@@ -11420,7 +11420,7 @@ function convertSchema(schema, ctx) {
     }
     for (const key of Object.keys(schema)) {
         if (!RECOGNIZED_KEYS.has(key)) {
-            (0,util.assignProp)(extraMeta, key, schema[key]);
+            util.assignProp(extraMeta, key, schema[key]);
         }
     }
     if (Object.keys(extraMeta).length > 0) {
@@ -11512,11 +11512,11 @@ function visit(schema, fnOrHandlers) {
                     if (newCatchall !== def.catchall)
                         changed = true;
                 }
-                return changed ? (0,util.clone)(s, { ...def, shape: newShape, catchall: newCatchall }) : s;
+                return changed ? util.clone(s, { ...def, shape: newShape, catchall: newCatchall }) : s;
             }
             case "array": {
                 const mapped = run(def.element);
-                return mapped === def.element ? s : (0,util.clone)(s, { ...def, element: mapped });
+                return mapped === def.element ? s : util.clone(s, { ...def, element: mapped });
             }
             case "tuple": {
                 const oldItems = def.items;
@@ -11534,7 +11534,7 @@ function visit(schema, fnOrHandlers) {
                     if (newRest !== def.rest)
                         changed = true;
                 }
-                return changed ? (0,util.clone)(s, { ...def, items: newItems, rest: newRest }) : s;
+                return changed ? util.clone(s, { ...def, items: newItems, rest: newRest }) : s;
             }
             case "record":
             case "map": {
@@ -11542,11 +11542,11 @@ function visit(schema, fnOrHandlers) {
                 const newVal = run(def.valueType);
                 return newKey === def.keyType && newVal === def.valueType
                     ? s
-                    : (0,util.clone)(s, { ...def, keyType: newKey, valueType: newVal });
+                    : util.clone(s, { ...def, keyType: newKey, valueType: newVal });
             }
             case "set": {
                 const newVal = run(def.valueType);
-                return newVal === def.valueType ? s : (0,util.clone)(s, { ...def, valueType: newVal });
+                return newVal === def.valueType ? s : util.clone(s, { ...def, valueType: newVal });
             }
             case "union": {
                 const oldOptions = def.options;
@@ -11558,14 +11558,14 @@ function visit(schema, fnOrHandlers) {
                         changed = true;
                     newOptions.push(mapped);
                 }
-                return changed ? (0,util.clone)(s, { ...def, options: newOptions }) : s;
+                return changed ? util.clone(s, { ...def, options: newOptions }) : s;
             }
             case "intersection": {
                 const newLeft = run(def.left);
                 const newRight = run(def.right);
                 return newLeft === def.left && newRight === def.right
                     ? s
-                    : (0,util.clone)(s, { ...def, left: newLeft, right: newRight });
+                    : util.clone(s, { ...def, left: newLeft, right: newRight });
             }
             case "optional":
             case "nullable":
@@ -11577,26 +11577,26 @@ function visit(schema, fnOrHandlers) {
             case "promise":
             case "success": {
                 const newInner = run(def.innerType);
-                return newInner === def.innerType ? s : (0,util.clone)(s, { ...def, innerType: newInner });
+                return newInner === def.innerType ? s : util.clone(s, { ...def, innerType: newInner });
             }
             case "pipe": {
                 const newIn = run(def.in);
                 const newOut = run(def.out);
-                return newIn === def.in && newOut === def.out ? s : (0,util.clone)(s, { ...def, in: newIn, out: newOut });
+                return newIn === def.in && newOut === def.out ? s : util.clone(s, { ...def, in: newIn, out: newOut });
             }
             case "function": {
                 const newInput = run(def.input);
                 const newOutput = run(def.output);
                 return newInput === def.input && newOutput === def.output
                     ? s
-                    : (0,util.clone)(s, { ...def, input: newInput, output: newOutput });
+                    : util.clone(s, { ...def, input: newInput, output: newOutput });
             }
             case "lazy": {
                 // Invoking the getter here would trip the cycle check, so lazy nodes always re-clone.
                 const original = def.getter;
                 // Drop the memo, or it shadows the new getter forever.
                 const { _cachedInner, ...rest } = def;
-                return (0,util.clone)(s, { ...rest, getter: () => run(original()) });
+                return util.clone(s, { ...rest, getter: () => run(original()) });
             }
             // A leaf by choice: `parts` are regex fragments, not data positions.
             case "template_literal":
@@ -11655,7 +11655,7 @@ function withChecks(side, checks) {
     if (!checks?.length)
         return side;
     const def = side._zod.def;
-    return (0,util.clone)(side, (0,util.mergeDefs)(def, { checks: [...(def.checks ?? []), ...checks] }), { parent: true });
+    return util.clone(side, util.mergeDefs(def, { checks: [...(def.checks ?? []), ...checks] }), { parent: true });
 }
 /** The out side, carrying the pipe's own checks: those run against the decoded value, which is what `out` produces. */
 function outSide(def) {

@@ -155,7 +155,7 @@ _REGLAS = [
      ['Devuelve el archivo a su carpeta original con su nombre de siempre (o suéltalo otra vez en la ventana de CineCaptions).',
       'Si el archivo está en una unidad externa o de red, comprueba que esté conectada.',
       'Vuelve a pulsar GO.'], 'bloquea'),
-    (r'no devolvi[oó] palabras|sin voz|no hay voz',
+    (r'no devolvi[oó] palabras|sin voz|no hay voz|no tiene sonido',
      'No se oyó voz en el audio',
      'La transcripción terminó sin encontrar palabras: el audio está vacío, solo tiene música o ruido, o es otro idioma del elegido.',
      ['Comprueba que el video suena y que se oye a alguien hablando.',

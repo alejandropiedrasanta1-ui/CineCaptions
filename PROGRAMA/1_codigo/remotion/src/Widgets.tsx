@@ -268,7 +268,10 @@ export const ContadorMC: React.FC<{ valor: number; sufijo?: string; prefijo?: st
   const R = useResorte();
   const q = suave((t - 0.25) / 1.4);
   const r = 230 * U, grosor = 34 * U;
-  const n = Math.round(valor * q);
+  // v6.12: con su decimal («7,5 %» salía «8 %») y, en un porcentaje, el anillo lleno en ESA proporción (un 10 % se veía casi completo)
+  const dec = Number.isInteger(valor) ? 0 : 1;
+  const n = Number((valor * q).toFixed(dec));
+  const lleno = sufijo.trim() === '%' ? Math.max(0.005, clamp(valor / 100)) : 0.92;
   const entra = R(0.05, { damping: 13, stiffness: 140 });
   const [ar, ag, ab] = rgb(acento);
   const circ = 2 * Math.PI * r;
@@ -279,11 +282,11 @@ export const ContadorMC: React.FC<{ valor: number; sufijo?: string; prefijo?: st
         <svg width={2 * r + 120 * U} height={2 * r + 120 * U} style={{ position: 'absolute', inset: 0, transform: 'rotate(-90deg)' }}>
           <circle cx={r + 60 * U} cy={r + 60 * U} r={r} fill="none" stroke={T.linea} strokeWidth={grosor} />
           <circle cx={r + 60 * U} cy={r + 60 * U} r={r} fill="none" stroke={acento} strokeWidth={grosor} strokeLinecap="round" strokeDasharray={circ}
-                  strokeDashoffset={circ * (1 - 0.92 * q)} style={{ filter: `drop-shadow(0 0 ${14 * U}px rgba(${ar},${ag},${ab},.6))` }} />
+                  strokeDashoffset={circ * (1 - lleno * q)} style={{ filter: `drop-shadow(0 0 ${14 * U}px rgba(${ar},${ag},${ab},.6))` }} />
         </svg>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ fontFamily: FAMILIA.inter, fontWeight: 800, fontSize: Math.min(150, 760 / Math.max(3, (prefijo + n + sufijo).length)) * U, color: T.tinta, letterSpacing: '-0.04em',
-                        fontVariantNumeric: 'tabular-nums' }}>{prefijo}{n.toLocaleString('es')}{sufijo}</div>
+                        fontVariantNumeric: 'tabular-nums' }}>{prefijo}{n.toLocaleString('es', { minimumFractionDigits: dec, maximumFractionDigits: dec })}{sufijo}</div>
           {etiqueta && <div style={{ marginTop: 6 * U, fontFamily: FAMILIA.inter, fontWeight: 600, fontSize: 38 * U, color: T.suave, opacity: easeOut((t - 0.6) / 0.4) }}>{etiqueta}</div>}
         </div>
       </div>

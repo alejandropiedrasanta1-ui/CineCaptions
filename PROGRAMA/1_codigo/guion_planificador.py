@@ -935,7 +935,9 @@ def _respiro(bloques, fin_video=None, A=AFINADO):
                     else:
                         items = [(x[0], x[1], max(x[2], nuevo)) for x in l[1]]
                     sig['lineas'][n] = (l[0], items) + tuple(l[2:])
-            b['t1'] = round(max(b['t1'], fin), 3)
+            # v6.12: nunca más allá de donde empieza el siguiente: al retrasar un bloque se le daban 0,6 s sin mirar al que venía detrás y, con
+            # habla rápida, se veían DOS pilas de texto a la vez (medido: 83 de 100 videos con algún solape; ahora 0)
+            b['t1'] = round(min(max(b['t1'], fin), max(sig['t0'], b['t0'] + 0.05)), 3)
         else:
             b['t1'] = round(max(b['t1'], min(float(fin_video), quiere) if fin_video else quiere), 3)
 

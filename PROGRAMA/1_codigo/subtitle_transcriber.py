@@ -113,6 +113,17 @@ def precargar_whisper(model_size):
     threading.Thread(target=trabajo, daemon=True, name='whisper-precarga').start()
 
 
+def sin_audio(ruta):
+    """v6.12: ¿el archivo se abre bien y NO trae ninguna pista de sonido? (ante la duda, False). GO probaba los tres motores durante medio minuto y
+    acababa en «tuple index out of range»."""
+    try:
+        import av
+        with av.open(str(ruta)) as c:
+            return not c.streams.audio
+    except Exception:
+        return False
+
+
 def _duracion_segundos(ruta):
     try:
         import av
@@ -164,6 +175,67 @@ def idioma_detectado(palabras=None):
     return _IDIOMA_DETECTADO.get('v') or _idioma_por_palabras(palabras)
 
 
+_PROVISIONAL = {'v': False}
+
+
+def fue_provisional():
+    """v6.12: ¿la última transcripción la hizo Whisper porque Qwen3-ASR no estaba disponible? (cache_voz la repite cuando vuelva)."""
+    return _PROVISIONAL['v']
+
+
+def poner_idioma(codigo):
+    """v6.12: el idioma que se oyó, cuando las palabras salen de la caché de voz."""
+    _IDIOMA_DETECTADO['v'] = str(codigo).lower() if codigo else None
+
+
+def _sin_bucles(palabras, veces=4, ritmo=8.0):
+    """v6.12: los modelos de voz a veces se atascan (música, silencio) y repiten lo mismo decenas de veces en un instante. Una frase de 1 a 8
+    palabras repetida `veces` o más seguidas a un ritmo que nadie puede decir (> `ritmo` palabras por segundo) se queda en una sola vez. Un «no, no,
+    no, no» de verdad (3-5 por segundo) y los estribillos no se tocan."""
+    def nucleo(w):
+        return ''.join(c for c in str(w.get('word', '')).lower() if c.isalnum())
+    claves = [nucleo(w) for w in palabras]
+    salida, i, n = [], 0, len(palabras)
+    while i < n:
+        hecho = False
+        for largo in range(1, 9):
+            patron = claves[i:i + largo]
+            if len(patron) < largo or not any(patron):
+                break
+            k = 1
+            while claves[i + k * largo:i + (k + 1) * largo] == patron:
+                k += 1
+            if k >= veces:
+                fin = i + k * largo
+                dura = max(1e-3, float(palabras[fin - 1]['end']) - float(palabras[i]['start']))
+                if (k * largo) / dura > ritmo:
+                    salida.extend(palabras[i:i + largo])
+                    i = fin
+                    hecho = True
+                    break
+        if not hecho:
+            salida.append(palabras[i])
+            i += 1
+    return salida
+
+
+def _sanear(palabras):
+    """v6.12: lo último de las dos voces: sin bucles y con tiempos usables (ordenados, nunca negativos ni con final antes del principio)."""
+    limpias = _sin_bucles(palabras or [])
+    if len(limpias) != len(palabras or []):
+        _al_registro('info', f'Voz: quité {len(palabras) - len(limpias)} palabras repetidas en bucle por el modelo.', 'voz')
+    anterior = 0.0
+    for i, w in enumerate(limpias):
+        ini = max(anterior, float(w.get('start') or 0.0))
+        fin = float(w.get('end') or 0.0)
+        if fin - ini < 0.02:                         # (duración nula: el alineador mide de 80 en 80 ms) → hasta la siguiente, 0,12 s como mucho
+            tope = float(limpias[i + 1].get('start') or 0.0) if i + 1 < len(limpias) else ini + 0.12
+            fin = max(ini + 0.04, min(ini + 0.12, tope))
+        w['start'], w['end'] = round(ini, 3), round(fin, 3)
+        anterior = ini
+    return limpias
+
+
 def olvidar_idioma():
     """v6.10: el idioma que detectó Whisper se guardaba para siempre: un GO con la voz de la caché, con Qwen o con subtítulos importados
     devolvía el idioma del video ANTERIOR (un video en español tras uno en inglés se corregía y planificaba como inglés). GO lo olvida antes
@@ -188,7 +260,8 @@ def transcribe(media_path: str, source_lang: str, model_size: str, progress_call
     v5.1: primero el motor Qwen3-ASR (motor_voz) si esta instalado y sabe
     medir este idioma; si no esta o falla, Whisper como siempre.
     """
-    olvidar_idioma()                       # v6.10: el de un video anterior no vale para este (Qwen no lo pone)
+    olvidar_idioma()                       # v6.10: el de un video anterior no vale para este
+    _PROVISIONAL['v'] = False
     ya_aviso = {'modelo': False}
 
     def _avisar(texto):
@@ -203,16 +276,25 @@ def transcribe(media_path: str, source_lang: str, model_size: str, progress_call
         usar_qwen = motor_voz.motor_para(source_lang) == 'qwen3'
     except Exception:
         usar_qwen = False
+    if not usar_qwen:
+        try:
+            _PROVISIONAL['v'] = motor_voz.en_espera_de_qwen(source_lang)
+        except Exception:
+            pass
     if usar_qwen:
         try:
+            motor_voz.ULTIMO_IDIOMA['v'] = None
             palabras = motor_voz.transcribir(media_path, source_lang, progress_callback=progress_callback,
                                              model_loaded_callback=model_loaded_callback,
                                              status_callback=status_callback, contexto=contexto)
             if palabras:
-                return palabras
+                _IDIOMA_DETECTADO['v'] = motor_voz.ULTIMO_IDIOMA['v']          # v6.12: lo dice el propio motor (antes solo se contaban palabras)
+                return _sanear(palabras)
             _avisar(tr('Qwen3-ASR no devolvió palabras; pruebo con Whisper.'))
         except Exception as e:
             _avisar(tr('El motor Qwen3-ASR falló ({e}); sigo con Whisper.', e=str(e)[:200]))
+            if not isinstance(e, motor_voz.IdiomaSinTiempos):              # v6.12: un fallo suyo de un momento: lo de Whisper es provisional
+                _PROVISIONAL['v'] = True
         if progress_callback:
             progress_callback(0.0)
 
@@ -237,7 +319,7 @@ def transcribe(media_path: str, source_lang: str, model_size: str, progress_call
         if not isinstance(resultado, dict):
             raise RuntimeError('El motor auxiliar devolvió una respuesta inválida.')
         _IDIOMA_DETECTADO['v'] = str(resultado.get('idioma') or '').lower() or None
-        palabras = resultado.get('palabras') or []
+        palabras = _sanear(resultado.get('palabras') or [])
         print(f"Idioma detectado/usado: {_IDIOMA_DETECTADO['v']}  ({len(palabras)} palabras)")
         _al_registro('info', f"Voz: Whisper {resultado.get('modelo', tamano)} en {device.upper()} · idioma {_IDIOMA_DETECTADO['v']} · {len(palabras)} palabras", 'voz')
         return palabras
@@ -273,8 +355,9 @@ def transcribe(media_path: str, source_lang: str, model_size: str, progress_call
     for tamano in ESCALERA_MODELOS_MEMORIA:
         if progress_callback:
             progress_callback(0.0)
-        _avisar(tr("Poca memoria: reintento con el modelo '{tamano}' (la transcripción puede ser algo menos fina).",
-                   tamano=tamano))
+        if primer_error is None:                           # (v6.12: solo si de verdad fue la memoria: con otro fallo, «Poca memoria» despistaba)
+            _avisar(tr("Poca memoria: reintento con el modelo '{tamano}' (la transcripción puede ser algo menos fina).",
+                       tamano=tamano))
         try:
             return _transcribir_con('cpu', 'int8', tamano=tamano,
                                     local_only=True)

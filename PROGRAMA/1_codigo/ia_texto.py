@@ -78,8 +78,9 @@ def script():
 
 
 def disponible():
+    # v6.12: y que alguna SIGA en el disco (listo.json solo dice que un día se instaló; ver motor_voz.falta_de_voz)
     info = motor_voz.info_instalado()
-    return bool(info and info.get('modelo_texto'))
+    return bool(info and info.get('modelo_texto') and motor_voz.modelos_texto_descargados())
 
 
 def activa():
@@ -233,7 +234,7 @@ def _rango(modelo):
 def _respaldos(modelo):
     """v5.46: si `modelo` falla, las de debajo que estén descargadas (Gemma 4 E4B → Qwen3-1.7B; v6.02: sin Qwen3.5-4B)."""
     hay = motor_voz.modelos_texto_descargados()
-    return [m for m in hay if _rango(m) > _rango(modelo) and m != '4B'] or (['1.7B'] if modelo != '1.7B' else [])
+    return [m for m in hay if _rango(m) > _rango(modelo) and m != '4B']          # (v6.12: solo las que están: cargar ya no descarga)
 
 
 _SIN_PRECARGA = [False]           # v5.56: este GO no correrá el modelo (Temas 1/3 sin la PRO): no cargarlo en segundo plano
@@ -327,6 +328,21 @@ def _guardar_cache(clave, datos):
         pass
 
 
+def _otro_modelo(modelo):
+    """v6.12: el modelo que de verdad contestó si no fue `modelo` (el grande falló y _consulta pasó al ligero), o None."""
+    usado = _PREFERIDO['m']
+    return usado if usado and usado != modelo else None
+
+
+def _guardar_modo(archivo, datos):
+    """v6.12: la caché de escenas, perfil y motions (con archivos_seguros; el tope de _CACHE_MAX vale para todas juntas)."""
+    try:
+        import archivos_seguros
+        archivos_seguros.escribir_json(archivo, datos)
+    except Exception:
+        pass
+
+
 def _sin_traducciones(textos, resultado, idioma):
     """v5.4.51: la IA a veces «corrige» TRADUCIENDO (en un vídeo en inglés, «effects» -> «efectos»). Con el diccionario del idioma: si la palabra
     original existe en ese idioma y la «corrección» no, no es una corrección y se descarta."""
@@ -354,7 +370,7 @@ def en_cache(palabras, idioma='es', modo=None):
     """v5.56: ¿analizar() reutilizaría su resultado guardado? (la ETA de GO no cuenta entonces el tiempo del modelo). Nunca lanza."""
     try:
         textos = [str(p.get('word', '')).strip() for p in palabras]
-        return _leer_cache(_clave_cache(textos, idioma, modo, motor_voz.modelo_texto())) is not None
+        return _leer_cache(_clave_cache(textos, idioma, modo, _PREFERIDO['m'] or motor_voz.modelo_texto())) is not None
     except Exception:
         return False
 
@@ -365,7 +381,7 @@ def analizar(palabras, idioma='es', progreso=None, estado=None, modo=None):
     textos = [str(p.get('word', '')).strip() for p in palabras]
     clave = None
     try:
-        clave = _clave_cache(textos, idioma, modo, motor_voz.modelo_texto())
+        clave = _clave_cache(textos, idioma, modo, _PREFERIDO['m'] or motor_voz.modelo_texto())
         guardado = _leer_cache(clave)
         if guardado is not None:
             r0 = _reg()
@@ -439,7 +455,9 @@ def analizar(palabras, idioma='es', progreso=None, estado=None, modo=None):
         _FALLOS['n'], _FALLOS['avisado'] = 0, False
         datos = json.loads(Path(salida).read_text(encoding='utf-8'))
         if clave:
-            _guardar_cache(clave, datos)
+            # v6.12: con la huella del modelo que DE VERDAD respondió: lo del ligero (cuando el grande falló) se guardaba como si fuera del grande y
+            # ese video ya no volvía a pasar por el bueno
+            _guardar_cache(_clave_cache(textos, idioma, modo, m), datos)
         return _sin_traducciones(textos, _resultado_de_datos(datos), idioma)
     finally:
         for f in (entrada, salida):
@@ -449,6 +467,48 @@ def analizar(palabras, idioma='es', progreso=None, estado=None, modo=None):
                 pass
 
 
+def _consulta(datos, nombre, cargando, estado=None, timeout=600):
+    """v6.12: un pedido a la IA de texto en uno de sus modos (escenas, revisar, perfil, motions): → (respuesta, '') o (None, motivo). Lo que cada uno
+    repetía por su lado y, sobre todo, lo que solo hacía analizar(): si el modelo grande falla (memoria, archivo dañado) prueba con el ligero antes de
+    rendirse, y si fallan todos cuenta como fallo (dos seguidos = reglas en lo que queda de sesión, en vez de esperar 100 s en cada paso de la PRO)."""
+    fd, entrada = tempfile.mkstemp(prefix=f'cinecaptions_{nombre}_', suffix='.json')
+    os.close(fd)
+    salida = entrada[:-5] + '.out.json'
+    motivo = ''
+    try:
+        Path(entrada).write_text(json.dumps(datos, ensure_ascii=False), encoding='utf-8')
+        modelo = _PREFERIDO['m'] or motor_voz.modelo_texto()
+        for k, m in enumerate([modelo] + _respaldos(modelo)):
+            with _LOCK:
+                s = _SRV['s']
+                if s is None or not s.vivo():
+                    if estado:
+                        estado(cargando if not k else 'La IA de texto falló; pruebo con la de respaldo…')
+                    s = _SRV['s'] = _Servidor(m)
+                try:
+                    ok, motivo = s.pedir(entrada, salida, lambda tipo, t: estado(t) if (estado and tipo == 'ESTADO') else None, timeout=timeout)
+                except Exception as e:
+                    ok, motivo = False, f'{type(e).__name__}: {e}'
+                if not ok:
+                    s.cerrar()
+                    _SRV['s'] = None
+            if ok:
+                if k:
+                    _PREFERIDO['m'] = m
+                _FALLOS['n'], _FALLOS['avisado'] = 0, False
+                return json.loads(Path(salida).read_text(encoding='utf-8')), ''
+        _FALLOS['n'] += 1
+    except Exception as e:
+        motivo = f'{type(e).__name__}: {e}'
+    finally:
+        for f in (entrada, salida):
+            try:
+                os.unlink(f)
+            except OSError:
+                pass
+    return None, str(motivo)[:200]
+
+
 def escenas(bloques, idioma='es', estado=None):
     """v5.4.51, el director de escenas del Tema 5: la IA local lee las frases de los captions (una cadena por bloque) y propone qué ilustrar
     [{'b': índice del bloque, 'tipo', 'datos', 'anclas'}] (motor_texto, modo 'escenas'). [] si no hay IA o falla (el Tema 5 sigue con sus reglas).
@@ -456,7 +516,7 @@ def escenas(bloques, idioma='es', estado=None):
     if not bloques or not disponible() or _FALLOS['n'] >= FALLOS_SEGUIDOS_MAX:
         return []
     textos = [str(b) for b in bloques]
-    modelo = motor_voz.modelo_texto()
+    modelo = _PREFERIDO['m'] or motor_voz.modelo_texto()
     clave = _clave_cache(textos, idioma, 'escenas', modelo)
     archivo = _carpeta_cache() / ('escenas_' + clave + '.json')
     try:
@@ -466,47 +526,18 @@ def escenas(bloques, idioma='es', estado=None):
             return datos['escenas']
     except Exception:
         pass
-    fd, entrada = tempfile.mkstemp(prefix='cinecaptions_escenas_', suffix='.json')
-    os.close(fd)
-    salida = entrada[:-5] + '.out.json'
-    Path(entrada).write_text(json.dumps({'modo': 'escenas', 'idioma': idioma, 'bloques': textos}, ensure_ascii=False), encoding='utf-8')
-    try:
-        with _LOCK:
-            s = _SRV['s']
-            if s is None or not s.vivo():
-                if estado:
-                    estado('Cargando la IA de texto para dirigir las escenas…')
-                s = _Servidor(_PREFERIDO['m'] or modelo)
-                _SRV['s'] = s
-            try:
-                ok, texto = s.pedir(entrada, salida, lambda tipo, t: estado(t) if (estado and tipo == 'ESTADO') else None, timeout=600)
-            except Exception as e:
-                ok, texto = False, f'{type(e).__name__}: {e}'
-            if not ok:
-                s.cerrar()
-                _SRV['s'] = None
-        r = _reg()
-        if not ok:
-            if r:
-                r.aviso(f'El director de escenas (IA) falló: {str(texto)[:200]}; sigo con las reglas.', 'IA de texto')
-            return []
-        datos = json.loads(Path(salida).read_text(encoding='utf-8'))
-        try:
-            import archivos_seguros
-            archivos_seguros.escribir_json(archivo, {'escenas': datos.get('escenas') or [], 'segundos': datos.get('segundos')})
-        except Exception:
-            pass
+    datos, motivo = _consulta({'modo': 'escenas', 'idioma': idioma, 'bloques': textos}, 'escenas', 'Cargando la IA de texto para dirigir las escenas…', estado)
+    r = _reg()
+    if datos is None:
         if r:
-            r.info(f"Director de escenas (IA): {len(datos.get('escenas') or [])} propuestas en {datos.get('segundos')} s.", 'IA de texto')
-        return datos.get('escenas') or []
-    except Exception:
+            r.aviso(f'El director de escenas (IA) falló: {motivo}; sigo con las reglas.', 'IA de texto')
         return []
-    finally:
-        for f in (entrada, salida):
-            try:
-                os.unlink(f)
-            except OSError:
-                pass
+    if _otro_modelo(modelo):                               # v6.12: contestó el ligero: con SU clave (si no, ese video no volvía al grande)
+        archivo = _carpeta_cache() / ('escenas_' + _clave_cache(textos, idioma, 'escenas', _otro_modelo(modelo)) + '.json')
+    _guardar_modo(archivo, {'escenas': datos.get('escenas') or [], 'segundos': datos.get('segundos')})
+    if r:
+        r.info(f"Director de escenas (IA): {len(datos.get('escenas') or [])} propuestas en {datos.get('segundos')} s.", 'IA de texto')
+    return datos.get('escenas') or []
 
 
 CATEGORIAS = ('boda', 'xv', 'fotografia', 'inmobiliaria', 'restaurante', 'cocina', 'negocios', 'finanzas', 'marketing', 'fitness', 'salud', 'belleza',
@@ -519,45 +550,16 @@ def revisar(items, idioma='es', estado=None):
     texto no encaja con lo que se dice (motor_texto, modo 'revisar'). [] si no hay IA o falla: el vigilante sigue con sus reglas."""
     if not items or not disponible() or _FALLOS['n'] >= FALLOS_SEGUIDOS_MAX:
         return []
-    modelo = motor_voz.modelo_texto()
-    fd, entrada = tempfile.mkstemp(prefix='cinecaptions_revisar_', suffix='.json')
-    os.close(fd)
-    salida = entrada[:-5] + '.out.json'
-    Path(entrada).write_text(json.dumps({'modo': 'revisar', 'idioma': idioma, 'items': items}, ensure_ascii=False), encoding='utf-8')
-    try:
-        with _LOCK:
-            s = _SRV['s']
-            if s is None or not s.vivo():
-                if estado:
-                    estado('Cargando la IA de texto para revisar los gráficos…')
-                s = _Servidor(_PREFERIDO['m'] or modelo)
-                _SRV['s'] = s
-            try:
-                ok, texto_r = s.pedir(entrada, salida, lambda tipo, t: estado(t) if (estado and tipo == 'ESTADO') else None, timeout=240)
-            except Exception as e:
-                ok, texto_r = False, f'{type(e).__name__}: {e}'
-            if not ok:
-                s.cerrar()
-                _SRV['s'] = None
-        if not ok:
-            r = _reg()
-            if r:
-                r.aviso(f'La IA no pudo revisar los gráficos: {str(texto_r)[:200]}; el vigilante sigue con sus reglas.', 'IA de texto')
-            return []
-        datos = json.loads(Path(salida).read_text(encoding='utf-8'))
-        malos = [(int(x['i']), str(x.get('motivo') or '')) for x in datos.get('malos') or [] if isinstance(x, dict) and 'i' in x]
-        r = _reg()
+    datos, motivo = _consulta({'modo': 'revisar', 'idioma': idioma, 'items': items}, 'revisar', 'Cargando la IA de texto para revisar los gráficos…', estado, 300)
+    r = _reg()
+    if datos is None:
         if r:
-            r.info(f"Vigilante (IA): revisó {len(items)} gráficos en {datos.get('segundos')} s; {len(malos)} no encajan con lo que se dice.", 'IA de texto')
-        return malos
-    except Exception:
+            r.aviso(f'La IA no pudo revisar los gráficos: {motivo}; el vigilante sigue con sus reglas.', 'IA de texto')
         return []
-    finally:
-        for f in (entrada, salida):
-            try:
-                os.unlink(f)
-            except OSError:
-                pass
+    malos = [(int(x['i']), str(x.get('motivo') or '')) for x in datos.get('malos') or [] if isinstance(x, dict) and 'i' in x]
+    if r:
+        r.info(f"Vigilante (IA): revisó {len(items)} gráficos en {datos.get('segundos')} s; {len(malos)} no encajan con lo que se dice.", 'IA de texto')
+    return malos
 
 
 def perfil(palabras_texto, idioma='es', estado=None):
@@ -568,7 +570,7 @@ def perfil(palabras_texto, idioma='es', estado=None):
         return {}
     import edicion_pro_kit7 as K7
     iconos = K7.iconos_disponibles()
-    modelo = motor_voz.modelo_texto()
+    modelo = _PREFERIDO['m'] or motor_voz.modelo_texto()
     clave = _clave_cache([texto[:6000]], idioma, 'perfil2', modelo)     # v5.5.8: + 'fotos'
     archivo = _carpeta_cache() / ('perfil_' + clave + '.json')
     try:
@@ -578,51 +580,21 @@ def perfil(palabras_texto, idioma='es', estado=None):
             return datos['perfil']
     except Exception:
         pass
-    fd, entrada = tempfile.mkstemp(prefix='cinecaptions_perfil_', suffix='.json')
-    os.close(fd)
-    salida = entrada[:-5] + '.out.json'
-    Path(entrada).write_text(json.dumps({'modo': 'perfil', 'idioma': idioma, 'texto': texto[:6000], 'categorias': list(CATEGORIAS), 'tonos': list(TONOS),
-                                         'iconos': iconos}, ensure_ascii=False), encoding='utf-8')
-    try:
-        with _LOCK:
-            s = _SRV['s']
-            if s is None or not s.vivo():
-                if estado:
-                    estado('Cargando la IA de texto para entender el video…')
-                s = _Servidor(_PREFERIDO['m'] or modelo)
-                _SRV['s'] = s
-            try:
-                ok, texto_r = s.pedir(entrada, salida, lambda tipo, t: estado(t) if (estado and tipo == 'ESTADO') else None, timeout=300)
-            except Exception as e:
-                ok, texto_r = False, f'{type(e).__name__}: {e}'
-            if not ok:
-                s.cerrar()
-                _SRV['s'] = None
-        if not ok:
-            r = _reg()
-            if r:
-                r.aviso(f'La IA no pudo entender de qué va el video: {str(texto_r)[:200]}; sigo sin su perfil.', 'IA de texto')
-            return {}
-        datos = json.loads(Path(salida).read_text(encoding='utf-8'))
-        p = datos.get('perfil') or {}
-        try:
-            import archivos_seguros
-            archivos_seguros.escribir_json(archivo, {'perfil': p, 'segundos': datos.get('segundos')})
-        except Exception:
-            pass
-        r = _reg()
-        if r and p:
-            r.info(f"La IA entiende el video: {p.get('categoria') or '—'} · {p.get('subtema') or '—'} · tono {p.get('tono') or '—'} "
-                   f"({datos.get('segundos')} s).", 'IA de texto')
-        return p
-    except Exception:
+    datos, motivo = _consulta({'modo': 'perfil', 'idioma': idioma, 'texto': texto[:6000], 'categorias': list(CATEGORIAS), 'tonos': list(TONOS),
+                               'iconos': iconos}, 'perfil', 'Cargando la IA de texto para entender el video…', estado, 300)
+    r = _reg()
+    if datos is None:
+        if r:
+            r.aviso(f'La IA no pudo entender de qué va el video: {motivo}; sigo sin su perfil.', 'IA de texto')
         return {}
-    finally:
-        for f in (entrada, salida):
-            try:
-                os.unlink(f)
-            except OSError:
-                pass
+    p = datos.get('perfil') or {}
+    if _otro_modelo(modelo):                               # v6.12: contestó el ligero: con SU clave (si no, ese video no volvía al grande)
+        archivo = _carpeta_cache() / ('perfil_' + _clave_cache([texto[:6000]], idioma, 'perfil2', _otro_modelo(modelo)) + '.json')
+    _guardar_modo(archivo, {'perfil': p, 'segundos': datos.get('segundos')})
+    if r and p:
+        r.info(f"La IA entiende el video: {p.get('categoria') or '—'} · {p.get('subtema') or '—'} · tono {p.get('tono') or '—'} "
+               f"({datos.get('segundos')} s).", 'IA de texto')
+    return p
 
 
 def motions(bloques, idioma='es', estado=None, genero='general', contexto='', solo=None, denso=False, extra=None):
@@ -638,7 +610,7 @@ def motions(bloques, idioma='es', estado=None, genero='general', contexto='', so
     if extra:
         menu.update({str(k): list(v) for k, v in extra.items()})
     iconos = K7.iconos_disponibles()
-    modelo = motor_voz.modelo_texto()
+    modelo = _PREFERIDO['m'] or motor_voz.modelo_texto()
     clave = _clave_cache(textos + [json.dumps(menu, ensure_ascii=False, sort_keys=True), str(contexto or '')], idioma, 'motions_denso' if denso else 'motions', modelo)
     archivo = _carpeta_cache() / ('motions_' + clave + '.json')
     try:
@@ -648,49 +620,20 @@ def motions(bloques, idioma='es', estado=None, genero='general', contexto='', so
             return datos['motions']
     except Exception:
         pass
-    fd, entrada = tempfile.mkstemp(prefix='cinecaptions_motions_', suffix='.json')
-    os.close(fd)
-    salida = entrada[:-5] + '.out.json'
-    Path(entrada).write_text(json.dumps({'modo': 'motions', 'idioma': idioma, 'bloques': textos, 'menu': menu, 'iconos': iconos, 'contexto': str(contexto or ''),
-                                         'denso': bool(denso)},
-                                        ensure_ascii=False), encoding='utf-8')
-    try:
-        with _LOCK:
-            s = _SRV['s']
-            if s is None or not s.vivo():
-                if estado:
-                    estado('Cargando la IA de texto para elegir los motions…')
-                s = _Servidor(_PREFERIDO['m'] or modelo)
-                _SRV['s'] = s
-            try:
-                ok, texto = s.pedir(entrada, salida, lambda tipo, t: estado(t) if (estado and tipo == 'ESTADO') else None, timeout=600)
-            except Exception as e:
-                ok, texto = False, f'{type(e).__name__}: {e}'
-            if not ok:
-                s.cerrar()
-                _SRV['s'] = None
-        r = _reg()
-        if not ok:
-            if r:
-                r.aviso(f'El director de motions (IA) falló: {str(texto)[:200]}; sigo con las reglas.', 'IA de texto')
-            return []
-        datos = json.loads(Path(salida).read_text(encoding='utf-8'))
-        try:
-            import archivos_seguros
-            archivos_seguros.escribir_json(archivo, {'motions': datos.get('motions') or [], 'segundos': datos.get('segundos')})
-        except Exception:
-            pass
+    datos, motivo = _consulta({'modo': 'motions', 'idioma': idioma, 'bloques': textos, 'menu': menu, 'iconos': iconos, 'contexto': str(contexto or ''),
+                               'denso': bool(denso)}, 'motions', 'Cargando la IA de texto para elegir los motions…', estado)
+    r = _reg()
+    if datos is None:
         if r:
-            r.info(f"Director de motions (IA): {len(datos.get('motions') or [])} propuestas en {datos.get('segundos')} s.", 'IA de texto')
-        return datos.get('motions') or []
-    except Exception:
+            r.aviso(f'El director de motions (IA) falló: {motivo}; sigo con las reglas.', 'IA de texto')
         return []
-    finally:
-        for f in (entrada, salida):
-            try:
-                os.unlink(f)
-            except OSError:
-                pass
+    if _otro_modelo(modelo):                               # v6.12: contestó el ligero: con SU clave (si no, ese video no volvía al grande)
+        archivo = _carpeta_cache() / ('motions_' + _clave_cache(textos + [json.dumps(menu, ensure_ascii=False, sort_keys=True), str(contexto or '')], idioma,
+                                                               'motions_denso' if denso else 'motions', _otro_modelo(modelo)) + '.json')
+    _guardar_modo(archivo, {'motions': datos.get('motions') or [], 'segundos': datos.get('segundos')})
+    if r:
+        r.info(f"Director de motions (IA): {len(datos.get('motions') or [])} propuestas en {datos.get('segundos')} s.", 'IA de texto')
+    return datos.get('motions') or []
 
 
 def filtrar_correcciones(palabras, correcciones, idioma='es'):
@@ -971,10 +914,8 @@ def _orto_guardar():
         if len(datos) > TOPE_ORTO:
             for k in list(datos)[:len(datos) - TOPE_ORTO]:
                 datos.pop(k, None)
-        ARCHIVO_ORTO.parent.mkdir(parents=True, exist_ok=True)
-        temporal = ARCHIVO_ORTO.with_suffix('.tmp')
-        temporal.write_text(json.dumps(datos, ensure_ascii=False), encoding='utf-8')
-        temporal.replace(ARCHIVO_ORTO)
+        import archivos_seguros
+        archivos_seguros.escribir_json(ARCHIVO_ORTO, datos)
     except Exception:
         pass
 
@@ -1002,12 +943,14 @@ def correcciones_ortografia(palabras, idioma='es', al_avanzar=None):
     trozos = _trozos_para_orto(palabras)
     for k, (desde, hasta) in enumerate(trozos):
         sub = [dict(w) for w in palabras[desde:hasta]]
-        clave = hashlib.sha1((idioma + '' + ''.join(str(w.get('word', '')) for w in sub)).encode('utf-8')).hexdigest()[:24]
+        clave = hashlib.sha1((idioma + '|6.12|' + ''.join(str(w.get('word', '')) for w in sub)).encode('utf-8')).hexdigest()[:24]
         if clave in datos:
             local = {int(i): t for i, t in datos[clave].items()}
         else:
             r = analizar(sub, idioma, modo='ortografia')
-            local = {int(i): t for i, t in (r.get('correcciones') or {}).items()}
+            # v6.12: con el mismo filtro que GO (filtrar_correcciones): el corrector de Creativo aceptaba lo que GO ya descartaba («otros» → «otras»,
+            # nombres propios reescritos, «del» → «de»)
+            local = {int(i): t for i, t in filtrar_correcciones(sub, r.get('correcciones') or {}, idioma).items()}
             datos[clave] = {str(i): t for i, t in local.items()}
             nuevos += 1
         for i, t in local.items():
@@ -1074,6 +1017,51 @@ def roles_inteligentes(palabras, idioma='es', pesos=None, tamanos=None, peso_con
     return [None if roles.get(i, 'base') == 'base' else roles[i] for i in range(len(palabras))]
 
 
+_NEGACIONES = {'no', 'nunca', 'jamas', 'jamás', 'nada', 'sin', 'tampoco', 'ni', 'not', 'never', 'without', "don't", "isn't", "doesn't", 'não', 'nao', 'sem',
+               'pas', 'jamais', 'sans', 'non', 'mai', 'senza', 'nicht', 'kein', 'keine', 'ohne', 'nie'}
+
+
+def _negada(palabras, i):
+    """v6.12: ¿se niega esa palabra en su frase («para nada es gratis», «no es amor»)? Su emoji diría lo contrario de lo que se dice."""
+    for j in range(i - 1, max(-1, i - 4), -1):
+        w = palabras[j]
+        if w.get('fin_frase') or str(w.get('word', '')).rstrip('"»”)').endswith(('.', '!', '?', '…', ',', ';', ':')):
+            return False
+        if str(w.get('word', '')).strip(SIGNOS).lower() in _NEGACIONES:
+            return True
+    return False
+
+
+def _es_del_catalogo(palabra, eid, idioma):
+    """v6.12: ¿el emoji se llama como la palabra? En español e inglés, por un trozo ENTERO de su nombre (antes bastaban 4 letras dentro del nombre en
+    inglés: «parte» → part_alternation_mark 〽️, «línea» → dotted_line_face, y en francés, italiano o alemán no pasaba ninguno); en cualquier idioma,
+    porque la palabra es una de sus claves tal cual."""
+    import emojis_conceptos as EC
+    nucleo = EC.plegar(palabra)
+    try:
+        import emojis
+        if str(idioma or '')[:2] in ('fr', 'it', 'ca'):
+            nucleo = emojis._ELISION.sub('', nucleo)
+    except Exception:
+        pass
+    if len(nucleo) < 3 or nucleo in _POCO_CLARAS:
+        return False
+    if len(nucleo) > 3 and nucleo in str(eid).split('_'):
+        return True
+    try:
+        claves = emojis.por_id(eid) or {}
+        propias = claves.get('claves') or claves.get('keywords') or {}
+        if isinstance(propias, dict):
+            propias = propias.get(str(idioma or 'es')[:2]) or []
+        return any(EC.plegar(c) == nucleo for c in propias)
+    except Exception:
+        return False
+
+
+_POCO_CLARAS = {'parte', 'linea', 'medio', 'point', 'punto', 'line', 'part', 'mark', 'button', 'hand', 'face', 'sign', 'banda', 'claro', 'partido', 'large',
+                'small', 'medium', 'right', 'left', 'open', 'dans', 'sono', 'with', 'down', 'over', 'back'}
+
+
 def emojis_sin_ia(palabras, roles, idioma='es', cada=10):
     """Sin la IA: emojis por las claves del catalogo en las principales, con
     la misma densidad viral (uno cada ~10 palabras, nunca seguidos)."""
@@ -1090,10 +1078,9 @@ def emojis_sin_ia(palabras, roles, idioma='es', cada=10):
         eid = EC.concepto(w.get('word', ''))
         if eid is None:
             ids = emojis.sugerir(w.get('word', ''), idioma, limite=1)
-            nucleo = EC.plegar(w.get('word', ''))
-            if ids and len(nucleo) >= 4 and nucleo[:4] in ids[0].replace('_', ''):
+            if ids and _es_del_catalogo(w.get('word', ''), ids[0], idioma):
                 eid = ids[0]
-        if eid and emojis.por_id(eid) is not None:
+        if eid and emojis.por_id(eid) is not None and not _negada(palabras, i):
             propuestos[i] = eid
             ultimo = i
     return propuestos

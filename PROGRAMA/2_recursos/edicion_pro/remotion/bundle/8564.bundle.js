@@ -1,18 +1,18 @@
 "use strict";
 (Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = [])).push([[8564],{
 
-/***/ 991
+/***/ 4743
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   j: () => (/* binding */ GAUSSIAN_BLUR_WEBGPU_SHADER)
 /* harmony export */ });
-/* harmony import */ var _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9992);
+/* harmony import */ var _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(6865);
 
 
 // src/gaussian-blur-webgpu-shader.ts
 var GAUSSIAN_BLUR_WEBGPU_SHADER = `
-${_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
+${_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WEBGPU_MULTIPASS_BINDINGS */ .NK}
 struct Params { resolution: vec2f, direction: vec2f, values: vec4f, startEnd: vec4f, radial: vec4f, }
 fn radiusAt(uv: vec2f) -> f32 {
  let mode = params.values.y;
@@ -24,9 +24,9 @@ fn radiusAt(uv: vec2f) -> f32 {
   let progress = clamp(dot(uv - params.startEnd.xy, gradient) / lengthSq, 0.0, 1.0);
   return max(0.0, mix(params.values.z, params.values.w, progress));
  }
- let radii = params.startEnd.zw * params.resolution * 0.5;
+ let radii = params.startEnd.zw * effectGeometry.contentRect.zw * 0.5;
  if (radii.x <= 0.0000001 || radii.y <= 0.0000001) {return max(0.0, params.values.z);}
- let delta = (uv - params.startEnd.xy) * params.resolution;
+ let delta = (uv - params.startEnd.xy) * effectGeometry.contentRect.zw;
  let angle = radians(params.radial.x);
  let c = cos(angle); let s = sin(angle);
  let local = vec2f(c * delta.x + s * delta.y, -s * delta.x + c * delta.y);
@@ -37,7 +37,7 @@ fn radiusAt(uv: vec2f) -> f32 {
  return max(0.0, mix(params.values.z, params.values.w, progress));
 }
 @fragment fn fragment(input: VertexOutput) -> @location(0) vec4f {
- let radius = radiusAt(input.uv);
+ let radius = radiusAt(textureUvToElementUv(input.uv, params.resolution));
  if (radius <= 0.0) {return textureSampleLevel(source, sourceSampler, input.uv, 0);}
  let halfKernel = i32(clamp(ceil(radius / 2.0), 4.0, 32.0));
  let stride = radius / f32(halfKernel);
@@ -122,7 +122,7 @@ var assertOptionalFiniteNumber = (value, name) => {
   if (value === undefined) {
     return;
   }
-  ;(0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
+  (0,_index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_0__/* .assertRequiredFiniteNumber */ .c1)(value, name);
 };
 var validateUnitInterval = (value, name) => {
   if (value < 0) {
@@ -168,9 +168,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   radialProgressiveBlur: () => (/* binding */ radialProgressiveBlur)
 /* harmony export */ });
-/* harmony import */ var _index_jax6y7mf_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(2640);
-/* harmony import */ var _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(9992);
-/* harmony import */ var _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(991);
+/* harmony import */ var _index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(8777);
+/* harmony import */ var _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6865);
+/* harmony import */ var _index_b6b9k69d_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(4743);
 /* harmony import */ var _index_wxhvgv2s_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(8197);
 /* harmony import */ var _index_4fvp93ps_mjs__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(4075);
 /* harmony import */ var remotion__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(3947);
@@ -200,6 +200,7 @@ var buildRadialProgressiveBlurFs = (direction) => {
   const dirVec = direction === "horizontal" ? "vec2(1.0, 0.0)" : "vec2(0.0, 1.0)";
   return `#version 300 es
 precision highp float;
+${_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .EFFECT_COORDINATES_GLSL */ .lI}
 
 in vec2 vUv;
 out vec4 fragColor;
@@ -220,13 +221,13 @@ const float TARGET_SAMPLE_DISTANCE_PX = 2.0;
 const vec2 DIRECTION = ${dirVec};
 
 float progressiveRadius(vec2 uv) {
-	vec2 radii = vec2(uWidth / uTexelSize.x, uHeight / uTexelSize.y) * 0.5;
+	vec2 radii = vec2(uWidth, uHeight) * uContentRect.zw * 0.5;
 
 	if (radii.x <= 0.0000001 || radii.y <= 0.0000001) {
 		return max(0.0, uStartBlur);
 	}
 
-	vec2 delta = (uv - uCenter) / uTexelSize;
+	vec2 delta = (uv - uCenter) * uContentRect.zw;
 	float angle = radians(uRotation);
 	float c = cos(angle);
 	float s = sin(angle);
@@ -244,7 +245,7 @@ float progressiveRadius(vec2 uv) {
 
 void main() {
 	// Public UV coordinates use top-left origin, matching canvas/CSS coordinates.
-	float radius = progressiveRadius(vec2(vUv.x, 1.0 - vUv.y));
+	float radius = progressiveRadius(textureUvToElementUv(vec2(vUv.x, 1.0 - vUv.y), uEffectTextureSize));
 	if (radius <= 0.0) {
 		fragColor = texture(uSource, vUv);
 		return;
@@ -321,6 +322,8 @@ var createProgram = (gl, vertexSource, fragmentSource) => {
 };
 var getUniforms = (gl, program) => ({
   uSource: gl.getUniformLocation(program, "uSource"),
+  uContentRect: gl.getUniformLocation(program, "uContentRect"),
+  uEffectTextureSize: gl.getUniformLocation(program, "uEffectTextureSize"),
   uTexelSize: gl.getUniformLocation(program, "uTexelSize"),
   uCenter: gl.getUniformLocation(program, "uCenter"),
   uWidth: gl.getUniformLocation(program, "uWidth"),
@@ -460,8 +463,10 @@ var setUniforms = ({
   uniforms,
   width,
   height,
+  contentRect,
   params
 }) => {
+  (0,_index_h8garhk2_mjs__WEBPACK_IMPORTED_MODULE_0__/* .setEffectCoordinateUniforms */ .zl)(gl, uniforms.uContentRect, uniforms.uEffectTextureSize, contentRect, width, height);
   if (uniforms.uSource)
     gl.uniform1i(uniforms.uSource, 0);
   if (uniforms.uTexelSize)
@@ -492,6 +497,7 @@ var applyRadialProgressiveBlur = ({
   source,
   width,
   height,
+  contentRect,
   params,
   flipSourceY
 }) => {
@@ -524,6 +530,7 @@ var applyRadialProgressiveBlur = ({
     uniforms: state.horizontal,
     width,
     height,
+    contentRect,
     params
   });
   drawFullscreenQuad(state);
@@ -536,6 +543,7 @@ var applyRadialProgressiveBlur = ({
     uniforms: state.vertical,
     width,
     height,
+    contentRect,
     params
   });
   drawFullscreenQuad(state);
@@ -654,19 +662,19 @@ var validateRadialProgressiveBlurParams = (params) => {
 var radialProgressiveBlur = createEffect({
   type: "dev.remotion.effects.radialProgressiveBlur",
   label: "radialProgressiveBlur()",
-  documentationLink: "https://www.remotion.dev/docs/effects/radial-progressive-blur",
+  documentationLink: "https://www.remotion.dev/effects/radial-progressive-blur",
   calculateKey: (params) => {
     const r = resolveRadialProgressiveBlurParams(params);
     return `radial-progressive-blur-${r.center.join(":")}-${r.width}-${r.height}-${r.rotation}-${r.start}-${r.startBlur}-${r.endBlur}`;
   },
   implementations: {
     webgpu: remotion__WEBPACK_IMPORTED_MODULE_5__.Internals.createEffectImplementation({
-      setup: (target) => (0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "radial-progressive-blur"),
+      setup: (target) => (0,_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .setupWebGpuMultipass */ .SB)(target, "radial-progressive-blur"),
       apply: ({ source, width, height, params, state, gpuDevice }) => {
         if (!gpuDevice)
           throw new Error("A WebGPU device is required for this effect");
         const r = resolveRadialProgressiveBlurParams(params);
-        (0,_index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
+        (0,_index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .applyWebGpuMultipass */ .JM)({
           auxiliarySource: null,
           state,
           source,
@@ -675,7 +683,7 @@ var radialProgressiveBlur = createEffect({
           device: gpuDevice,
           passes: [
             {
-              shader: _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
+              shader: _index_b6b9k69d_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
               uniforms: new Float32Array([
                 width,
                 height,
@@ -697,7 +705,7 @@ var radialProgressiveBlur = createEffect({
               secondary: -1
             },
             {
-              shader: _index_gd60myem_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
+              shader: _index_b6b9k69d_mjs__WEBPACK_IMPORTED_MODULE_2__/* .GAUSSIAN_BLUR_WEBGPU_SHADER */ .j,
               uniforms: new Float32Array([
                 width,
                 height,
@@ -721,14 +729,23 @@ var radialProgressiveBlur = createEffect({
           ]
         });
       },
-      cleanup: _index_jnsc8c9z_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
+      cleanup: _index_p12tm3v4_mjs__WEBPACK_IMPORTED_MODULE_1__/* .cleanupWebGpuMultipass */ .$h
     }),
     webgl2: remotion__WEBPACK_IMPORTED_MODULE_5__.Internals.createEffectImplementation({
       setup: (target) => setupRadialProgressiveBlur(target),
-      apply: ({ source, width, height, params, state, flipSourceY }) => {
+      apply: ({
+        source,
+        width,
+        height,
+        contentRect,
+        params,
+        state,
+        flipSourceY
+      }) => {
         const r = resolveRadialProgressiveBlurParams(params);
         applyRadialProgressiveBlur({
           state,
+          contentRect,
           source,
           width,
           height,

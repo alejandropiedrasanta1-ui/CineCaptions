@@ -173,6 +173,9 @@ def _clip_sano(ruta, dur_esperada=None, alfa=True):
         return False, f'no se abre ({type(e).__name__})'
 
 
+CARPETA_PRO = Path.home() / 'DaVinciSubtitles' / 'edicion_pro'          # (solo lo que hace la app se borra; un clip del usuario, nunca)
+
+
 def revisar_clips(graficos, fps=30.0):
     """Quita de `graficos` (la lista que va a colocar_pro) las animaciones rotas o vacías y los .ograf incompletos."""
     avisos, buenos = [], []
@@ -195,6 +198,11 @@ def revisar_clips(graficos, fps=30.0):
             ok, motivo = _clip_sano(ruta, g.get('dur'), alfa=bool(g.get('alfa')))
             if not ok:
                 avisos.append(f"quité «{g.get('nombre')}»: {motivo}")
+                if CARPETA_PRO in ruta.parents:              # v6.12: y del disco: si no, el siguiente GO lo volvía a coger de la caché, igual de roto
+                    try:
+                        ruta.unlink()
+                    except OSError:
+                        pass
                 continue
         buenos.append(g)
     graficos[:] = buenos

@@ -145,8 +145,10 @@ def _es_cifra(pal, k):
     t = pal[k]['texto'].strip('.,;:!?¡¿"' + "'")
     if t.isdigit() and len(t) <= 4:
         return True
-    v = PL.NUM_PALABRAS.get(PL.plegar(t))
-    return isinstance(v, int) and 2 <= v <= 99 and PL.plegar(t) not in PL._NO_CIFRA
+    import numeros_hablados
+    a = max(0, k - 4)                      # v6.12: solo si es el número ENTERO («doscientos cincuenta» no es un 50)
+    g = next((g for g in numeros_hablados.grupos([p['texto'] for p in pal[a:k + 5]]) if g['ini'] <= k - a < g['fin']), None)
+    return bool(g and g['letra'] and g['fin'] - g['ini'] == 1 and 2 <= g['valor'] <= 99) and PL.plegar(t) not in PL._NO_CIFRA
 
 
 def _cifra_con_nombre(pal, bloque):

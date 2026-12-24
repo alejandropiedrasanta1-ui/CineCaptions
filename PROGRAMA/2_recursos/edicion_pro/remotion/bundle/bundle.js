@@ -7,8 +7,9 @@
 "use strict";
 
 // EXTERNAL MODULE: ./node_modules/react/index.js
-var react_namespaceFn = () => {
-	return __webpack_require__(6540);
+let react;
+const react_namespaceFn = (react_uncached) => {
+	return react_uncached ? __webpack_require__(6540) : react || (react = __webpack_require__(6540));
 };
 
 // MODULE: ./node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js
@@ -24,7 +25,7 @@ var use_sync_external_store_shim_production_namespaceFn = /*#__PURE__*/__webpack
  */
 
 
-var React = (react_namespaceFn());
+var React = (react_namespaceFn(1));
 function is(x, y) {
   return (x === y && (0 !== x || 1 / x === 1 / y)) || (x !== x && y !== y);
 }
@@ -95,7 +96,7 @@ var with_selector_production_namespaceFn = /*#__PURE__*/__webpack_require__.cw((
  */
 
 
-var React = (react_namespaceFn()),
+var React = (react_namespaceFn(1)),
   shim = (shim_namespaceFn());
 function is(x, y) {
   return (x === y && (0 !== x || 1 / x === 1 / y)) || (x !== x && y !== y);
@@ -484,7 +485,7 @@ __webpack_require__.d(three_module_namespaceObject, {
   R11_EAC_Format: () => ((/* inlined export .R11_EAC_Format */37488)),
   RED_GREEN_RGTC2_Format: () => ((/* inlined export .RED_GREEN_RGTC2_Format */36285)),
   RED_RGTC1_Format: () => ((/* inlined export .RED_RGTC1_Format */36283)),
-  REVISION: () => ((/* inlined export .REVISION */"187")),
+  REVISION: () => ((/* inlined export .REVISION */"188")),
   RG11_EAC_Format: () => ((/* inlined export .RG11_EAC_Format */37490)),
   RGBADepthPacking: () => ((/* inlined export .RGBADepthPacking */3201)),
   RGBAFormat: () => ((/* inlined export .RGBAFormat */1023)),
@@ -708,7 +709,7 @@ const useU = () => {
 const useResorte = () => {
   const frame = (0,esm/* useCurrentFrame */.UC)();
   const { fps } = (0,esm/* useVideoConfig */.Bk)();
-  return (t0, config = {}) => (0,esm/* spring */.oz)({ frame: frame - Math.round(t0 * fps), fps, config: { damping: 14, stiffness: 160, mass: 1, ...config } });
+  return (t0, config = {}) => esm/* spring */.oz({ frame: frame - Math.round(t0 * fps), fps, config: { damping: 14, stiffness: 160, mass: 1, ...config } });
 };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const rgb = (hex) => {
@@ -780,7 +781,7 @@ const Ubicacion = ({ pais, nombre, kicker = "UBICACI\xD3N", acento = "#c9a46a", 
   const pin = S(1.05, { damping: 9, stiffness: 180 });
   const carta = S(1.25, { damping: 15, stiffness: 140 });
   const nombreTxt = (nombre || (p == null ? void 0 : p.es) || iso.toUpperCase()).toUpperCase();
-  const entra = (0,esm/* interpolate */.GW)(t, [0, 0.35], [0, 1], { extrapolateRight: "clamp" });
+  const entra = esm/* interpolate */.GW(t, [0, 0.35], [0, 1], { extrapolateRight: "clamp" });
   return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { opacity: 1 - q, transform: `scale(${1 - 0.04 * q})` }, children: /* @__PURE__ */ (0,jsx_runtime.jsxs)(esm/* AbsoluteFill */.H1, { style: {
     background: `radial-gradient(120% 80% at 50% 35%, rgba(${ar},${ag},${ab},0.22), rgba(${ar},${ag},${ab},0) 60%), ${fondo}`,
     // base OPACA debajo
@@ -1079,7 +1080,7 @@ const Capitulos = ({ capitulos = "Maquillaje,Ceremonia,Fiesta,El show", actual =
   const lista = capitulos.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 6);
   const entra = S(0.05, { damping: 16 });
   const ancho = Math.min(W * 0.9, 220 * U * lista.length), paso = ancho / Math.max(1, lista.length - 1 || 1);
-  const avance = clamp((0,esm/* interpolate */.GW)(t, [0.4, 1.4], [Math.max(0, actual - 1), actual], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) / Math.max(1, lista.length - 1));
+  const avance = clamp(esm/* interpolate */.GW(t, [0.4, 1.4], [Math.max(0, actual - 1), actual], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) / Math.max(1, lista.length - 1));
   return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { opacity: (1 - q) * clamp(entra * 1.5) }, children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", left: (W - ancho) / 2, top: H * y / 100, width: ancho, transform: `translateY(${((1 - clamp(entra)) * -30 * U).toFixed(1)}px)` }, children: [
     /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", top: 18 * U, left: 0, width: ancho, height: 3 * U, background: "rgba(255,255,255,.25)", borderRadius: 3 * U } }),
     /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { position: "absolute", top: 18 * U, left: 0, width: ancho * avance, height: 3 * U, background: E.acento, borderRadius: 3 * U, boxShadow: `0 0 ${12 * U}px ${E.acento}` } }),
@@ -1221,7 +1222,7 @@ const Encuesta = ({ pregunta = "\xBFQu\xE9 prefieres?", op1 = "S\xED, todos", op
   const U = useU() * escala, S = useResorte();
   const { t, q } = useSalida(salida);
   const E = est(estilo);
-  const p = S(0.05, { damping: 15 }), barra = clamp((0,esm/* interpolate */.GW)(t, [0.9, 1.8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const p = S(0.05, { damping: 15 }), barra = clamp(esm/* interpolate */.GW(t, [0.9, 1.8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   const ancho = Math.min(W * 0.86, 820 * U);
   const opc = (txt, pct, i) => /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
     position: "relative",
@@ -1456,7 +1457,7 @@ const Tarjeta = ({
   const U = useU() * escala, S = useResorte(), frame = (0,esm/* useCurrentFrame */.UC)(), { fps, fin } = useT();
   const t = frame / fps, q = usarSalida(t, fin, salida);
   const p = S(0.05, { damping: 15 }), ic = S(0.35, { damping: 9, stiffness: 170 });
-  const barra = clamp((0,esm/* interpolate */.GW)(t, [0.6, 1.6], [0, progreso / 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const barra = clamp(esm/* interpolate */.GW(t, [0.6, 1.6], [0, progreso / 100], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   const ancho = Math.min(W * 0.82, 760 * U);
   return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { opacity: 1 - q }, children: /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: {
     position: "absolute",
@@ -1505,7 +1506,7 @@ const Grafica = ({ titulo = "Reservas", valor = "+240%", subtitulo = "este a\xF1
   const U = useU() * escala, S = useResorte(), frame = (0,esm/* useCurrentFrame */.UC)(), { fps, fin } = useT();
   const t = frame / fps, q = usarSalida(t, fin, salida);
   const p = S(0.05, { damping: 15 });
-  const dib = clamp((0,esm/* interpolate */.GW)(t, [0.4, 1.6], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const dib = clamp(esm/* interpolate */.GW(t, [0.4, 1.6], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   const ancho = Math.min(W * 0.84, 800 * U), alto = 420 * U;
   const pts = [0.08, 0.14, 0.12, 0.26, 0.22, 0.4, 0.36, 0.58, 0.7, 0.92];
   const d = pts.map((v, i) => `${i ? "L" : "M"}${i / (pts.length - 1) * 100},${(1 - v) * 100}`).join(" ");
@@ -2673,7 +2674,7 @@ var validateLoop = (loop) => {
 
 // src/validate-playbackrate.ts
 var validatePlaybackRate = (playbackRate) => {
-  if (typeof playbackRate === "undefined") {
+  if (typeof playbackRate === "undefined" || typeof playbackRate === "function") {
     return;
   }
   if (typeof playbackRate !== "number") {
@@ -2793,6 +2794,7 @@ var Lottie = ({
   trimBefore,
   playbackRate,
   loop,
+  loopBehavior,
   freeze,
   hidden,
   name,
@@ -2846,10 +2848,11 @@ var Lottie = ({
       trimBefore,
       playbackRate,
       loop,
+      loopBehavior,
       freeze,
       hidden,
       name: name ?? "<Lottie>",
-      _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/lottie/lottie",
+      documentationLink: "https://www.remotion.dev/docs/lottie/lottie",
       showInTimeline: showInTimeline ?? false,
       _remotionInternalPremountDisplay: effectivePremountFor || null,
       _remotionInternalPostmountDisplay: effectivePostmountFor || null,
@@ -7155,7 +7158,7 @@ const FotoE = ({ foto = "", palabra = "", credito = "", variante = "completa", a
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
  */
-const REVISION = '187';
+const REVISION = '188';
 
 /**
  * Represents mouse buttons and interaction types in context of controls.
@@ -8824,7 +8827,7 @@ const TimestampQuery = {
 };
 
 /**
- * Represents mouse buttons and interaction types in context of controls.
+ * Represents the different interpolation sampling types.
  *
  * @type {ConstantsInterpolationSamplingType}
  * @constant
@@ -8875,8 +8878,8 @@ const RenderObjectRefreshType = {
  * This type represents mouse buttons and interaction types in context of controls.
  *
  * @typedef {Object} ConstantsMouse
- * @property {number} MIDDLE - The left mouse button.
- * @property {number} LEFT - The middle mouse button.
+ * @property {number} LEFT - The left mouse button.
+ * @property {number} MIDDLE - The middle mouse button.
  * @property {number} RIGHT - The right mouse button.
  * @property {number} ROTATE - A rotate interaction.
  * @property {number} DOLLY - A dolly interaction.
@@ -8957,6 +8960,66 @@ function arrayNeedsUint32( array ) {
 }
 
 /**
+ * Adds a value to an array that is used as a binary min-heap.
+ *
+ * @private
+ * @param {Array<number>} heap - The min-heap.
+ * @param {number} value - The value to add.
+ */
+function minHeapPush( heap, value ) {
+
+	let i = heap.length;
+	heap.push( value );
+
+	while ( i > 0 ) {
+
+		const parent = ( i - 1 ) >> 1;
+		if ( heap[ parent ] <= value ) break;
+
+		heap[ i ] = heap[ parent ];
+		i = parent;
+
+	}
+
+	heap[ i ] = value;
+
+}
+
+/**
+ * Removes and returns the smallest value of an array that is used as a binary min-heap.
+ *
+ * @private
+ * @param {Array<number>} heap - The min-heap.
+ * @return {number|undefined} The smallest value, or `undefined` if the heap is empty.
+ */
+function minHeapPop( heap ) {
+
+	const smallest = heap[ 0 ];
+	const last = heap.pop();
+	const length = heap.length;
+
+	if ( length === 0 ) return smallest;
+
+	let i = 0;
+	let child;
+
+	while ( ( child = 2 * i + 1 ) < length ) {
+
+		if ( child + 1 < length && heap[ child + 1 ] < heap[ child ] ) child ++;
+		if ( heap[ child ] >= last ) break;
+
+		heap[ i ] = heap[ child ];
+		i = child;
+
+	}
+
+	heap[ i ] = last;
+
+	return smallest;
+
+}
+
+/**
  * Map of typed array constructor names to their constructors.
  * This mapping enables dynamic creation of typed arrays based on string type names.
  *
@@ -8975,6 +9038,8 @@ const TYPED_ARRAYS = {
 	Float32Array: Float32Array,
 	Float64Array: Float64Array
 };
+
+if ( typeof Float16Array !== 'undefined' ) TYPED_ARRAYS.Float16Array = Float16Array;
 
 /**
  * Creates a typed array of the specified type from the given buffer.
@@ -9524,8 +9589,9 @@ function mapLinear( x, a1, a2, b1, b2 ) {
 }
 
 /**
- * Returns the percentage in the closed interval `[0, 1]` of the given value
- * between the start and end point.
+ * Returns the interpolation factor of the given value between the start and
+ * end point. The result is not clamped, so values outside of the range produce
+ * factors outside of the closed interval `[0, 1]`.
  *
  * @param {number} x - The start point
  * @param {number} y - The end point.
@@ -9666,7 +9732,7 @@ function randFloat( low, high ) {
 }
 
 /**
- * Returns a random integer from `<-range/2, range/2>` interval.
+ * Returns a random float from `<-range/2, range/2>` interval.
  *
  * @param {number} range - Defines the value range.
  * @return {number} A random float.
@@ -9743,7 +9809,7 @@ function isPowerOfTwo( value ) {
  */
 function ceilPowerOfTwo( value ) {
 
-	return Math.pow( 2, Math.ceil( Math.log( value ) / Math.LN2 ) );
+	return Math.pow( 2, Math.ceil( Math.log2( value ) ) );
 
 }
 
@@ -9755,7 +9821,7 @@ function ceilPowerOfTwo( value ) {
  */
 function floorPowerOfTwo( value ) {
 
-	return Math.pow( 2, Math.floor( Math.log( value ) / Math.LN2 ) );
+	return Math.pow( 2, Math.floor( Math.log2( value ) ) );
 
 }
 
@@ -9875,7 +9941,7 @@ function getNormalizationScale( array ) {
  */
 function denormalize( value, array ) {
 
-	if ( array.constructor === Float32Array ) return value;
+	if ( array.constructor === Float32Array || ( typeof Float16Array !== 'undefined' && array.constructor === Float16Array ) ) return value;
 
 	const scale = getNormalizationScale( array );
 
@@ -9894,7 +9960,7 @@ function denormalize( value, array ) {
  */
 function normalize( value, array ) {
 
-	if ( array.constructor === Float32Array ) return value;
+	if ( array.constructor === Float32Array || ( typeof Float16Array !== 'undefined' && array.constructor === Float16Array ) ) return value;
 
 	const scale = getNormalizationScale( array );
 
@@ -9958,8 +10024,9 @@ const MathUtils = {
 	 */
 	mapLinear: mapLinear,
 	/**
-	 * Returns the percentage in the closed interval `[0, 1]` of the given value
-	 * between the start and end point.
+	 * Returns the interpolation factor of the given value between the start and
+	 * end point. The result is not clamped, so values outside of the range produce
+	 * factors outside of the closed interval `[0, 1]`.
 	 *
 	 * @static
 	 * @method
@@ -10054,7 +10121,7 @@ const MathUtils = {
 	 */
 	randFloat: randFloat,
 	/**
-	 * Returns a random integer from `<-range/2, range/2>` interval.
+	 * Returns a random float from `<-range/2, range/2>` interval.
 	 *
 	 * @static
 	 * @method
@@ -10734,7 +10801,7 @@ class Vector2 {
 	}
 
 	/**
-	 * Calculates the cross product of the given vector with this instance.
+	 * Calculates the cross product of this vector and the given one (in that order).
 	 *
 	 * @param {Vector2} v - The vector to compute the cross product with.
 	 * @return {number} The result of the cross product.
@@ -12389,7 +12456,7 @@ class Vector3 {
 	/**
 	 * Applies the given Quaternion to this vector.
 	 *
-	 * @param {Quaternion} q - The Quaternion.
+	 * @param {Quaternion} q - The Quaternion (assumed to be normalized).
 	 * @return {Vector3} A reference to this vector.
 	 */
 	applyQuaternion( q ) {
@@ -12772,10 +12839,11 @@ class Vector3 {
 	}
 
 	/**
-	 * Calculates the cross product of the given vector with this instance.
+	 * Calculates the cross product of this vector and the given one (in that order)
+	 * and stores the result in this instance.
 	 *
 	 * @param {Vector3} v - The vector to compute the cross product with.
-	 * @return {Vector3} The result of the cross product.
+	 * @return {Vector3} A reference to this vector.
 	 */
 	cross( v ) {
 
@@ -13194,7 +13262,7 @@ const _quaternion$5 = /*@__PURE__*/ new Quaternion();
  * order, while internally they are stored in the {@link Matrix3#elements} array in column-major order.
  * This means that calling:
  * ```js
- * const m = new THREE.Matrix();
+ * const m = new THREE.Matrix3();
  * m.set( 11, 12, 13,
  *        21, 22, 23,
  *        31, 32, 33 );
@@ -14401,6 +14469,8 @@ const _tempVec3 = /*@__PURE__*/ new Vector3();
  *
  * Note: After the initial use of a texture, its dimensions, format, and type
  * cannot be changed. Instead, call {@link Texture#dispose} on the texture and instantiate a new one.
+ * Changing sampling or upload parameters like wrap modes, filters, anisotropy or `flipY`
+ * after the initial use requires setting {@link Texture#needsUpdate} to `true`.
  *
  * @augments EventDispatcher
  */
@@ -14502,7 +14572,7 @@ class Texture extends EventDispatcher {
 		this.wrapS = wrapS;
 
 		/**
-		 * This defines how the texture is wrapped horizontally and corresponds to
+		 * This defines how the texture is wrapped vertically and corresponds to
 		 * *V* in UV mapping.
 		 *
 		 * @type {(RepeatWrapping|ClampToEdgeWrapping|MirroredRepeatWrapping)}
@@ -14646,8 +14716,9 @@ class Texture extends EventDispatcher {
 		 * If set to `true`, the alpha channel, if present, is multiplied into the
 		 * color channels when the texture is uploaded to the GPU.
 		 *
-		 * Note that this property has no effect when using `ImageBitmap`. You need to
-		 * configure premultiply alpha on bitmap creation instead.
+		 * Note that with `WebGLRenderer` and the WebGL backend of `WebGPURenderer` this property
+		 * has no effect when using `ImageBitmap`. You need to configure premultiply alpha on bitmap
+		 * creation instead. The WebGPU backend applies this property to `ImageBitmap` as well.
 		 *
 		 * @type {boolean}
 		 * @default false
@@ -14658,8 +14729,9 @@ class Texture extends EventDispatcher {
 		 * If set to `true`, the texture is flipped along the vertical axis when
 		 * uploaded to the GPU.
 		 *
-		 * Note that this property has no effect when using `ImageBitmap`. You need to
-		 * configure the flip on bitmap creation instead.
+		 * Note that with `WebGLRenderer` and the WebGL backend of `WebGPURenderer` this property
+		 * has no effect when using `ImageBitmap`. You need to configure the flip on bitmap
+		 * creation instead. The WebGPU backend applies this property to `ImageBitmap` as well.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -14674,7 +14746,7 @@ class Texture extends EventDispatcher {
 		 * @type {number}
 		 * @default 4
 		 */
-		this.unpackAlignment = 4;	// valid values: 1, 2, 4, 8 (see http://www.khronos.org/opengles/sdk/docs/man/xhtml/glPixelStorei.xml)
+		this.unpackAlignment = 4;	// valid values: 1, 2, 4, 8 (see https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glPixelStorei.xhtml)
 
 		/**
 		 * Textures containing color data should be annotated with `SRGBColorSpace` or `LinearSRGBColorSpace`.
@@ -14693,8 +14765,8 @@ class Texture extends EventDispatcher {
 		this.userData = {};
 
 		/**
-		 * This can be used to only update a subregion or specific rows of the texture (for example, just the
-		 * first 3 rows). Use the `addUpdateRange()` function to add ranges to this array.
+		 * This can be used to only update parts of a data texture (for example, just a few rows).
+		 * Use the `addUpdateRange()` function to add ranges to this array.
 		 *
 		 * @type {Array<Object>}
 		 */
@@ -14745,8 +14817,8 @@ class Texture extends EventDispatcher {
 		this.isArrayTexture = image && image.depth && image.depth > 1 ? true : false;
 
 		/**
-		 * Indicates whether this texture should be processed by `PMREMGenerator` or not
-		 * (only relevant for render target textures).
+		 * Counts how many times {@link Texture#needsPMREMUpdate} was set to `true`. Used
+		 * by the renderer to detect when the PMREM of this texture must be regenerated.
 		 *
 		 * @type {number}
 		 * @readonly
@@ -14776,7 +14848,8 @@ class Texture extends EventDispatcher {
 	}
 
 	/**
-	 * The width of the texture in pixels.
+	 * The width of the texture in pixels. Returns `0` for cube textures (whose
+	 * `image` is an array) and when no image is set.
 	 */
 	get width() {
 
@@ -14785,7 +14858,8 @@ class Texture extends EventDispatcher {
 	}
 
 	/**
-	 * The height of the texture in pixels.
+	 * The height of the texture in pixels. Returns `0` for cube textures (whose
+	 * `image` is an array) and when no image is set.
 	 */
 	get height() {
 
@@ -14794,7 +14868,8 @@ class Texture extends EventDispatcher {
 	}
 
 	/**
-	 * The depth of the texture in pixels.
+	 * The depth of the texture in pixels, read from `image.depth`. Returns `0` if the
+	 * image has no depth, e.g. for cube textures and image, canvas or video sources.
 	 */
 	get depth() {
 
@@ -14832,8 +14907,12 @@ class Texture extends EventDispatcher {
 	/**
 	 * Adds a range of data in the data texture to be updated on the GPU.
 	 *
-	 * @param {number} start - Position at which to start update.
-	 * @param {number} count - The number of components to update.
+	 * Update ranges assume four components per texel, so they currently only work with `RGBAFormat`.
+	 * Each range must stay within a single row of the texture. To update several rows, add one
+	 * range per row. Update ranges are only supported in `WebGLRenderer`.
+	 *
+	 * @param {number} start - Index of the first array element to update.
+	 * @param {number} count - The number of array elements to update.
 	 */
 	addUpdateRange( start, count ) {
 
@@ -15167,7 +15246,8 @@ class Texture extends EventDispatcher {
 
 	/**
 	 * Setting this property to `true` indicates the engine the PMREM
-	 * must be regenerated.
+	 * must be regenerated. Note that `WebGLRenderer` only honors this
+	 * property for render target textures.
 	 *
 	 * @type {boolean}
 	 * @default false
@@ -15707,9 +15787,11 @@ class Vector4 {
 
 		// q is assumed to be normalized
 
-		this.w = 2 * Math.acos( q.w );
+		const qw = three_core_clamp( q.w, -1, 1 );
 
-		const s = Math.sqrt( 1 - q.w * q.w );
+		this.w = 2 * Math.acos( qw );
+
+		const s = Math.sqrt( 1 - qw * qw );
 
 		if ( s < 0.0001 ) {
 
@@ -16530,7 +16612,7 @@ class RenderTarget extends EventDispatcher {
 		this.samples = options.samples;
 
 		/**
-		 * Whether to this target is used in multiview rendering.
+		 * Whether this target is used in multiview rendering.
 		 *
 		 * @type {boolean}
 		 * @default false
@@ -16639,19 +16721,34 @@ class RenderTarget extends EventDispatcher {
 
 			for ( let i = 0, il = this.textures.length; i < il; i ++ ) {
 
-				this.textures[ i ].image.width = width;
-				this.textures[ i ].image.height = height;
-				this.textures[ i ].image.depth = depth;
+				const texture = this.textures[ i ];
+				const image = texture.images ? texture.images[ 0 ] : texture.image;
 
-				if ( this.textures[ i ].isData3DTexture !== true ) { // Fix for #31693
+				image.width = width;
+				image.height = height;
+				image.depth = depth;
+
+				if ( texture.isData3DTexture !== true ) { // Fix for #31693
 
 					// TODO: Reconsider setting isArrayTexture flag here and in the ctor of Texture.
 					// Maybe a method `isArrayTexture()` or just a getter could replace a flag since
 					// both are evaluated on each call?
 
-					this.textures[ i ].isArrayTexture = this.textures[ i ].image.depth > 1;
+					texture.isArrayTexture = image.depth > 1;
 
 				}
+
+			}
+
+			// depth-only render targets take their size from the depth texture
+
+			const depthTexture = this._depthTexture;
+
+			if ( this.textures.length === 0 && depthTexture !== null && depthTexture.renderTarget === this ) {
+
+				depthTexture.image.width = width;
+				depthTexture.image.height = height;
+				depthTexture.image.depth = depth;
 
 			}
 
@@ -16774,7 +16871,7 @@ class RenderTarget extends EventDispatcher {
 class WebGLRenderTarget extends RenderTarget {
 
 	/**
-	 * Constructs a new 3D render target.
+	 * Constructs a new render target.
 	 *
 	 * @param {number} [width=1] - The width of the render target.
 	 * @param {number} [height=1] - The height of the render target.
@@ -16887,7 +16984,7 @@ class DataArrayTexture extends Texture {
 		 *
 		 * Overwritten and set to `1` by default.
 		 *
-		 * @type {boolean}
+		 * @type {number}
 		 * @default 1
 		 */
 		this.unpackAlignment = 1;
@@ -16955,7 +17052,7 @@ class WebGLArrayRenderTarget extends WebGLRenderTarget {
 	 *
 	 * @param {number} [width=1] - The width of the render target.
 	 * @param {number} [height=1] - The height of the render target.
-	 * @param {number} [depth=1] - The height of the render target.
+	 * @param {number} [depth=1] - The depth of the render target.
 	 * @param {RenderTarget~Options} [options] - The configuration object.
 	 */
 	constructor( width = 1, height = 1, depth = 1, options = {} ) {
@@ -16996,7 +17093,7 @@ class WebGLArrayRenderTarget extends WebGLRenderTarget {
 class Data3DTexture extends Texture {
 
 	/**
-	 * Constructs a new data array texture.
+	 * Constructs a new 3D data texture.
 	 *
 	 * @param {?TypedArray} [data=null] - The buffer data.
 	 * @param {number} [width=1] - The width of the texture.
@@ -17086,7 +17183,7 @@ class Data3DTexture extends Texture {
 		 *
 		 * Overwritten and set to `1` by default.
 		 *
-		 * @type {boolean}
+		 * @type {number}
 		 * @default 1
 		 */
 		this.unpackAlignment = 1;
@@ -17123,7 +17220,7 @@ class WebGL3DRenderTarget extends WebGLRenderTarget {
 	 *
 	 * @param {number} [width=1] - The width of the render target.
 	 * @param {number} [height=1] - The height of the render target.
-	 * @param {number} [depth=1] - The height of the render target.
+	 * @param {number} [depth=1] - The depth of the render target.
 	 * @param {RenderTarget~Options} [options] - The configuration object.
 	 */
 	constructor( width = 1, height = 1, depth = 1, options = {} ) {
@@ -17168,9 +17265,9 @@ class WebGL3DRenderTarget extends WebGLRenderTarget {
  *
  * A Note on Row-Major and Column-Major Ordering:
  *
- * The constructor and {@link Matrix3#set} method take arguments in
+ * The constructor and {@link Matrix4#set} method take arguments in
  * [row-major](https://en.wikipedia.org/wiki/Row-_and_column-major_order#Column-major_order)
- * order, while internally they are stored in the {@link Matrix3#elements} array in column-major order.
+ * order, while internally they are stored in the {@link Matrix4#elements} array in column-major order.
  * This means that calling:
  * ```js
  * const m = new THREE.Matrix4();
@@ -17360,7 +17457,8 @@ class Matrix4 {
 	}
 
 	/**
-	 * Set the upper 3x3 elements of this matrix to the values of given 3x3 matrix.
+	 * Sets the upper-left 3x3 elements of this matrix to the values of the given 3x3 matrix
+	 * and the remaining elements to the identity (the translation is reset).
 	 *
 	 * @param {Matrix3} m - The 3x3 matrix.
 	 * @return {Matrix4} A reference to this matrix.
@@ -17627,7 +17725,8 @@ class Matrix4 {
 
 	/**
 	 * Sets the rotation component of the transformation matrix, looking from `eye` towards
-	 * `target`, and oriented by the up-direction.
+	 * `target`, and oriented by the up-direction. Following the camera convention, the
+	 * negative z-axis of the result points towards `target`. The translation is not modified.
 	 *
 	 * @param {Vector3} eye - The eye vector.
 	 * @param {Vector3} target - The target vector.
@@ -18590,6 +18689,11 @@ class Euler {
 	/**
 	 * A string representing the order that the rotations are applied.
 	 *
+	 * three.js uses intrinsic rotations, meaning each rotation is performed around
+	 * the local axes of the already rotated object. For `'XYZ'`, the object is rotated
+	 * around its local X axis first, then its local Y axis and finally its local Z axis,
+	 * which equals the rotation matrix `Rx * Ry * Rz`.
+	 *
 	 * @type {string}
 	 * @default 'XYZ'
 	 */
@@ -18929,7 +19033,7 @@ Euler.DEFAULT_ORDER = 'XYZ';
 /**
  * A layers object assigns an 3D object to 1 or more of 32
  * layers numbered `0` to `31` - internally the layers are stored as a
- * bit mask], and by default all 3D objects are a member of layer `0`.
+ * bit mask, and by default all 3D objects are a member of layer `0`.
  *
  * This can be used to control visibility - an object must share a layer with
  * a camera to be visible when that camera's view is
@@ -19063,6 +19167,8 @@ const _zAxis = /*@__PURE__*/ new Vector3( 0, 0, 1 );
 /**
  * Fires when the object has been added to its parent object.
  *
+ * Adding 3D objects inside a listener of this event is not supported.
+ *
  * @event Object3D#added
  * @type {Object}
  */
@@ -19070,6 +19176,8 @@ const _addedEvent = { type: 'added' };
 
 /**
  * Fires when the object has been removed from its parent object.
+ *
+ * Removing 3D objects inside a listener of this event is not supported.
  *
  * @event Object3D#removed
  * @type {Object}
@@ -19079,6 +19187,8 @@ const _removedEvent = { type: 'removed' };
 /**
  * Fires when a new child object has been added.
  *
+ * Adding 3D objects inside a listener of this event is not supported.
+ *
  * @event Object3D#childadded
  * @type {Object}
  */
@@ -19087,10 +19197,15 @@ const _childaddedEvent = { type: 'childadded', child: null };
 /**
  * Fires when a child object has been removed.
  *
+ * Removing 3D objects inside a listener of this event is not supported.
+ *
  * @event Object3D#childremoved
  * @type {Object}
  */
 const _childremovedEvent = { type: 'childremoved', child: null };
+
+let _defaultMatrixAutoUpdate = true;
+let _defaultMatrixWorldAutoUpdate = true;
 
 /**
  * This is the base class for most objects in three.js and provides a set of
@@ -19282,24 +19397,20 @@ class Object3D extends EventDispatcher {
 		 * rotation and scale every frame. If set to `false`, the app is responsible for recomputing
 		 * the local matrix by calling `updateMatrix()`.
 		 *
-		 * The default values for all 3D objects is defined by `Object3D.DEFAULT_MATRIX_AUTO_UPDATE`.
-		 *
 		 * @type {boolean}
 		 * @default true
 		 */
-		this.matrixAutoUpdate = Object3D.DEFAULT_MATRIX_AUTO_UPDATE;
+		this.matrixAutoUpdate = _defaultMatrixAutoUpdate;
 
 		/**
 		 * When set to `true`, the engine automatically computes the world matrix from the current local
 		 * matrix and the object's transformation hierarchy. If set to `false`, the app is responsible for
 		 * recomputing the world matrix by directly updating the `matrixWorld` property.
 		 *
-		 * The default values for all 3D objects is defined by `Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE`.
-		 *
 		 * @type {boolean}
 		 * @default true
 		 */
-		this.matrixWorldAutoUpdate = Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE; // checked by the renderer
+		this.matrixWorldAutoUpdate = _defaultMatrixWorldAutoUpdate; // checked by the renderer
 
 		/**
 		 * When set to `true`, it calculates the world matrix in that frame and resets this property
@@ -19354,7 +19465,7 @@ class Object3D extends EventDispatcher {
 		/**
 		 * This value allows the default rendering order of scene graph objects to be
 		 * overridden although opaque and transparent objects remain sorted independently.
-		 * When this property is set for an instance of {@link Group},all descendants
+		 * When this property is set for an instance of {@link Group}, all descendants
 		 * objects will be sorted and rendered together. Sorting is from lowest to highest
 		 * render order.
 		 *
@@ -19372,7 +19483,7 @@ class Object3D extends EventDispatcher {
 
 		/**
 		 * Custom depth material to be used when rendering to the depth map. Can only be used
-		 * in context of meshes. When shadow-casting with a {@link DirectionalLight} or {@link SpotLight},
+		 * in context of meshes, lines and points. When shadow-casting with a {@link DirectionalLight} or {@link SpotLight},
 		 * if you are modifying vertex positions in the vertex shader you must specify a custom depth
 		 * material for proper shadows.
 		 *
@@ -19396,8 +19507,10 @@ class Object3D extends EventDispatcher {
 		/**
 		 * Whether the 3D object is supposed to be static or not. If set to `true`, it means
 		 * the 3D object is not going to be changed after the first render. This includes
-		 * geometry and material settings. A static 3D object can be processed by the renderer
-		 * slightly faster since certain state checks can be bypassed.
+		 * world transform, geometry, and material settings. A static 3D object can be processed
+		 * by the renderer slightly faster since certain state checks can be bypassed.
+		 *
+		 * The flag is not implicitly applied to children.
 		 *
 		 * Only relevant in context of {@link WebGPURenderer}.
 		 *
@@ -19454,6 +19567,8 @@ class Object3D extends EventDispatcher {
 
 	/**
 	 * A callback that is executed immediately before a 3D object is rendered.
+	 * Only invoked for renderable 3D objects like meshes, lines, points or sprites, and for
+	 * the scene passed to `render()` (with different arguments).
 	 *
 	 * @param {Renderer|WebGLRenderer} renderer - The renderer.
 	 * @param {Object3D} scene - The scene.
@@ -19466,6 +19581,8 @@ class Object3D extends EventDispatcher {
 
 	/**
 	 * A callback that is executed immediately after a 3D object is rendered.
+	 * Only invoked for renderable 3D objects like meshes, lines, points or sprites, and for
+	 * the scene passed to `render()` (with different arguments).
 	 *
 	 * @param {Renderer|WebGLRenderer} renderer - The renderer.
 	 * @param {Object3D} scene - The scene.
@@ -19586,7 +19703,9 @@ class Object3D extends EventDispatcher {
 	}
 
 	/**
-	 * Rotates the 3D object along an axis in world space.
+	 * Rotates the 3D object along an axis in world space. The method assumes the
+	 * 3D object has no rotated parent; otherwise the axis is interpreted in the
+	 * parent's space.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
 	 * @param {number} angle - The angle in radians.
@@ -19700,6 +19819,7 @@ class Object3D extends EventDispatcher {
 
 	/**
 	 * Converts the given vector from this 3D object's local space to world space.
+	 * The vector is interpreted as a position, so the translation is applied as well.
 	 *
 	 * @param {Vector3} vector - The vector to convert.
 	 * @return {Vector3} The converted vector.
@@ -19713,7 +19833,8 @@ class Object3D extends EventDispatcher {
 	}
 
 	/**
-	 * Converts the given vector from this 3D object's world space to local space.
+	 * Converts the given vector from world space to this 3D object's local space.
+	 * The vector is interpreted as a position, so the translation is applied as well.
 	 *
 	 * @param {Vector3} vector - The vector to convert.
 	 * @return {Vector3} The converted vector.
@@ -20012,7 +20133,7 @@ class Object3D extends EventDispatcher {
 	 *
 	 * @param {string} name - The name of the property.
 	 * @param {any} value - The value.
-	 * @param {Array<Object3D>} result - The method stores the result in this array.
+	 * @param {Array<Object3D>} [result=[]] - The method stores the result in this array.
 	 * @return {Array<Object3D>} The found 3D objects.
 	 */
 	getObjectsByProperty( name, value, result = [] ) {
@@ -20046,7 +20167,7 @@ class Object3D extends EventDispatcher {
 	}
 
 	/**
-	 * Returns a Quaternion representing the position of the 3D object in world space.
+	 * Returns a Quaternion representing the rotation of the 3D object in world space.
 	 *
 	 * @param {Quaternion} target - The target Quaternion the result is stored to.
 	 * @return {Quaternion} The 3D object's rotation in world space.
@@ -20268,6 +20389,7 @@ class Object3D extends EventDispatcher {
 	 * @param {boolean} [updateChildren=false] Whether descendant nodes should be updated or not.
 	 * @param {boolean} [force=false] - When set to `true`, a recomputation of world matrices is forced even
 	 * when {@link Object3D#matrixWorldNeedsUpdate} is `false`.
+	 * @return {boolean} Whether the world matrix has changed or not.
 	 */
 	updateWorldMatrix( updateParents, updateChildren, force = false ) {
 
@@ -20275,7 +20397,7 @@ class Object3D extends EventDispatcher {
 
 		if ( updateParents === true && parent !== null ) {
 
-			parent.updateWorldMatrix( true, false );
+			if ( parent.updateWorldMatrix( true, false ) === true ) force = true;
 
 		}
 
@@ -20318,6 +20440,8 @@ class Object3D extends EventDispatcher {
 			}
 
 		}
+
+		return force;
 
 	}
 
@@ -20375,6 +20499,7 @@ class Object3D extends EventDispatcher {
 		object.renderOrder = this.renderOrder;
 		object.static = this.static;
 		object.matrixAutoUpdate = this.matrixAutoUpdate;
+		object.matrixWorldAutoUpdate = this.matrixWorldAutoUpdate;
 
 		if ( Object.keys( this.userData ).length > 0 ) object.userData = this.userData;
 
@@ -20389,12 +20514,14 @@ class Object3D extends EventDispatcher {
 
 		// object specific properties
 
+		if ( this.isMesh ) object.count = this.count;
+
 		if ( this.isInstancedMesh ) {
 
 			object.type = 'InstancedMesh';
-			object.count = this.count;
 			object.instanceMatrix = this.instanceMatrix.toJSON();
 			if ( this.instanceColor !== null ) object.instanceColor = this.instanceColor.toJSON();
+			if ( this.morphTexture !== null ) object.morphTexture = this.morphTexture.toJSON( meta );
 
 		}
 
@@ -20721,6 +20848,56 @@ class Object3D extends EventDispatcher {
 
 	}
 
+	/**
+	 * The default setting for {@link Object3D#matrixAutoUpdate} for
+	 * newly created 3D objects.
+	 *
+	 * @static
+	 * @type {boolean}
+	 * @default true
+	 * @deprecated since r188. Set {@link Object3D#matrixAutoUpdate} per object instead.
+	 */
+	static get DEFAULT_MATRIX_AUTO_UPDATE() {
+
+		warnOnce( 'Object3D: "DEFAULT_MATRIX_AUTO_UPDATE" has been deprecated. Set "matrixAutoUpdate" per object instead.' ); // @deprecated r188
+
+		return _defaultMatrixAutoUpdate;
+
+	}
+
+	static set DEFAULT_MATRIX_AUTO_UPDATE( value ) {
+
+		warnOnce( 'Object3D: "DEFAULT_MATRIX_AUTO_UPDATE" has been deprecated. Set "matrixAutoUpdate" per object instead.' ); // @deprecated r188
+
+		_defaultMatrixAutoUpdate = value;
+
+	}
+
+	/**
+	 * The default setting for {@link Object3D#matrixWorldAutoUpdate} for
+	 * newly created 3D objects.
+	 *
+	 * @static
+	 * @type {boolean}
+	 * @default true
+	 * @deprecated since r188. Set {@link Object3D#matrixWorldAutoUpdate} per object instead.
+	 */
+	static get DEFAULT_MATRIX_WORLD_AUTO_UPDATE() {
+
+		warnOnce( 'Object3D: "DEFAULT_MATRIX_WORLD_AUTO_UPDATE" has been deprecated. Set "matrixWorldAutoUpdate" per object instead.' ); // @deprecated r188
+
+		return _defaultMatrixWorldAutoUpdate;
+
+	}
+
+	static set DEFAULT_MATRIX_WORLD_AUTO_UPDATE( value ) {
+
+		warnOnce( 'Object3D: "DEFAULT_MATRIX_WORLD_AUTO_UPDATE" has been deprecated. Set "matrixWorldAutoUpdate" per object instead.' ); // @deprecated r188
+
+		_defaultMatrixWorldAutoUpdate = value;
+
+	}
+
 }
 
 /**
@@ -20732,26 +20909,6 @@ class Object3D extends EventDispatcher {
  * @default (0,1,0)
  */
 Object3D.DEFAULT_UP = /*@__PURE__*/ new Vector3( 0, 1, 0 );
-
-/**
- * The default setting for {@link Object3D#matrixAutoUpdate} for
- * newly created 3D objects.
- *
- * @static
- * @type {boolean}
- * @default true
- */
-Object3D.DEFAULT_MATRIX_AUTO_UPDATE = true;
-
-/**
- * The default setting for {@link Object3D#matrixWorldAutoUpdate} for
- * newly created 3D objects.
- *
- * @static
- * @type {boolean}
- * @default true
- */
-Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE = true;
 
 /**
  * This is almost identical to an {@link Object3D}. Its purpose is to
@@ -21460,7 +21617,7 @@ class Color {
 	}
 
 	/**
-	 * Sets this color from RGB values.
+	 * Sets this color from HSL values.
 	 *
 	 * @param {number} h - Hue value between `0.0` and `1.0`.
 	 * @param {number} s - Saturation value between `0.0` and `1.0`.
@@ -21943,6 +22100,7 @@ class Color {
 
 	/**
 	 * Subtracts the RGB values of the given color from the RGB values of this color.
+	 * The resulting components are clamped to a minimum of `0`.
 	 *
 	 * @param {Color} color - The color to subtract.
 	 * @return {Color} A reference to this color.
@@ -22043,6 +22201,11 @@ class Color {
 
 		this.getHSL( _hslA );
 		color.getHSL( _hslB );
+
+		// grays have no hue, so use the hue of the other color
+
+		if ( _hslA.s === 0 ) _hslA.h = _hslB.h;
+		if ( _hslB.s === 0 ) _hslB.h = _hslA.h;
 
 		const h = lerp( _hslA.h, _hslB.h, alpha );
 		const s = lerp( _hslA.s, _hslB.s, alpha );
@@ -22271,8 +22434,9 @@ class FogExp2 {
 }
 
 /**
- * This class can be used to define a linear fog that grows linearly denser
- * with the distance.
+ * This class can be used to define a range fog that smoothly grows denser
+ * from no fog at `near` to full fog at `far`. The distance is measured as
+ * depth along the camera's view direction.
  *
  * ```js
  * const scene = new THREE.Scene();
@@ -22286,7 +22450,7 @@ class Fog {
 	 *
 	 * @param {number|Color} color - The fog's color.
 	 * @param {number} [near=1] - The minimum distance to start applying fog.
-	 * @param {number} [far=1000] - The maximum distance at which fog stops being calculated and applied.
+	 * @param {number} [far=1000] - The distance at which fog reaches full density.
 	 */
 	constructor( color, near = 1, far = 1000 ) {
 
@@ -22323,9 +22487,9 @@ class Fog {
 		this.near = near;
 
 		/**
-		 * The maximum distance at which fog stops being calculated and applied.
-		 * Objects that are more than `far` units away from the active camera won't
-		 * be affected by fog.
+		 * The distance at which fog reaches full density. Objects that are more
+		 * than `far` units away from the active camera are rendered entirely in
+		 * the fog color.
 		 *
 		 * @type {number}
 		 * @default 1000
@@ -22396,7 +22560,8 @@ class Scene extends Object3D {
 		 *
 		 * - A color for defining a uniform colored background.
 		 * - A texture for defining a (flat) textured background.
-		 * - Cube textures or equirectangular textures for defining a skybox.
+		 * - Cube textures, or equirectangular textures with `mapping` set to
+		 * `EquirectangularReflectionMapping`, for defining a skybox.
 		 *
 		 * @type {?(Color|Texture)}
 		 * @default null
@@ -22404,9 +22569,10 @@ class Scene extends Object3D {
 		this.background = null;
 
 		/**
-		 * Sets the environment map for all physical materials in the scene. However,
-		 * it's not possible to overwrite an existing texture assigned to the `envMap`
-		 * material property.
+		 * Sets the environment map used for image-based lighting of {@link MeshStandardMaterial}
+		 * and {@link MeshPhysicalMaterial} (with `WebGLRenderer` also {@link MeshLambertMaterial}
+		 * and {@link MeshPhongMaterial}). However, it's not possible to overwrite an existing
+		 * texture assigned to the `envMap` material property.
 		 *
 		 * @type {?Texture}
 		 * @default null
@@ -22451,7 +22617,9 @@ class Scene extends Object3D {
 
 		/**
 		 * Attenuates the color of the environment. Only influences environment maps
-		 * assigned to {@link Scene#environment}.
+		 * assigned to {@link Scene#environment}. Materials lit by the scene environment
+		 * use this value instead of their own `envMapIntensity`, which only applies to
+		 * a material's own `envMap`.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -22459,8 +22627,9 @@ class Scene extends Object3D {
 		this.environmentIntensity = 1;
 
 		/**
-		 * The rotation of the environment map in radians. Only influences physical materials
-		 * in the scene when {@link Scene#environment} is used.
+		 * The rotation of the environment map in radians. Only influences materials
+		 * lit by {@link Scene#environment}, which use this value instead of their own
+		 * `envMapRotation`.
 		 *
 		 * @type {Euler}
 		 * @default (0,0,0)
@@ -22679,11 +22848,11 @@ class Triangle {
 	 * @param {Vector3} p1 - The first corner of the triangle.
 	 * @param {Vector3} p2 - The second corner of the triangle.
 	 * @param {Vector3} p3 - The third corner of the triangle.
-	 * @param {Vector3} v1 - Value to interpolate of first vertex.
-	 * @param {Vector3} v2 - Value to interpolate of second vertex.
-	 * @param {Vector3} v3 - Value to interpolate of third vertex.
-	 * @param {Vector3} target - The target vector that is used to store the method's result.
-	 * @return {?Vector3} The interpolated value.
+	 * @param {(Vector2|Vector3|Vector4)} v1 - Value to interpolate of first vertex.
+	 * @param {(Vector2|Vector3|Vector4)} v2 - Value to interpolate of second vertex.
+	 * @param {(Vector2|Vector3|Vector4)} v3 - Value to interpolate of third vertex.
+	 * @param {(Vector2|Vector3|Vector4)} target - The target vector that is used to store the method's result.
+	 * @return {?(Vector2|Vector3|Vector4)} The interpolated value.
 	 */
 	static getInterpolation( point, p1, p2, p3, v1, v2, v3, target ) {
 
@@ -22714,8 +22883,8 @@ class Triangle {
 	 * @param {number} i2 - Index of second vertex.
 	 * @param {number} i3 - Index of third vertex.
 	 * @param {Vector3} barycoord - The barycoordinate value to use to interpolate.
-	 * @param {Vector3} target - The target vector that is used to store the method's result.
-	 * @return {Vector3} The interpolated attribute value.
+	 * @param {(Vector2|Vector3|Vector4)} target - The target vector that is used to store the method's result.
+	 * @return {(Vector2|Vector3|Vector4)} The interpolated attribute value.
 	 */
 	static getInterpolatedAttribute( attr, i1, i2, i3, barycoord, target ) {
 
@@ -22737,13 +22906,14 @@ class Triangle {
 	}
 
 	/**
-	 * Returns `true` if the triangle is oriented towards the given direction.
+	 * Returns `true` if the triangle is front facing when viewed along the given
+	 * direction, that is, its normal points against `direction`.
 	 *
 	 * @param {Vector3} a - The first corner of the triangle.
 	 * @param {Vector3} b - The second corner of the triangle.
 	 * @param {Vector3} c - The third corner of the triangle.
 	 * @param {Vector3} direction - The (normalized) direction vector.
-	 * @return {boolean} Whether the triangle is oriented towards the given direction or not.
+	 * @return {boolean} Whether the triangle is front facing when viewed along the given direction or not.
 	 */
 	static isFrontFacing( a, b, c, direction ) {
 
@@ -22907,11 +23077,11 @@ class Triangle {
 	 * triangle. Returns `null` if the triangle is degenerate.
 	 *
 	 * @param {Vector3} point - Position of interpolated point.
-	 * @param {Vector3} v1 - Value to interpolate of first vertex.
-	 * @param {Vector3} v2 - Value to interpolate of second vertex.
-	 * @param {Vector3} v3 - Value to interpolate of third vertex.
-	 * @param {Vector3} target - The target vector that is used to store the method's result.
-	 * @return {?Vector3} The interpolated value.
+	 * @param {(Vector2|Vector3|Vector4)} v1 - Value to interpolate of first vertex.
+	 * @param {(Vector2|Vector3|Vector4)} v2 - Value to interpolate of second vertex.
+	 * @param {(Vector2|Vector3|Vector4)} v3 - Value to interpolate of third vertex.
+	 * @param {(Vector2|Vector3|Vector4)} target - The target vector that is used to store the method's result.
+	 * @return {?(Vector2|Vector3|Vector4)} The interpolated value.
 	 */
 	getInterpolation( point, v1, v2, v3, target ) {
 
@@ -22934,10 +23104,11 @@ class Triangle {
 	}
 
 	/**
-	 * Returns `true` if the triangle is oriented towards the given direction.
+	 * Returns `true` if the triangle is front facing when viewed along the given
+	 * direction, that is, its normal points against `direction`.
 	 *
 	 * @param {Vector3} direction - The (normalized) direction vector.
-	 * @return {boolean} Whether the triangle is oriented towards the given direction or not.
+	 * @return {boolean} Whether the triangle is front facing when viewed along the given direction or not.
 	 */
 	isFrontFacing( direction ) {
 
@@ -23356,7 +23527,7 @@ class Box3 {
 	 * necessary (unless the precise parameter is set to true).
 	 *
 	 * @param {Object3D} object - The 3D object that should expand the bounding box.
-	 * @param {boolean} precise - If set to `true`, the method expands the bounding box
+	 * @param {boolean} [precise=false] - If set to `true`, the method expands the bounding box
 	 * as little as necessary at the expense of more computation.
 	 * @return {Box3} A reference to this bounding box.
 	 */
@@ -23516,6 +23687,8 @@ class Box3 {
 	 */
 	intersectsSphere( sphere ) {
 
+		if ( sphere.isEmpty() ) return false;
+
 		// Find the point on the AABB closest to the sphere center.
 		this.clampPoint( sphere.center, _vector$b );
 
@@ -23600,6 +23773,13 @@ class Box3 {
 		_v1$4.subVectors( triangle.b, _center );
 		_v2$3.subVectors( triangle.c, _center );
 
+		// test 3 face normals from the aabb
+		if ( ! satForAxes( _aabbAxes, _v0$1, _v1$4, _v2$3, _extents ) ) {
+
+			return false;
+
+		}
+
 		// compute edge vectors for triangle
 		_f0.subVectors( _v1$4, _v0$1 );
 		_f1.subVectors( _v2$3, _v1$4 );
@@ -23613,14 +23793,6 @@ class Box3 {
 			_f0.z, 0, - _f0.x, _f1.z, 0, - _f1.x, _f2.z, 0, - _f2.x,
 			- _f0.y, _f0.x, 0, - _f1.y, _f1.x, 0, - _f2.y, _f2.x, 0
 		];
-		if ( ! satForAxes( axes, _v0$1, _v1$4, _v2$3, _extents ) ) {
-
-			return false;
-
-		}
-
-		// test 3 face normals from the aabb
-		axes = [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ];
 		if ( ! satForAxes( axes, _v0$1, _v1$4, _v2$3, _extents ) ) {
 
 			return false;
@@ -23794,7 +23966,7 @@ class Box3 {
 	}
 
 	/**
-	 * Returns a serialized structure of the bounding box.
+	 * Sets this bounding box from the given serialized structure.
 	 *
 	 * @param {Object} json - The serialized json to set the box from.
 	 * @return {Box3} A reference to this bounding box.
@@ -23840,6 +24012,7 @@ const _center = /*@__PURE__*/ new Vector3();
 const _extents = /*@__PURE__*/ new Vector3();
 const _triangleNormal = /*@__PURE__*/ new Vector3();
 const _testAxis = /*@__PURE__*/ new Vector3();
+const _aabbAxes = [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ];
 
 function satForAxes( axes, v0, v1, v2, extents ) {
 
@@ -23864,215 +24037,6 @@ function satForAxes( axes, v0, v1, v2, extents ) {
 	}
 
 	return true;
-
-}
-
-// Fast Half Float Conversions, http://www.fox-toolkit.org/ftp/fasthalffloatconversion.pdf
-
-const _tables = /*@__PURE__*/ _generateTables();
-
-function _generateTables() {
-
-	// float32 to float16 helpers
-
-	const buffer = new ArrayBuffer( 4 );
-	const floatView = new Float32Array( buffer );
-	const uint32View = new Uint32Array( buffer );
-
-	const baseTable = new Uint32Array( 512 );
-	const shiftTable = new Uint32Array( 512 );
-
-	for ( let i = 0; i < 256; ++ i ) {
-
-		const e = i - 127;
-
-		// very small number (0, -0)
-
-		if ( e < -27 ) {
-
-			baseTable[ i ] = 0x0000;
-			baseTable[ i | 0x100 ] = 0x8000;
-			shiftTable[ i ] = 24;
-			shiftTable[ i | 0x100 ] = 24;
-
-			// small number (denorm)
-
-		} else if ( e < -14 ) {
-
-			baseTable[ i ] = 0x0400 >> ( - e - 14 );
-			baseTable[ i | 0x100 ] = ( 0x0400 >> ( - e - 14 ) ) | 0x8000;
-			shiftTable[ i ] = - e - 1;
-			shiftTable[ i | 0x100 ] = - e - 1;
-
-			// normal number
-
-		} else if ( e <= 15 ) {
-
-			baseTable[ i ] = ( e + 15 ) << 10;
-			baseTable[ i | 0x100 ] = ( ( e + 15 ) << 10 ) | 0x8000;
-			shiftTable[ i ] = 13;
-			shiftTable[ i | 0x100 ] = 13;
-
-			// large number (Infinity, -Infinity)
-
-		} else if ( e < 128 ) {
-
-			baseTable[ i ] = 0x7c00;
-			baseTable[ i | 0x100 ] = 0xfc00;
-			shiftTable[ i ] = 24;
-			shiftTable[ i | 0x100 ] = 24;
-
-			// stay (NaN, Infinity, -Infinity)
-
-		} else {
-
-			baseTable[ i ] = 0x7c00;
-			baseTable[ i | 0x100 ] = 0xfc00;
-			shiftTable[ i ] = 13;
-			shiftTable[ i | 0x100 ] = 13;
-
-		}
-
-	}
-
-	// float16 to float32 helpers
-
-	const mantissaTable = new Uint32Array( 2048 );
-	const exponentTable = new Uint32Array( 64 );
-	const offsetTable = new Uint32Array( 64 );
-
-	for ( let i = 1; i < 1024; ++ i ) {
-
-		let m = i << 13; // zero pad mantissa bits
-		let e = 0; // zero exponent
-
-		// normalized
-		while ( ( m & 0x00800000 ) === 0 ) {
-
-			m <<= 1;
-			e -= 0x00800000; // decrement exponent
-
-		}
-
-		m &= -8388609; // clear leading 1 bit
-		e += 0x38800000; // adjust bias
-
-		mantissaTable[ i ] = m | e;
-
-	}
-
-	for ( let i = 1024; i < 2048; ++ i ) {
-
-		mantissaTable[ i ] = 0x38000000 + ( ( i - 1024 ) << 13 );
-
-	}
-
-	for ( let i = 1; i < 31; ++ i ) {
-
-		exponentTable[ i ] = i << 23;
-
-	}
-
-	exponentTable[ 31 ] = 0x47800000;
-	exponentTable[ 32 ] = 0x80000000;
-
-	for ( let i = 33; i < 63; ++ i ) {
-
-		exponentTable[ i ] = 0x80000000 + ( ( i - 32 ) << 23 );
-
-	}
-
-	exponentTable[ 63 ] = 0xc7800000;
-
-	for ( let i = 1; i < 64; ++ i ) {
-
-		if ( i !== 32 ) {
-
-			offsetTable[ i ] = 1024;
-
-		}
-
-	}
-
-	return {
-		floatView: floatView,
-		uint32View: uint32View,
-		baseTable: baseTable,
-		shiftTable: shiftTable,
-		mantissaTable: mantissaTable,
-		exponentTable: exponentTable,
-		offsetTable: offsetTable
-	};
-
-}
-
-/**
- * Returns a half precision floating point value (FP16) from the given single
- * precision floating point value (FP32).
- *
- * @param {number} val - A single precision floating point value.
- * @return {number} The FP16 value.
- */
-function toHalfFloat( val ) {
-
-	if ( Math.abs( val ) > 65504 ) warn( 'DataUtils.toHalfFloat(): Value out of range.' );
-
-	val = three_core_clamp( val, -65504, 65504 );
-
-	_tables.floatView[ 0 ] = val;
-	const f = _tables.uint32View[ 0 ];
-	const e = ( f >> 23 ) & 0x1ff;
-	return _tables.baseTable[ e ] + ( ( f & 0x007fffff ) >> _tables.shiftTable[ e ] );
-
-}
-
-/**
- * Returns a single precision floating point value (FP32) from the given half
- * precision floating point value (FP16).
- *
- * @param {number} val - A half precision floating point value.
- * @return {number} The FP32 value.
- */
-function fromHalfFloat( val ) {
-
-	const m = val >> 10;
-	_tables.uint32View[ 0 ] = _tables.mantissaTable[ _tables.offsetTable[ m ] + ( val & 0x3ff ) ] + _tables.exponentTable[ m ];
-	return _tables.floatView[ 0 ];
-
-}
-
-/**
- * A class containing utility functions for data.
- *
- * @hideconstructor
- */
-class DataUtils {
-
-	/**
-	 * Returns a half precision floating point value (FP16) from the given single
-	 * precision floating point value (FP32).
-	 *
-	 * @param {number} val - A single precision floating point value.
-	 * @return {number} The FP16 value.
-	 */
-	static toHalfFloat( val ) {
-
-		return toHalfFloat( val );
-
-	}
-
-	/**
-	 * Returns a single precision floating point value (FP32) from the given half
-	 * precision floating point value (FP16).
-	 *
-	 * @param {number} val - A half precision floating point value.
-	 * @return {number} The FP32 value.
-	 */
-	static fromHalfFloat( val ) {
-
-		return fromHalfFloat( val );
-
-	}
 
 }
 
@@ -24227,7 +24191,7 @@ class BufferAttribute extends EventDispatcher {
 	 * Flag to indicate that this attribute has changed and should be re-sent to
 	 * the GPU. Set this to `true` when you modify the value of the array.
 	 *
-	 * @type {number}
+	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
 	 */
@@ -24252,9 +24216,10 @@ class BufferAttribute extends EventDispatcher {
 	}
 
 	/**
-	 * Adds a range of data in the data array to be updated on the GPU.
+	 * Adds a range of data in the data array to be updated on the GPU. The ranges are
+	 * applied with the next upload triggered via `needsUpdate` and cleared afterwards.
 	 *
-	 * @param {number} start - Position at which to start update.
+	 * @param {number} start - The index into the array (in elements, not items) at which to start the update.
 	 * @param {number} count - The number of components to update.
 	 */
 	addUpdateRange( start, count ) {
@@ -24961,8 +24926,8 @@ class Uint32BufferAttribute extends BufferAttribute {
  * Convenient class that can be used when creating a `Float16` buffer attribute with
  * a plain `Array` instance.
  *
- * This class automatically converts to and from FP16 via `Uint16Array` since `Float16Array`
- * browser support is still problematic.
+ * The attribute data are stored in a `Float16Array`. If `Float16Array` is not supported,
+ * the class falls back to `Float32Array`.
  *
  * @augments BufferAttribute
  */
@@ -24971,155 +24936,25 @@ class Float16BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Uint16Array)} array - The array holding the attribute data.
+	 * @param {(Array<number>|Float16Array)} array - The array holding the attribute data.
 	 * @param {number} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
 
-		super( new Uint16Array( array ), itemSize, normalized );
+		if ( typeof Float16Array !== 'undefined' ) {
+
+			super( new Float16Array( array ), itemSize, normalized );
+
+		} else {
+
+			warnOnce( 'Float16BufferAttribute: Float16Array is not supported. Falling back to Float32Array.' );
+
+			super( new Float32Array( array ), itemSize, normalized );
+
+		}
 
 		this.isFloat16BufferAttribute = true;
-
-	}
-
-	getX( index ) {
-
-		let x = fromHalfFloat( this.array[ index * this.itemSize ] );
-
-		if ( this.normalized ) x = denormalize( x, this.array );
-
-		return x;
-
-	}
-
-	setX( index, x ) {
-
-		if ( this.normalized ) x = normalize( x, this.array );
-
-		this.array[ index * this.itemSize ] = toHalfFloat( x );
-
-		return this;
-
-	}
-
-	getY( index ) {
-
-		let y = fromHalfFloat( this.array[ index * this.itemSize + 1 ] );
-
-		if ( this.normalized ) y = denormalize( y, this.array );
-
-		return y;
-
-	}
-
-	setY( index, y ) {
-
-		if ( this.normalized ) y = normalize( y, this.array );
-
-		this.array[ index * this.itemSize + 1 ] = toHalfFloat( y );
-
-		return this;
-
-	}
-
-	getZ( index ) {
-
-		let z = fromHalfFloat( this.array[ index * this.itemSize + 2 ] );
-
-		if ( this.normalized ) z = denormalize( z, this.array );
-
-		return z;
-
-	}
-
-	setZ( index, z ) {
-
-		if ( this.normalized ) z = normalize( z, this.array );
-
-		this.array[ index * this.itemSize + 2 ] = toHalfFloat( z );
-
-		return this;
-
-	}
-
-	getW( index ) {
-
-		let w = fromHalfFloat( this.array[ index * this.itemSize + 3 ] );
-
-		if ( this.normalized ) w = denormalize( w, this.array );
-
-		return w;
-
-	}
-
-	setW( index, w ) {
-
-		if ( this.normalized ) w = normalize( w, this.array );
-
-		this.array[ index * this.itemSize + 3 ] = toHalfFloat( w );
-
-		return this;
-
-	}
-
-	setXY( index, x, y ) {
-
-		index *= this.itemSize;
-
-		if ( this.normalized ) {
-
-			x = normalize( x, this.array );
-			y = normalize( y, this.array );
-
-		}
-
-		this.array[ index + 0 ] = toHalfFloat( x );
-		this.array[ index + 1 ] = toHalfFloat( y );
-
-		return this;
-
-	}
-
-	setXYZ( index, x, y, z ) {
-
-		index *= this.itemSize;
-
-		if ( this.normalized ) {
-
-			x = normalize( x, this.array );
-			y = normalize( y, this.array );
-			z = normalize( z, this.array );
-
-		}
-
-		this.array[ index + 0 ] = toHalfFloat( x );
-		this.array[ index + 1 ] = toHalfFloat( y );
-		this.array[ index + 2 ] = toHalfFloat( z );
-
-		return this;
-
-	}
-
-	setXYZW( index, x, y, z, w ) {
-
-		index *= this.itemSize;
-
-		if ( this.normalized ) {
-
-			x = normalize( x, this.array );
-			y = normalize( y, this.array );
-			z = normalize( z, this.array );
-			w = normalize( w, this.array );
-
-		}
-
-		this.array[ index + 0 ] = toHalfFloat( x );
-		this.array[ index + 1 ] = toHalfFloat( y );
-		this.array[ index + 2 ] = toHalfFloat( z );
-		this.array[ index + 3 ] = toHalfFloat( w );
-
-		return this;
 
 	}
 
@@ -25208,10 +25043,12 @@ class Sphere {
 	}
 
 	/**
-	 * Computes the minimum bounding sphere for list of points.
+	 * Computes a bounding sphere for the given list of points.
 	 * If the optional center point is given, it is used as the sphere's
 	 * center. Otherwise, the center of the axis-aligned bounding box
-	 * encompassing the points is calculated.
+	 * encompassing the points is calculated. The radius is the distance
+	 * to the farthest point, so the result is not necessarily the minimal
+	 * bounding sphere.
 	 *
 	 * @param {Array<Vector3>} points - A list of points in 3D space.
 	 * @param {Vector3} [optionalCenter] - The center of the sphere.
@@ -25297,7 +25134,7 @@ class Sphere {
 	 */
 	containsPoint( point ) {
 
-		return ( point.distanceToSquared( this.center ) <= ( this.radius * this.radius ) );
+		return ( this.radius >= 0 ) && ( point.distanceToSquared( this.center ) <= ( this.radius * this.radius ) );
 
 	}
 
@@ -25322,6 +25159,8 @@ class Sphere {
 	 * @return {boolean} Whether this sphere intersects with the given one or not.
 	 */
 	intersectsSphere( sphere ) {
+
+		if ( this.isEmpty() || sphere.isEmpty() ) return false;
 
 		const radiusSum = this.radius + sphere.radius;
 
@@ -25358,7 +25197,7 @@ class Sphere {
 	 * will clamp it to the closest point on the edge of the sphere. Points
 	 * already inside the sphere will not be affected.
 	 *
-	 * @param {Vector3} point - The plane to clamp.
+	 * @param {Vector3} point - The point to clamp.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The clamped point.
 	 */
@@ -25549,7 +25388,7 @@ class Sphere {
 	}
 
 	/**
-	 * Returns a serialized structure of the bounding sphere.
+	 * Sets this bounding sphere from the given serialized structure.
 	 *
 	 * @param {Object} json - The serialized json to set the sphere from.
 	 * @return {Sphere} A reference to this bounding sphere.
@@ -25572,6 +25411,8 @@ const _offset = /*@__PURE__*/ new Vector3();
 const _box$2 = /*@__PURE__*/ new Box3();
 const _boxMorphTargets = /*@__PURE__*/ new Box3();
 const _vector$9 = /*@__PURE__*/ new Vector3();
+const _min = /*@__PURE__*/ new Vector3();
+const _max = /*@__PURE__*/ new Vector3();
 
 /**
  * A representation of mesh, line, or point geometry. Includes vertex
@@ -25710,8 +25551,9 @@ class BufferGeometry extends EventDispatcher {
 		 *
 		 * Use `addGroup()` and `clearGroups()` to edit groups, rather than modifying this array directly.
 		 *
-		 * Every vertex and index must belong to exactly one group — groups must not share vertices or
-		 * indices, and must not leave vertices or indices unused.
+		 * Groups are only used when the 3D object has an array of materials. Groups should not overlap,
+		 * since overlapping ranges are rendered (and raycast) more than once. Vertices or indices that are
+		 * not part of any group are not rendered.
 		 *
 		 * @type {Array<Object>}
 		 */
@@ -25829,7 +25671,7 @@ class BufferGeometry extends EventDispatcher {
 	 *
 	 * @param {string} name - The attribute name.
 	 * @return {BufferAttribute|InterleavedBufferAttribute|undefined} The buffer attribute.
-	 * Returns `undefined` if not attribute has been found.
+	 * Returns `undefined` if no attribute has been found.
 	 */
 	getAttribute( name ) {
 
@@ -25882,7 +25724,7 @@ class BufferGeometry extends EventDispatcher {
 	 * Adds a group to this geometry.
 	 *
 	 * @param {number} start - The first element in this draw call. That is the first
-	 * vertex for non-indexed geometry, otherwise the first triangle index.
+	 * vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
 	 * @param {number} count - Specifies how many vertices (or indices) are part of this group.
 	 * @param {number} [materialIndex=0] - The material array index to use.
 	 */
@@ -25910,7 +25752,7 @@ class BufferGeometry extends EventDispatcher {
 	/**
 	 * Sets the draw range for this geometry.
 	 *
-	 * @param {number} start - The first vertex for non-indexed geometry, otherwise the first triangle index.
+	 * @param {number} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
 	 * @param {number} count - For non-indexed BufferGeometry, `count` is the number of vertices to render.
 	 * For indexed BufferGeometry, `count` is the number of indices to render.
 	 */
@@ -26058,7 +25900,7 @@ class BufferGeometry extends EventDispatcher {
 	/**
 	 * Translates the geometry. This is typically done as a one time
 	 * operation, and not during a loop. Use {@link Object3D#position} for typical
-	 * real-time mesh rotation.
+	 * real-time mesh translation.
 	 *
 	 * @param {number} x - The x offset.
 	 * @param {number} y - The y offset.
@@ -26080,7 +25922,7 @@ class BufferGeometry extends EventDispatcher {
 	/**
 	 * Scales the geometry. This is typically done as a one time
 	 * operation, and not during a loop. Use {@link Object3D#scale} for typical
-	 * real-time mesh rotation.
+	 * real-time mesh scaling.
 	 *
 	 * @param {number} x - The x scale.
 	 * @param {number} y - The y scale.
@@ -26233,11 +26075,11 @@ class BufferGeometry extends EventDispatcher {
 
 					if ( this.morphTargetsRelative ) {
 
-						_vector$9.addVectors( this.boundingBox.min, _box$2.min );
-						this.boundingBox.expandByPoint( _vector$9 );
+						_min.addVectors( this.boundingBox.min, _box$2.min );
+						_max.addVectors( this.boundingBox.max, _box$2.max );
 
-						_vector$9.addVectors( this.boundingBox.max, _box$2.max );
-						this.boundingBox.expandByPoint( _vector$9 );
+						this.boundingBox.expandByPoint( _min );
+						this.boundingBox.expandByPoint( _max );
 
 					} else {
 
@@ -26309,11 +26151,11 @@ class BufferGeometry extends EventDispatcher {
 
 					if ( this.morphTargetsRelative ) {
 
-						_vector$9.addVectors( _box$2.min, _boxMorphTargets.min );
-						_box$2.expandByPoint( _vector$9 );
+						_min.addVectors( _box$2.min, _boxMorphTargets.min );
+						_max.addVectors( _box$2.max, _boxMorphTargets.max );
 
-						_vector$9.addVectors( _box$2.max, _boxMorphTargets.max );
-						_box$2.expandByPoint( _vector$9 );
+						_box$2.expandByPoint( _min );
+						_box$2.expandByPoint( _max );
 
 					} else {
 
@@ -26386,7 +26228,7 @@ class BufferGeometry extends EventDispatcher {
 	 *
 	 * The computation is only supported for indexed geometries and if position, normal, and uv attributes
 	 * are defined. When using a tangent space normal map, prefer the MikkTSpace algorithm provided by
-	 * {@link BufferGeometryUtils#computeMikkTSpaceTangents} instead.
+	 * {@link module:BufferGeometryUtils~computeMikkTSpaceTangents | BufferGeometryUtils.computeMikkTSpaceTangents()} instead.
 	 */
 	computeTangents() {
 
@@ -26495,7 +26337,7 @@ class BufferGeometry extends EventDispatcher {
 			const start = group.start;
 			const count = group.count;
 
-			for ( let j = start, jl = start + count; j < jl; j += 3 ) {
+			for ( let j = start, jl = Math.min( index.count, start + count ); j < jl; j += 3 ) {
 
 				handleTriangle(
 					index.getX( j + 0 ),
@@ -26521,6 +26363,24 @@ class BufferGeometry extends EventDispatcher {
 
 			tmp.copy( t );
 			tmp.sub( n.multiplyScalar( n.dot( t ) ) ).normalize();
+
+			// Degenerate uvs give no tangent direction, so use any direction perpendicular to the normal
+
+			if ( tmp.lengthSq() === 0 ) {
+
+				if ( Math.abs( n2.x ) < 0.9 ) {
+
+					tmp.set( 1, 0, 0 );
+
+				} else {
+
+					tmp.set( 0, 1, 0 );
+
+				}
+
+				tmp.crossVectors( n2, tmp ).normalize();
+
+			}
 
 			// Calculate handedness
 
@@ -26662,7 +26522,7 @@ class BufferGeometry extends EventDispatcher {
 
 	/**
 	 * Return a new non-index version of this indexed geometry. If the geometry
-	 * is already non-indexed, the method is a NOOP.
+	 * is already non-indexed, the method is a NOOP and returns this instance.
 	 *
 	 * @return {BufferGeometry} The non-indexed version of this indexed geometry.
 	 */
@@ -27063,7 +26923,8 @@ class InterleavedBuffer {
 		this.stride = stride;
 
 		/**
-		 * The total number of elements in the array
+		 * The number of items (vertices) stored in the buffer, computed by dividing
+		 * the `array` length by the `stride`.
 		 *
 		 * @type {number}
 		 * @readonly
@@ -27116,7 +26977,7 @@ class InterleavedBuffer {
 	 * Flag to indicate that this attribute has changed and should be re-sent to
 	 * the GPU. Set this to `true` when you modify the value of the array.
 	 *
-	 * @type {number}
+	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
 	 */
@@ -27141,9 +27002,10 @@ class InterleavedBuffer {
 	}
 
 	/**
-	 * Adds a range of data in the data array to be updated on the GPU.
+	 * Adds a range of data in the data array to be updated on the GPU. The ranges are
+	 * applied with the next upload triggered via `needsUpdate` and cleared afterwards.
 	 *
-	 * @param {number} start - Position at which to start update.
+	 * @param {number} start - The index into the array (in elements, not items) at which to start the update.
 	 * @param {number} count - The number of components to update.
 	 */
 	addUpdateRange( start, count ) {
@@ -27221,7 +27083,7 @@ class InterleavedBuffer {
 	/**
 	 * Returns a new interleaved buffer with copied values from this instance.
 	 *
-	 * @param {Object} [data] - An object with shared array buffers that allows to retain shared structures.
+	 * @param {Object} data - An object with shared array buffers that allows to retain shared structures.
 	 * @return {InterleavedBuffer} A clone of this instance.
 	 */
 	clone( data ) {
@@ -27268,7 +27130,7 @@ class InterleavedBuffer {
 	/**
 	 * Serializes the interleaved buffer into JSON.
 	 *
-	 * @param {Object} [data] - An optional value holding meta information about the serialization.
+	 * @param {Object} data - An object holding meta information about the serialization.
 	 * @return {Object} A JSON object representing the serialized interleaved buffer.
 	 */
 	toJSON( data ) {
@@ -27383,7 +27245,8 @@ class InterleavedBufferAttribute {
 		/**
 		 * Whether the data are normalized or not, see {@link BufferAttribute#normalized}
 		 *
-		 * @type {InterleavedBuffer}
+		 * @type {boolean}
+		 * @default false
 		 */
 		this.normalized = normalized;
 
@@ -27424,7 +27287,7 @@ class InterleavedBufferAttribute {
 	 * Flag to indicate that this attribute has changed and should be re-sent to
 	 * the GPU. Set this to `true` when you modify the value of the array.
 	 *
-	 * @type {number}
+	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
 	 */
@@ -27810,7 +27673,7 @@ class InterleavedBufferAttribute {
 	/**
 	 * Serializes the buffer attribute into JSON.
 	 *
-	 * If no parameter is provided, cloning an interleaved buffer attribute will de-interleave buffer data.
+	 * If no parameter is provided, serializing an interleaved buffer attribute will de-interleave buffer data.
 	 *
 	 * @param {Object} [data] - An optional value holding meta information about the serialization.
 	 * @return {Object} A JSON object representing the serialized buffer attribute.
@@ -27915,7 +27778,7 @@ class Plane {
 	 * Constructs a new plane.
 	 *
 	 * @param {Vector3} [normal=(1,0,0)] - A unit length vector defining the normal of the plane.
-	 * @param {number} [constant=0] - The signed distance from the origin to the plane.
+	 * @param {number} [constant=0] - The signed distance from the plane to the origin.
 	 */
 	constructor( normal = new Vector3( 1, 0, 0 ), constant = 0 ) {
 
@@ -27936,7 +27799,9 @@ class Plane {
 		this.normal = normal;
 
 		/**
-		 * The signed distance from the origin to the plane.
+		 * The signed distance from the plane to the origin. The plane is the set of
+		 * points `p` for which `normal.dot( p ) + constant = 0`, so the point on the
+		 * plane closest to the origin is `normal * - constant`.
 		 *
 		 * @type {number}
 		 * @default 0
@@ -28066,7 +27931,8 @@ class Plane {
 	}
 
 	/**
-	 * Returns the signed distance from the given point to this plane.
+	 * Returns the signed distance from the given point to this plane. The distance is
+	 * positive if the point lies on the side of the plane the normal points to.
 	 *
 	 * @param {Vector3} point - The point to compute the distance for.
 	 * @return {number} The signed distance.
@@ -28207,7 +28073,7 @@ class Plane {
 	 * ```
 	 *
 	 * @param {Matrix4} matrix - The transformation matrix.
-	 * @param {Matrix4} [optionalNormalMatrix] - A pre-computed normal matrix.
+	 * @param {Matrix3} [optionalNormalMatrix] - A pre-computed normal matrix.
 	 * @return {Plane} A reference to this plane.
 	 */
 	applyMatrix4( matrix, optionalNormalMatrix ) {
@@ -28361,6 +28227,9 @@ class Material extends EventDispatcher {
 		 * {@link Material#blendSrc}, {@link Material#blendDst} or {@link Material#blendEquation}
 		 * should have any effect.
 		 *
+		 * `SubtractiveBlending` and `MultiplyBlending` require {@link Material#premultipliedAlpha}
+		 * to be `true`.
+		 *
 		 * @type {(NoBlending|NormalBlending|AdditiveBlending|SubtractiveBlending|MultiplyBlending|CustomBlending)}
 		 * @default NormalBlending
 		 */
@@ -28499,7 +28368,9 @@ class Material extends EventDispatcher {
 
 		/**
 		 * Whether to have depth test enabled when rendering this material.
-		 * When the depth test is disabled, the depth write will also be implicitly disabled.
+		 * With `WebGLRenderer`, disabling the depth test also implicitly disables the depth write.
+		 * With the WebGPU backend of `WebGPURenderer`, depth is still written unless
+		 * {@link Material#depthWrite} is set to `false`.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -28592,6 +28463,8 @@ class Material extends EventDispatcher {
 		 * (not rendered). This requires {@link WebGLRenderer#localClippingEnabled} to
 		 * be `true`.
 		 *
+		 * Only supported with `WebGLRenderer`. With `WebGPURenderer`, use {@link ClippingGroup}.
+		 *
 		 * @type {?Array<Plane>}
 		 * @default null
 		 */
@@ -28599,7 +28472,7 @@ class Material extends EventDispatcher {
 
 		/**
 		 * Changes the behavior of clipping planes so that only their intersection is
-		 * clipped, rather than their union.
+		 * clipped, rather than their union. Only supported with `WebGLRenderer`.
 		 *
 		 * @type {boolean}
 		 * @default false
@@ -28608,7 +28481,7 @@ class Material extends EventDispatcher {
 
 		/**
 		 * Defines whether to clip shadows according to the clipping planes specified
-		 * on this material.
+		 * on this material. Only supported with `WebGLRenderer`.
 		 *
 		 * @type {boolean}
 		 * @default false
@@ -28623,6 +28496,8 @@ class Material extends EventDispatcher {
 		 * - When {@link Material#side} is set to `BackSide`, the front side cast shadows.
 		 * - When {@link Material#side} is set to `DoubleSide`, both sides cast shadows.
 		 *
+		 * With `VSMShadowMap`, the side casting shadows matches {@link Material#side} instead.
+		 *
 		 * @type {?(FrontSide|BackSide|DoubleSide)}
 		 * @default null
 		 */
@@ -28631,7 +28506,7 @@ class Material extends EventDispatcher {
 		/**
 		 * Whether to render the material's color.
 		 *
-		 * This can be used in conjunction with {@link Object3D#renderOder} to create invisible
+		 * This can be used in conjunction with {@link Object3D#renderOrder} to create invisible
 		 * objects that occlude other objects.
 		 *
 		 * @type {boolean}
@@ -28770,7 +28645,6 @@ class Material extends EventDispatcher {
 	 * will not be rendered if the opacity is lower than this value.
 	 *
 	 * @type {number}
-	 * @readonly
 	 * @default 0
 	 */
 	get alphaTest() {
@@ -29238,7 +29112,7 @@ class Material extends EventDispatcher {
 
 		if ( json.transmission !== undefined ) this.transmission = json.transmission;
 		if ( json.thickness !== undefined ) this.thickness = json.thickness;
-		if ( json.attenuationDistance !== undefined ) this.attenuationDistance = json.attenuationDistance;
+		if ( json.attenuationDistance !== undefined ) this.attenuationDistance = ( json.attenuationDistance === null ) ? Infinity : json.attenuationDistance;
 		if ( json.attenuationColor !== undefined && this.attenuationColor !== undefined ) this.attenuationColor.setHex( json.attenuationColor );
 		if ( json.anisotropy !== undefined ) this.anisotropy = json.anisotropy;
 		if ( json.anisotropyRotation !== undefined ) this.anisotropyRotation = json.anisotropyRotation;
@@ -29691,9 +29565,9 @@ const _vA$1 = /*@__PURE__*/ new Vector3();
 const _vB$1 = /*@__PURE__*/ new Vector3();
 const _vC$1 = /*@__PURE__*/ new Vector3();
 
-const _uvA = /*@__PURE__*/ new Vector2();
-const _uvB = /*@__PURE__*/ new Vector2();
-const _uvC = /*@__PURE__*/ new Vector2();
+const _uvA$1 = /*@__PURE__*/ new Vector2();
+const _uvB$1 = /*@__PURE__*/ new Vector2();
+const _uvC$1 = /*@__PURE__*/ new Vector2();
 
 /**
  * A sprite is a plane that always faces towards the camera, generally with a
@@ -29843,9 +29717,9 @@ class Sprite extends Object3D {
 		transformVertex( _vB$1.set( 0.5, -0.5, 0 ), _mvPosition, center, _worldScale, sin, cos );
 		transformVertex( _vC$1.set( 0.5, 0.5, 0 ), _mvPosition, center, _worldScale, sin, cos );
 
-		_uvA.set( 0, 0 );
-		_uvB.set( 1, 0 );
-		_uvC.set( 1, 1 );
+		_uvA$1.set( 0, 0 );
+		_uvB$1.set( 1, 0 );
+		_uvC$1.set( 1, 1 );
 
 		// check first triangle
 		let intersect = raycaster.ray.intersectTriangle( _vA$1, _vB$1, _vC$1, false, _intersectPoint );
@@ -29854,7 +29728,7 @@ class Sprite extends Object3D {
 
 			// check second triangle
 			transformVertex( _vB$1.set( -0.5, 0.5, 0 ), _mvPosition, center, _worldScale, sin, cos );
-			_uvB.set( 0, 1 );
+			_uvB$1.set( 0, 1 );
 
 			intersect = raycaster.ray.intersectTriangle( _vA$1, _vC$1, _vB$1, false, _intersectPoint );
 			if ( intersect === null ) {
@@ -29873,7 +29747,7 @@ class Sprite extends Object3D {
 
 			distance: distance,
 			point: _intersectPoint.clone(),
-			uv: Triangle.getInterpolation( _intersectPoint, _vA$1, _vB$1, _vC$1, _uvA, _uvB, _uvC, new Vector2() ),
+			uv: Triangle.getInterpolation( _intersectPoint, _vA$1, _vB$1, _vC$1, _uvA$1, _uvB$1, _uvC$1, new Vector2() ),
 			face: null,
 			object: this
 
@@ -29889,6 +29763,8 @@ class Sprite extends Object3D {
 
 		this.material = source.material;
 
+		this.count = source.count;
+
 		return this;
 
 	}
@@ -29898,6 +29774,7 @@ class Sprite extends Object3D {
 		const data = super.toJSON( meta );
 
 		data.object.center = this.center.toArray();
+		data.object.count = this.count;
 
 		return data;
 
@@ -29988,6 +29865,16 @@ class LOD extends Object3D {
 		 */
 		this._currentLevel = 0;
 
+		/**
+		 * The progress of the crossfade from the current level to the next one,
+		 * `0` when the current level is drawn alone.
+		 *
+		 * @private
+		 * @type {number}
+		 * @default 0
+		 */
+		this._transitionProgress = 0;
+
 		this.type = 'LOD';
 
 		Object.defineProperties( this, {
@@ -30013,6 +29900,17 @@ class LOD extends Object3D {
 		 */
 		this.autoUpdate = true;
 
+		/**
+		 * Whether adjacent levels crossfade instead of switching at once. The `hysteresis` of a level
+		 * becomes the band before its distance over which it fades in while the previous level fades out:
+		 * both levels are visible in the band, their materials blend them with {@link lodTransition} or
+		 * {@link lodDither}.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.transition = false;
+
 	}
 
 	copy( source ) {
@@ -30030,6 +29928,7 @@ class LOD extends Object3D {
 		}
 
 		this.autoUpdate = source.autoUpdate;
+		this.transition = source.transition;
 
 		return this;
 
@@ -30042,6 +29941,7 @@ class LOD extends Object3D {
 	 * @param {Object3D} object - The 3D object to display at this level.
 	 * @param {number} [distance=0] - The distance at which to display this level of detail.
 	 * @param {number} [hysteresis=0] - Threshold used to avoid flickering at LOD boundaries, as a fraction of distance.
+	 * With {@link LOD#transition}, the band before the distance over which this level crossfades with the previous one.
 	 * @return {LOD} A reference to this instance.
 	 */
 	addLevel( object, distance = 0, hysteresis = 0 ) {
@@ -30071,7 +29971,7 @@ class LOD extends Object3D {
 	}
 
 	/**
-	 * Removes an existing level, based on the distance from the camera.
+	 * Removes the level whose distance value equals the given distance.
 	 * Returns `true` when the level has been removed. Otherwise `false`.
 	 *
 	 * @param {number} distance - Distance of the level to remove.
@@ -30110,11 +30010,25 @@ class LOD extends Object3D {
 	}
 
 	/**
-	 * Returns a reference to the first 3D object that is greater than
-	 * the given distance.
+	 * Returns the progress of the crossfade from the current level to the next one, from `0`
+	 * to `1`. `0` when the current level is drawn alone, see {@link LOD#transition}.
+	 *
+	 * @return {number} The progress of the transition.
+	 */
+	getTransitionProgress() {
+
+		return this._transitionProgress;
+
+	}
+
+	/**
+	 * Returns a reference to the 3D object of the level that is active at the
+	 * given distance, i.e. the last level whose distance (reduced by `distance * hysteresis`
+	 * if its object is visible) is less than or equal to the given distance, or the
+	 * first level if there is none.
 	 *
 	 * @param {number} distance - The LOD distance.
-	 * @return {?Object3D} The found 3D object. `null` if no 3D object has been found.
+	 * @return {?Object3D} The found 3D object. `null` if no levels are defined.
 	 */
 	getObjectForDistance( distance ) {
 
@@ -30128,7 +30042,7 @@ class LOD extends Object3D {
 
 				let levelDistance = levels[ i ].distance;
 
-				if ( levels[ i ].object.visible ) {
+				if ( levels[ i ].object.visible && this.transition === false ) {
 
 					levelDistance -= levelDistance * levels[ i ].hysteresis;
 
@@ -30197,7 +30111,7 @@ class LOD extends Object3D {
 
 				let levelDistance = levels[ i ].distance;
 
-				if ( levels[ i ].object.visible ) {
+				if ( levels[ i ].object.visible && this.transition === false ) {
 
 					levelDistance -= levelDistance * levels[ i ].hysteresis;
 
@@ -30217,6 +30131,26 @@ class LOD extends Object3D {
 			}
 
 			this._currentLevel = i - 1;
+			this._transitionProgress = 0;
+
+			// with transitions, the next level fades in over its hysteresis band, before its distance
+
+			if ( this.transition === true && i < l && levels[ i ].hysteresis > 0 ) {
+
+				const end = levels[ i ].distance;
+				const start = end * ( 1 - Math.min( levels[ i ].hysteresis, 1 ) );
+
+				if ( distance > start ) {
+
+					levels[ i ].object.visible = true;
+
+					this._transitionProgress = ( distance - start ) / ( end - start );
+
+					i ++;
+
+				}
+
+			}
 
 			for ( ; i < l; i ++ ) {
 
@@ -30233,6 +30167,7 @@ class LOD extends Object3D {
 		const data = super.toJSON( meta );
 
 		data.object.autoUpdate = this.autoUpdate;
+		data.object.transition = this.transition;
 
 		data.object.levels = [];
 
@@ -30611,7 +30546,7 @@ class Ray {
 	 * does not intersect with the plane.
 	 *
 	 * @param {Plane} plane - The plane to compute the distance to.
-	 * @return {?number} Whether this ray intersects with the given sphere or not.
+	 * @return {?number} The distance from the ray's origin to the plane, or `null` if there is no intersection.
 	 */
 	distanceToPlane( plane ) {
 
@@ -31015,7 +30950,8 @@ class MeshBasicMaterial extends Material {
 		this.map = null;
 
 		/**
-		 * The light map. Requires a second set of UVs.
+		 * The light map. Uses `uv` by default, set {@link Texture#channel} to use
+		 * a different set of UVs.
 		 *
 		 * `lightMap` represents pre-baked illuminance data, and the texture must be assigned
 		 * a {@link Texture#colorSpace}. Most `lightMap` textures set
@@ -31036,8 +30972,10 @@ class MeshBasicMaterial extends Material {
 		this.lightMapIntensity = 1.0;
 
 		/**
-		 * The red channel of this texture is used as the ambient occlusion map.
-		 * Requires a second set of UVs.
+		 * The red channel of this texture is used as the ambient occlusion map,
+		 * where `0` fully occludes ambient light and `1` does not occlude it.
+		 * Uses `uv` by default, set {@link Texture#channel} to use a different
+		 * set of UVs.
 		 *
 		 * `aoMap` represents non-color data. Any texture assigned must have
 		 * `texture.colorSpace = NoColorSpace` (default).
@@ -31049,8 +30987,7 @@ class MeshBasicMaterial extends Material {
 
 		/**
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
-		 * disables ambient occlusion. Where intensity is `1` and the AO map's
-		 * red channel is also `1`, ambient light is fully occluded on a surface.
+		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -31058,7 +30995,8 @@ class MeshBasicMaterial extends Material {
 		this.aoMapIntensity = 1.0;
 
 		/**
-		 * Specular map used by the material.
+		 * The red channel of this texture is used as a scalar strength that affects
+		 * how much of the environment map affects the surface.
 		 *
 		 * `specularMap` represents color data, and the texture must be assigned a
 		 * {@link Texture#colorSpace}. Most `specularMap` textures set
@@ -31235,8 +31173,16 @@ const _vA = /*@__PURE__*/ new Vector3();
 const _vB = /*@__PURE__*/ new Vector3();
 const _vC = /*@__PURE__*/ new Vector3();
 
-const _tempA = /*@__PURE__*/ new Vector3();
-const _morphA = /*@__PURE__*/ new Vector3();
+const _nA = /*@__PURE__*/ new Vector3();
+const _nB = /*@__PURE__*/ new Vector3();
+const _nC = /*@__PURE__*/ new Vector3();
+
+const _uvA = /*@__PURE__*/ new Vector2();
+const _uvB = /*@__PURE__*/ new Vector2();
+const _uvC = /*@__PURE__*/ new Vector2();
+
+const _tempA = /*@__PURE__*/ new Vector4();
+const _morphA = /*@__PURE__*/ new Vector4();
 
 const _intersectionPoint = /*@__PURE__*/ new Vector3();
 const _intersectionPointWorld = /*@__PURE__*/ new Vector3();
@@ -31351,6 +31297,8 @@ class Mesh extends Object3D {
 		this.material = Array.isArray( source.material ) ? source.material.slice() : source.material;
 		this.geometry = source.geometry;
 
+		this.count = source.count;
+
 		return this;
 
 	}
@@ -31400,27 +31348,41 @@ class Mesh extends Object3D {
 	 */
 	getVertexPosition( index, target ) {
 
+		return this.getVertexAttribute( 'position', index, target );
+
+	}
+
+	/**
+	 * Returns the local-space value of the given vertex attribute at the given index,
+	 * taking into account the current animation state of both morph targets and skinning.
+	 *
+	 * @param {string} name - The attribute name.
+	 * @param {number} index - The vertex index.
+	 * @param {Vector2|Vector3|Vector4} target - The target object that is used to store the method's result.
+	 * @return {Vector2|Vector3|Vector4} The vertex attribute value in local space.
+	 */
+	getVertexAttribute( name, index, target ) {
+
 		const geometry = this.geometry;
-		const position = geometry.attributes.position;
-		const morphPosition = geometry.morphAttributes.position;
+		const attribute = geometry.attributes[ name ];
+		const morphAttribute = geometry.morphAttributes[ name ];
 		const morphTargetsRelative = geometry.morphTargetsRelative;
 
-		target.fromBufferAttribute( position, index );
+		target.fromBufferAttribute( attribute, index );
 
 		const morphInfluences = this.morphTargetInfluences;
 
-		if ( morphPosition && morphInfluences ) {
+		if ( morphAttribute && morphInfluences ) {
 
-			_morphA.set( 0, 0, 0 );
+			_morphA.setScalar( 0 );
 
-			for ( let i = 0, il = morphPosition.length; i < il; i ++ ) {
+			for ( let i = 0, il = morphAttribute.length; i < il; i ++ ) {
 
 				const influence = morphInfluences[ i ];
-				const morphAttribute = morphPosition[ i ];
 
 				if ( influence === 0 ) continue;
 
-				_tempA.fromBufferAttribute( morphAttribute, index );
+				_tempA.fromBufferAttribute( morphAttribute[ i ], index );
 
 				if ( morphTargetsRelative ) {
 
@@ -31455,7 +31417,7 @@ class Mesh extends Object3D {
 	}
 
 	/**
-	 * Computes intersection points between a casted ray and this line.
+	 * Computes intersection points between a casted ray and this mesh.
 	 *
 	 * @param {Raycaster} raycaster - The raycaster.
 	 * @param {Array<Object>} intersects - The target array that holds the intersection points.
@@ -31676,9 +31638,9 @@ function checkIntersection$1( object, material, raycaster, ray, pA, pB, pC, poin
 
 function checkGeometryIntersection( object, material, raycaster, ray, uv, uv1, normal, a, b, c ) {
 
-	object.getVertexPosition( a, _vA );
-	object.getVertexPosition( b, _vB );
-	object.getVertexPosition( c, _vC );
+	object.getVertexAttribute( 'position', a, _vA );
+	object.getVertexAttribute( 'position', b, _vB );
+	object.getVertexAttribute( 'position', c, _vC );
 
 	const intersection = checkIntersection$1( object, material, raycaster, ray, _vA, _vB, _vC, _intersectionPoint );
 
@@ -31689,19 +31651,40 @@ function checkGeometryIntersection( object, material, raycaster, ray, uv, uv1, n
 
 		if ( uv ) {
 
-			intersection.uv = Triangle.getInterpolatedAttribute( uv, a, b, c, barycoord, new Vector2() );
+			object.getVertexAttribute( 'uv', a, _uvA );
+			object.getVertexAttribute( 'uv', b, _uvB );
+			object.getVertexAttribute( 'uv', c, _uvC );
+
+			intersection.uv = new Vector2()
+				.addScaledVector( _uvA, barycoord.x )
+				.addScaledVector( _uvB, barycoord.y )
+				.addScaledVector( _uvC, barycoord.z );
 
 		}
 
 		if ( uv1 ) {
 
-			intersection.uv1 = Triangle.getInterpolatedAttribute( uv1, a, b, c, barycoord, new Vector2() );
+			object.getVertexAttribute( 'uv1', a, _uvA );
+			object.getVertexAttribute( 'uv1', b, _uvB );
+			object.getVertexAttribute( 'uv1', c, _uvC );
+
+			intersection.uv1 = new Vector2()
+				.addScaledVector( _uvA, barycoord.x )
+				.addScaledVector( _uvB, barycoord.y )
+				.addScaledVector( _uvC, barycoord.z );
 
 		}
 
 		if ( normal ) {
 
-			intersection.normal = Triangle.getInterpolatedAttribute( normal, a, b, c, barycoord, new Vector3() );
+			object.getVertexAttribute( 'normal', a, _nA );
+			object.getVertexAttribute( 'normal', b, _nB );
+			object.getVertexAttribute( 'normal', c, _nC );
+
+			intersection.normal = new Vector3()
+				.addScaledVector( _nA, barycoord.x )
+				.addScaledVector( _nB, barycoord.y )
+				.addScaledVector( _nC, barycoord.z );
 
 			if ( intersection.normal.dot( ray.direction ) > 0 ) {
 
@@ -31736,7 +31719,7 @@ const _skinIndex = /*@__PURE__*/ new Vector4();
 const _skinWeight = /*@__PURE__*/ new Vector4();
 
 const _vector4 = /*@__PURE__*/ new Vector4();
-const _matrix4 = /*@__PURE__*/ new Matrix4();
+const _direction = /*@__PURE__*/ new Vector4();
 const _vertex = /*@__PURE__*/ new Vector3();
 
 const _sphere$5 = /*@__PURE__*/ new Sphere();
@@ -31932,11 +31915,25 @@ class SkinnedMesh extends Mesh {
 
 	}
 
-	getVertexPosition( index, target ) {
+	getVertexAttribute( name, index, target ) {
 
-		super.getVertexPosition( index, target );
+		// fetch the mesh data with morph targets applied
+		super.getVertexAttribute( name, index, target );
 
-		this.applyBoneTransform( index, target );
+		// apply skinning for relevant attributes
+		if ( name === 'position' ) {
+
+			this.applyBoneTransform( index, target );
+
+		} else if ( name === 'normal' || name === 'tangent' ) {
+
+			_direction.set( target.x, target.y, target.z, 0 );
+			this.applyBoneTransform( index, _direction );
+			target.x = _direction.x;
+			target.y = _direction.y;
+			target.z = _direction.z;
+
+		}
 
 		return target;
 
@@ -31969,7 +31966,7 @@ class SkinnedMesh extends Mesh {
 	}
 
 	/**
-	 * This method sets the skinned mesh in the rest pose).
+	 * This method sets the skinned mesh in the rest pose.
 	 */
 	pose() {
 
@@ -32068,9 +32065,9 @@ class SkinnedMesh extends Mesh {
 
 				const boneIndex = _skinIndex.getComponent( i );
 
-				_matrix4.multiplyMatrices( skeleton.bones[ boneIndex ].matrixWorld, skeleton.boneInverses[ boneIndex ] );
+				_vector4.copy( _baseVector ).applyMatrix4( skeleton.boneInverses[ boneIndex ] ).applyMatrix4( skeleton.bones[ boneIndex ].matrixWorld );
 
-				target.addScaledVector( _vector4.copy( _baseVector ).applyMatrix4( _matrix4 ), weight );
+				target.addScaledVector( _vector4, weight );
 
 			}
 
@@ -32201,7 +32198,7 @@ class DataTexture extends Texture {
 		 *
 		 * Overwritten and set to `1` by default.
 		 *
-		 * @type {boolean}
+		 * @type {number}
 		 * @default 1
 		 */
 		this.unpackAlignment = 1;
@@ -32346,6 +32343,9 @@ class Skeleton {
 	/**
 	 * Computes the bone inverse matrices. This method resets {@link Skeleton#boneInverses}
 	 * and fills it with new matrices.
+	 *
+	 * The matrices are computed from the current world matrices of the bones. Make sure
+	 * they are up to date before calling this method, e.g. via {@link Object3D#updateMatrixWorld}.
 	 */
 	calculateInverses() {
 
@@ -32414,7 +32414,9 @@ class Skeleton {
 	}
 
 	/**
-	 * Resets the skeleton to the base pose.
+	 * Updates the bone matrices from the current world matrices of the bones and
+	 * the bone inverse matrices, and flags the bone texture for upload. This method
+	 * is automatically called by the renderer.
 	 */
 	update() {
 
@@ -32539,7 +32541,7 @@ class Skeleton {
 	 * Setups the skeleton by the given JSON and bones.
 	 *
 	 * @param {Object} json - The skeleton as serialized JSON.
-	 * @param {Object<string, Bone>} bones - An array of bones.
+	 * @param {Object<string, Bone>} bones - A dictionary of bones, keyed by their UUID.
 	 * @return {Skeleton} A reference of this instance.
 	 */
 	fromJSON( json, bones ) {
@@ -32744,7 +32746,17 @@ class InstancedMesh extends Mesh {
 		this.morphTexture = null;
 
 		/**
-		 * The number of instances.
+		 * A texture holding the morph target weights of the previous frame.
+		 * Required for computing velocity.
+		 *
+		 * @type {?DataTexture}
+		 * @default null
+		 */
+		this.previousMorphTexture = null;
+
+		/**
+		 * The number of instances to render. It can be lowered at runtime but must not
+		 * exceed the instance count passed to the constructor.
 		 *
 		 * @type {number}
 		 */
@@ -33079,6 +33091,13 @@ class InstancedMesh extends Mesh {
 
 		}
 
+		if ( this.previousMorphTexture !== null ) {
+
+			this.previousMorphTexture.dispose();
+			this.previousMorphTexture = null;
+
+		}
+
 	}
 
 }
@@ -33164,10 +33183,12 @@ class Frustum {
 	}
 
 	/**
-	 * Sets the frustum planes from the given projection matrix.
+	 * Sets the frustum planes from the given projection matrix. The planes are expressed
+	 * in the space the matrix maps from, so pass `camera.projectionMatrix` multiplied by
+	 * `camera.matrixWorldInverse` to get world space planes.
 	 *
 	 * @param {Matrix4} m - The projection matrix.
-	 * @param {(WebGLCoordinateSystem|WebGPUCoordinateSystem)} coordinateSystem - The coordinate system.
+	 * @param {(WebGLCoordinateSystem|WebGPUCoordinateSystem)} [coordinateSystem=WebGLCoordinateSystem] - The coordinate system.
 	 * @param {boolean} [reversedDepth=false] - Whether to use a reversed depth.
 	 * @return {Frustum} A reference to this frustum.
 	 */
@@ -33384,7 +33405,8 @@ class FrustumArray {
 	constructor() {
 
 		/**
-		 * The coordinate system to use.
+		 * The coordinate system. Note that it is not used by the culling tests: each frustum
+		 * uses the coordinate system of its sub camera, see {@link FrustumArray#setFromArrayCamera}.
 		 *
 		 * @type {WebGLCoordinateSystem|WebGPUCoordinateSystem}
 		 * @default WebGLCoordinateSystem
@@ -33800,7 +33822,7 @@ class BatchedMesh extends Mesh {
 		this.isBatchedMesh = true;
 
 		/**
-		 * When set ot `true`, the individual objects of a batch are frustum culled.
+		 * When set to `true`, the individual objects of a batch are frustum culled.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -33847,7 +33869,7 @@ class BatchedMesh extends Mesh {
 		this._instanceInfo = [];
 		this._geometryInfo = [];
 
-		// instance, geometry ids that have been set as inactive, and are available to be overwritten
+		// instance, geometry ids that have been set as inactive, and are available to be overwritten (stored as min-heaps)
 		this._availableInstanceIds = [];
 		this._availableGeometryIds = [];
 
@@ -33877,16 +33899,18 @@ class BatchedMesh extends Mesh {
 		this._mergedDrawInstanceCounts = new Int32Array( maxInstanceCount );
 		this._mergedDrawCount = 0;
 
-		// Local matrix per geometry by using data texture
+		// Local matrix and color per geometry by using data texture
 		this._matricesTexture = null;
-		this._indirectTexture = null;
 		this._colorsTexture = null;
+
+		// instance id per draw, written by the per-camera culling and sorting
+		this._indirectTexture = this._createIndirectTexture();
+		this._indirectTextures = []; // indirect textures of nested renders, only needed for WebGPU
 
 		// previous frame matrices for motion vectors, created by the renderer
 		this._previousMatricesTexture = null;
 
 		this._initMatricesTexture();
-		this._initIndirectTexture();
 
 	}
 
@@ -33938,6 +33962,44 @@ class BatchedMesh extends Mesh {
 
 	}
 
+	/**
+	 * Returns the indirect texture for the given call depth of the renderer. Nested renders
+	 * write their draw order into their own texture since, with the WebGPU backend, the draws
+	 * of the outer render are executed when its pass is submitted.
+	 *
+	 * @private
+	 * @param {number} callDepth - The call depth of the renderer.
+	 * @return {DataTexture} The indirect texture.
+	 */
+	_getIndirectTexture( callDepth ) {
+
+		if ( callDepth === 0 ) return this._indirectTexture;
+
+		const indirectTextures = this._indirectTextures;
+
+		let indirectTexture = indirectTextures[ callDepth - 1 ];
+
+		if ( indirectTexture === undefined ) {
+
+			indirectTexture = this._createIndirectTexture();
+			indirectTextures[ callDepth - 1 ] = indirectTexture;
+
+		}
+
+		return indirectTexture;
+
+	}
+
+	_createIndirectTexture() {
+
+		let size = Math.sqrt( this._maxInstanceCount );
+		size = Math.ceil( size );
+
+		const indirectArray = new Uint32Array( size * size );
+		return new DataTexture( indirectArray, size, size, RedIntegerFormat, UnsignedIntType );
+
+	}
+
 	_initMatricesTexture() {
 
 		// layout (1 matrix = 4 pixels)
@@ -33955,18 +34017,6 @@ class BatchedMesh extends Mesh {
 		const matricesTexture = new DataTexture( matricesArray, size, size, RGBAFormat, FloatType );
 
 		this._matricesTexture = matricesTexture;
-
-	}
-
-	_initIndirectTexture() {
-
-		let size = Math.sqrt( this._maxInstanceCount );
-		size = Math.ceil( size );
-
-		const indirectArray = new Uint32Array( size * size );
-		const indirectTexture = new DataTexture( indirectArray, size, size, RedIntegerFormat, UnsignedIntType );
-
-		this._indirectTexture = indirectTexture;
 
 	}
 
@@ -34186,9 +34236,7 @@ class BatchedMesh extends Mesh {
 		// Prioritize using previously freed instance ids
 		if ( this._availableInstanceIds.length > 0 ) {
 
-			this._availableInstanceIds.sort( ascIdSort );
-
-			drawId = this._availableInstanceIds.shift();
+			drawId = minHeapPop( this._availableInstanceIds );
 			this._instanceInfo[ drawId ] = instanceInfo;
 
 		} else {
@@ -34283,9 +34331,7 @@ class BatchedMesh extends Mesh {
 		let geometryId;
 		if ( this._availableGeometryIds.length > 0 ) {
 
-			this._availableGeometryIds.sort( ascIdSort );
-
-			geometryId = this._availableGeometryIds.shift();
+			geometryId = minHeapPop( this._availableGeometryIds );
 			geometryInfoList[ geometryId ] = geometryInfo;
 
 
@@ -34451,7 +34497,7 @@ class BatchedMesh extends Mesh {
 		}
 
 		geometryInfoList[ geometryId ].active = false;
-		this._availableGeometryIds.push( geometryId );
+		minHeapPush( this._availableGeometryIds, geometryId );
 		this._visibilityChanged = true;
 
 		return this;
@@ -34469,7 +34515,7 @@ class BatchedMesh extends Mesh {
 		this.validateInstanceId( instanceId );
 
 		this._instanceInfo[ instanceId ].active = false;
-		this._availableInstanceIds.push( instanceId );
+		minHeapPush( this._availableInstanceIds, instanceId );
 		this._visibilityChanged = true;
 
 		return this;
@@ -34871,7 +34917,7 @@ class BatchedMesh extends Mesh {
 	*/
 	setInstanceCount( maxInstanceCount ) {
 
-		// shrink the available instances as much as possible
+		// shrink the available instances as much as possible. a sorted array is still a valid min-heap
 		const availableInstanceIds = this._availableInstanceIds;
 		const instanceInfo = this._instanceInfo;
 		availableInstanceIds.sort( ascIdSort );
@@ -34916,8 +34962,10 @@ class BatchedMesh extends Mesh {
 		const colorsTexture = this._colorsTexture;
 
 		indirectTexture.dispose();
-		this._initIndirectTexture();
+		this._indirectTexture = this._createIndirectTexture();
 		copyArrayContents( indirectTexture.image.data, this._indirectTexture.image.data );
+
+		this._disposeIndirectTextures();
 
 		matricesTexture.dispose();
 		this._initMatricesTexture();
@@ -35014,6 +35062,15 @@ class BatchedMesh extends Mesh {
 		const matrixWorld = this.matrixWorld;
 		const batchGeometry = this.geometry;
 
+		// test with bounding sphere first
+
+		if ( this.boundingSphere === null ) this.computeBoundingSphere();
+
+		_sphere$2.copy( this.boundingSphere );
+		_sphere$2.applyMatrix4( matrixWorld );
+
+		if ( raycaster.ray.intersectsSphere( _sphere$2 ) === false ) return;
+
 		// iterate over each geometry
 		_mesh.material = this.material;
 		_mesh.geometry.index = batchGeometry.index;
@@ -35069,15 +35126,16 @@ class BatchedMesh extends Mesh {
 
 	}
 
-	copy( source ) {
+	copy( source, recursive ) {
 
-		super.copy( source );
+		super.copy( source, recursive );
 
 		this.geometry = source.geometry.clone();
 		this.perObjectFrustumCulled = source.perObjectFrustumCulled;
 		this.sortObjects = source.sortObjects;
 		this.boundingBox = source.boundingBox !== null ? source.boundingBox.clone() : null;
 		this.boundingSphere = source.boundingSphere !== null ? source.boundingSphere.clone() : null;
+		this.customSort = source.customSort;
 
 		this._geometryInfo = source._geometryInfo.map( info => ( {
 			...info,
@@ -35094,6 +35152,8 @@ class BatchedMesh extends Mesh {
 		this._nextVertexStart = source._nextVertexStart;
 		this._geometryCount = source._geometryCount;
 
+		this._visibilityChanged = true;
+
 		this._maxInstanceCount = source._maxInstanceCount;
 		this._maxVertexCount = source._maxVertexCount;
 		this._maxIndexCount = source._maxIndexCount;
@@ -35105,6 +35165,8 @@ class BatchedMesh extends Mesh {
 		this._mergedDrawCounts = source._mergedDrawCounts.slice();
 		this._mergedDrawStarts = source._mergedDrawStarts.slice();
 		this._mergedDrawInstanceCounts = source._mergedDrawInstanceCounts.slice();
+		this._multiDrawCount = source._multiDrawCount;
+		this._mergedDrawCount = source._mergedDrawCount;
 
 		this._indirectTexture = source._indirectTexture.clone();
 		this._indirectTexture.image.data = this._indirectTexture.image.data.slice();
@@ -35158,6 +35220,20 @@ class BatchedMesh extends Mesh {
 
 		}
 
+		this._disposeIndirectTextures();
+
+	}
+
+	_disposeIndirectTextures() {
+
+		for ( const texture of this._indirectTextures ) {
+
+			if ( texture !== undefined ) texture.dispose();
+
+		}
+
+		this._indirectTextures = [];
+
 	}
 
 	/**
@@ -35169,8 +35245,9 @@ class BatchedMesh extends Mesh {
 	 * @param {BufferGeometry} geometry - The batch's geometry.
 	 * @param {Material} material - The material of the next draw.
 	 * @param {('multiDraw'|'merged')} [drawFormat='multiDraw'] - The format of the draw parameters.
+	 * @param {DataTexture} [indirectTexture=this._indirectTexture] - The indirect texture of the next draw.
 	 */
-	_updateDrawParameters( camera, geometry, material, drawFormat = 'multiDraw' ) {
+	_updateDrawParameters( camera, geometry, material, drawFormat = 'multiDraw', indirectTexture = this._indirectTexture ) {
 
 		// if visibility has not changed and frustum culling and object sorting is not required
 		// then skip iterating over all items
@@ -35205,7 +35282,6 @@ class BatchedMesh extends Mesh {
 		const mergedDrawInstanceCounts = this._mergedDrawInstanceCounts;
 		const geometryInfoList = this._geometryInfo;
 		const perObjectFrustumCulled = this.perObjectFrustumCulled;
-		const indirectTexture = this._indirectTexture;
 		const indirectArray = indirectTexture.image.data;
 
 		const frustum = camera.isArrayCamera ? _frustumArray : _frustum;
@@ -35664,7 +35740,7 @@ class Line extends Object3D {
 	/**
 	 * Computes an array of distance values which are necessary for rendering dashed lines.
 	 * For each vertex in the geometry, the method calculates the cumulative length from the
-	 * current point to the very beginning of the line.
+	 * current point to the very beginning of the line. Only supported for non-indexed geometries.
 	 *
 	 * @return {Line} A reference to this line.
 	 */
@@ -35741,7 +35817,7 @@ class Line extends Object3D {
 		_inverseMatrix$1.copy( matrixWorld ).invert();
 		_ray$1.copy( raycaster.ray ).applyMatrix4( _inverseMatrix$1 );
 
-		const localThreshold = threshold / ( ( this.scale.x + this.scale.y + this.scale.z ) / 3 );
+		const localThreshold = threshold / matrixWorld.getMaxScaleOnAxis();
 		const localThresholdSq = localThreshold * localThreshold;
 
 		const step = this.isLineSegments ? 2 : 1;
@@ -36082,9 +36158,11 @@ class PointsMaterial extends Material {
 		this.alphaMap = null;
 
 		/**
-		 * Defines the size of the points in pixels.
+		 * Defines the size of the points in pixels. When {@link PointsMaterial#sizeAttenuation}
+		 * is `true` and a perspective camera is used, the size is additionally scaled by
+		 * `( 0.5 * canvasHeight ) / viewDepth`.
 		 *
-		 * Might be capped if the value exceeds hardware dependent parameters like [gl.ALIASED_POINT_SIZE_RANGE](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/getParamete).
+		 * Might be capped if the value exceeds hardware dependent parameters like [gl.ALIASED_POINT_SIZE_RANGE](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/getParameter).
 		 *
 		 * @type {number}
 		 * @default 1
@@ -36173,7 +36251,7 @@ class Points extends Object3D {
 		this.geometry = geometry;
 
 		/**
-		 * The line material.
+		 * The points material.
 		 *
 		 * @type {Material|Array<Material>}
 		 * @default PointsMaterial
@@ -36275,7 +36353,7 @@ class Points extends Object3D {
 		_inverseMatrix.copy( matrixWorld ).invert();
 		_ray.copy( raycaster.ray ).applyMatrix4( _inverseMatrix );
 
-		const localThreshold = threshold / ( ( this.scale.x + this.scale.y + this.scale.z ) / 3 );
+		const localThreshold = threshold / matrixWorld.getMaxScaleOnAxis();
 		const localThresholdSq = localThreshold * localThreshold;
 
 		const index = geometry.index;
@@ -36766,8 +36844,8 @@ class CompressedArrayTexture extends CompressedTexture {
 	 * @param {number} width - The width of the texture.
 	 * @param {number} height - The height of the texture.
 	 * @param {number} depth - The depth of the texture.
-	 * @param {number} [format=RGBAFormat] - The min filter value.
-	 * @param {number} [type=UnsignedByteType] - The min filter value.
+	 * @param {number} [format=RGBAFormat] - The texture format.
+	 * @param {number} [type=UnsignedByteType] - The texture type.
 	 */
 	constructor( mipmaps, width, height, depth, format, type ) {
 
@@ -37640,11 +37718,11 @@ class CapsuleGeometry extends BufferGeometry {
 
 			if ( iy === 0 ) {
 
-				uOffset = 0.5 / radialSegments;
+				uOffset = -0.5 / radialSegments;
 
 			} else if ( iy === numVerticalSegments ) {
 
-				uOffset = -0.5 / radialSegments;
+				uOffset = 0.5 / radialSegments;
 
 			}
 
@@ -39651,7 +39729,7 @@ class ArcCurve extends EllipseCurve {
 	 *
 	 * @param {number} [aX=0] - The X center of the ellipse.
 	 * @param {number} [aY=0] - The Y center of the ellipse.
-	 * @param {number} [aRadius=1] - The radius of the ellipse in the x direction.
+	 * @param {number} [aRadius=1] - The radius of the arc.
 	 * @param {number} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
 	 * @param {number} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
 	 * @param {boolean} [aClockwise=false] - Whether the ellipse is drawn clockwise or not.
@@ -39761,7 +39839,7 @@ const pz = /*@__PURE__*/ new CubicPoly();
  * A curve representing a Catmull-Rom spline.
  *
  * ```js
- * //Create a closed wavey loop
+ * //Create a wavey curve
  * const curve = new THREE.CatmullRomCurve3( [
  * 	new THREE.Vector3( -10, 0, 10 ),
  * 	new THREE.Vector3( -5, 5, 5 ),
@@ -39789,7 +39867,7 @@ class CatmullRomCurve3 extends Curve {
 	 * @param {Array<Vector3>} [points] - An array of 3D points defining the curve.
 	 * @param {boolean} [closed=false] - Whether the curve is closed or not.
 	 * @param {('centripetal'|'chordal'|'catmullrom')} [curveType='centripetal'] - The curve type.
-	 * @param {number} [tension=0.5] - Tension of the curve.
+	 * @param {number} [tension=0.5] - Tension of the curve. Only used when `curveType` is `'catmullrom'`.
 	 */
 	constructor( points = [], closed = false, curveType = 'centripetal', tension = 0.5 ) {
 
@@ -39830,7 +39908,7 @@ class CatmullRomCurve3 extends Curve {
 		this.curveType = curveType;
 
 		/**
-		 * Tension of the curve.
+		 * Tension of the curve. Only used when {@link CatmullRomCurve3#curveType} is `'catmullrom'`.
 		 *
 		 * @type {number}
 		 * @default 0.5
@@ -40534,7 +40612,7 @@ class LineCurve3 extends Curve {
 		/**
 		 * The end point.
 		 *
-		 * @type {Vector2}
+		 * @type {Vector3}
 		 */
 		this.v2 = v2;
 
@@ -41199,6 +41277,14 @@ class CurvePath extends Curve {
 
 	}
 
+	/**
+	 * This method samples the curve path via {@link CurvePath#getPoint} and returns an array of
+	 * equi-spaced points across the entire path. If {@link CurvePath#autoClose} is `true`, the
+	 * first point is appended at the end.
+	 *
+	 * @param {number} [divisions=40] - The number of divisions.
+	 * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values.
+	 */
 	getSpacedPoints( divisions = 40 ) {
 
 		const points = [];
@@ -41219,6 +41305,16 @@ class CurvePath extends Curve {
 
 	}
 
+	/**
+	 * This method samples each curve of the path and returns an array of points representing
+	 * the path shape. Consecutive duplicate points are removed. If {@link CurvePath#autoClose}
+	 * is `true`, the first point is appended at the end if necessary.
+	 *
+	 * @param {number} [divisions=12] - The number of divisions per curve. Line curves always use
+	 * one division, ellipse curves twice this value and {@link SplineCurve} instances this value times their
+	 * point count. All other curves use this value.
+	 * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values.
+	 */
 	getPoints( divisions = 12 ) {
 
 		const points = [];
@@ -41503,8 +41599,8 @@ class Path extends CurvePath {
 	 * Adds an arc as an instance of {@link EllipseCurve} to the path, positioned relative
 	 * to the current point.
 	 *
-	 * @param {number} [aX=0] - The x coordinate of the center of the arc offsetted from the previous curve.
-	 * @param {number} [aY=0] - The y coordinate of the center of the arc offsetted from the previous curve.
+	 * @param {number} aX - The x offset of the center of the arc from {@link Path#currentPoint}.
+	 * @param {number} aY - The y offset of the center of the arc from {@link Path#currentPoint}.
 	 * @param {number} [aRadius=1] - The radius of the arc.
 	 * @param {number} [aStartAngle=0] - The start angle in radians.
 	 * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
@@ -41546,8 +41642,8 @@ class Path extends CurvePath {
 	 * Adds an ellipse as an instance of {@link EllipseCurve} to the path, positioned relative
 	 * to the current point
 	 *
-	 * @param {number} [aX=0] - The x coordinate of the center of the ellipse offsetted from the previous curve.
-	 * @param {number} [aY=0] - The y coordinate of the center of the ellipse offsetted from the previous curve.
+	 * @param {number} aX - The x offset of the center of the ellipse from {@link Path#currentPoint}.
+	 * @param {number} aY - The y offset of the center of the ellipse from {@link Path#currentPoint}.
 	 * @param {number} [xRadius=1] - The radius of the ellipse in the x axis.
 	 * @param {number} [yRadius=1] - The radius of the ellipse in the y axis.
 	 * @param {number} [aStartAngle=0] - The start angle in radians.
@@ -42467,10 +42563,11 @@ class Earcut {
 class ShapeUtils {
 
 	/**
-	 * Calculate area of a ( 2D ) contour polygon.
+	 * Calculate the signed area of a ( 2D ) contour polygon. The result is
+	 * negative for a clockwise winding order.
 	 *
 	 * @param {Array<Vector2>} contour - An array of 2D points.
-	 * @return {number} The area.
+	 * @return {number} The signed area.
 	 */
 	static area( contour ) {
 
@@ -42711,17 +42808,17 @@ class ExtrudeGeometry extends BufferGeometry {
 
 				vertices = vertices.reverse();
 
-				// Maybe we should also check if holes are in the opposite direction, just to be safe ...
+			}
 
-				for ( let h = 0, hl = holes.length; h < hl; h ++ ) {
+			// Holes must wind opposite to the shape, whatever direction the shape was drawn in
 
-					const ahole = holes[ h ];
+			for ( let h = 0, hl = holes.length; h < hl; h ++ ) {
 
-					if ( ShapeUtils.isClockWise( ahole ) ) {
+				const ahole = holes[ h ];
 
-						holes[ h ] = ahole.reverse();
+				if ( ShapeUtils.isClockWise( ahole ) ) {
 
-					}
+					holes[ h ] = ahole.reverse();
 
 				}
 
@@ -44126,7 +44223,9 @@ class ShapeGeometry extends BufferGeometry {
 	 * Constructs a new shape geometry.
 	 *
 	 * @param {Shape|Array<Shape>} [shapes] - A shape or an array of shapes.
-	 * @param {number} [curveSegments=12] - Number of segments per shape.
+	 * @param {number} [curveSegments=12] - Number of segments per curve of the shape. Line curves are never
+	 * subdivided, ellipse curves use twice this value and spline curves this value times their point count,
+	 * see {@link CurvePath#getPoints}.
 	 */
 	constructor( shapes = new Shape( [ new Vector2( 0, 0.5 ), new Vector2( -0.5, -0.5 ), new Vector2( 0.5, -0.5 ) ] ), curveSegments = 12 ) {
 
@@ -44591,8 +44690,9 @@ class TorusGeometry extends BufferGeometry {
 	 * @param {number} [radialSegments=12] - The number of radial segments.
 	 * @param {number} [tubularSegments=48] - The number of tubular segments.
 	 * @param {number} [arc=Math.PI*2] - Central angle in radians.
-	 * @param {number} [thetaStart=0] - Start of the tubular sweep in radians.
-	 * @param {number} [thetaLength=Math.PI*2] - Length of the tubular sweep in radians.
+	 * @param {number} [thetaStart=0] - Start angle of the sweep around the tube's cross-section, in radians.
+	 * @param {number} [thetaLength=Math.PI*2] - Central angle of the sweep around the tube's cross-section, in radians.
+	 * The default value results in a closed tube.
 	 */
 	constructor( radius = 1, tube = 0.4, radialSegments = 12, tubularSegments = 48, arc = Math.PI * 2, thetaStart = 0, thetaLength = Math.PI * 2 ) {
 
@@ -44931,13 +45031,20 @@ class TorusKnotGeometry extends BufferGeometry {
  * ```js
  * class CustomSinCurve extends THREE.Curve {
  *
+ * 	constructor( scale = 1 ) {
+ *
+ * 		super();
+ * 		this.scale = scale;
+ *
+ * 	}
+ *
  * 	getPoint( t, optionalTarget = new THREE.Vector3() ) {
  *
  * 		const tx = t * 3 - 1.5;
  * 		const ty = Math.sin( 2 * Math.PI * t );
  * 		const tz = 0;
  *
- * 		return optionalTarget.set( tx, ty, tz );
+ * 		return optionalTarget.set( tx, ty, tz ).multiplyScalar( this.scale );
  * 	}
  *
  * }
@@ -44986,10 +45093,28 @@ class TubeGeometry extends BufferGeometry {
 
 		const frames = path.computeFrenetFrames( tubularSegments, closed );
 
-		// expose internals
-
+		/**
+		 * The tangents of the Frenet frames along the path.
+		 *
+		 * @type {Array<Vector3>}
+		 * @readonly
+		 */
 		this.tangents = frames.tangents;
+
+		/**
+		 * The normals of the Frenet frames along the path.
+		 *
+		 * @type {Array<Vector3>}
+		 * @readonly
+		 */
 		this.normals = frames.normals;
+
+		/**
+		 * The binormals of the Frenet frames along the path.
+		 *
+		 * @type {Array<Vector3>}
+		 * @readonly
+		 */
 		this.binormals = frames.binormals;
 
 		// helper variables
@@ -45133,6 +45258,10 @@ class TubeGeometry extends BufferGeometry {
 
 		this.parameters = Object.assign( {}, source.parameters );
 
+		this.tangents = source.tangents;
+		this.normals = source.normals;
+		this.binormals = source.binormals;
+
 		return this;
 
 	}
@@ -45249,7 +45378,7 @@ class WireframeGeometry extends BufferGeometry {
 					const groupStart = group.start;
 					const groupCount = group.count;
 
-					for ( let i = groupStart, l = ( groupStart + groupCount ); i < l; i += 3 ) {
+					for ( let i = groupStart, l = Math.min( indices.count, ( groupStart + groupCount ) ); i < l; i += 3 ) {
 
 						for ( let j = 0; j < 3; j ++ ) {
 
@@ -45772,7 +45901,7 @@ class ShaderMaterial extends Material {
 		 *
 		 * ```js
 		 * const material = new ShaderMaterial( {
-		 *     uniforms: UniformsUtils.merge( [ UniformsLib[ 'fog' ], shaderUniforms ] );
+		 *     uniforms: UniformsUtils.merge( [ UniformsLib[ 'fog' ], shaderUniforms ] ),
 		 *     vertexShader: vertexShader,
 		 *     fragmentShader: fragmentShader,
 		 *     fog: true
@@ -45885,6 +46014,8 @@ class ShaderMaterial extends Material {
 		this.uniformsGroups = cloneUniformsGroups( source.uniformsGroups );
 
 		this.defines = Object.assign( {}, source.defines );
+
+		this.linewidth = source.linewidth;
 
 		this.wireframe = source.wireframe;
 		this.wireframeLinewidth = source.wireframeLinewidth;
@@ -46229,7 +46360,8 @@ class MeshStandardMaterial extends Material {
 		this.map = null;
 
 		/**
-		 * The light map. Requires a second set of UVs.
+		 * The light map. Uses `uv` by default, set {@link Texture#channel} to use
+		 * a different set of UVs.
 		 *
 		 * `lightMap` represents pre-baked illuminance data, and the texture must be assigned
 		 * a {@link Texture#colorSpace}. Most `lightMap` textures set
@@ -46250,8 +46382,10 @@ class MeshStandardMaterial extends Material {
 		this.lightMapIntensity = 1.0;
 
 		/**
-		 * The red channel of this texture is used as the ambient occlusion map.
-		 * Requires a second set of UVs.
+		 * The red channel of this texture is used as the ambient occlusion map,
+		 * where `0` fully occludes ambient light and `1` does not occlude it.
+		 * Uses `uv` by default, set {@link Texture#channel} to use a different
+		 * set of UVs.
 		 *
 		 * `aoMap` represents non-color data. Any texture assigned must have
 		 * `texture.colorSpace = NoColorSpace` (default).
@@ -46263,8 +46397,7 @@ class MeshStandardMaterial extends Material {
 
 		/**
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
-		 * disables ambient occlusion. Where intensity is `1` and the AO map's
-		 * red channel is also `1`, ambient light is fully occluded on a surface.
+		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -46350,6 +46483,7 @@ class MeshStandardMaterial extends Material {
 
 		/**
 		 * How much the normal map affects the material. Typical value range is `[0,1]`.
+		 * Only affects tangent space normal maps.
 		 *
 		 * @type {Vector2}
 		 * @default (1,1)
@@ -46451,7 +46585,9 @@ class MeshStandardMaterial extends Material {
 		this.envMap = null;
 
 		/**
-		 * The rotation of the environment map in radians.
+		 * The rotation of the environment map in radians. Only applies to
+		 * {@link MeshStandardMaterial#envMap}. When the material is lit by
+		 * {@link Scene#environment}, {@link Scene#environmentRotation} is used instead.
 		 *
 		 * @type {Euler}
 		 * @default (0,0,0)
@@ -46459,7 +46595,9 @@ class MeshStandardMaterial extends Material {
 		this.envMapRotation = new Euler();
 
 		/**
-		 * Scales the effect of the environment map by multiplying its color.
+		 * Scales the effect of the environment map by multiplying its color. Only applies to
+		 * {@link MeshStandardMaterial#envMap}. When the material is lit by
+		 * {@link Scene#environment}, {@link Scene#environmentIntensity} is used instead.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -46741,30 +46879,6 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		this.ior = 1.5;
 
 		/**
-		 * Degree of reflectivity, from `0.0` to `1.0`. Default is `0.5`, which
-		 * corresponds to an index-of-refraction of `1.5`.
-		 *
-		 * This models the reflectivity of non-metallic materials. It has no effect
-		 * when `metalness` is `1.0`
-		 *
-		 * @name MeshPhysicalMaterial#reflectivity
-		 * @type {number}
-		 * @default 0.5
-		 */
-		Object.defineProperty( this, 'reflectivity', {
-			get: function () {
-
-				return ( three_core_clamp( 2.5 * ( this.ior - 1 ) / ( this.ior + 1 ), 0, 1 ) );
-
-			},
-			set: function ( reflectivity ) {
-
-				this.ior = ( 1 + 0.4 * reflectivity ) / ( 1 - 0.4 * reflectivity );
-
-			}
-		} );
-
-		/**
 		 * The red channel of this texture is multiplied against `iridescence`, for per-pixel
 		 * control over iridescence.
 		 *
@@ -46819,7 +46933,8 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		this.iridescenceThicknessMap = null;
 
 		/**
-		 * The sheen tint.
+		 * The sheen tint. It is multiplied by {@link MeshPhysicalMaterial#sheen}, so
+		 * it must be set to a non-black color for sheen to be visible.
 		 *
 		 * @type {Color}
 		 * @default (0,0,0)
@@ -47095,6 +47210,28 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	}
 
 	/**
+	 * Degree of reflectivity, from `0.0` to `1.0`. Default is `0.5`, which
+	 * corresponds to an index-of-refraction of `1.5`.
+	 *
+	 * This models the reflectivity of non-metallic materials. It has no effect
+	 * when `metalness` is `1.0`
+	 *
+	 * @type {number}
+	 * @default 0.5
+	 */
+	get reflectivity() {
+
+		return ( three_core_clamp( 2.5 * ( this.ior - 1 ) / ( this.ior + 1 ), 0, 1 ) );
+
+	}
+
+	set reflectivity( reflectivity ) {
+
+		this.ior = ( 1 + 0.4 * reflectivity ) / ( 1 - 0.4 * reflectivity );
+
+	}
+
+	/**
 	 * The strength of retroreflection, from `0.0` to `1.0`. A value of `1.0`
 	 * evaluates the material's microfacet reflection with the view direction
 	 * reflected about the surface normal, redirecting the specular lobe back
@@ -47122,7 +47259,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	}
 
 	/**
-	 * The intensity of the sheen layer, from `0.0` to `1.0`.
+	 * The intensity of the sheen layer, from `0.0` to `1.0`. The sheen color is
+	 * `sheenColor * sheen`, so {@link MeshPhysicalMaterial#sheenColor} (black by
+	 * default) must also be set for sheen to be visible.
 	 *
 	 * @type {number}
 	 * @default 0
@@ -47341,7 +47480,8 @@ class MeshPhongMaterial extends Material {
 		this.map = null;
 
 		/**
-		 * The light map. Requires a second set of UVs.
+		 * The light map. Uses `uv` by default, set {@link Texture#channel} to use
+		 * a different set of UVs.
 		 *
 		 * `lightMap` represents pre-baked illuminance data, and the texture must be assigned
 		 * a {@link Texture#colorSpace}. Most `lightMap` textures set
@@ -47362,8 +47502,10 @@ class MeshPhongMaterial extends Material {
 		this.lightMapIntensity = 1.0;
 
 		/**
-		 * The red channel of this texture is used as the ambient occlusion map.
-		 * Requires a second set of UVs.
+		 * The red channel of this texture is used as the ambient occlusion map,
+		 * where `0` fully occludes ambient light and `1` does not occlude it.
+		 * Uses `uv` by default, set {@link Texture#channel} to use a different
+		 * set of UVs.
 		 *
 		 * `aoMap` represents non-color data. Any texture assigned must have
 		 * `texture.colorSpace = NoColorSpace` (default).
@@ -47375,8 +47517,7 @@ class MeshPhongMaterial extends Material {
 
 		/**
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
-		 * disables ambient occlusion. Where intensity is `1` and the AO map's
-		 * red channel is also `1`, ambient light is fully occluded on a surface.
+		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -47462,6 +47603,7 @@ class MeshPhongMaterial extends Material {
 
 		/**
 		 * How much the normal map affects the material. Typical value range is `[0,1]`.
+		 * Only affects tangent space normal maps.
 		 *
 		 * @type {Vector2}
 		 * @default (1,1)
@@ -47507,9 +47649,10 @@ class MeshPhongMaterial extends Material {
 		this.displacementBias = 0;
 
 		/**
-		 * The specular map value affects both how much the specular surface
-		 * highlight contributes and how much of the environment map affects the
-		 * surface.
+		 * The red channel of this texture is used as a scalar strength that affects
+		 * both how much the specular surface highlight contributes and how much of
+		 * the environment map reflection blended in via {@link MeshPhongMaterial#combine}
+		 * affects the surface.
 		 *
 		 * `specularMap` represents color data, and the texture must be assigned a
 		 * {@link Texture#colorSpace}. Most `specularMap` textures set
@@ -47552,7 +47695,9 @@ class MeshPhongMaterial extends Material {
 		this.envMap = null;
 
 		/**
-		 * The rotation of the environment map in radians.
+		 * The rotation of the environment map in radians. Only applies to
+		 * {@link MeshPhongMaterial#envMap}. When the material is lit by
+		 * {@link Scene#environment}, {@link Scene#environmentRotation} is used instead.
 		 *
 		 * @type {Euler}
 		 * @default (0,0,0)
@@ -47562,7 +47707,7 @@ class MeshPhongMaterial extends Material {
 		/**
 		 * How to combine the result of the surface's color with the environment map, if any.
 		 *
-		 * When set to `MixOperation`, the {@link MeshBasicMaterial#reflectivity} is used to
+		 * When set to `MixOperation`, the {@link MeshPhongMaterial#reflectivity} is used to
 		 * blend between the two colors.
 		 *
 		 * @type {(MultiplyOperation|MixOperation|AddOperation)}
@@ -47580,7 +47725,10 @@ class MeshPhongMaterial extends Material {
 		this.reflectivity = 1;
 
 		/**
-		 * Scales the effect of the environment map by multiplying its color.
+		 * Scales the diffuse image-based lighting of the environment map. Only has an effect
+		 * with `WebGLRenderer` when {@link MeshPhongMaterial#envMap} is a PMREM texture. It does not
+		 * affect the reflection blended in via {@link MeshPhongMaterial#combine}. When the material is lit
+		 * by {@link Scene#environment}, {@link Scene#environmentIntensity} is used instead.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -47783,7 +47931,8 @@ class MeshToonMaterial extends Material {
 		this.gradientMap = null;
 
 		/**
-		 * The light map. Requires a second set of UVs.
+		 * The light map. Uses `uv` by default, set {@link Texture#channel} to use
+		 * a different set of UVs.
 		 *
 		 * `lightMap` represents pre-baked illuminance data, and the texture must be assigned
 		 * a {@link Texture#colorSpace}. Most `lightMap` textures set
@@ -47804,8 +47953,10 @@ class MeshToonMaterial extends Material {
 		this.lightMapIntensity = 1.0;
 
 		/**
-		 * The red channel of this texture is used as the ambient occlusion map.
-		 * Requires a second set of UVs.
+		 * The red channel of this texture is used as the ambient occlusion map,
+		 * where `0` fully occludes ambient light and `1` does not occlude it.
+		 * Uses `uv` by default, set {@link Texture#channel} to use a different
+		 * set of UVs.
 		 *
 		 * `aoMap` represents non-color data. Any texture assigned must have
 		 * `texture.colorSpace = NoColorSpace` (default).
@@ -47817,8 +47968,7 @@ class MeshToonMaterial extends Material {
 
 		/**
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
-		 * disables ambient occlusion. Where intensity is `1` and the AO map's
-		 * red channel is also `1`, ambient light is fully occluded on a surface.
+		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -47904,6 +48054,7 @@ class MeshToonMaterial extends Material {
 
 		/**
 		 * How much the normal map affects the material. Typical value range is `[0,1]`.
+		 * Only affects tangent space normal maps.
 		 *
 		 * @type {Vector2}
 		 * @default (1,1)
@@ -48062,7 +48213,7 @@ class MeshToonMaterial extends Material {
 }
 
 /**
- * A material that maps the normal vectors to RGB colors.
+ * A material that maps view-space normal vectors to RGB colors.
  *
  * @augments Material
  * @demo scenes/material-browser.html#MeshNormalMaterial
@@ -48141,6 +48292,7 @@ class MeshNormalMaterial extends Material {
 
 		/**
 		 * How much the normal map affects the material. Typical value range is `[0,1]`.
+		 * Only affects tangent space normal maps.
 		 *
 		 * @type {Vector2}
 		 * @default (1,1)
@@ -48305,7 +48457,8 @@ class MeshLambertMaterial extends Material {
 		this.map = null;
 
 		/**
-		 * The light map. Requires a second set of UVs.
+		 * The light map. Uses `uv` by default, set {@link Texture#channel} to use
+		 * a different set of UVs.
 		 *
 		 * `lightMap` represents pre-baked illuminance data, and the texture must be assigned
 		 * a {@link Texture#colorSpace}. Most `lightMap` textures set
@@ -48326,8 +48479,10 @@ class MeshLambertMaterial extends Material {
 		this.lightMapIntensity = 1.0;
 
 		/**
-		 * The red channel of this texture is used as the ambient occlusion map.
-		 * Requires a second set of UVs.
+		 * The red channel of this texture is used as the ambient occlusion map,
+		 * where `0` fully occludes ambient light and `1` does not occlude it.
+		 * Uses `uv` by default, set {@link Texture#channel} to use a different
+		 * set of UVs.
 		 *
 		 * `aoMap` represents non-color data. Any texture assigned must have
 		 * `texture.colorSpace = NoColorSpace` (default).
@@ -48339,8 +48494,7 @@ class MeshLambertMaterial extends Material {
 
 		/**
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
-		 * disables ambient occlusion. Where intensity is `1` and the AO map's
-		 * red channel is also `1`, ambient light is fully occluded on a surface.
+		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -48426,6 +48580,7 @@ class MeshLambertMaterial extends Material {
 
 		/**
 		 * How much the normal map affects the material. Typical value range is `[0,1]`.
+		 * Only affects tangent space normal maps.
 		 *
 		 * @type {Vector2}
 		 * @default (1,1)
@@ -48471,7 +48626,9 @@ class MeshLambertMaterial extends Material {
 		this.displacementBias = 0;
 
 		/**
-		 * Specular map used by the material.
+		 * The red channel of this texture is used as a scalar strength that affects
+		 * how much of the environment map reflection blended in via
+		 * {@link MeshLambertMaterial#combine} affects the surface.
 		 *
 		 * `specularMap` represents color data, and the texture must be assigned a
 		 * {@link Texture#colorSpace}. Most `specularMap` textures set
@@ -48514,7 +48671,9 @@ class MeshLambertMaterial extends Material {
 		this.envMap = null;
 
 		/**
-		 * The rotation of the environment map in radians.
+		 * The rotation of the environment map in radians. Only applies to
+		 * {@link MeshLambertMaterial#envMap}. When the material is lit by
+		 * {@link Scene#environment}, {@link Scene#environmentRotation} is used instead.
 		 *
 		 * @type {Euler}
 		 * @default (0,0,0)
@@ -48524,7 +48683,7 @@ class MeshLambertMaterial extends Material {
 		/**
 		 * How to combine the result of the surface's color with the environment map, if any.
 		 *
-		 * When set to `MixOperation`, the {@link MeshBasicMaterial#reflectivity} is used to
+		 * When set to `MixOperation`, the {@link MeshLambertMaterial#reflectivity} is used to
 		 * blend between the two colors.
 		 *
 		 * @type {(MultiplyOperation|MixOperation|AddOperation)}
@@ -48542,7 +48701,10 @@ class MeshLambertMaterial extends Material {
 		this.reflectivity = 1;
 
 		/**
-		 * Scales the effect of the environment map by multiplying its color.
+		 * Scales the diffuse image-based lighting of the environment map. Only has an effect
+		 * with `WebGLRenderer` when {@link MeshLambertMaterial#envMap} is a PMREM texture. It does not
+		 * affect the reflection blended in via {@link MeshLambertMaterial#combine}. When the material is lit
+		 * by {@link Scene#environment}, {@link Scene#environmentIntensity} is used instead.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -48833,8 +48995,8 @@ class MeshDepthMaterial extends Material {
  *
  * Can also be used to customize the shadow casting of an object by assigning
  * an instance of `MeshDistanceMaterial` to {@link Object3D#customDistanceMaterial}.
- * The following examples demonstrates this approach in order to ensure
- * transparent parts of objects do not cast shadows.
+ * This approach can be used to ensure transparent parts of objects do not
+ * cast shadows.
  *
  * @augments Material
  */
@@ -49077,6 +49239,7 @@ class MeshMatcapMaterial extends Material {
 
 		/**
 		 * How much the normal map affects the material. Typical value range is `[0,1]`.
+		 * Only affects tangent space normal maps.
 		 *
 		 * @type {Vector2}
 		 * @default (1,1)
@@ -49217,9 +49380,12 @@ class MeshMatcapMaterial extends Material {
 }
 
 /**
- * A material for rendering line primitives.
+ * A material for rendering dashed line primitives.
  *
  * Materials define the appearance of renderable 3D objects.
+ *
+ * The material requires the `lineDistance` attribute, so call
+ * {@link Line#computeLineDistances} on the line. Otherwise, it renders solid.
  *
  * ```js
  * const material = new THREE.LineDashedMaterial( {
@@ -49228,6 +49394,9 @@ class MeshMatcapMaterial extends Material {
  * 	dashSize: 3,
  * 	gapSize: 1,
  * } );
+ *
+ * const line = new THREE.Line( geometry, material );
+ * line.computeLineDistances();
  * ```
  *
  * @augments LineBasicMaterial
@@ -49258,7 +49427,8 @@ class LineDashedMaterial extends LineBasicMaterial {
 		this.type = 'LineDashedMaterial';
 
 		/**
-		 * The scale of the dashed part of a line.
+		 * Scales the line distances before dashing. Values greater than `1`
+		 * make dashes and gaps shorter.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -49266,7 +49436,7 @@ class LineDashedMaterial extends LineBasicMaterial {
 		this.scale = 1;
 
 		/**
-		 * The size of the dash. This is both the gap with the stroke.
+		 * The length of each dash.
 		 *
 		 * @type {number}
 		 * @default 3
@@ -49470,10 +49640,10 @@ function flattenJSON( jsonKeys, times, values, valuePropertyName ) {
 /**
  * Creates a new clip, containing only the segment of the original clip between the given frames.
  *
- * @param {AnimationClip} sourceClip - The values to sort.
+ * @param {AnimationClip} sourceClip - The source clip.
  * @param {string} name - The name of the clip.
  * @param {number} startFrame - The start frame.
- * @param {number} endFrame - The end frame.
+ * @param {number} endFrame - The end frame (exclusive).
  * @param {number} [fps=30] - The FPS.
  * @return {AnimationClip} The new sub clip.
  */
@@ -49597,6 +49767,10 @@ function makeClipAdditive( targetClip, referenceFrame = 0, referenceClip = targe
 
 		if ( targetTrack.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline ) {
 
+			// Cubic spline tracks store an in-tangent, the value and an out-tangent per keyframe.
+			// Subtracting a constant does not change the tangents of numeric tracks, but removing
+			// a rotation from quaternion tracks has to rotate the tangents as well.
+
 			targetOffset = targetValueSize / 3;
 
 		}
@@ -49641,25 +49815,28 @@ function makeClipAdditive( targetClip, referenceFrame = 0, referenceClip = targe
 		const numTimes = targetTrack.times.length;
 		for ( let j = 0; j < numTimes; ++ j ) {
 
-			const valueStart = j * targetValueSize + targetOffset;
-
 			if ( referenceTrackType === 'quaternion' ) {
 
-				// Multiply the conjugate for quaternion track types
-				Quaternion.multiplyQuaternionsFlat(
-					targetTrack.values,
-					valueStart,
-					referenceValue,
-					0,
-					targetTrack.values,
-					valueStart
-				);
+				for ( let k = 0; k < targetValueSize; k += 4 ) {
+
+					const offset = j * targetValueSize + k;
+
+					Quaternion.multiplyQuaternionsFlat(
+						targetTrack.values,
+						offset,
+						referenceValue,
+						0,
+						targetTrack.values,
+						offset
+					);
+
+				}
 
 			} else {
 
+				const valueStart = j * targetValueSize + targetOffset;
 				const valueEnd = targetValueSize - targetOffset * 2;
 
-				// Subtract each value for all other numeric track types
 				for ( let k = 0; k < valueEnd; ++ k ) {
 
 					targetTrack.values[ valueStart + k ] -= referenceValue[ k ];
@@ -49772,10 +49949,10 @@ class AnimationUtils {
 	 * Creates a new clip, containing only the segment of the original clip between the given frames.
 	 *
 	 * @static
-	 * @param {AnimationClip} sourceClip - The values to sort.
+	 * @param {AnimationClip} sourceClip - The source clip.
 	 * @param {string} name - The name of the clip.
 	 * @param {number} startFrame - The start frame.
-	 * @param {number} endFrame - The end frame.
+	 * @param {number} endFrame - The end frame (exclusive).
 	 * @param {number} [fps=30] - The FPS.
 	 * @return {AnimationClip} The new sub clip.
 	 */
@@ -49827,7 +50004,7 @@ class Interpolant {
 	/**
 	 * Constructs a new interpolant.
 	 *
-	 * @param {TypedArray} parameterPositions - The parameter positions hold the interpolation factors.
+	 * @param {TypedArray} parameterPositions - The ascending parameter positions of the samples, e.g. keyframe times.
 	 * @param {TypedArray} sampleValues - The sample values.
 	 * @param {number} sampleSize - The sample size
 	 * @param {TypedArray} [resultBuffer] - The result buffer.
@@ -49867,7 +50044,7 @@ class Interpolant {
 		/**
 		 * The value size.
 		 *
-		 * @type {TypedArray}
+		 * @type {number}
 		 */
 		this.valueSize = sampleSize;
 
@@ -49891,7 +50068,7 @@ class Interpolant {
 	/**
 	 * Evaluate the interpolant at position `t`.
 	 *
-	 * @param {number} t - The interpolation factor.
+	 * @param {number} t - The parameter position (e.g. time) at which to evaluate.
 	 * @return {TypedArray} The result buffer.
 	 */
 	evaluate( t ) {
@@ -50091,13 +50268,14 @@ class Interpolant {
 	}
 
 	/**
-	 * Copies a sample value to the result buffer.
+	 * Interpolates between the samples at `i1 - 1` and `i1` and writes the result
+	 * to the result buffer.
 	 *
 	 * @abstract
 	 * @param {number} i1 - An index into the sample value buffer.
-	 * @param {number} t0 - The previous interpolation factor.
-	 * @param {number} t - The current interpolation factor.
-	 * @param {number} t1 - The next interpolation factor.
+	 * @param {number} t0 - The previous parameter position.
+	 * @param {number} t - The current parameter position.
+	 * @param {number} t1 - The next parameter position.
 	 * @return {TypedArray} The result buffer.
 	 */
 	interpolate_( /* i1, t0, t, t1 */ ) {
@@ -50111,8 +50289,8 @@ class Interpolant {
 	 * Optional method that is executed when the interval has changed.
 	 *
 	 * @param {number} i1 - An index into the sample value buffer.
-	 * @param {number} t0 - The previous interpolation factor.
-	 * @param {number} t1 - The next interpolation factor.
+	 * @param {number} t0 - The previous parameter position.
+	 * @param {number} t1 - The next parameter position.
 	 */
 	intervalChanged_( /* i1, t0, t1 */ ) {
 
@@ -50136,7 +50314,7 @@ class CubicInterpolant extends Interpolant {
 	/**
 	 * Constructs a new cubic interpolant.
 	 *
-	 * @param {TypedArray} parameterPositions - The parameter positions hold the interpolation factors.
+	 * @param {TypedArray} parameterPositions - The ascending parameter positions of the samples, e.g. keyframe times.
 	 * @param {TypedArray} sampleValues - The sample values.
 	 * @param {number} sampleSize - The sample size
 	 * @param {TypedArray} [resultBuffer] - The result buffer.
@@ -50287,7 +50465,7 @@ class LinearInterpolant extends Interpolant {
 	/**
 	 * Constructs a new linear interpolant.
 	 *
-	 * @param {TypedArray} parameterPositions - The parameter positions hold the interpolation factors.
+	 * @param {TypedArray} parameterPositions - The ascending parameter positions of the samples, e.g. keyframe times.
 	 * @param {TypedArray} sampleValues - The sample values.
 	 * @param {number} sampleSize - The sample size
 	 * @param {TypedArray} [resultBuffer] - The result buffer.
@@ -50335,7 +50513,7 @@ class DiscreteInterpolant extends Interpolant {
 	/**
 	 * Constructs a new discrete interpolant.
 	 *
-	 * @param {TypedArray} parameterPositions - The parameter positions hold the interpolation factors.
+	 * @param {TypedArray} parameterPositions - The ascending parameter positions of the samples, e.g. keyframe times.
 	 * @param {TypedArray} sampleValues - The sample values.
 	 * @param {number} sampleSize - The sample size
 	 * @param {TypedArray} [resultBuffer] - The result buffer.
@@ -51127,16 +51305,16 @@ KeyframeTrack.prototype.ValueTypeName = '';
 /**
  * The time buffer type of this keyframe track.
  *
- * @type {TypedArray|Array}
- * @default Float32Array.constructor
+ * @type {(TypedArray.constructor|Array.constructor)}
+ * @default Float32Array
  */
 KeyframeTrack.prototype.TimeBufferType = Float32Array;
 
 /**
  * The value buffer type of this keyframe track.
  *
- * @type {TypedArray|Array}
- * @default Float32Array.constructor
+ * @type {(TypedArray.constructor|Array.constructor)}
+ * @default Float32Array
  */
 KeyframeTrack.prototype.ValueBufferType = Float32Array;
 
@@ -51184,8 +51362,8 @@ BooleanKeyframeTrack.prototype.ValueTypeName = 'bool';
 /**
  * The value buffer type of this keyframe track.
  *
- * @type {TypedArray|Array}
- * @default Array.constructor
+ * @type {(TypedArray.constructor|Array.constructor)}
+ * @default Array
  */
 BooleanKeyframeTrack.prototype.ValueBufferType = Array;
 
@@ -51212,7 +51390,7 @@ class ColorKeyframeTrack extends KeyframeTrack {
 	 * @param {string} name - The keyframe track's name.
 	 * @param {Array<number>} times - A list of keyframe times.
 	 * @param {Array<number>} values - A list of keyframe values.
-	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth)} [interpolation] - The interpolation type.
+	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth|InterpolateBezier)} [interpolation] - The interpolation type.
 	 */
 	constructor( name, times, values, interpolation ) {
 
@@ -51243,7 +51421,7 @@ class NumberKeyframeTrack extends KeyframeTrack {
 	 * @param {string} name - The keyframe track's name.
 	 * @param {Array<number>} times - A list of keyframe times.
 	 * @param {Array<number>} values - A list of keyframe values.
-	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth)} [interpolation] - The interpolation type.
+	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth|InterpolateBezier)} [interpolation] - The interpolation type.
 	 */
 	constructor( name, times, values, interpolation ) {
 
@@ -51271,7 +51449,7 @@ class QuaternionLinearInterpolant extends Interpolant {
 	/**
 	 * Constructs a new SLERP interpolant.
 	 *
-	 * @param {TypedArray} parameterPositions - The parameter positions hold the interpolation factors.
+	 * @param {TypedArray} parameterPositions - The ascending parameter positions of the samples, e.g. keyframe times.
 	 * @param {TypedArray} sampleValues - The sample values.
 	 * @param {number} sampleSize - The sample size
 	 * @param {TypedArray} [resultBuffer] - The result buffer.
@@ -51317,7 +51495,7 @@ class QuaternionKeyframeTrack extends KeyframeTrack {
 	 * @param {string} name - The keyframe track's name.
 	 * @param {Array<number>} times - A list of keyframe times.
 	 * @param {Array<number>} values - A list of keyframe values.
-	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth)} [interpolation] - The interpolation type.
+	 * @param {(InterpolateLinear|InterpolateDiscrete)} [interpolation] - The interpolation type. `InterpolateSmooth` is not supported for quaternions.
 	 */
 	constructor( name, times, values, interpolation ) {
 
@@ -51387,8 +51565,8 @@ StringKeyframeTrack.prototype.ValueTypeName = 'string';
 /**
  * The value buffer type of this keyframe track.
  *
- * @type {TypedArray|Array}
- * @default Array.constructor
+ * @type {(TypedArray.constructor|Array.constructor)}
+ * @default Array
  */
 StringKeyframeTrack.prototype.ValueBufferType = Array;
 
@@ -51415,7 +51593,7 @@ class VectorKeyframeTrack extends KeyframeTrack {
 	 * @param {string} name - The keyframe track's name.
 	 * @param {Array<number>} times - A list of keyframe times.
 	 * @param {Array<number>} values - A list of keyframe values.
-	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth)} [interpolation] - The interpolation type.
+	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth|InterpolateBezier)} [interpolation] - The interpolation type.
 	 */
 	constructor( name, times, values, interpolation ) {
 
@@ -51448,7 +51626,7 @@ class AnimationClip {
 	 * @param {string} [name=''] - The clip's name.
 	 * @param {number} [duration=-1] - The clip's duration in seconds. If a negative value is passed,
 	 * the duration will be calculated from the passed keyframes.
-	 * @param {Array<KeyframeTrack>} tracks - An array of keyframe tracks.
+	 * @param {Array<KeyframeTrack>} [tracks=[]] - An array of keyframe tracks.
 	 * @param {(NormalAnimationBlendMode|AdditiveAnimationBlendMode)} [blendMode=NormalAnimationBlendMode] - Defines how the animation
 	 * is blended/combined when two or more animations are simultaneously played.
 	 */
@@ -51925,8 +52103,12 @@ function parseKeyframeTrack( json ) {
 
 /**
  * @class
- * @classdesc A simple caching system, used internally by {@link FileLoader}.
- * To enable caching across all loaders that use {@link FileLoader}, add `THREE.Cache.enabled = true.` once in your app.
+ * @classdesc A simple caching system, used internally by {@link FileLoader}, {@link ImageLoader}
+ * and {@link ImageBitmapLoader}. To enable caching across all loaders that use these classes, add
+ * `THREE.Cache.enabled = true.` once in your app.
+ *
+ * Keys are the resolved URLs prefixed with the loader type (`file:`, `image:` or `image-bitmap:`).
+ * Blob URLs are never cached.
  * @hideconstructor
  */
 const Cache = {
@@ -52060,8 +52242,8 @@ class LoadingManager {
 	 * Constructs a new loading manager.
 	 *
 	 * @param {Function} [onLoad] - Executes when all items have been loaded.
-	 * @param {Function} [onProgress] - Executes when single items have been loaded.
-	 * @param {Function} [onError] - Executes when an error occurs.
+	 * @param {Function} [onProgress] - Executes when single items have been loaded. Receives `( url, itemsLoaded, itemsTotal )`.
+	 * @param {Function} [onError] - Executes when an error occurs. Receives the `url` of the item that failed.
 	 */
 	constructor( onLoad, onProgress, onError ) {
 
@@ -52077,7 +52259,8 @@ class LoadingManager {
 		// in the constructor
 
 		/**
-		 * Executes when an item starts loading.
+		 * Executes when the first item of a new loading batch starts loading.
+		 * Receives `( url, itemsLoaded, itemsTotal )`.
 		 *
 		 * @type {Function|undefined}
 		 * @default undefined
@@ -52094,6 +52277,7 @@ class LoadingManager {
 
 		/**
 		 * Executes when single items have been loaded.
+		 * Receives `( url, itemsLoaded, itemsTotal )`.
 		 *
 		 * @type {Function|undefined}
 		 * @default undefined
@@ -52101,7 +52285,7 @@ class LoadingManager {
 		this.onProgress = onProgress;
 
 		/**
-		 * Executes when an error occurs.
+		 * Executes when an error occurs. Receives the `url` of the item that failed.
 		 *
 		 * @type {Function|undefined}
 		 * @default undefined
@@ -52225,7 +52409,11 @@ class LoadingManager {
 		 * const objectURLs = [];
 		 * manager.setURLModifier( ( url ) => {
 		 *
-		 * 	url = URL.createObjectURL( blobs[ url ] );
+		 * 	// resources of the glTF asset are requested relative to it, e.g. './diffuse.png'
+		 * 	const blob = blobs[ url.replace( /^\.\//, '' ) ];
+		 * 	if ( blob === undefined ) return url;
+		 *
+		 * 	url = URL.createObjectURL( blob );
 		 * 	objectURLs.push( url );
 		 * 	return url;
 		 *
@@ -52262,7 +52450,7 @@ class LoadingManager {
 		 * manager.addHandler( /\.tga$/i, new TGALoader() );
 		 * ```
 		 *
-		 * @param {string} regex - A regular expression.
+		 * @param {RegExp} regex - A regular expression.
 		 * @param {Loader} loader - A loader that should handle matched cases.
 		 * @return {LoadingManager} A reference to this loading manager.
 		 */
@@ -52277,7 +52465,7 @@ class LoadingManager {
 		/**
 		 * Removes the loader for the given regular expression.
 		 *
-		 * @param {string} regex - A regular expression.
+		 * @param {RegExp} regex - The same regular expression instance that was passed to {@link LoadingManager#addHandler}.
 		 * @return {LoadingManager} A reference to this loading manager.
 		 */
 		this.removeHandler = function ( regex ) {
@@ -52323,7 +52511,8 @@ class LoadingManager {
 
 		/**
 		 * Can be used to abort ongoing loading requests in loaders using this manager.
-		 * The abort only works if the loaders implement {@link Loader#abort} and `AbortSignal.any()`
+		 * The abort only works for loaders that observe {@link LoadingManager#abortController}
+		 * (e.g. {@link FileLoader} and {@link ImageBitmapLoader}) and if `AbortSignal.any()`
 		 * is supported in the browser.
 		 *
 		 * @return {LoadingManager} A reference to this loading manager.
@@ -52402,7 +52591,7 @@ class Loader {
 		this.crossOrigin = 'anonymous';
 
 		/**
-		 * Whether the XMLHttpRequest uses credentials.
+		 * Whether cross-origin `fetch()` requests include credentials.
 		 *
 		 * @type {boolean}
 		 * @default false
@@ -52511,10 +52700,12 @@ class Loader {
 	}
 
 	/**
-	 * Whether the XMLHttpRequest uses credentials such as cookies, authorization
-	 * headers or TLS client certificates, see [XMLHttpRequest.withCredentials](https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/withCredentials).
+	 * Whether `fetch()` requests include credentials such as cookies, authorization
+	 * headers or TLS client certificates on cross-origin requests, see [Request.credentials](https://developer.mozilla.org/en-US/docs/Web/API/Request/credentials).
 	 *
 	 * Note: This setting has no effect if you are loading files locally or from the same domain.
+	 * Loaders using `HTMLImageElement` (e.g. {@link ImageLoader} or {@link TextureLoader}) ignore it,
+	 * use {@link Loader#setCrossOrigin} with `'use-credentials'` instead.
 	 *
 	 * @param {boolean} value - The `withCredentials` value.
 	 * @return {Loader} A reference to this instance.
@@ -53121,7 +53312,8 @@ class CompressedTextureLoader extends Loader {
 	 * directly be used for material creation. If you do it this way, the texture
 	 * may pop up in your scene once the respective loading process is finished.
 	 *
-	 * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
+	 * @param {string|Array<string>} url - The path/URL of the file to be loaded. This can also be a data URI.
+	 * Alternatively, an array of six URLs (one per cube face) to load a compressed cube texture.
 	 * @param {function(CompressedTexture)} onLoad - Executed when the loading process has been finished.
 	 * @param {onProgressCallback} onProgress - Executed while the loading is in progress.
 	 * @param {onErrorCallback} onError - Executed when errors occur.
@@ -53279,7 +53471,7 @@ class ImageLoader extends Loader {
 	 * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
 	 * @param {function(Image)} onLoad - Executed when the loading process has been finished.
 	 * @param {onProgressCallback} onProgress - Unsupported in this loader.
-	 * @param {onErrorCallback} onError - Executed when errors occur.
+	 * @param {function(Event)} onError - Executed when errors occur. Receives the image's `error` event, not an `Error` instance.
 	 * @return {Image} The image.
 	 */
 	load( url, onLoad, onProgress, onError ) {
@@ -53455,7 +53647,7 @@ class CubeTextureLoader extends Loader {
 	 * neg-x, pos-y, neg-y, pos-z, neg-z. An array of data URIs are allowed as well.
 	 * @param {function(CubeTexture)} onLoad - Executed when the loading process has been finished.
 	 * @param {onProgressCallback} onProgress - Unsupported in this loader.
-	 * @param {onErrorCallback} onError - Executed when errors occur.
+	 * @param {function(Event)} onError - Executed when errors occur. Receives the image's `error` event, not an `Error` instance.
 	 * @return {CubeTexture} The cube texture.
 	 */
 	load( urls, onLoad, onProgress, onError ) {
@@ -53689,9 +53881,13 @@ class DataTextureLoader extends Loader {
  * ```js
  * const loader = new THREE.TextureLoader();
  * const texture = await loader.loadAsync( 'textures/land_ocean_ice_cloud_2048.jpg' );
+ * texture.colorSpace = THREE.SRGBColorSpace;
  *
  * const material = new THREE.MeshBasicMaterial( { map:texture } );
  * ```
+ * The loaded texture keeps the default {@link Texture#colorSpace} `NoColorSpace`. For
+ * color textures like `map` or `emissiveMap`, set it to `SRGBColorSpace`.
+ *
  * Please note that `TextureLoader` has dropped support for progress
  * events in `r84`. For a `TextureLoader` that supports progress events, see
  * [this thread](https://github.com/mrdoob/three.js/issues/10439#issuecomment-293260145).
@@ -53720,7 +53916,7 @@ class TextureLoader extends Loader {
 	 * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
 	 * @param {function(Texture)} [onLoad] - Executed when the loading process has been finished.
 	 * @param {onProgressCallback} [onProgress] - Unsupported in this loader.
-	 * @param {onErrorCallback} [onError] - Executed when errors occur.
+	 * @param {function(Event)} [onError] - Executed when errors occur. Receives the image's `error` event, not an `Error` instance.
 	 * @return {Texture} The texture.
 	 */
 	load( url, onLoad, onProgress, onError ) {
@@ -53963,6 +54159,28 @@ class LightShadow {
 		this.biasNode = null;
 
 		/**
+		 * A custom shadow filter function. Only supported with `WebGPURenderer`.
+		 *
+		 * If a filter node is defined, it replaces the filter selected by the
+		 * renderer's shadow map type.
+		 *
+		 * @type {?Function}
+		 * @default null
+		 */
+		this.filterNode = null;
+
+		/**
+		 * A custom shadow node that replaces the default shadow node of the light.
+		 * Only supported with `WebGPURenderer`.
+		 *
+		 * The node is bound to its light, so `copy()` and `clone()` do not transfer it.
+		 *
+		 * @type {?Node}
+		 * @default null
+		 */
+		this.shadowNode = null;
+
+		/**
 		 * Defines how much the position used to query the shadow map is offset along
 		 * the object normal. The default is `0`. Increasing this value can be used to
 		 * reduce shadow acne especially in large scenes where light shines onto
@@ -53996,7 +54214,7 @@ class LightShadow {
 
 		/**
 		 * Defines the width and height of the shadow map. Higher values give better quality
-		 * shadows at the cost of computation time. Values must be powers of two.
+		 * shadows at the cost of computation time. Point light shadows only use the width.
 		 *
 		 * @type {Vector2}
 		 * @default (512,512)
@@ -54004,7 +54222,8 @@ class LightShadow {
 		this.mapSize = new Vector2( 512, 512 );
 
 		/**
-		 * The type of shadow texture. The default is `UnsignedByteType`.
+		 * The type of the shadow map's color texture. The default is `UnsignedByteType`.
+		 * Only supported with `WebGPURenderer`, and not for point light shadows.
 		 *
 		 * @type {number}
 		 * @default UnsignedByteType
@@ -54234,6 +54453,7 @@ class LightShadow {
 		this.mapType = source.mapType;
 
 		this.biasNode = source.biasNode;
+		this.filterNode = source.filterNode;
 
 		return this;
 
@@ -54264,6 +54484,7 @@ class LightShadow {
 		object.bias = this.bias;
 		object.normalBias = this.normalBias;
 		object.radius = this.radius;
+		object.autoUpdate = this.autoUpdate;
 		object.blurSamples = this.blurSamples;
 		object.mapSize = this.mapSize.toArray();
 		object.mapType = this.mapType;
@@ -54404,7 +54625,7 @@ class Camera extends Object3D {
 
 	updateWorldMatrix( updateParents, updateChildren, force = false ) {
 
-		super.updateWorldMatrix( updateParents, updateChildren, force );
+		const updated = super.updateWorldMatrix( updateParents, updateChildren, force );
 
 		// exclude scale from view matrix to be glTF conform
 
@@ -54419,6 +54640,8 @@ class Camera extends Object3D {
 			this.matrixWorldInverse.compose( _position$2, _quaternion$2, _scale$2.set( 1, 1, 1 ) ).invert();
 
 		}
+
+		return updated;
 
 	}
 
@@ -54452,7 +54675,7 @@ class PerspectiveCamera extends Camera {
 	/**
 	 * Constructs a new perspective camera.
 	 *
-	 * @param {number} [fov=50] - The vertical field of view.
+	 * @param {number} [fov=50] - The vertical field of view, in degrees.
 	 * @param {number} [aspect=1] - The aspect ratio.
 	 * @param {number} [near=0.1] - The camera's near plane.
 	 * @param {number} [far=2000] - The camera's far plane.
@@ -54638,10 +54861,10 @@ class PerspectiveCamera extends Camera {
 	}
 
 	/**
-	 * Returns the height of the image on the film. If {@link PerspectiveCamera#aspect} is greater than or
-	 * equal to one (landscape format), the result equals {@link PerspectiveCamera#filmGauge}.
+	 * Returns the height of the image on the film. If {@link PerspectiveCamera#aspect} is less than or
+	 * equal to one (portrait format), the result equals {@link PerspectiveCamera#filmGauge}.
 	 *
-	 * @return {number} The film width.
+	 * @return {number} The film height.
 	 */
 	getFilmHeight() {
 
@@ -54832,7 +55055,7 @@ class PerspectiveCamera extends Camera {
 }
 
 /**
- * Represents the shadow configuration of directional lights.
+ * Represents the shadow configuration of spot lights.
  *
  * @augments LightShadow
  */
@@ -54941,7 +55164,6 @@ class SpotLightShadow extends LightShadow {
  * spotLight.shadow.mapSize.height = 1024;
  * spotLight.shadow.camera.near = 500;
  * spotLight.shadow.camera.far = 4000;
- * spotLight.shadow.camera.fov = 30;s
  * ```
  *
  * @augments Light
@@ -54956,7 +55178,7 @@ class SpotLight extends Light {
 	 * @param {number} [distance=0] - Maximum range of the light. `0` means no limit.
 	 * @param {number} [angle=Math.PI/3] - Maximum angle of light dispersion from its direction whose upper bound is `Math.PI/2`.
 	 * @param {number} [penumbra=0] - Percent of the spotlight cone that is attenuated due to penumbra. Value range is `[0,1]`.
-	 * @param {number} [decay=2] - The amount the light dims along the distance of the light.
+	 * @param {number} [decay=2] - The exponent of the light's distance falloff.
 	 */
 	constructor( color, intensity, distance = 0, angle = Math.PI / 3, penumbra = 0, decay = 2 ) {
 
@@ -55016,8 +55238,9 @@ class SpotLight extends Light {
 		this.penumbra = penumbra;
 
 		/**
-		 * The amount the light dims along the distance of the light. In context of
-		 * physically-correct rendering the default value should not be changed.
+		 * The exponent of the light's distance falloff (`1 / distance^decay`). The
+		 * default `2` gives physically correct inverse-square falloff and should not
+		 * be changed in context of physically-correct rendering.
 		 *
 		 * @type {number}
 		 * @default 2
@@ -55025,12 +55248,10 @@ class SpotLight extends Light {
 		this.decay = decay;
 
 		/**
-		 * A texture used to modulate the color of the light. The spot light
-		 * color is mixed with the RGB value of this texture, with a ratio
-		 * corresponding to its alpha value. The cookie-like masking effect is
-		 * reproduced using pixel values (0, 0, 0, 1-cookie_value).
-		 *
-		 * *Warning*: This property is disabled if {@link Object3D#castShadow} is set to `false`.
+		 * A texture projected from the light that modulates its color. The spot light
+		 * color is multiplied by the RGB value of this texture. The projection uses the
+		 * frustum of the shadow camera (see {@link SpotLightShadow#focus}) and works
+		 * whether or not {@link Object3D#castShadow} is enabled.
 		 *
 		 * @type {?Texture}
 		 * @default null
@@ -55163,7 +55384,7 @@ class PointLight extends Light {
 	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
 	 * @param {number} [intensity=1] - The light's strength/intensity measured in candela (cd).
 	 * @param {number} [distance=0] - Maximum range of the light. `0` means no limit.
-	 * @param {number} [decay=2] - The amount the light dims along the distance of the light.
+	 * @param {number} [decay=2] - The exponent of the light's distance falloff.
 	 */
 	constructor( color, intensity, distance = 0, decay = 2 ) {
 
@@ -55193,8 +55414,9 @@ class PointLight extends Light {
 		this.distance = distance;
 
 		/**
-		 * The amount the light dims along the distance of the light. In context of
-		 * physically-correct rendering the default value should not be changed.
+		 * The exponent of the light's distance falloff (`1 / distance^decay`). The
+		 * default `2` gives physically correct inverse-square falloff and should not
+		 * be changed in context of physically-correct rendering.
 		 *
 		 * @type {number}
 		 * @default 2
@@ -55318,7 +55540,7 @@ class OrthographicCamera extends Camera {
 
 		/**
 		 * Represents the frustum window specification. This property should not be edited
-		 * directly but via {@link PerspectiveCamera#setViewOffset} and {@link PerspectiveCamera#clearViewOffset}.
+		 * directly but via {@link OrthographicCamera#setViewOffset} and {@link OrthographicCamera#clearViewOffset}.
 		 *
 		 * @type {?Object}
 		 * @default null
@@ -55358,11 +55580,11 @@ class OrthographicCamera extends Camera {
 		this.bottom = bottom;
 
 		/**
-		 * The camera's near plane. The valid range is greater than `0`
-		 * and less than the current value of {@link OrthographicCamera#far}.
+		 * The camera's near plane. The value must be less than the current value of
+		 * {@link OrthographicCamera#far}.
 		 *
-		 * Note that, unlike for the {@link PerspectiveCamera}, `0` is a
-		 * valid value for an orthographic camera's near plane.
+		 * Note that, unlike for the {@link PerspectiveCamera}, `0` and negative values
+		 * are valid for an orthographic camera's near plane.
 		 *
 		 * @type {number}
 		 * @default 0.1
@@ -55620,9 +55842,9 @@ class DirectionalLight extends Light {
 
 	}
 
-	copy( source ) {
+	copy( source, recursive ) {
 
-		super.copy( source );
+		super.copy( source, recursive );
 
 		this.target = source.target.clone();
 		this.shadow = source.shadow.clone();
@@ -55714,7 +55936,7 @@ class RectAreaLight extends Light {
 	 * Constructs a new area light.
 	 *
 	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
-	 * @param {number} [intensity=1] - The light's strength/intensity.
+	 * @param {number} [intensity=1] - The light's strength/intensity measured in nits (cd/m²).
 	 * @param {number} [width=10] - The width of the light.
 	 * @param {number} [height=10] - The height of the light.
 	 */
@@ -55771,9 +55993,9 @@ class RectAreaLight extends Light {
 
 	}
 
-	copy( source ) {
+	copy( source, recursive ) {
 
-		super.copy( source );
+		super.copy( source, recursive );
 
 		this.width = source.width;
 		this.height = source.height;
@@ -56064,7 +56286,7 @@ class SphericalHarmonics3 {
 	 *
 	 * @param {Array<number>} array - An array holding the SH coefficients.
 	 * @param {number} [offset=0] - The array offset where to start copying.
-	 * @return {SphericalHarmonics3} A clone of this instance.
+	 * @return {SphericalHarmonics3} A reference to this spherical harmonics.
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -56137,19 +56359,13 @@ class SphericalHarmonics3 {
  * Light probes are an alternative way of adding light to a 3D scene. Unlike
  * classical light sources (e.g. directional, point or spot lights), light
  * probes do not emit light. Instead they store information about light
- * passing through 3D space. During rendering, the light that hits a 3D
- * object is approximated by using the data from the light probe.
+ * passing through 3D space.
  *
- * Light probes are usually created from (radiance) environment maps. The
- * class {@link LightProbeGenerator} can be used to create light probes from
- * cube textures or render targets. However, light estimation data could also
- * be provided in other forms e.g. by WebXR. This enables the rendering of
- * augmented reality content that reacts to real world lighting.
+ * Note: Light probes are no longer evaluated by `WebGLRenderer` or `WebGPURenderer`,
+ * so adding one to a scene has no effect. Use {@link LightProbeGrid} or
+ * {@link Scene#environment} instead.
  *
- * The current probe implementation in three.js supports so-called diffuse
- * light probes. This type of light probe is functionally equivalent to an
- * irradiance environment map.
- *
+ * @deprecated since r188.
  * @augments Light
  */
 class LightProbe extends Light {
@@ -56157,12 +56373,15 @@ class LightProbe extends Light {
 	/**
 	 * Constructs a new light probe.
 	 *
-	 * @param {SphericalHarmonics3} sh - The spherical harmonics which represents encoded lighting information.
+	 * @deprecated since r188.
+	 * @param {SphericalHarmonics3} [sh] - The spherical harmonics which represents encoded lighting information.
 	 * @param {number} [intensity=1] - The light's strength/intensity.
 	 */
 	constructor( sh = new SphericalHarmonics3(), intensity = 1 ) {
 
 		super( undefined, intensity );
+
+		warnOnce( 'LightProbe: "LightProbe" has been removed. Use "LightProbeGrid" or "Scene.environment" instead.' ); // @deprecated r188
 
 		/**
 		 * This flag can be used for type testing.
@@ -56184,9 +56403,9 @@ class LightProbe extends Light {
 
 	}
 
-	copy( source ) {
+	copy( source, recursive ) {
 
-		super.copy( source );
+		super.copy( source, recursive );
 
 		this.sh.copy( source.sh );
 
@@ -56304,7 +56523,7 @@ class MaterialLoader extends Loader {
 	 * Textures are not embedded in the material JSON so they have
 	 * to be injected before the loading process starts.
 	 *
-	 * @param {Object} value - A dictionary holding textures for material properties.
+	 * @param {Object<string,Texture>} value - A dictionary holding textures for material properties, keyed by texture UUID.
 	 * @return {MaterialLoader} A reference to this material loader.
 	 */
 	setTextures( value ) {
@@ -56508,6 +56727,77 @@ class InstancedBufferGeometry extends BufferGeometry {
 }
 
 /**
+ * An instanced version of an interleaved buffer.
+ *
+ * @augments InterleavedBuffer
+ */
+class InstancedInterleavedBuffer extends InterleavedBuffer {
+
+	/**
+	 * Constructs a new instanced interleaved buffer.
+	 *
+	 * @param {TypedArray} array - A typed array with a shared buffer storing attribute data.
+	 * @param {number} stride - The number of typed-array elements per vertex.
+	 * @param {number} [meshPerAttribute=1] - Defines how often a value of this interleaved buffer should be repeated.
+	 */
+	constructor( array, stride, meshPerAttribute = 1 ) {
+
+		super( array, stride );
+
+		/**
+		 * This flag can be used for type testing.
+		 *
+		 * @type {boolean}
+		 * @readonly
+		 * @default true
+		 */
+		this.isInstancedInterleavedBuffer = true;
+
+		/**
+		 * Defines how often a value of this buffer attribute should be repeated,
+		 * see {@link InstancedBufferAttribute#meshPerAttribute}.
+		 *
+		 * @type {number}
+		 * @default 1
+		 */
+		this.meshPerAttribute = meshPerAttribute;
+
+	}
+
+	copy( source ) {
+
+		super.copy( source );
+
+		this.meshPerAttribute = source.meshPerAttribute;
+
+		return this;
+
+	}
+
+	clone( data ) {
+
+		const ib = super.clone( data );
+
+		ib.meshPerAttribute = this.meshPerAttribute;
+
+		return ib;
+
+	}
+
+	toJSON( data ) {
+
+		const json = super.toJSON( data );
+
+		json.isInstancedInterleavedBuffer = true;
+		json.meshPerAttribute = this.meshPerAttribute;
+
+		return json;
+
+	}
+
+}
+
+/**
  * Class for loading geometries. The files are internally
  * loaded via {@link FileLoader}.
  *
@@ -56600,7 +56890,19 @@ class BufferGeometryLoader extends Loader {
 			const buffer = getArrayBuffer( json, interleavedBuffer.buffer );
 
 			const array = getTypedArray( interleavedBuffer.type, buffer );
-			const ib = new InterleavedBuffer( array, interleavedBuffer.stride );
+
+			let ib;
+
+			if ( interleavedBuffer.isInstancedInterleavedBuffer ) {
+
+				ib = new InstancedInterleavedBuffer( array, interleavedBuffer.stride, interleavedBuffer.meshPerAttribute );
+
+			} else {
+
+				ib = new InterleavedBuffer( array, interleavedBuffer.stride );
+
+			}
+
 			ib.uuid = interleavedBuffer.uuid;
 
 			if ( interleavedBuffer.usage !== undefined ) ib.setUsage( interleavedBuffer.usage );
@@ -56628,6 +56930,14 @@ class BufferGeometryLoader extends Loader {
 
 		const geometry = json.isInstancedBufferGeometry ? new InstancedBufferGeometry() : new BufferGeometry();
 
+		// the default instance count is Infinity which is serialized as null
+
+		if ( json.isInstancedBufferGeometry && typeof json.instanceCount === 'number' ) {
+
+			geometry.instanceCount = json.instanceCount;
+
+		}
+
 		const index = json.data.index;
 
 		if ( index !== undefined ) {
@@ -56652,8 +56962,16 @@ class BufferGeometryLoader extends Loader {
 			} else {
 
 				const typedArray = getTypedArray( attribute.type, attribute.array );
-				const bufferAttributeConstr = attribute.isInstancedBufferAttribute ? InstancedBufferAttribute : BufferAttribute;
-				bufferAttribute = new bufferAttributeConstr( typedArray, attribute.itemSize, attribute.normalized );
+
+				if ( attribute.isInstancedBufferAttribute ) {
+
+					bufferAttribute = new InstancedBufferAttribute( typedArray, attribute.itemSize, attribute.normalized, attribute.meshPerAttribute );
+
+				} else {
+
+					bufferAttribute = new BufferAttribute( typedArray, attribute.itemSize, attribute.normalized );
+
+				}
 
 			}
 
@@ -56721,7 +57039,11 @@ class BufferGeometryLoader extends Loader {
 
 				const group = groups[ i ];
 
-				geometry.addGroup( group.start, group.count, group.materialIndex );
+				// a group count of Infinity is serialized as null
+
+				const count = ( group.count === null ) ? Infinity : group.count;
+
+				geometry.addGroup( group.start, count, group.materialIndex );
 
 			}
 
@@ -56884,7 +57206,7 @@ class ObjectLoader extends Loader {
 	 * but can also be used directly to parse a previously loaded JSON structure.
 	 *
 	 * @param {Object} json - The serialized 3D object.
-	 * @param {onLoad} onLoad - Executed when all resources (e.g. textures) have been fully loaded.
+	 * @param {function(Object3D)} [onLoad] - Executed when all resources (e.g. textures) have been fully loaded.
 	 * @return {Object3D} The parsed 3D object.
 	 */
 	parse( json, onLoad ) {
@@ -56966,7 +57288,7 @@ class ObjectLoader extends Loader {
 	 *
 	 * @static
 	 * @param {string} type - The geometry type.
-	 * @param {BufferGeometry.constructor} geometryClass - The geometry class.
+	 * @param {BufferGeometry.constructor} geometryClass - The geometry class. It must implement a static `fromJSON( data, shapes )` method.
 	 */
 	static registerGeometry( type, geometryClass ) {
 
@@ -57592,6 +57914,8 @@ class ObjectLoader extends Loader {
 				if ( data.filmOffset !== undefined ) object.filmOffset = data.filmOffset;
 				if ( data.view !== undefined ) object.view = Object.assign( {}, data.view );
 
+				object.updateProjectionMatrix();
+
 				break;
 
 			case 'OrthographicCamera':
@@ -57600,6 +57924,8 @@ class ObjectLoader extends Loader {
 
 				if ( data.zoom !== undefined ) object.zoom = data.zoom;
 				if ( data.view !== undefined ) object.view = Object.assign( {}, data.view );
+
+				object.updateProjectionMatrix();
 
 				break;
 
@@ -57683,6 +58009,7 @@ class ObjectLoader extends Loader {
 				object = new InstancedMesh( geometry, material, count );
 				object.instanceMatrix = new InstancedBufferAttribute( new Float32Array( instanceMatrix.array ), 16 );
 				if ( instanceColor !== undefined ) object.instanceColor = new InstancedBufferAttribute( new Float32Array( instanceColor.array ), instanceColor.itemSize );
+				if ( data.morphTexture !== undefined ) object.morphTexture = getTexture( data.morphTexture.uuid );
 
 				break;
 
@@ -57724,8 +58051,9 @@ class ObjectLoader extends Loader {
 				} );
 				object._instanceInfo = data.instanceInfo;
 
-				object._availableInstanceIds = data.availableInstanceIds;
-				object._availableGeometryIds = data.availableGeometryIds;
+				// sorted so the lists are valid min-heaps
+				object._availableInstanceIds = data.availableInstanceIds.slice().sort( ( a, b ) => a - b );
+				object._availableGeometryIds = data.availableGeometryIds.slice().sort( ( a, b ) => a - b );
 
 				object._nextIndexStart = data.nextIndexStart;
 				object._nextVertexStart = data.nextVertexStart;
@@ -57847,6 +58175,8 @@ class ObjectLoader extends Loader {
 
 		}
 
+		if ( data.matrixWorldAutoUpdate !== undefined ) object.matrixWorldAutoUpdate = data.matrixWorldAutoUpdate;
+
 		if ( data.up !== undefined ) object.up.fromArray( data.up );
 
 		if ( data.morphTargetDictionary !== undefined ) object.morphTargetDictionary = Object.assign( {}, data.morphTargetDictionary );
@@ -57861,6 +58191,7 @@ class ObjectLoader extends Loader {
 			if ( data.shadow.bias !== undefined ) object.shadow.bias = data.shadow.bias;
 			if ( data.shadow.normalBias !== undefined ) object.shadow.normalBias = data.shadow.normalBias;
 			if ( data.shadow.radius !== undefined ) object.shadow.radius = data.shadow.radius;
+			if ( data.shadow.autoUpdate !== undefined ) object.shadow.autoUpdate = data.shadow.autoUpdate;
 			if ( data.shadow.blurSamples !== undefined ) object.shadow.blurSamples = data.shadow.blurSamples;
 			if ( data.shadow.focus !== undefined ) object.shadow.focus = data.shadow.focus;
 			if ( data.shadow.aspect !== undefined ) object.shadow.aspect = data.shadow.aspect;
@@ -57874,6 +58205,7 @@ class ObjectLoader extends Loader {
 		if ( data.frustumCulled !== undefined ) object.frustumCulled = data.frustumCulled;
 		if ( data.renderOrder !== undefined ) object.renderOrder = data.renderOrder;
 		if ( data.static !== undefined ) object.static = data.static;
+		if ( data.count !== undefined ) object.count = data.count;
 		if ( data.userData !== undefined ) object.userData = data.userData;
 		if ( data.layers !== undefined ) object.layers.mask = data.layers;
 
@@ -57906,6 +58238,7 @@ class ObjectLoader extends Loader {
 		if ( data.type === 'LOD' ) {
 
 			if ( data.autoUpdate !== undefined ) object.autoUpdate = data.autoUpdate;
+			if ( data.transition !== undefined ) object.transition = data.transition;
 
 			const levels = data.levels;
 
@@ -58026,7 +58359,7 @@ const _errorMap = new WeakMap();
  *
  * ```js
  * const loader = new THREE.ImageBitmapLoader();
- * loader.setOptions( { imageOrientation: 'flipY' } ); // set options if needed
+ * loader.setOptions( { imageOrientation: 'flipY', premultiplyAlpha: 'none' } ); // set options if needed
  * const imageBitmap = await loader.loadAsync( 'image.png' );
  *
  * const texture = new THREE.Texture( imageBitmap );
@@ -58088,6 +58421,8 @@ class ImageBitmapLoader extends Loader {
 	/**
 	 * Sets the given loader options. The structure of the object must match the `options` parameter of
 	 * [createImageBitmap](https://developer.mozilla.org/en-US/docs/Web/API/Window/createImageBitmap).
+	 * The given object replaces the current options (including the default `premultiplyAlpha: 'none'`),
+	 * it is not merged. `colorSpaceConversion` is always set to `'none'`.
 	 *
 	 * Note: When caching is enabled, the cache key is based on the URL only. Loading the same URL with
 	 * different options will return the cached result of the first request.
@@ -58413,8 +58748,8 @@ class StereoCamera {
 		this.eyeSep = 0.064;
 
 		/**
-		 * The camera representing the left eye. This is added to layer `1` so objects to be
-		 * rendered by the left camera must also be added to this layer.
+		 * The camera representing the left eye. It has layer `1` enabled in addition to the
+		 * default layer `0`, so objects only on layer `1` are rendered by the left camera only.
 		 *
 		 * @type {PerspectiveCamera}
 		 */
@@ -58423,8 +58758,8 @@ class StereoCamera {
 		this.cameraL.matrixAutoUpdate = false;
 
 		/**
-		 * The camera representing the right eye. This is added to layer `2` so objects to be
-		 * rendered by the right camera must also be added to this layer.
+		 * The camera representing the right eye. It has layer `2` enabled in addition to the
+		 * default layer `0`, so objects only on layer `2` are rendered by the right camera only.
 		 *
 		 * @type {PerspectiveCamera}
 		 */
@@ -58553,7 +58888,7 @@ class CubeCamera extends Object3D {
 	 *
 	 * @param {number} near - The camera's near plane.
 	 * @param {number} far - The camera's far plane.
-	 * @param {WebGLCubeRenderTarget} renderTarget - The cube render target.
+	 * @param {(WebGLCubeRenderTarget|CubeRenderTarget)} renderTarget - The cube render target.
 	 */
 	constructor( near, far, renderTarget ) {
 
@@ -58564,7 +58899,7 @@ class CubeCamera extends Object3D {
 		/**
 		 * A reference to the cube render target.
 		 *
-		 * @type {WebGLCubeRenderTarget}
+		 * @type {(WebGLCubeRenderTarget|CubeRenderTarget)}
 		 */
 		this.renderTarget = renderTarget;
 
@@ -58980,7 +59315,7 @@ class Timer {
 	 * once per simulation step and before you perform queries against the timer
 	 * (e.g. via `getDelta()`).
 	 *
-	 * @param {number} timestamp - The current time in milliseconds. Can be obtained
+	 * @param {number} [timestamp] - The current time in milliseconds. Can be obtained
 	 * from the `requestAnimationFrame` callback argument. If not provided, the current
 	 * time will be determined with `performance.now`.
 	 * @return {Timer} A reference to this timer.
@@ -59391,8 +59726,8 @@ class Audio extends Object3D {
 		 * Indicates whether the audio playback can be controlled
 		 * with method like {@link Audio#play} or {@link Audio#pause}.
 		 *
-		 * This flag will be automatically set when audio sources are
-		 * defined.
+		 * This flag is set to `false` by {@link Audio#setNodeSource},
+		 * {@link Audio#setMediaElementSource} and {@link Audio#setMediaStreamSource}.
 		 *
 		 * @type {boolean}
 		 * @readonly
@@ -59510,7 +59845,7 @@ class Audio extends Object3D {
 	/**
 	 * Sets the given audio buffer as the source of this instance.
 	 *
-	 * {@link Audio#sourceType} is set to `buffer` and {@link Audio#hasPlaybackControl} to `true`.
+	 * {@link Audio#sourceType} is set to `buffer`.
 	 *
 	 * @param {AudioBuffer} audioBuffer - The audio buffer.
 	 * @return {Audio} A reference to this instance.
@@ -59906,7 +60241,8 @@ class Audio extends Object3D {
 
 	/**
 	 * Sets the loop start value which defines where in the audio buffer the replay should
-	 * start, in seconds.
+	 * start, in seconds. Only used when {@link Audio#loop} is `true` and {@link Audio#loopEnd}
+	 * is greater than this value, and applied on the next call of {@link Audio#play}.
 	 *
 	 * @param {number} value - The loop start value.
 	 * @return {Audio} A reference to this instance.
@@ -59921,7 +60257,9 @@ class Audio extends Object3D {
 
 	/**
 	 * Sets the loop end value which defines where in the audio buffer the replay should
-	 * stop, in seconds.
+	 * stop, in seconds. A value of `0` (the default) loops the whole buffer and also ignores
+	 * {@link Audio#loopStart}. Only used when {@link Audio#loop} is `true` and applied on the
+	 * next call of {@link Audio#play}.
 	 *
 	 * @param {number} value - The loop end value.
 	 * @return {Audio} A reference to this instance.
@@ -60193,11 +60531,12 @@ class PositionalAudio extends Audio {
 	}
 
 	/**
-	 * Sets the directional cone in which the audio can be listened.
+	 * Sets the directional cone in which the audio can be listened. The cone points
+	 * along the object's local positive Z axis.
 	 *
 	 * @param {number} coneInnerAngle - An angle, in degrees, of a cone inside of which there will be no volume reduction.
 	 * @param {number} coneOuterAngle - An angle, in degrees, of a cone outside of which the volume will be reduced by a constant value, defined by the `coneOuterGain` parameter.
-	 * @param {number} coneOuterGain - The amount of volume reduction outside the cone defined by the `coneOuterAngle`. When set to `0`, no sound can be heard.
+	 * @param {number} coneOuterGain - The gain (linear, `[0, 1]`) applied outside the cone defined by the `coneOuterAngle`. `1` means no volume reduction, `0` means no sound can be heard.
 	 * @return {PositionalAudio} A reference to this instance.
 	 */
 	setDirectionalCone( coneInnerAngle, coneOuterAngle, coneOuterGain ) {
@@ -60269,7 +60608,7 @@ class PositionalAudio extends Audio {
  * // create an AudioAnalyser, passing in the sound and desired fftSize
  * const analyser = new THREE.AudioAnalyser( sound, 32 );
  *
- * // get the average frequency of the sound
+ * // get the average magnitude of the frequency data
  * const data = analyser.getAverageFrequency();
  * ```
  */
@@ -60284,7 +60623,7 @@ class AudioAnalyser {
 	constructor( audio, fftSize = 2048 ) {
 
 		/**
-		 * The global audio listener.
+		 * The native analyser node used to compute the frequency data.
 		 *
 		 * @type {AnalyserNode}
 		 */
@@ -60305,10 +60644,10 @@ class AudioAnalyser {
 	/**
 	 * Returns an array with frequency data of the audio.
 	 *
-	 * Each item in the array represents the decibel value for a specific frequency.
-	 * The frequencies are spread linearly from 0 to 1/2 of the sample rate.
-	 * For example, for 48000 sample rate, the last item of the array will represent
-	 * the decibel value for 24000 Hz.
+	 * Each item in the array is an unsigned byte in the range `[0, 255]`, linearly
+	 * mapped from `analyser.minDecibels` to `analyser.maxDecibels`. Item `k` represents
+	 * the frequency `k * sampleRate / fftSize`, so the frequencies are spread linearly
+	 * from `0` up to just below half the sample rate.
 	 *
 	 * @return {Uint8Array} The frequency data.
 	 */
@@ -60321,9 +60660,10 @@ class AudioAnalyser {
 	}
 
 	/**
-	 * Returns the average of the frequencies returned by {@link AudioAnalyser#getFrequencyData}.
+	 * Returns the average of the frequency data returned by {@link AudioAnalyser#getFrequencyData},
+	 * i.e. the mean magnitude across all frequency bins.
 	 *
-	 * @return {number} The average frequency.
+	 * @return {number} The average magnitude in the range `[0, 255]`.
 	 */
 	getAverageFrequency() {
 
@@ -60759,6 +61099,9 @@ const _trackRe = new RegExp( ''
 
 const _supportedObjectNames = [ 'material', 'materials', 'bones', 'map' ];
 
+// Keys that would resolve into the prototype chain instead of the scene graph.
+const _unsafeKeys = [ '__proto__', 'constructor', 'prototype' ];
+
 class Composite {
 
 	constructor( targetGroup, path, optionalParsedPath ) {
@@ -60923,7 +61266,7 @@ class PropertyBinding {
 	 * - uuid.objectName[objectIndex].propertyName[propertyIndex]
 	 * - parentName/nodeName.property
 	 * - parentName/parentName/nodeName.property[index]
-	 * - .bone[Armature.DEF_cog].position
+	 * - .bones[Armature.DEF_cog].position
 	 * - scene:helium_balloon_model:helium_balloon_model.position
 	 *
 	 * @static
@@ -61237,6 +61580,14 @@ class PropertyBinding {
 
 		}
 
+		if ( _unsafeKeys.includes( objectName ) || _unsafeKeys.includes( parsedPath.objectIndex ) ||
+			_unsafeKeys.includes( propertyName ) || _unsafeKeys.includes( propertyIndex ) ) {
+
+			three_core_error( 'PropertyBinding: Can not bind to unsafe property for track: ' + this.path + '.' );
+			return;
+
+		}
+
 		if ( objectName ) {
 
 			let objectIndex = parsedPath.objectIndex;
@@ -61406,6 +61757,13 @@ class PropertyBinding {
 					propertyIndex = targetObject.morphTargetDictionary[ propertyIndex ];
 
 				}
+
+			}
+
+			if ( nodeProperty[ propertyIndex ] === undefined ) {
+
+				three_core_error( 'PropertyBinding: Trying to update property index for track: ' + this.path + ' but it wasn\'t found.', targetObject );
+				return;
 
 			}
 
@@ -62168,7 +62526,9 @@ class AnimationAction {
 	}
 
 	/**
-	 * Defines the time when the animation should start.
+	 * Defines the time when the animation should start. The time is compared against
+	 * the global mixer time (see {@link AnimationMixer#time}), so to start after a delay,
+	 * pass `mixer.time + delay`.
 	 *
 	 * @param {number} time - The start time in seconds.
 	 * @return {AnimationAction} A reference to this animation action.
@@ -62243,7 +62603,8 @@ class AnimationAction {
 
 	/**
 	 * Fades the animation out by decreasing its weight gradually from `1` to `0`,
-	 * within the passed time interval.
+	 * within the passed time interval. When the fade completes, {@link AnimationAction#enabled}
+	 * is set to `false`, so call {@link AnimationAction#reset} before fading the action in again.
 	 *
 	 * @param {number} duration - The duration of the fade.
 	 * @return {AnimationAction} A reference to this animation action.
@@ -62814,6 +63175,8 @@ class AnimationAction {
 	_setEndings( atStart, atEnd, pingPong ) {
 
 		const settings = this._interpolantSettings;
+		const endingStart = settings.endingStart;
+		const endingEnd = settings.endingEnd;
 
 		if ( pingPong ) {
 
@@ -62841,6 +63204,20 @@ class AnimationAction {
 			} else {
 
 				settings.endingEnd = WrapAroundEnding;
+
+			}
+
+		}
+
+		// invalidate cache when endings change
+
+		if ( settings.endingStart !== endingStart || settings.endingEnd !== endingEnd ) {
+
+			const interpolants = this._interpolants;
+
+			for ( let i = 0, n = interpolants.length; i !== n; ++ i ) {
+
+				interpolants[ i ]._cachedIndex = 0;
 
 			}
 
@@ -62934,12 +63311,12 @@ class AnimationMixer extends EventDispatcher {
 			rootUuid = root.uuid,
 			bindingsByRoot = this._bindingsByRootAndName;
 
-		let bindingsByName = bindingsByRoot[ rootUuid ];
+		let bindingsByName = bindingsByRoot.get( rootUuid );
 
 		if ( bindingsByName === undefined ) {
 
-			bindingsByName = {};
-			bindingsByRoot[ rootUuid ] = bindingsByName;
+			bindingsByName = new Map();
+			bindingsByRoot.set( rootUuid, bindingsByName );
 
 		}
 
@@ -62948,7 +63325,7 @@ class AnimationMixer extends EventDispatcher {
 			const track = tracks[ i ],
 				trackName = track.name;
 
-			let binding = bindingsByName[ trackName ];
+			let binding = bindingsByName.get( trackName );
 
 			if ( binding !== undefined ) {
 
@@ -63005,7 +63382,7 @@ class AnimationMixer extends EventDispatcher {
 
 				const rootUuid = ( action._localRoot || this._root ).uuid,
 					clipUuid = action._clip.uuid,
-					actionsForClip = this._actionsByClip[ clipUuid ];
+					actionsForClip = this._actionsByClip.get( clipUuid );
 
 				this._bindAction( action,
 					actionsForClip && actionsForClip.knownActions[ 0 ] );
@@ -63069,18 +63446,18 @@ class AnimationMixer extends EventDispatcher {
 		this._actions = []; // 'nActiveActions' followed by inactive ones
 		this._nActiveActions = 0;
 
-		this._actionsByClip = {};
+		this._actionsByClip = new Map();
 		// inside:
 		// {
 		// 	knownActions: Array< AnimationAction > - used as prototypes
-		// 	actionByRoot: AnimationAction - lookup
+		// 	actionByRoot: Map< rootUuid, AnimationAction > - lookup
 		// }
 
 
 		this._bindings = []; // 'nActiveBindings' followed by inactive ones
 		this._nActiveBindings = 0;
 
-		this._bindingsByRootAndName = {}; // inside: Map< name, PropertyMixer >
+		this._bindingsByRootAndName = new Map(); // inside: Map< name, PropertyMixer >
 
 
 		this._controlInterpolants = []; // same game as above
@@ -63145,20 +63522,20 @@ class AnimationMixer extends EventDispatcher {
 		const actions = this._actions,
 			actionsByClip = this._actionsByClip;
 
-		let actionsForClip = actionsByClip[ clipUuid ];
+		let actionsForClip = actionsByClip.get( clipUuid );
 
 		if ( actionsForClip === undefined ) {
 
 			actionsForClip = {
 
 				knownActions: [ action ],
-				actionByRoot: {}
+				actionByRoot: new Map()
 
 			};
 
 			action._byClipCacheIndex = 0;
 
-			actionsByClip[ clipUuid ] = actionsForClip;
+			actionsByClip.set( clipUuid, actionsForClip );
 
 		} else {
 
@@ -63172,7 +63549,7 @@ class AnimationMixer extends EventDispatcher {
 		action._cacheIndex = actions.length;
 		actions.push( action );
 
-		actionsForClip.actionByRoot[ rootUuid ] = action;
+		actionsForClip.actionByRoot.set( rootUuid, action );
 
 	}
 
@@ -63191,7 +63568,7 @@ class AnimationMixer extends EventDispatcher {
 
 		const clipUuid = action._clip.uuid,
 			actionsByClip = this._actionsByClip,
-			actionsForClip = actionsByClip[ clipUuid ],
+			actionsForClip = actionsByClip.get( clipUuid ),
 			knownActionsForClip = actionsForClip.knownActions,
 
 			lastKnownAction =
@@ -63209,11 +63586,11 @@ class AnimationMixer extends EventDispatcher {
 		const actionByRoot = actionsForClip.actionByRoot,
 			rootUuid = ( action._localRoot || this._root ).uuid;
 
-		delete actionByRoot[ rootUuid ];
+		actionByRoot.delete( rootUuid );
 
 		if ( knownActionsForClip.length === 0 ) {
 
-			delete actionsByClip[ clipUuid ];
+			actionsByClip.delete( clipUuid );
 
 		}
 
@@ -63292,16 +63669,16 @@ class AnimationMixer extends EventDispatcher {
 		const bindingsByRoot = this._bindingsByRootAndName,
 			bindings = this._bindings;
 
-		let bindingByName = bindingsByRoot[ rootUuid ];
+		let bindingByName = bindingsByRoot.get( rootUuid );
 
 		if ( bindingByName === undefined ) {
 
-			bindingByName = {};
-			bindingsByRoot[ rootUuid ] = bindingByName;
+			bindingByName = new Map();
+			bindingsByRoot.set( rootUuid, bindingByName );
 
 		}
 
-		bindingByName[ trackName ] = binding;
+		bindingByName.set( trackName, binding );
 
 		binding._cacheIndex = bindings.length;
 		bindings.push( binding );
@@ -63315,7 +63692,7 @@ class AnimationMixer extends EventDispatcher {
 			rootUuid = propBinding.rootNode.uuid,
 			trackName = propBinding.path,
 			bindingsByRoot = this._bindingsByRootAndName,
-			bindingByName = bindingsByRoot[ rootUuid ],
+			bindingByName = bindingsByRoot.get( rootUuid ),
 
 			lastInactiveBinding = bindings[ bindings.length - 1 ],
 			cacheIndex = binding._cacheIndex;
@@ -63324,11 +63701,11 @@ class AnimationMixer extends EventDispatcher {
 		bindings[ cacheIndex ] = lastInactiveBinding;
 		bindings.pop();
 
-		delete bindingByName[ trackName ];
+		bindingByName.delete( trackName );
 
-		if ( Object.keys( bindingByName ).length === 0 ) {
+		if ( bindingByName.size === 0 ) {
 
-			delete bindingsByRoot[ rootUuid ];
+			bindingsByRoot.delete( rootUuid );
 
 		}
 
@@ -63431,7 +63808,7 @@ class AnimationMixer extends EventDispatcher {
 
 		const clipUuid = clipObject !== null ? clipObject.uuid : clip;
 
-		const actionsForClip = this._actionsByClip[ clipUuid ];
+		const actionsForClip = this._actionsByClip.get( clipUuid );
 		let prototypeAction = null;
 
 		if ( blendMode === undefined ) {
@@ -63450,7 +63827,7 @@ class AnimationMixer extends EventDispatcher {
 
 		if ( actionsForClip !== undefined ) {
 
-			const existingAction = actionsForClip.actionByRoot[ rootUuid ];
+			const existingAction = actionsForClip.actionByRoot.get( rootUuid );
 
 			if ( existingAction !== undefined && existingAction.blendMode === blendMode ) {
 
@@ -63500,11 +63877,11 @@ class AnimationMixer extends EventDispatcher {
 
 			clipUuid = clipObject ? clipObject.uuid : clip,
 
-			actionsForClip = this._actionsByClip[ clipUuid ];
+			actionsForClip = this._actionsByClip.get( clipUuid );
 
 		if ( actionsForClip !== undefined ) {
 
-			return actionsForClip.actionByRoot[ rootUuid ] || null;
+			return actionsForClip.actionByRoot.get( rootUuid ) || null;
 
 		}
 
@@ -63536,7 +63913,7 @@ class AnimationMixer extends EventDispatcher {
 	 * Advances the global mixer time and updates the animation.
 	 *
 	 * This is usually done in the render loop by passing the delta
-	 * time from {@link Clock} or {@link Timer}.
+	 * time from {@link Timer}.
 	 *
 	 * @param {number} deltaTime - The delta time in seconds.
 	 * @return {AnimationMixer} A reference to this animation mixer.
@@ -63593,6 +63970,7 @@ class AnimationMixer extends EventDispatcher {
 		for ( let i = 0; i < this._actions.length; i ++ ) {
 
 			this._actions[ i ].time = 0; // Zero out time attribute for all associated AnimationAction objects.
+			this._actions[ i ]._loopCount = -1; // Reset previous loops so the given time is counted from the start.
 
 		}
 
@@ -63622,7 +64000,7 @@ class AnimationMixer extends EventDispatcher {
 		const actions = this._actions,
 			clipUuid = clip.uuid,
 			actionsByClip = this._actionsByClip,
-			actionsForClip = actionsByClip[ clipUuid ];
+			actionsForClip = actionsByClip.get( clipUuid );
 
 		if ( actionsForClip !== undefined ) {
 
@@ -63652,7 +64030,7 @@ class AnimationMixer extends EventDispatcher {
 
 			}
 
-			delete actionsByClip[ clipUuid ];
+			actionsByClip.delete( clipUuid );
 
 		}
 
@@ -63671,10 +64049,9 @@ class AnimationMixer extends EventDispatcher {
 		const rootUuid = root.uuid,
 			actionsByClip = this._actionsByClip;
 
-		for ( const clipUuid in actionsByClip ) {
+		for ( const actionsForClip of actionsByClip.values() ) {
 
-			const actionByRoot = actionsByClip[ clipUuid ].actionByRoot,
-				action = actionByRoot[ rootUuid ];
+			const action = actionsForClip.actionByRoot.get( rootUuid );
 
 			if ( action !== undefined ) {
 
@@ -63686,13 +64063,12 @@ class AnimationMixer extends EventDispatcher {
 		}
 
 		const bindingsByRoot = this._bindingsByRootAndName,
-			bindingByName = bindingsByRoot[ rootUuid ];
+			bindingByName = bindingsByRoot.get( rootUuid );
 
 		if ( bindingByName !== undefined ) {
 
-			for ( const trackName in bindingByName ) {
+			for ( const binding of bindingByName.values() ) {
 
-				const binding = bindingByName[ trackName ];
 				binding.restoreOriginalState();
 				this._removeInactiveBinding( binding );
 
@@ -63737,7 +64113,7 @@ class RenderTarget3D extends RenderTarget {
 	 *
 	 * @param {number} [width=1] - The width of the render target.
 	 * @param {number} [height=1] - The height of the render target.
-	 * @param {number} [depth=1] - The height of the render target.
+	 * @param {number} [depth=1] - The depth of the render target.
 	 * @param {RenderTarget~Options} [options] - The configuration object.
 	 */
 	constructor( width = 1, height = 1, depth = 1, options = {} ) {
@@ -63848,7 +64224,7 @@ class UniformsGroup extends EventDispatcher {
 		this.isUniformsGroup = true;
 
 		/**
-		 * The ID of the 3D object.
+		 * The ID of the uniforms group.
 		 *
 		 * @name UniformsGroup#id
 		 * @type {number}
@@ -63857,7 +64233,8 @@ class UniformsGroup extends EventDispatcher {
 		Object.defineProperty( this, 'id', { value: _id ++ } );
 
 		/**
-		 * The name of the uniforms group.
+		 * The name of the uniforms group. Must match the name of the
+		 * respective uniform block in the shader.
 		 *
 		 * @type {string}
 		 */
@@ -63942,7 +64319,7 @@ class UniformsGroup extends EventDispatcher {
 	 * Frees the GPU-related resources allocated by this instance. Call this
 	 * method whenever this instance is no longer used in your app.
 	 *
-	 * @fires Texture#dispose
+	 * @fires UniformsGroup#dispose
 	 */
 	dispose() {
 
@@ -63993,77 +64370,6 @@ class UniformsGroup extends EventDispatcher {
 	clone() {
 
 		return new this.constructor().copy( this );
-
-	}
-
-}
-
-/**
- * An instanced version of an interleaved buffer.
- *
- * @augments InterleavedBuffer
- */
-class InstancedInterleavedBuffer extends InterleavedBuffer {
-
-	/**
-	 * Constructs a new instanced interleaved buffer.
-	 *
-	 * @param {TypedArray} array - A typed array with a shared buffer storing attribute data.
-	 * @param {number} stride - The number of typed-array elements per vertex.
-	 * @param {number} [meshPerAttribute=1] - Defines how often a value of this interleaved buffer should be repeated.
-	 */
-	constructor( array, stride, meshPerAttribute = 1 ) {
-
-		super( array, stride );
-
-		/**
-		 * This flag can be used for type testing.
-		 *
-		 * @type {boolean}
-		 * @readonly
-		 * @default true
-		 */
-		this.isInstancedInterleavedBuffer = true;
-
-		/**
-		 * Defines how often a value of this buffer attribute should be repeated,
-		 * see {@link InstancedBufferAttribute#meshPerAttribute}.
-		 *
-		 * @type {number}
-		 * @default 1
-		 */
-		this.meshPerAttribute = meshPerAttribute;
-
-	}
-
-	copy( source ) {
-
-		super.copy( source );
-
-		this.meshPerAttribute = source.meshPerAttribute;
-
-		return this;
-
-	}
-
-	clone( data ) {
-
-		const ib = super.clone( data );
-
-		ib.meshPerAttribute = this.meshPerAttribute;
-
-		return ib;
-
-	}
-
-	toJSON( data ) {
-
-		const json = super.toJSON( data );
-
-		json.isInstancedInterleavedBuffer = true;
-		json.meshPerAttribute = this.meshPerAttribute;
-
-		return json;
 
 	}
 
@@ -64166,10 +64472,10 @@ class GLBufferAttribute {
 	}
 
 	/**
-	 * Flag to indicate that this attribute has changed and should be re-sent to
-	 * the GPU. Set this to `true` when you modify the value of the array.
+	 * Flag to indicate that this attribute has changed. Setting it to `true` increments
+	 * {@link GLBufferAttribute#version}.
 	 *
-	 * @type {number}
+	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
 	 */
@@ -64183,7 +64489,7 @@ class GLBufferAttribute {
 	 * Sets the given native WebGL buffer.
 	 *
 	 * @param {WebGLBuffer} buffer - The buffer to set.
-	 * @return {BufferAttribute} A reference to this instance.
+	 * @return {GLBufferAttribute} A reference to this instance.
 	 */
 	setBuffer( buffer ) {
 
@@ -64198,7 +64504,7 @@ class GLBufferAttribute {
 	 *
 	 * @param {number} type - The native data type (e.g. `gl.FLOAT`).
 	 * @param {number} elementSize - The corresponding size (in bytes) for the given `type` parameter.
-	 * @return {BufferAttribute} A reference to this instance.
+	 * @return {GLBufferAttribute} A reference to this instance.
 	 */
 	setType( type, elementSize ) {
 
@@ -64213,7 +64519,7 @@ class GLBufferAttribute {
 	 * Sets the item size.
 	 *
 	 * @param {number} itemSize - The item size.
-	 * @return {BufferAttribute} A reference to this instance.
+	 * @return {GLBufferAttribute} A reference to this instance.
 	 */
 	setItemSize( itemSize ) {
 
@@ -64227,7 +64533,7 @@ class GLBufferAttribute {
 	 * Sets the count (the expected number of vertices in VBO).
 	 *
 	 * @param {number} count - The count.
-	 * @return {BufferAttribute} A reference to this instance.
+	 * @return {GLBufferAttribute} A reference to this instance.
 	 */
 	setCount( count ) {
 
@@ -64377,7 +64683,9 @@ class Raycaster {
 	/**
 	 * Uses the given WebXR controller to compute a new origin and direction for the internal ray.
 	 *
-	 * @param {WebXRController} controller - The controller to copy the position and direction from.
+	 * @param {Group} controller - The target ray space of the controller, as returned by {@link WebXRManager#getController}
+	 * or {@link XRManager#getController}.
+	 * The ray's origin and direction are copied from its world matrix.
 	 * @return {Raycaster} A reference to this raycaster.
 	 */
 	setFromXRController( controller ) {
@@ -64398,12 +64706,14 @@ class Raycaster {
 	 * @property {number} distanceToRay -  Some 3D objects e.g. {@link Points} provide the distance of the
 	 * intersection to the nearest point on the ray. For other objects it will be `undefined`.
 	 * @property {Vector3} point - The intersection point, in world coordinates.
-	 * @property {Object} face - The face that has been intersected.
+	 * @property {?Object} face - The face that has been intersected. Its `normal` is defined in the local space
+	 * of the intersected geometry. `null` for 3D objects without faces like points, lines or sprites.
 	 * @property {number} faceIndex - The face index.
 	 * @property {Object3D} object - The 3D object that has been intersected.
 	 * @property {Vector2} uv - U,V coordinates at point of intersection.
 	 * @property {Vector2} uv1 - Second set of U,V coordinates at point of intersection.
-	 * @property {Vector3} normal - Interpolated normal vector at point of intersection.
+	 * @property {Vector3} normal - Interpolated normal vector at point of intersection, in the local space of the
+	 * intersected geometry (not in world space). The normal is flipped so it faces against the ray's direction.
 	 * @property {number} instanceId - The index number of the instance where the ray
 	 * intersects the {@link InstancedMesh}.
 	 * @property {number} batchId - The index number of the instance where the ray
@@ -64644,7 +64954,7 @@ class Spherical {
 	 *
 	 * @param {number} [radius=1] - The radius, or the Euclidean distance (straight-line distance) from the point to the origin.
 	 * @param {number} [phi=0] - The polar angle in radians from the y (up) axis.
-	 * @param {number} [theta=0] - The equator/azimuthal angle in radians around the y (up) axis.
+	 * @param {number} [theta=0] - The equator/azimuthal angle in radians around the y (up) axis, measured from the positive z-axis towards the positive x-axis.
 	 */
 	constructor( radius = 1, phi = 0, theta = 0 ) {
 
@@ -64665,7 +64975,8 @@ class Spherical {
 		this.phi = phi;
 
 		/**
-		 * The equator/azimuthal angle in radians around the y (up) axis.
+		 * The equator/azimuthal angle in radians around the y (up) axis, measured from
+		 * the positive z-axis towards the positive x-axis.
 		 *
 		 * @type {number}
 		 * @default 0
@@ -64709,7 +65020,7 @@ class Spherical {
 	}
 
 	/**
-	 * Restricts the polar angle [page:.phi phi] to be between `0.000001` and pi -
+	 * Restricts the polar angle {@link Spherical#phi} to be between `0.000001` and pi -
 	 * `0.000001`.
 	 *
 	 * @return {Spherical} A reference to this spherical.
@@ -64869,8 +65180,8 @@ class Cylindrical {
 	 * Sets the cylindrical components from the given Cartesian coordinates.
 	 *
 	 * @param {number} x - The x value.
-	 * @param {number} y - The x value.
-	 * @param {number} z - The x value.
+	 * @param {number} y - The y value.
+	 * @param {number} z - The z value.
 	 * @return {Cylindrical} A reference to this cylindrical.
 	 */
 	setFromCartesianCoords( x, y, z ) {
@@ -65758,7 +66069,7 @@ class SpotLightHelper extends Object3D {
 	/**
 	 * Constructs a new spot light helper.
 	 *
-	 * @param {HemisphereLight} light - The light to be visualized.
+	 * @param {SpotLight} light - The light to be visualized.
 	 * @param {number|Color|string} [color] - The helper's color. If not set, the helper will take
 	 * the color of the light.
 	 */
@@ -66524,7 +66835,7 @@ class DirectionalLightHelper extends Object3D {
 	 * Constructs a new directional light helper.
 	 *
 	 * @param {DirectionalLight} light - The light to be visualized.
-	 * @param {number} [size=1] - The dimensions of the plane.
+	 * @param {number} [size=1] - Half the side length of the plane.
 	 * @param {number|Color|string} [color] - The helper's color. If not set, the helper will take
 	 * the color of the light.
 	 */
@@ -66664,7 +66975,7 @@ const _camera = /*@__PURE__*/ new Camera();
 class CameraHelper extends LineSegments {
 
 	/**
-	 * Constructs a new arrow helper.
+	 * Constructs a new camera helper.
 	 *
 	 * @param {Camera} camera - The camera to visualize.
 	 */
@@ -66988,7 +67299,7 @@ const _box = /*@__PURE__*/ new Box3();
  *
  * ```js
  * const sphere = new THREE.SphereGeometry();
- * const object = new THREE.Mesh( sphere, new THREE.MeshBasicMaterial( 0xff0000 ) );
+ * const object = new THREE.Mesh( sphere, new THREE.MeshBasicMaterial( { color: 0xff0000 } ) );
  * const box = new THREE.BoxHelper( object, 0xffff00 );
  * scene.add( box );
  * ```
@@ -67202,7 +67513,7 @@ class Box3Helper extends LineSegments {
  * A helper object to visualize an instance of {@link Plane}.
  *
  * ```js
- * const plane = new THREE.Plane( new THREE.Vector3( 1, 1, 0.2 ), 3 );
+ * const plane = new THREE.Plane( new THREE.Vector3( 1, 1, 0.2 ).normalize(), 3 );
  * const helper = new THREE.PlaneHelper( plane, 1, 0xffff00 );
  * scene.add( helper );
  * ```
@@ -67272,8 +67583,8 @@ class PlaneHelper extends Line {
 	}
 
 	/**
-	 * Updates the helper to match the position and direction of the
-	 * light being visualized.
+	 * Frees the GPU-related resources allocated by this instance. Call this
+	 * method whenever this instance is no longer used in your app.
 	 */
 	dispose() {
 
@@ -67995,13 +68306,226 @@ class Controls extends EventDispatcher {
 
 }
 
+// Fast Half Float Conversions, http://www.fox-toolkit.org/ftp/fasthalffloatconversion.pdf
+
+const _tables = /*@__PURE__*/ _generateTables();
+
+function _generateTables() {
+
+	// float32 to float16 helpers
+
+	const buffer = new ArrayBuffer( 4 );
+	const floatView = new Float32Array( buffer );
+	const uint32View = new Uint32Array( buffer );
+
+	const baseTable = new Uint32Array( 512 );
+	const shiftTable = new Uint32Array( 512 );
+
+	for ( let i = 0; i < 256; ++ i ) {
+
+		const e = i - 127;
+
+		// very small number (0, -0)
+
+		if ( e < -27 ) {
+
+			baseTable[ i ] = 0x0000;
+			baseTable[ i | 0x100 ] = 0x8000;
+			shiftTable[ i ] = 24;
+			shiftTable[ i | 0x100 ] = 24;
+
+			// small number (denorm)
+
+		} else if ( e < -14 ) {
+
+			baseTable[ i ] = 0x0400 >> ( - e - 14 );
+			baseTable[ i | 0x100 ] = ( 0x0400 >> ( - e - 14 ) ) | 0x8000;
+			shiftTable[ i ] = - e - 1;
+			shiftTable[ i | 0x100 ] = - e - 1;
+
+			// normal number
+
+		} else if ( e <= 15 ) {
+
+			baseTable[ i ] = ( e + 15 ) << 10;
+			baseTable[ i | 0x100 ] = ( ( e + 15 ) << 10 ) | 0x8000;
+			shiftTable[ i ] = 13;
+			shiftTable[ i | 0x100 ] = 13;
+
+			// large number (Infinity, -Infinity)
+
+		} else if ( e < 128 ) {
+
+			baseTable[ i ] = 0x7c00;
+			baseTable[ i | 0x100 ] = 0xfc00;
+			shiftTable[ i ] = 24;
+			shiftTable[ i | 0x100 ] = 24;
+
+			// stay (NaN, Infinity, -Infinity)
+
+		} else {
+
+			baseTable[ i ] = 0x7c00;
+			baseTable[ i | 0x100 ] = 0xfc00;
+			shiftTable[ i ] = 13;
+			shiftTable[ i | 0x100 ] = 13;
+
+		}
+
+	}
+
+	// float16 to float32 helpers
+
+	const mantissaTable = new Uint32Array( 2048 );
+	const exponentTable = new Uint32Array( 64 );
+	const offsetTable = new Uint32Array( 64 );
+
+	for ( let i = 1; i < 1024; ++ i ) {
+
+		let m = i << 13; // zero pad mantissa bits
+		let e = 0; // zero exponent
+
+		// normalized
+		while ( ( m & 0x00800000 ) === 0 ) {
+
+			m <<= 1;
+			e -= 0x00800000; // decrement exponent
+
+		}
+
+		m &= -8388609; // clear leading 1 bit
+		e += 0x38800000; // adjust bias
+
+		mantissaTable[ i ] = m | e;
+
+	}
+
+	for ( let i = 1024; i < 2048; ++ i ) {
+
+		mantissaTable[ i ] = 0x38000000 + ( ( i - 1024 ) << 13 );
+
+	}
+
+	for ( let i = 1; i < 31; ++ i ) {
+
+		exponentTable[ i ] = i << 23;
+
+	}
+
+	exponentTable[ 31 ] = 0x47800000;
+	exponentTable[ 32 ] = 0x80000000;
+
+	for ( let i = 33; i < 63; ++ i ) {
+
+		exponentTable[ i ] = 0x80000000 + ( ( i - 32 ) << 23 );
+
+	}
+
+	exponentTable[ 63 ] = 0xc7800000;
+
+	for ( let i = 1; i < 64; ++ i ) {
+
+		if ( i !== 32 ) {
+
+			offsetTable[ i ] = 1024;
+
+		}
+
+	}
+
+	return {
+		floatView: floatView,
+		uint32View: uint32View,
+		baseTable: baseTable,
+		shiftTable: shiftTable,
+		mantissaTable: mantissaTable,
+		exponentTable: exponentTable,
+		offsetTable: offsetTable
+	};
+
+}
+
+/**
+ * Returns a half precision floating point value (FP16) from the given single
+ * precision floating point value (FP32). The result is the FP16 bit pattern as
+ * an integer in the range `[0, 65535]`, e.g. for a `Uint16Array` used with
+ * `HalfFloatType`. Values are clamped to `[-65504, 65504]`.
+ *
+ * @param {number} val - A single precision floating point value.
+ * @return {number} The FP16 bit pattern.
+ */
+function toHalfFloat( val ) {
+
+	if ( Math.abs( val ) > 65504 ) warn( 'DataUtils.toHalfFloat(): Value out of range.' );
+
+	val = three_core_clamp( val, -65504, 65504 );
+
+	_tables.floatView[ 0 ] = val;
+	const f = _tables.uint32View[ 0 ];
+	const e = ( f >> 23 ) & 0x1ff;
+	return _tables.baseTable[ e ] + ( ( f & 0x007fffff ) >> _tables.shiftTable[ e ] );
+
+}
+
+/**
+ * Returns a single precision floating point value (FP32) from the given half
+ * precision floating point value (FP16).
+ *
+ * @param {number} val - A FP16 bit pattern, e.g. an element of a `Uint16Array`.
+ * @return {number} The FP32 value.
+ */
+function fromHalfFloat( val ) {
+
+	const m = val >> 10;
+	_tables.uint32View[ 0 ] = _tables.mantissaTable[ _tables.offsetTable[ m ] + ( val & 0x3ff ) ] + _tables.exponentTable[ m ];
+	return _tables.floatView[ 0 ];
+
+}
+
+/**
+ * A class containing utility functions for data.
+ *
+ * @hideconstructor
+ */
+class DataUtils {
+
+	/**
+	 * Returns a half precision floating point value (FP16) from the given single
+	 * precision floating point value (FP32). The result is the FP16 bit pattern as
+	 * an integer in the range `[0, 65535]`, e.g. for a `Uint16Array` used with
+	 * `HalfFloatType`. Values are clamped to `[-65504, 65504]`.
+	 *
+	 * @param {number} val - A single precision floating point value.
+	 * @return {number} The FP16 bit pattern.
+	 */
+	static toHalfFloat( val ) {
+
+		return toHalfFloat( val );
+
+	}
+
+	/**
+	 * Returns a single precision floating point value (FP32) from the given half
+	 * precision floating point value (FP16).
+	 *
+	 * @param {number} val - A FP16 bit pattern, e.g. an element of a `Uint16Array`.
+	 * @return {number} The FP32 value.
+	 */
+	static fromHalfFloat( val ) {
+
+		return fromHalfFloat( val );
+
+	}
+
+}
+
 /**
  * Scales the texture as large as possible within its surface without cropping
  * or stretching the texture. The method preserves the original aspect ratio of
  * the texture. Akin to CSS `object-fit: contain`
  *
  * @param {Texture} texture - The texture.
- * @param {number} aspect - The texture's aspect ratio.
+ * @param {number} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
  * @return {Texture} The updated texture.
  */
 function contain( texture, aspect ) {
@@ -68036,7 +68560,7 @@ function contain( texture, aspect ) {
  * Akin to CSS `object-fit: cover`.
  *
  * @param {Texture} texture - The texture.
- * @param {number} aspect - The texture's aspect ratio.
+ * @param {number} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
  * @return {Texture} The updated texture.
  */
 function cover( texture, aspect ) {
@@ -68236,7 +68760,7 @@ class TextureUtils {
 	 * the texture. Akin to CSS `object-fit: contain`
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {number} aspect - The texture's aspect ratio.
+	 * @param {number} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
 	 * @return {Texture} The updated texture.
 	 */
 	static contain( texture, aspect ) {
@@ -68251,7 +68775,7 @@ class TextureUtils {
 	 * Akin to CSS `object-fit: cover`.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {number} aspect - The texture's aspect ratio.
+	 * @param {number} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
 	 * @return {Texture} The updated texture.
 	 */
 	static cover( texture, aspect ) {
@@ -68311,7 +68835,7 @@ if ( typeof window !== 'undefined' ) {
 
 }
 
-;
+
 
 ;// ./node_modules/three/build/three.module.js
 /**
@@ -68404,15 +68928,7 @@ function WebGLAttributes( gl ) {
 
 		} else if ( array instanceof Uint16Array ) {
 
-			if ( attribute.isFloat16BufferAttribute ) {
-
-				type = gl.HALF_FLOAT;
-
-			} else {
-
-				type = gl.UNSIGNED_SHORT;
-
-			}
+			type = gl.UNSIGNED_SHORT;
 
 		} else if ( array instanceof Int16Array ) {
 
@@ -68477,7 +68993,7 @@ function WebGLAttributes( gl ) {
 			// update ranges in-place. This is safe because this method will clear the
 			// update ranges once updated.
 
-			updateRanges.sort( ( a, b ) => a.start - b.start );
+			updateRanges.sort( ascStartSort );
 
 			// To merge the update ranges in-place, we work from left to right in the
 			// existing updateRanges array, merging ranges. This may result in a final
@@ -68530,6 +69046,12 @@ function WebGLAttributes( gl ) {
 	}
 
 	//
+
+	function ascStartSort( a, b ) {
+
+		return a.start - b.start;
+
+	}
 
 	function get( attribute ) {
 
@@ -68622,7 +69144,7 @@ var alphatest_fragment = "#ifdef USE_ALPHATEST\n\t#ifdef ALPHA_TO_COVERAGE\n\tdi
 
 var alphatest_pars_fragment = "#ifdef USE_ALPHATEST\n\tuniform float alphaTest;\n#endif";
 
-var aomap_fragment = "#ifdef USE_AOMAP\n\tfloat ambientOcclusion = ( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity + 1.0;\n\treflectedLight.indirectDiffuse *= ambientOcclusion;\n\t#if defined( USE_CLEARCOAT ) \n\t\tclearcoatSpecularIndirect *= ambientOcclusion;\n\t#endif\n\t#if defined( USE_SHEEN ) \n\t\tsheenSpecularIndirect *= ambientOcclusion;\n\t#endif\n\t#if defined( USE_ENVMAP ) && defined( STANDARD )\n\t\tfloat dotNV = saturate( dot( geometryNormal, geometryViewDir ) );\n\t\treflectedLight.indirectSpecular *= computeSpecularOcclusion( dotNV, ambientOcclusion, material.roughness );\n\t#endif\n#endif";
+var aomap_fragment = "#ifdef USE_AOMAP\n\tfloat ambientOcclusion = ( texture2D( aoMap, vAoMapUv ).r - 1.0 ) * aoMapIntensity + 1.0;\n\t#if defined( STANDARD )\n\t\treflectedLight.indirectDiffuse *= computeMultiBounceOcclusion( ambientOcclusion, material.diffuseContribution );\n\t#else\n\t\treflectedLight.indirectDiffuse *= ambientOcclusion;\n\t#endif\n\t#if defined( USE_CLEARCOAT ) \n\t\tclearcoatSpecularIndirect *= computeSpecularOcclusion( saturate( dot( geometryClearcoatNormal, geometryViewDir ) ), ambientOcclusion, material.clearcoatRoughness );\n\t#endif\n\t#if defined( USE_SHEEN ) \n\t\tsheenSpecularIndirect *= ambientOcclusion;\n\t#endif\n\t#if defined( STANDARD )\n\t\tfloat dotNV = saturate( dot( geometryNormal, geometryViewDir ) );\n\t\tfloat specularOcclusion = computeSpecularOcclusion( dotNV, ambientOcclusion, material.roughness );\n\t\treflectedLight.indirectSpecular *= computeMultiBounceOcclusion( specularOcclusion, material.specularColorBlended );\n\t#endif\n#endif";
 
 var aomap_pars_fragment = "#ifdef USE_AOMAP\n\tuniform sampler2D aoMap;\n\tuniform float aoMapIntensity;\n#endif";
 
@@ -68690,7 +69212,7 @@ var fog_fragment = "#ifdef USE_FOG\n\t#ifdef FOG_EXP2\n\t\tfloat fogFactor = 1.0
 
 var fog_pars_fragment = "#ifdef USE_FOG\n\tuniform vec3 fogColor;\n\tvarying float vFogDepth;\n\t#ifdef FOG_EXP2\n\t\tuniform float fogDensity;\n\t#else\n\t\tuniform float fogNear;\n\t\tuniform float fogFar;\n\t#endif\n#endif";
 
-var gradientmap_pars_fragment = "#ifdef USE_GRADIENTMAP\n\tuniform sampler2D gradientMap;\n#endif\nvec3 getGradientIrradiance( vec3 normal, vec3 lightDirection ) {\n\tfloat dotNL = dot( normal, lightDirection );\n\tvec2 coord = vec2( dotNL * 0.5 + 0.5, 0.0 );\n\t#ifdef USE_GRADIENTMAP\n\t\treturn vec3( texture2D( gradientMap, coord ).r );\n\t#else\n\t\tvec2 fw = fwidth( coord ) * 0.5;\n\t\treturn mix( vec3( 0.7 ), vec3( 1.0 ), smoothstep( 0.7 - fw.x, 0.7 + fw.x, coord.x ) );\n\t#endif\n}";
+var gradientmap_pars_fragment = "#ifdef USE_GRADIENTMAP\n\tuniform sampler2D gradientMap;\n#endif\nvec3 getGradientIrradiance( vec3 normal, vec3 lightDirection ) {\n\tfloat dotNL = dot( normal, lightDirection );\n\tvec2 coord = vec2( dotNL * 0.5 + 0.5, 0.0 );\n\t#ifdef USE_GRADIENTMAP\n\t\treturn vec3( textureLod( gradientMap, coord, 0.0 ).r );\n\t#else\n\t\tvec2 fw = fwidth( coord ) * 0.5;\n\t\treturn mix( vec3( 0.7 ), vec3( 1.0 ), smoothstep( 0.7 - fw.x, 0.7 + fw.x, coord.x ) );\n\t#endif\n}";
 
 var lightmap_pars_fragment = "#ifdef USE_LIGHTMAP\n\tuniform sampler2D lightMap;\n\tuniform float lightMapIntensity;\n#endif";
 
@@ -68698,9 +69220,9 @@ var lights_lambert_fragment = "LambertMaterial material;\nmaterial.diffuseColor 
 
 var lights_lambert_pars_fragment = "varying vec3 vViewPosition;\nstruct LambertMaterial {\n\tvec3 diffuseColor;\n\tfloat specularStrength;\n};\nvoid RE_Direct_Lambert( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {\n\tfloat dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance = dotNL * directLight.color;\n\treflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );\n}\nvoid RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {\n\treflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );\n}\n#define RE_Direct\t\t\t\tRE_Direct_Lambert\n#define RE_IndirectDiffuse\t\tRE_IndirectDiffuse_Lambert";
 
-var lights_pars_begin = "uniform bool receiveShadow;\nuniform vec3 ambientLightColor;\n#if defined( USE_LIGHT_PROBES )\n\tuniform vec3 lightProbe[ 9 ];\n#endif\nvec3 shGetIrradianceAt( in vec3 normal, in vec3 shCoefficients[ 9 ] ) {\n\tfloat x = normal.x, y = normal.y, z = normal.z;\n\tvec3 result = shCoefficients[ 0 ] * 0.886227;\n\tresult += shCoefficients[ 1 ] * 2.0 * 0.511664 * y;\n\tresult += shCoefficients[ 2 ] * 2.0 * 0.511664 * z;\n\tresult += shCoefficients[ 3 ] * 2.0 * 0.511664 * x;\n\tresult += shCoefficients[ 4 ] * 2.0 * 0.429043 * x * y;\n\tresult += shCoefficients[ 5 ] * 2.0 * 0.429043 * y * z;\n\tresult += shCoefficients[ 6 ] * ( 0.743125 * z * z - 0.247708 );\n\tresult += shCoefficients[ 7 ] * 2.0 * 0.429043 * x * z;\n\tresult += shCoefficients[ 8 ] * 0.429043 * ( x * x - y * y );\n\treturn result;\n}\nvec3 getLightProbeIrradiance( const in vec3 lightProbe[ 9 ], const in vec3 normal ) {\n\tvec3 worldNormal = transformNormalByInverseViewMatrix( normal, viewMatrix );\n\tvec3 irradiance = shGetIrradianceAt( worldNormal, lightProbe );\n\treturn irradiance;\n}\nvec3 getAmbientLightIrradiance( const in vec3 ambientLightColor ) {\n\tvec3 irradiance = ambientLightColor;\n\treturn irradiance;\n}\nfloat getDistanceAttenuation( const in float lightDistance, const in float cutoffDistance, const in float decayExponent ) {\n\tfloat distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );\n\tif ( cutoffDistance > 0.0 ) {\n\t\tdistanceFalloff *= pow2( saturate( 1.0 - pow4( lightDistance / cutoffDistance ) ) );\n\t}\n\treturn distanceFalloff;\n}\nfloat getSpotAttenuation( const in float coneCosine, const in float penumbraCosine, const in float angleCosine ) {\n\treturn smoothstep( coneCosine, penumbraCosine, angleCosine );\n}\n#if NUM_SUN_LIGHTS > 0\n\tstruct SunLight {\n\t\tvec3 direction;\n\t\tvec3 color;\n\t};\n\tuniform SunLight sunLights[ NUM_SUN_LIGHTS ];\n\tvoid getSunLightInfo( const in SunLight sunLight, out IncidentLight light ) {\n\t\tlight.color = sunLight.color;\n\t\tlight.direction = sunLight.direction;\n\t\tlight.visible = true;\n\t}\n#endif\n#if NUM_DIR_LIGHTS > 0\n\tstruct DirectionalLight {\n\t\tvec3 direction;\n\t\tvec3 color;\n\t};\n\tuniform DirectionalLight directionalLights[ NUM_DIR_LIGHTS ];\n\tvoid getDirectionalLightInfo( const in DirectionalLight directionalLight, out IncidentLight light ) {\n\t\tlight.color = directionalLight.color;\n\t\tlight.direction = directionalLight.direction;\n\t\tlight.visible = true;\n\t}\n#endif\n#if NUM_POINT_LIGHTS > 0\n\tstruct PointLight {\n\t\tvec3 position;\n\t\tvec3 color;\n\t\tfloat distance;\n\t\tfloat decay;\n\t};\n\tuniform PointLight pointLights[ NUM_POINT_LIGHTS ];\n\tvoid getPointLightInfo( const in PointLight pointLight, const in vec3 geometryPosition, out IncidentLight light ) {\n\t\tvec3 lVector = pointLight.position - geometryPosition;\n\t\tlight.direction = normalize( lVector );\n\t\tfloat lightDistance = length( lVector );\n\t\tlight.color = pointLight.color;\n\t\tlight.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );\n\t\tlight.visible = ( light.color != vec3( 0.0 ) );\n\t}\n#endif\n#if NUM_SPOT_LIGHTS > 0\n\tstruct SpotLight {\n\t\tvec3 position;\n\t\tvec3 direction;\n\t\tvec3 color;\n\t\tfloat distance;\n\t\tfloat decay;\n\t\tfloat coneCos;\n\t\tfloat penumbraCos;\n\t};\n\tuniform SpotLight spotLights[ NUM_SPOT_LIGHTS ];\n\tvoid getSpotLightInfo( const in SpotLight spotLight, const in vec3 geometryPosition, out IncidentLight light ) {\n\t\tvec3 lVector = spotLight.position - geometryPosition;\n\t\tlight.direction = normalize( lVector );\n\t\tfloat angleCos = dot( light.direction, spotLight.direction );\n\t\tfloat spotAttenuation = getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, angleCos );\n\t\tif ( spotAttenuation > 0.0 ) {\n\t\t\tfloat lightDistance = length( lVector );\n\t\t\tlight.color = spotLight.color * spotAttenuation;\n\t\t\tlight.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );\n\t\t\tlight.visible = ( light.color != vec3( 0.0 ) );\n\t\t} else {\n\t\t\tlight.color = vec3( 0.0 );\n\t\t\tlight.visible = false;\n\t\t}\n\t}\n#endif\n#if NUM_RECT_AREA_LIGHTS > 0\n\tstruct RectAreaLight {\n\t\tvec3 color;\n\t\tvec3 position;\n\t\tvec3 halfWidth;\n\t\tvec3 halfHeight;\n\t};\n\tuniform sampler2D ltc_1;\tuniform sampler2D ltc_2;\n\tuniform RectAreaLight rectAreaLights[ NUM_RECT_AREA_LIGHTS ];\n#endif\n#if NUM_HEMI_LIGHTS > 0\n\tstruct HemisphereLight {\n\t\tvec3 direction;\n\t\tvec3 skyColor;\n\t\tvec3 groundColor;\n\t};\n\tuniform HemisphereLight hemisphereLights[ NUM_HEMI_LIGHTS ];\n\tvec3 getHemisphereLightIrradiance( const in HemisphereLight hemiLight, const in vec3 normal ) {\n\t\tfloat dotNL = dot( normal, hemiLight.direction );\n\t\tfloat hemiDiffuseWeight = 0.5 * dotNL + 0.5;\n\t\tvec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight );\n\t\treturn irradiance;\n\t}\n#endif\n#include <lightprobes_pars_fragment>";
+var lights_pars_begin = "uniform bool receiveShadow;\nuniform vec3 ambientLightColor;\nvec3 getAmbientLightIrradiance( const in vec3 ambientLightColor ) {\n\tvec3 irradiance = ambientLightColor;\n\treturn irradiance;\n}\nfloat getDistanceAttenuation( const in float lightDistance, const in float cutoffDistance, const in float decayExponent ) {\n\tfloat distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );\n\tif ( cutoffDistance > 0.0 ) {\n\t\tdistanceFalloff *= pow2( saturate( 1.0 - pow4( lightDistance / cutoffDistance ) ) );\n\t}\n\treturn distanceFalloff;\n}\nfloat getSpotAttenuation( const in float coneCosine, const in float penumbraCosine, const in float angleCosine ) {\n\treturn smoothstep( coneCosine, penumbraCosine, angleCosine );\n}\n#if NUM_SUN_LIGHTS > 0\n\tstruct SunLight {\n\t\tvec3 direction;\n\t\tvec3 color;\n\t};\n\tuniform SunLight sunLights[ NUM_SUN_LIGHTS ];\n\tvoid getSunLightInfo( const in SunLight sunLight, out IncidentLight light ) {\n\t\tlight.color = sunLight.color;\n\t\tlight.direction = sunLight.direction;\n\t\tlight.visible = true;\n\t}\n#endif\n#if NUM_DIR_LIGHTS > 0\n\tstruct DirectionalLight {\n\t\tvec3 direction;\n\t\tvec3 color;\n\t};\n\tuniform DirectionalLight directionalLights[ NUM_DIR_LIGHTS ];\n\tvoid getDirectionalLightInfo( const in DirectionalLight directionalLight, out IncidentLight light ) {\n\t\tlight.color = directionalLight.color;\n\t\tlight.direction = directionalLight.direction;\n\t\tlight.visible = true;\n\t}\n#endif\n#if NUM_POINT_LIGHTS > 0\n\tstruct PointLight {\n\t\tvec3 position;\n\t\tvec3 color;\n\t\tfloat distance;\n\t\tfloat decay;\n\t};\n\tuniform PointLight pointLights[ NUM_POINT_LIGHTS ];\n\tvoid getPointLightInfo( const in PointLight pointLight, const in vec3 geometryPosition, out IncidentLight light ) {\n\t\tvec3 lVector = pointLight.position - geometryPosition;\n\t\tlight.direction = normalize( lVector );\n\t\tfloat lightDistance = length( lVector );\n\t\tlight.color = pointLight.color;\n\t\tlight.color *= getDistanceAttenuation( lightDistance, pointLight.distance, pointLight.decay );\n\t\tlight.visible = ( light.color != vec3( 0.0 ) );\n\t}\n#endif\n#if NUM_SPOT_LIGHTS > 0\n\tstruct SpotLight {\n\t\tvec3 position;\n\t\tvec3 direction;\n\t\tvec3 color;\n\t\tfloat distance;\n\t\tfloat decay;\n\t\tfloat coneCos;\n\t\tfloat penumbraCos;\n\t};\n\tuniform SpotLight spotLights[ NUM_SPOT_LIGHTS ];\n\tvoid getSpotLightInfo( const in SpotLight spotLight, const in vec3 geometryPosition, out IncidentLight light ) {\n\t\tvec3 lVector = spotLight.position - geometryPosition;\n\t\tlight.direction = normalize( lVector );\n\t\tfloat angleCos = dot( light.direction, spotLight.direction );\n\t\tfloat spotAttenuation = getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, angleCos );\n\t\tif ( spotAttenuation > 0.0 ) {\n\t\t\tfloat lightDistance = length( lVector );\n\t\t\tlight.color = spotLight.color * spotAttenuation;\n\t\t\tlight.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );\n\t\t\tlight.visible = ( light.color != vec3( 0.0 ) );\n\t\t} else {\n\t\t\tlight.color = vec3( 0.0 );\n\t\t\tlight.visible = false;\n\t\t}\n\t}\n#endif\n#if NUM_RECT_AREA_LIGHTS > 0\n\tstruct RectAreaLight {\n\t\tvec3 color;\n\t\tvec3 position;\n\t\tvec3 halfWidth;\n\t\tvec3 halfHeight;\n\t};\n\tuniform sampler2D ltc_1;\tuniform sampler2D ltc_2;\n\tuniform RectAreaLight rectAreaLights[ NUM_RECT_AREA_LIGHTS ];\n#endif\n#if NUM_HEMI_LIGHTS > 0\n\tstruct HemisphereLight {\n\t\tvec3 direction;\n\t\tvec3 skyColor;\n\t\tvec3 groundColor;\n\t};\n\tuniform HemisphereLight hemisphereLights[ NUM_HEMI_LIGHTS ];\n\tvec3 getHemisphereLightIrradiance( const in HemisphereLight hemiLight, const in vec3 normal ) {\n\t\tfloat dotNL = dot( normal, hemiLight.direction );\n\t\tfloat hemiDiffuseWeight = 0.5 * dotNL + 0.5;\n\t\tvec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight );\n\t\treturn irradiance;\n\t}\n\tvec3 getHemisphereLightRadiance( const in HemisphereLight hemiLight, const in vec3 radianceVec, const in float roughness ) {\n\t\tfloat alpha = pow2( roughness );\n\t\tfloat t = 2.0 * alpha / ( 1.0 + alpha );\n\t\tfloat dotRL = dot( radianceVec, hemiLight.direction );\n\t\tfloat pixelHalfWidth = 0.5 * length( vec2( dFdx( dotRL ), dFdy( dotRL ) ) );\n\t\tfloat lobeWidth2 = pow2( t ) * ( 1.0 - pow2( dotRL ) );\n\t\tfloat upper = sqrt( pow2( dotRL + pixelHalfWidth ) + lobeWidth2 );\n\t\tfloat lower = sqrt( pow2( dotRL - pixelHalfWidth ) + lobeWidth2 );\n\t\tfloat hemiSpecularWeight = saturate( dotRL / max( upper + lower, 2e-4 ) + 0.5 );\n\t\treturn mix( hemiLight.groundColor, hemiLight.skyColor, hemiSpecularWeight ) * RECIPROCAL_PI;\n\t}\n#endif\nvec3 getIndirectLightRadiance( const in vec3 lookupVec, const in vec3 lookupNormal, const in float roughness ) {\n\tvec3 radiance = getAmbientLightIrradiance( ambientLightColor ) * RECIPROCAL_PI;\n\t#if ( NUM_HEMI_LIGHTS > 0 )\n\t\tvec3 radianceVec = normalize( mix( lookupVec, lookupNormal, pow4( roughness ) ) );\n\t\t#pragma unroll_loop_start\n\t\tfor ( int i = 0; i < NUM_HEMI_LIGHTS; i ++ ) {\n\t\t\tradiance += getHemisphereLightRadiance( hemisphereLights[ i ], radianceVec, roughness );\n\t\t}\n\t\t#pragma unroll_loop_end\n\t#endif\n\treturn radiance;\n}\n#include <lightprobes_pars_fragment>";
 
-var envmap_physical_pars_fragment = "#ifdef USE_ENVMAP\n\tvec3 getIBLIrradiance( const in vec3 normal ) {\n\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\tvec3 worldNormal = transformNormalByInverseViewMatrix( normal, viewMatrix );\n\t\t\tvec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );\n\t\t\treturn PI * envMapColor.rgb * envMapIntensity;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\tvec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) {\n\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\tvec3 reflectVec = reflect( - viewDir, normal );\n\t\t\treflectVec = normalize( mix( reflectVec, normal, pow4( roughness ) ) );\n\t\t\treflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );\n\t\t\tvec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );\n\t\t\treturn envMapColor.rgb * envMapIntensity;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_RETROREFLECTION\n\t\tvec3 getIBLRetroRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) {\n\t\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\t\tvec3 retroVec = normalize( mix( viewDir, normal, pow4( roughness ) ) );\n\t\t\t\tretroVec = transformDirectionByInverseViewMatrix( retroVec, viewMatrix );\n\t\t\t\tvec4 envMapColor = textureLod( envMap, envMapRotation * retroVec, roughnessToMip( roughness ) );\n\t\t\t\treturn envMapColor.rgb * envMapIntensity;\n\t\t\t#else\n\t\t\t\treturn vec3( 0.0 );\n\t\t\t#endif\n\t\t}\n\t#endif\n\t#ifdef USE_ANISOTROPY\n\t\tvec3 getIBLAnisotropyRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness, const in vec3 bitangent, const in float anisotropy ) {\n\t\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\t\tvec3 bentNormal = cross( bitangent, viewDir );\n\t\t\t\tbentNormal = normalize( cross( bentNormal, bitangent ) );\n\t\t\t\tbentNormal = normalize( mix( bentNormal, normal, pow2( pow2( 1.0 - anisotropy * ( 1.0 - roughness ) ) ) ) );\n\t\t\t\treturn getIBLRadiance( viewDir, bentNormal, roughness );\n\t\t\t#else\n\t\t\t\treturn vec3( 0.0 );\n\t\t\t#endif\n\t\t}\n\t\t#ifdef USE_RETROREFLECTION\n\t\t\tvec3 getIBLAnisotropyRetroRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness, const in vec3 bitangent, const in float anisotropy ) {\n\t\t\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\t\t\tvec3 bentNormal = cross( bitangent, viewDir );\n\t\t\t\t\tbentNormal = normalize( cross( bentNormal, bitangent ) );\n\t\t\t\t\tbentNormal = normalize( mix( bentNormal, normal, pow2( pow2( 1.0 - anisotropy * ( 1.0 - roughness ) ) ) ) );\n\t\t\t\t\treturn getIBLRetroRadiance( viewDir, bentNormal, roughness );\n\t\t\t\t#else\n\t\t\t\t\treturn vec3( 0.0 );\n\t\t\t\t#endif\n\t\t\t}\n\t\t#endif\n\t#endif\n#endif";
+var envmap_physical_pars_fragment = "#ifdef USE_ANISOTROPY\n\tvec3 getAnisotropyBentNormal( const in vec3 viewDir, const in vec3 normal, const in float roughness, const in vec3 bitangent, const in float anisotropy ) {\n\t\tvec3 bentNormal = cross( bitangent, viewDir );\n\t\tbentNormal = normalize( cross( bentNormal, bitangent ) );\n\t\treturn normalize( mix( bentNormal, normal, pow2( pow2( 1.0 - anisotropy * ( 1.0 - roughness ) ) ) ) );\n\t}\n#endif\n#ifdef USE_ENVMAP\n\tvec3 getIBLIrradiance( const in vec3 normal ) {\n\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\tvec3 worldNormal = transformNormalByInverseViewMatrix( normal, viewMatrix );\n\t\t\tvec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );\n\t\t\treturn PI * envMapColor.rgb * envMapIntensity;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\tvec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) {\n\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\tvec3 reflectVec = reflect( - viewDir, normal );\n\t\t\treflectVec = normalize( mix( reflectVec, normal, pow4( roughness ) ) );\n\t\t\treflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );\n\t\t\tvec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );\n\t\t\treturn envMapColor.rgb * envMapIntensity;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_RETROREFLECTION\n\t\tvec3 getIBLRetroRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) {\n\t\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\t\tvec3 retroVec = normalize( mix( viewDir, normal, pow4( roughness ) ) );\n\t\t\t\tretroVec = transformDirectionByInverseViewMatrix( retroVec, viewMatrix );\n\t\t\t\tvec4 envMapColor = textureLod( envMap, envMapRotation * retroVec, roughnessToMip( roughness ) );\n\t\t\t\treturn envMapColor.rgb * envMapIntensity;\n\t\t\t#else\n\t\t\t\treturn vec3( 0.0 );\n\t\t\t#endif\n\t\t}\n\t#endif\n\t#ifdef USE_ANISOTROPY\n\t\tvec3 getIBLAnisotropyRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness, const in vec3 bitangent, const in float anisotropy ) {\n\t\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\t\treturn getIBLRadiance( viewDir, getAnisotropyBentNormal( viewDir, normal, roughness, bitangent, anisotropy ), roughness );\n\t\t\t#else\n\t\t\t\treturn vec3( 0.0 );\n\t\t\t#endif\n\t\t}\n\t\t#ifdef USE_RETROREFLECTION\n\t\t\tvec3 getIBLAnisotropyRetroRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness, const in vec3 bitangent, const in float anisotropy ) {\n\t\t\t\t#ifdef ENVMAP_TYPE_PMREM\n\t\t\t\t\treturn getIBLRetroRadiance( viewDir, getAnisotropyBentNormal( viewDir, normal, roughness, bitangent, anisotropy ), roughness );\n\t\t\t\t#else\n\t\t\t\t\treturn vec3( 0.0 );\n\t\t\t\t#endif\n\t\t\t}\n\t\t#endif\n\t#endif\n#endif";
 
 var lights_toon_fragment = "ToonMaterial material;\nmaterial.diffuseColor = diffuseColor.rgb;";
 
@@ -68712,15 +69234,15 @@ var lights_phong_pars_fragment = "varying vec3 vViewPosition;\nstruct BlinnPhong
 
 var lights_physical_fragment = "PhysicalMaterial material;\nmaterial.diffuseColor = diffuseColor.rgb;\nmaterial.diffuseContribution = diffuseColor.rgb * ( 1.0 - metalnessFactor );\nmaterial.metalness = metalnessFactor;\nvec3 dxy = max( abs( dFdx( nonPerturbedNormal ) ), abs( dFdy( nonPerturbedNormal ) ) );\nfloat geometryRoughness = max( max( dxy.x, dxy.y ), dxy.z );\nmaterial.roughness = max( roughnessFactor, 0.045 );\nmaterial.roughness += geometryRoughness;\nmaterial.roughness = min( material.roughness, 1.0 );\n#ifdef USE_DIFFUSE_ROUGHNESS\n\tfloat diffuseRoughnessFactor = diffuseRoughness;\n\t#ifdef USE_DIFFUSE_ROUGHNESSMAP\n\t\tdiffuseRoughnessFactor *= texture2D( diffuseRoughnessMap, vDiffuseRoughnessMapUv ).r;\n\t#endif\n\tmaterial.diffuseRoughness = saturate( diffuseRoughnessFactor );\n#endif\n#ifdef IOR\n\tmaterial.ior = ior;\n\t#ifdef USE_SPECULAR\n\t\tfloat specularIntensityFactor = specularIntensity;\n\t\tvec3 specularColorFactor = specularColor;\n\t\t#ifdef USE_SPECULAR_COLORMAP\n\t\t\tspecularColorFactor *= texture2D( specularColorMap, vSpecularColorMapUv ).rgb;\n\t\t#endif\n\t\t#ifdef USE_SPECULAR_INTENSITYMAP\n\t\t\tspecularIntensityFactor *= texture2D( specularIntensityMap, vSpecularIntensityMapUv ).a;\n\t\t#endif\n\t\tmaterial.specularF90 = mix( specularIntensityFactor, 1.0, metalnessFactor );\n\t#else\n\t\tfloat specularIntensityFactor = 1.0;\n\t\tvec3 specularColorFactor = vec3( 1.0 );\n\t\tmaterial.specularF90 = 1.0;\n\t#endif\n\tmaterial.specularColor = min( pow2( ( material.ior - 1.0 ) / ( material.ior + 1.0 ) ) * specularColorFactor, vec3( 1.0 ) ) * specularIntensityFactor;\n\tmaterial.specularColorBlended = mix( material.specularColor, diffuseColor.rgb, metalnessFactor );\n#else\n\tmaterial.specularColor = vec3( 0.04 );\n\tmaterial.specularColorBlended = mix( material.specularColor, diffuseColor.rgb, metalnessFactor );\n\tmaterial.specularF90 = 1.0;\n#endif\n#ifdef USE_CLEARCOAT\n\tmaterial.clearcoat = clearcoat;\n\tmaterial.clearcoatRoughness = clearcoatRoughness;\n\tmaterial.clearcoatF0 = vec3( 0.04 );\n\tmaterial.clearcoatF90 = 1.0;\n\t#ifdef USE_CLEARCOATMAP\n\t\tmaterial.clearcoat *= texture2D( clearcoatMap, vClearcoatMapUv ).x;\n\t#endif\n\t#ifdef USE_CLEARCOAT_ROUGHNESSMAP\n\t\tmaterial.clearcoatRoughness *= texture2D( clearcoatRoughnessMap, vClearcoatRoughnessMapUv ).y;\n\t#endif\n\tmaterial.clearcoat = saturate( material.clearcoat );\tmaterial.clearcoatRoughness = max( material.clearcoatRoughness, 0.045 );\n\tmaterial.clearcoatRoughness += geometryRoughness;\n\tmaterial.clearcoatRoughness = min( material.clearcoatRoughness, 1.0 );\n#endif\n#ifdef USE_DISPERSION\n\tmaterial.dispersion = dispersion;\n#endif\n#ifdef USE_RETROREFLECTION\n\tmaterial.retroreflectivity = retroreflectivity;\n#endif\n#ifdef USE_IRIDESCENCE\n\tmaterial.iridescence = iridescence;\n\tmaterial.iridescenceIOR = iridescenceIOR;\n\t#ifdef USE_IRIDESCENCEMAP\n\t\tmaterial.iridescence *= texture2D( iridescenceMap, vIridescenceMapUv ).r;\n\t#endif\n\t#ifdef USE_IRIDESCENCE_THICKNESSMAP\n\t\tmaterial.iridescenceThickness = (iridescenceThicknessMaximum - iridescenceThicknessMinimum) * texture2D( iridescenceThicknessMap, vIridescenceThicknessMapUv ).g + iridescenceThicknessMinimum;\n\t#else\n\t\tmaterial.iridescenceThickness = iridescenceThicknessMaximum;\n\t#endif\n#endif\n#ifdef USE_SHEEN\n\tmaterial.sheenColor = sheenColor;\n\t#ifdef USE_SHEEN_COLORMAP\n\t\tmaterial.sheenColor *= texture2D( sheenColorMap, vSheenColorMapUv ).rgb;\n\t#endif\n\tmaterial.sheenRoughness = clamp( sheenRoughness, 0.0001, 1.0 );\n\t#ifdef USE_SHEEN_ROUGHNESSMAP\n\t\tmaterial.sheenRoughness *= texture2D( sheenRoughnessMap, vSheenRoughnessMapUv ).a;\n\t#endif\n#endif\n#ifdef USE_ANISOTROPY\n\t#ifdef USE_ANISOTROPYMAP\n\t\tmat2 anisotropyMat = mat2( anisotropyVector.x, anisotropyVector.y, - anisotropyVector.y, anisotropyVector.x );\n\t\tvec3 anisotropyPolar = texture2D( anisotropyMap, vAnisotropyMapUv ).rgb;\n\t\tvec2 anisotropyV = anisotropyMat * normalize( 2.0 * anisotropyPolar.rg - vec2( 1.0 ) ) * anisotropyPolar.b;\n\t#else\n\t\tvec2 anisotropyV = anisotropyVector;\n\t#endif\n\tmaterial.anisotropy = length( anisotropyV );\n\tif( material.anisotropy == 0.0 ) {\n\t\tanisotropyV = vec2( 1.0, 0.0 );\n\t} else {\n\t\tanisotropyV /= material.anisotropy;\n\t\tmaterial.anisotropy = saturate( material.anisotropy );\n\t}\n\tmaterial.alphaT = mix( pow2( material.roughness ), 1.0, pow2( material.anisotropy ) );\n\tmaterial.anisotropyT = tbn[ 0 ] * anisotropyV.x + tbn[ 1 ] * anisotropyV.y;\n\tmaterial.anisotropyB = tbn[ 1 ] * anisotropyV.x - tbn[ 0 ] * anisotropyV.y;\n#endif";
 
-var lights_physical_pars_fragment = "uniform sampler2D dfgLUT;\nstruct PhysicalMaterial {\n\tvec3 diffuseColor;\n\tvec3 diffuseContribution;\n\tvec3 specularColor;\n\tvec3 specularColorBlended;\n\tfloat roughness;\n\tfloat metalness;\n\tfloat specularF90;\n\tfloat dispersion;\n\tvec2 dfg;\n\tvec3 multiScatteringCompensation;\n\t#ifdef USE_DIFFUSE_ROUGHNESS\n\t\tfloat diffuseRoughness;\n\t#endif\n\t#ifdef USE_RETROREFLECTION\n\t\tfloat retroreflectivity;\n\t#endif\n\t#ifdef USE_CLEARCOAT\n\t\tfloat clearcoat;\n\t\tfloat clearcoatRoughness;\n\t\tvec3 clearcoatF0;\n\t\tfloat clearcoatF90;\n\t#endif\n\t#ifdef USE_IRIDESCENCE\n\t\tfloat iridescence;\n\t\tfloat iridescenceIOR;\n\t\tfloat iridescenceThickness;\n\t\tvec3 iridescenceFresnel;\n\t\tvec3 iridescenceF0Dielectric;\n\t\tvec3 iridescenceF0Metallic;\n\t#endif\n\t#ifdef USE_SHEEN\n\t\tvec3 sheenColor;\n\t\tfloat sheenRoughness;\n\t#endif\n\t#ifdef IOR\n\t\tfloat ior;\n\t#endif\n\t#ifdef USE_TRANSMISSION\n\t\tfloat transmission;\n\t\tfloat transmissionAlpha;\n\t\tfloat thickness;\n\t\tfloat attenuationDistance;\n\t\tvec3 attenuationColor;\n\t#endif\n\t#ifdef USE_ANISOTROPY\n\t\tfloat anisotropy;\n\t\tfloat alphaT;\n\t\tvec3 anisotropyT;\n\t\tvec3 anisotropyB;\n\t#endif\n};\nvec3 clearcoatSpecularDirect = vec3( 0.0 );\nvec3 clearcoatSpecularIndirect = vec3( 0.0 );\nvec3 sheenSpecularDirect = vec3( 0.0 );\nvec3 sheenSpecularIndirect = vec3(0.0 );\nvec3 Schlick_to_F0( const in vec3 f, const in float f90, const in float dotVH ) {\n    float x = clamp( 1.0 - dotVH, 0.0, 1.0 );\n    float x2 = x * x;\n    float x5 = clamp( x * x2 * x2, 0.0, 0.9999 );\n    return ( f - vec3( f90 ) * x5 ) / ( 1.0 - x5 );\n}\n#ifdef USE_DIFFUSE_ROUGHNESS\n\tconst float EON_EPSILON = 1e-7;\n\tfloat FON_DirectionalAlbedo( const in float mu, const in float roughness, const in float A ) {\n\t\tfloat muComp = 1.0 - mu;\n\t\tfloat gOverPi = muComp * ( 0.0571085289 + muComp * ( 0.491881867 + muComp * ( - 0.332181442 + muComp * 0.0714429953 ) ) );\n\t\treturn A * ( 1.0 + roughness * gOverPi );\n\t}\n\tvec3 BRDF_EON( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, const in vec3 diffuseColor, const in float roughness ) {\n\t\tvec3 rho = saturate( diffuseColor );\n\t\tif ( roughness <= EON_EPSILON ) return BRDF_Lambert( rho );\n\t\tfloat dotNL = saturate( dot( normal, lightDir ) );\n\t\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\t\tfloat s = dot( lightDir, viewDir ) - dotNL * dotNV;\n\t\tfloat sOverT = ( s > 0.0 ) ? s / max( max( dotNL, dotNV ), EON_EPSILON ) : s;\n\t\tfloat A = 1.0 / ( 1.0 + ( 0.5 - 2.0 / ( 3.0 * PI ) ) * roughness );\n\t\tvec3 singleScatter = rho * RECIPROCAL_PI * A * ( 1.0 + roughness * sOverT );\n\t\tfloat averageAlbedo = A * ( 1.0 + ( 2.0 / 3.0 - 28.0 / ( 15.0 * PI ) ) * roughness );\n\t\tfloat albedoV = FON_DirectionalAlbedo( dotNV, roughness, A );\n\t\tfloat albedoL = FON_DirectionalAlbedo( dotNL, roughness, A );\n\t\tvec3 rhoMultiScatter = rho * rho * averageAlbedo / max( vec3( EON_EPSILON ), vec3( 1.0 ) - rho * ( 1.0 - averageAlbedo ) );\n\t\tvec3 multiScatter = rhoMultiScatter * RECIPROCAL_PI\n\t\t\t* max( EON_EPSILON, 1.0 - albedoV )\n\t\t\t* max( EON_EPSILON, 1.0 - albedoL )\n\t\t\t/ max( EON_EPSILON, 1.0 - averageAlbedo );\n\t\treturn singleScatter + multiScatter;\n\t}\n\tvec3 EON_DirectionalAlbedo( const in vec3 diffuseColor, const in float roughness, const in float dotNV ) {\n\t\tvec3 rho = saturate( diffuseColor );\n\t\tif ( roughness <= EON_EPSILON ) return rho;\n\t\tfloat A = 1.0 / ( 1.0 + ( 0.5 - 2.0 / ( 3.0 * PI ) ) * roughness );\n\t\tfloat directionalAlbedo = FON_DirectionalAlbedo( dotNV, roughness, A );\n\t\tfloat averageAlbedo = A * ( 1.0 + ( 2.0 / 3.0 - 28.0 / ( 15.0 * PI ) ) * roughness );\n\t\tvec3 rhoMultiScatter = rho * rho * averageAlbedo / max( vec3( EON_EPSILON ), vec3( 1.0 ) - rho * ( 1.0 - averageAlbedo ) );\n\t\treturn rho * directionalAlbedo + rhoMultiScatter * ( 1.0 - directionalAlbedo );\n\t}\n#endif\nfloat V_GGX_SmithCorrelated( const in float alpha, const in float dotNL, const in float dotNV ) {\n\tfloat a2 = pow2( alpha );\n\tfloat gv = dotNL * sqrt( a2 + ( 1.0 - a2 ) * pow2( dotNV ) );\n\tfloat gl = dotNV * sqrt( a2 + ( 1.0 - a2 ) * pow2( dotNL ) );\n\treturn 0.5 / max( gv + gl, EPSILON );\n}\nfloat D_GGX( const in float alpha, const in float dotNH ) {\n\tfloat a2 = pow2( alpha );\n\tfloat denom = pow2( dotNH ) * ( a2 - 1.0 ) + 1.0;\n\treturn RECIPROCAL_PI * a2 / pow2( denom );\n}\n#ifdef USE_ANISOTROPY\n\tfloat V_GGX_SmithCorrelated_Anisotropic( const in float alphaT, const in float alphaB, const in float dotTV, const in float dotBV, const in float dotTL, const in float dotBL, const in float dotNV, const in float dotNL ) {\n\t\tfloat gv = dotNL * length( vec3( alphaT * dotTV, alphaB * dotBV, dotNV ) );\n\t\tfloat gl = dotNV * length( vec3( alphaT * dotTL, alphaB * dotBL, dotNL ) );\n\t\treturn 0.5 / max( gv + gl, EPSILON );\n\t}\n\tfloat D_GGX_Anisotropic( const in float alphaT, const in float alphaB, const in float dotNH, const in float dotTH, const in float dotBH ) {\n\t\tfloat a2 = alphaT * alphaB;\n\t\thighp vec3 v = vec3( alphaB * dotTH, alphaT * dotBH, a2 * dotNH );\n\t\thighp float v2 = dot( v, v );\n\t\tfloat w2 = a2 / v2;\n\t\treturn RECIPROCAL_PI * a2 * pow2 ( w2 );\n\t}\n#endif\n#ifdef USE_CLEARCOAT\n\tvec3 BRDF_GGX_Clearcoat( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, const in PhysicalMaterial material) {\n\t\tvec3 f0 = material.clearcoatF0;\n\t\tfloat f90 = material.clearcoatF90;\n\t\tfloat roughness = max( material.clearcoatRoughness, 0.045 );\n\t\tfloat alpha = pow2( roughness );\n\t\tvec3 halfDir = normalize( lightDir + viewDir );\n\t\tfloat dotNL = saturate( dot( normal, lightDir ) );\n\t\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\t\tfloat dotNH = saturate( dot( normal, halfDir ) );\n\t\tfloat dotVH = saturate( dot( viewDir, halfDir ) );\n\t\tvec3 F = F_Schlick( f0, f90, dotVH );\n\t\tfloat V = V_GGX_SmithCorrelated( alpha, dotNL, dotNV );\n\t\tfloat D = D_GGX( alpha, dotNH );\n\t\treturn F * ( V * D );\n\t}\n#endif\nvec3 BRDF_GGX( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, const in PhysicalMaterial material ) {\n\tvec3 f0 = material.specularColorBlended;\n\tfloat f90 = material.specularF90;\n\tfloat roughness = max( material.roughness, 0.045 );\n\tfloat alpha = pow2( roughness );\n\tvec3 halfDir = normalize( lightDir + viewDir );\n\tfloat dotNL = saturate( dot( normal, lightDir ) );\n\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\tfloat dotNH = saturate( dot( normal, halfDir ) );\n\tfloat dotVH = saturate( dot( viewDir, halfDir ) );\n\tvec3 F = F_Schlick( f0, f90, dotVH );\n\t#ifdef USE_IRIDESCENCE\n\t\tF = mix( F, material.iridescenceFresnel, material.iridescence );\n\t#endif\n\t#ifdef USE_ANISOTROPY\n\t\tfloat dotTL = dot( material.anisotropyT, lightDir );\n\t\tfloat dotTV = dot( material.anisotropyT, viewDir );\n\t\tfloat dotTH = dot( material.anisotropyT, halfDir );\n\t\tfloat dotBL = dot( material.anisotropyB, lightDir );\n\t\tfloat dotBV = dot( material.anisotropyB, viewDir );\n\t\tfloat dotBH = dot( material.anisotropyB, halfDir );\n\t\tfloat alphaT = max( material.alphaT, alpha );\n\t\tfloat V = V_GGX_SmithCorrelated_Anisotropic( alphaT, alpha, dotTV, dotBV, dotTL, dotBL, dotNV, dotNL );\n\t\tfloat D = D_GGX_Anisotropic( alphaT, alpha, dotNH, dotTH, dotBH );\n\t#else\n\t\tfloat V = V_GGX_SmithCorrelated( alpha, dotNL, dotNV );\n\t\tfloat D = D_GGX( alpha, dotNH );\n\t#endif\n\treturn F * ( V * D );\n}\nvec2 LTC_Uv( const in vec3 N, const in vec3 V, const in float roughness ) {\n\tconst float LUT_SIZE = 64.0;\n\tconst float LUT_SCALE = ( LUT_SIZE - 1.0 ) / LUT_SIZE;\n\tconst float LUT_BIAS = 0.5 / LUT_SIZE;\n\tfloat dotNV = saturate( dot( N, V ) );\n\tvec2 uv = vec2( roughness, sqrt( 1.0 - dotNV ) );\n\tuv = uv * LUT_SCALE + LUT_BIAS;\n\treturn uv;\n}\nfloat LTC_ClippedSphereFormFactor( const in vec3 f ) {\n\tfloat l = length( f );\n\treturn max( ( l * l + f.z ) / ( l + 1.0 ), 0.0 );\n}\nvec3 LTC_EdgeVectorFormFactor( const in vec3 v1, const in vec3 v2 ) {\n\tfloat x = dot( v1, v2 );\n\tfloat y = abs( x );\n\tfloat a = 0.8543985 + ( 0.4965155 + 0.0145206 * y ) * y;\n\tfloat b = 3.4175940 + ( 4.1616724 + y ) * y;\n\tfloat v = a / b;\n\tfloat theta_sintheta = ( x > 0.0 ) ? v : 0.5 * inversesqrt( max( 1.0 - x * x, 1e-7 ) ) - v;\n\treturn cross( v1, v2 ) * theta_sintheta;\n}\nvec3 LTC_Evaluate( const in vec3 N, const in vec3 V, const in vec3 P, const in mat3 mInv, const in vec3 rectCoords[ 4 ] ) {\n\tvec3 v1 = rectCoords[ 1 ] - rectCoords[ 0 ];\n\tvec3 v2 = rectCoords[ 3 ] - rectCoords[ 0 ];\n\tvec3 lightNormal = cross( v1, v2 );\n\tif( dot( lightNormal, P - rectCoords[ 0 ] ) < 0.0 ) return vec3( 0.0 );\n\tvec3 T1, T2;\n\tT1 = normalize( V - N * dot( V, N ) );\n\tT2 = - cross( N, T1 );\n\tmat3 mat = mInv * transpose( mat3( T1, T2, N ) );\n\tvec3 coords[ 4 ];\n\tcoords[ 0 ] = mat * ( rectCoords[ 0 ] - P );\n\tcoords[ 1 ] = mat * ( rectCoords[ 1 ] - P );\n\tcoords[ 2 ] = mat * ( rectCoords[ 2 ] - P );\n\tcoords[ 3 ] = mat * ( rectCoords[ 3 ] - P );\n\tcoords[ 0 ] = normalize( coords[ 0 ] );\n\tcoords[ 1 ] = normalize( coords[ 1 ] );\n\tcoords[ 2 ] = normalize( coords[ 2 ] );\n\tcoords[ 3 ] = normalize( coords[ 3 ] );\n\tvec3 vectorFormFactor = vec3( 0.0 );\n\tvectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 0 ], coords[ 1 ] );\n\tvectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 1 ], coords[ 2 ] );\n\tvectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 2 ], coords[ 3 ] );\n\tvectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 3 ], coords[ 0 ] );\n\tfloat result = LTC_ClippedSphereFormFactor( vectorFormFactor );\n\treturn vec3( result );\n}\n#if defined( USE_SHEEN )\nfloat D_Charlie( float roughness, float dotNH ) {\n\tfloat alpha = pow2( roughness );\n\tfloat invAlpha = 1.0 / alpha;\n\tfloat cos2h = dotNH * dotNH;\n\tfloat sin2h = max( 1.0 - cos2h, 0.0078125 );\n\treturn ( 2.0 + invAlpha ) * pow( sin2h, invAlpha * 0.5 ) / ( 2.0 * PI );\n}\nfloat V_Neubelt( float dotNV, float dotNL ) {\n\treturn saturate( 1.0 / ( 4.0 * ( dotNL + dotNV - dotNL * dotNV ) ) );\n}\nvec3 BRDF_Sheen( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, vec3 sheenColor, const in float sheenRoughness ) {\n\tvec3 halfDir = normalize( lightDir + viewDir );\n\tfloat dotNL = saturate( dot( normal, lightDir ) );\n\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\tfloat dotNH = saturate( dot( normal, halfDir ) );\n\tfloat D = D_Charlie( sheenRoughness, dotNH );\n\tfloat V = V_Neubelt( dotNV, dotNL );\n\treturn sheenColor * ( D * V );\n}\n#endif\nfloat IBLSheenBRDF( const in vec3 normal, const in vec3 viewDir, const in float roughness ) {\n\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\tfloat r2 = roughness * roughness;\n\tfloat rInv = 1.0 / ( roughness + 0.1 );\n\tfloat a = -1.9362 + 1.0678 * roughness + 0.4573 * r2 - 0.8469 * rInv;\n\tfloat b = -0.6014 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;\n\tfloat DG = exp( a * dotNV + b );\n\treturn saturate( DG );\n}\nvec3 EnvironmentBRDF( const in vec3 normal, const in vec3 viewDir, const in vec3 specularColor, const in float specularF90, const in float roughness ) {\n\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\tvec2 fab = texture2D( dfgLUT, vec2( roughness, dotNV ) ).rg;\n\treturn specularColor * fab.x + specularF90 * fab.y;\n}\n#ifdef USE_IRIDESCENCE\nvoid computeMultiscatteringIridescence( const in vec2 fab, const in vec3 specularColor, const in float specularF90, const in float iridescence, const in vec3 iridescenceF0, inout vec3 singleScatter, inout vec3 multiScatter ) {\n#else\nvoid computeMultiscattering( const in vec2 fab, const in vec3 specularColor, const in float specularF90, inout vec3 singleScatter, inout vec3 multiScatter ) {\n#endif\n\t#ifdef USE_IRIDESCENCE\n\t\tvec3 Fr = mix( specularColor, iridescenceF0, iridescence );\n\t#else\n\t\tvec3 Fr = specularColor;\n\t#endif\n\tvec3 FssEss = Fr * fab.x + specularF90 * fab.y;\n\tfloat Ess = fab.x + fab.y;\n\tfloat Ems = 1.0 - Ess;\n\tvec3 Favg = Fr + ( 1.0 - Fr ) * 0.047619;\tvec3 Fms = FssEss * Favg / ( 1.0 - Ems * Favg );\n\tsingleScatter += FssEss;\n\tmultiScatter += Fms * Ems;\n}\n#if NUM_RECT_AREA_LIGHTS > 0\n\tvoid RE_Direct_RectArea_Physical( const in RectAreaLight rectAreaLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n\t\tvec3 normal = geometryNormal;\n\t\tvec3 viewDir = geometryViewDir;\n\t\tvec3 position = geometryPosition;\n\t\tvec3 lightPos = rectAreaLight.position;\n\t\tvec3 halfWidth = rectAreaLight.halfWidth;\n\t\tvec3 halfHeight = rectAreaLight.halfHeight;\n\t\tvec3 lightColor = rectAreaLight.color;\n\t\tfloat roughness = material.roughness;\n\t\tvec3 rectCoords[ 4 ];\n\t\trectCoords[ 0 ] = lightPos + halfWidth - halfHeight;\t\trectCoords[ 1 ] = lightPos - halfWidth - halfHeight;\n\t\trectCoords[ 2 ] = lightPos - halfWidth + halfHeight;\n\t\trectCoords[ 3 ] = lightPos + halfWidth + halfHeight;\n\t\tvec2 uv = LTC_Uv( normal, viewDir, roughness );\n\t\tvec4 t1 = texture2D( ltc_1, uv );\n\t\tvec4 t2 = texture2D( ltc_2, uv );\n\t\tmat3 mInv = mat3(\n\t\t\tvec3( t1.x, 0, t1.y ),\n\t\t\tvec3(    0, 1,    0 ),\n\t\t\tvec3( t1.z, 0, t1.w )\n\t\t);\n\t\tvec3 fresnel = ( material.specularColorBlended * t2.x + ( material.specularF90 - material.specularColorBlended ) * t2.y );\n\t\treflectedLight.directSpecular += lightColor * fresnel * LTC_Evaluate( normal, viewDir, position, mInv, rectCoords );\n\t\treflectedLight.directDiffuse += lightColor * material.diffuseContribution * LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );\n\t\t#ifdef USE_CLEARCOAT\n\t\t\tvec3 Ncc = geometryClearcoatNormal;\n\t\t\tvec2 uvClearcoat = LTC_Uv( Ncc, viewDir, material.clearcoatRoughness );\n\t\t\tvec4 t1Clearcoat = texture2D( ltc_1, uvClearcoat );\n\t\t\tvec4 t2Clearcoat = texture2D( ltc_2, uvClearcoat );\n\t\t\tmat3 mInvClearcoat = mat3(\n\t\t\t\tvec3( t1Clearcoat.x, 0, t1Clearcoat.y ),\n\t\t\t\tvec3(             0, 1,             0 ),\n\t\t\t\tvec3( t1Clearcoat.z, 0, t1Clearcoat.w )\n\t\t\t);\n\t\t\tvec3 fresnelClearcoat = material.clearcoatF0 * t2Clearcoat.x + ( material.clearcoatF90 - material.clearcoatF0 ) * t2Clearcoat.y;\n\t\t\tclearcoatSpecularDirect += lightColor * fresnelClearcoat * LTC_Evaluate( Ncc, viewDir, position, mInvClearcoat, rectCoords );\n\t\t#endif\n\t}\n#endif\nvoid RE_Direct_Physical( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n\tfloat dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance = dotNL * directLight.color;\n\t#ifdef USE_CLEARCOAT\n\t\tfloat dotNLcc = saturate( dot( geometryClearcoatNormal, directLight.direction ) );\n\t\tvec3 ccIrradiance = dotNLcc * directLight.color;\n\t\tclearcoatSpecularDirect += ccIrradiance * BRDF_GGX_Clearcoat( directLight.direction, geometryViewDir, geometryClearcoatNormal, material );\n\t#endif\n\t#ifdef USE_SHEEN\n \n \t\tsheenSpecularDirect += irradiance * BRDF_Sheen( directLight.direction, geometryViewDir, geometryNormal, material.sheenColor, material.sheenRoughness );\n \n \t\tfloat sheenAlbedoV = IBLSheenBRDF( geometryNormal, geometryViewDir, material.sheenRoughness );\n \t\tfloat sheenAlbedoL = IBLSheenBRDF( geometryNormal, directLight.direction, material.sheenRoughness );\n \n \t\tfloat sheenEnergyComp = 1.0 - max3( material.sheenColor ) * max( sheenAlbedoV, sheenAlbedoL );\n \n \t\tirradiance *= sheenEnergyComp;\n \n \t#endif\n\tvec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );\n\t#ifdef USE_RETROREFLECTION\n\t\tvec3 retroViewDir = reflect( - geometryViewDir, geometryNormal );\n\t\tvec3 retroSpecularBRDF = BRDF_GGX( directLight.direction, retroViewDir, geometryNormal, material );\n\t\tspecularBRDF = mix( specularBRDF, retroSpecularBRDF, saturate( material.retroreflectivity ) );\n\t#endif\n\treflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;\n\tvec3 halfDir = normalize( directLight.direction + geometryViewDir );\n\tfloat dotVH = saturate( dot( geometryViewDir, halfDir ) );\n\tvec3 F = F_Schlick( material.specularColor, material.specularF90, dotVH );\n\t#ifdef USE_RETROREFLECTION\n\t\tvec3 retroHalfDir = normalize( directLight.direction + retroViewDir );\n\t\tfloat dotRetroVH = saturate( dot( retroViewDir, retroHalfDir ) );\n\t\tvec3 retroF = F_Schlick( material.specularColor, material.specularF90, dotRetroVH );\n\t\tF = mix( F, retroF, saturate( material.retroreflectivity ) );\n\t#endif\n\t#ifdef USE_DIFFUSE_ROUGHNESS\n\t\tvec3 diffuseBRDF = BRDF_EON( directLight.direction, geometryViewDir, geometryNormal, material.diffuseColor, material.diffuseRoughness ) * ( 1.0 - material.metalness );\n\t#else\n\t\tvec3 diffuseBRDF = BRDF_Lambert( material.diffuseContribution );\n\t#endif\n\treflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );\n}\nvoid RE_IndirectDiffuse_Physical( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n\tvec3 singleScattering = vec3( 0.0 );\n\tvec3 multiScattering = vec3( 0.0 );\n\t#ifdef USE_IRIDESCENCE\n\t\tcomputeMultiscatteringIridescence( material.dfg, material.specularColor, material.specularF90, material.iridescence, material.iridescenceF0Dielectric, singleScattering, multiScattering );\n\t#else\n\t\tcomputeMultiscattering( material.dfg, material.specularColor, material.specularF90, singleScattering, multiScattering );\n\t#endif\n\t#ifdef USE_DIFFUSE_ROUGHNESS\n\t\tfloat dotNV = saturate( dot( geometryNormal, geometryViewDir ) );\n\t\tvec3 diffuseAlbedo = EON_DirectionalAlbedo( material.diffuseColor, material.diffuseRoughness, dotNV ) * ( 1.0 - material.metalness );\n\t\tvec3 diffuse = irradiance * RECIPROCAL_PI * diffuseAlbedo * ( 1.0 - singleScattering - multiScattering );\n\t#else\n\t\tvec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - singleScattering - multiScattering );\n\t#endif\n\t#ifdef USE_SHEEN\n\t\tfloat sheenAlbedo = IBLSheenBRDF( geometryNormal, geometryViewDir, material.sheenRoughness );\n\t\tsheenSpecularIndirect += irradiance * material.sheenColor * sheenAlbedo * RECIPROCAL_PI;\n\t\tfloat sheenEnergyComp = 1.0 - max3( material.sheenColor ) * sheenAlbedo;\n\t\tdiffuse *= sheenEnergyComp;\n\t#endif\n\treflectedLight.indirectDiffuse += diffuse;\n}\nvoid RE_IndirectSpecular_Physical( const in vec3 radiance, const in vec3 irradiance, const in vec3 clearcoatRadiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {\n\t#ifdef USE_CLEARCOAT\n\t\tclearcoatSpecularIndirect += clearcoatRadiance * EnvironmentBRDF( geometryClearcoatNormal, geometryViewDir, material.clearcoatF0, material.clearcoatF90, material.clearcoatRoughness );\n\t#endif\n\t#ifdef USE_SHEEN\n\t\tsheenSpecularIndirect += irradiance * material.sheenColor * IBLSheenBRDF( geometryNormal, geometryViewDir, material.sheenRoughness ) * RECIPROCAL_PI;\n \t#endif\n\tvec3 singleScatteringDielectric = vec3( 0.0 );\n\tvec3 multiScatteringDielectric = vec3( 0.0 );\n\tvec3 singleScatteringMetallic = vec3( 0.0 );\n\tvec3 multiScatteringMetallic = vec3( 0.0 );\n\t#ifdef USE_IRIDESCENCE\n\t\tcomputeMultiscatteringIridescence( material.dfg, material.specularColor, material.specularF90, material.iridescence, material.iridescenceF0Dielectric, singleScatteringDielectric, multiScatteringDielectric );\n\t\tcomputeMultiscatteringIridescence( material.dfg, material.diffuseColor, material.specularF90, material.iridescence, material.iridescenceF0Metallic, singleScatteringMetallic, multiScatteringMetallic );\n\t#else\n\t\tcomputeMultiscattering( material.dfg, material.specularColor, material.specularF90, singleScatteringDielectric, multiScatteringDielectric );\n\t\tcomputeMultiscattering( material.dfg, material.diffuseColor, material.specularF90, singleScatteringMetallic, multiScatteringMetallic );\n\t#endif\n\tvec3 singleScattering = mix( singleScatteringDielectric, singleScatteringMetallic, material.metalness );\n\tvec3 multiScattering = mix( multiScatteringDielectric, multiScatteringMetallic, material.metalness );\n\tvec3 totalScatteringDielectric = singleScatteringDielectric + multiScatteringDielectric;\n\t#ifdef USE_DIFFUSE_ROUGHNESS\n\t\tfloat dotNV = saturate( dot( geometryNormal, geometryViewDir ) );\n\t\tvec3 diffuse = EON_DirectionalAlbedo( material.diffuseColor, material.diffuseRoughness, dotNV ) * ( 1.0 - material.metalness ) * ( 1.0 - totalScatteringDielectric );\n\t#else\n\t\tvec3 diffuse = material.diffuseContribution * ( 1.0 - totalScatteringDielectric );\n\t#endif\n\tvec3 cosineWeightedIrradiance = irradiance * RECIPROCAL_PI;\n\tvec3 indirectSpecular = radiance * singleScattering;\n\tindirectSpecular += multiScattering * cosineWeightedIrradiance;\n\tvec3 indirectDiffuse = diffuse * cosineWeightedIrradiance;\n\t#ifdef USE_SHEEN\n\t\tfloat sheenAlbedo = IBLSheenBRDF( geometryNormal, geometryViewDir, material.sheenRoughness );\n\t\tfloat sheenEnergyComp = 1.0 - max3( material.sheenColor ) * sheenAlbedo;\n\t\tindirectSpecular *= sheenEnergyComp;\n\t\tindirectDiffuse *= sheenEnergyComp;\n\t#endif\n\treflectedLight.indirectSpecular += indirectSpecular;\n\treflectedLight.indirectDiffuse += indirectDiffuse;\n}\n#define RE_Direct\t\t\t\tRE_Direct_Physical\n#define RE_Direct_RectArea\t\tRE_Direct_RectArea_Physical\n#define RE_IndirectDiffuse\t\tRE_IndirectDiffuse_Physical\n#define RE_IndirectSpecular\t\tRE_IndirectSpecular_Physical\nfloat computeSpecularOcclusion( const in float dotNV, const in float ambientOcclusion, const in float roughness ) {\n\treturn saturate( pow( dotNV + ambientOcclusion, exp2( - 16.0 * roughness - 1.0 ) ) - 1.0 + ambientOcclusion );\n}";
+var lights_physical_pars_fragment = "uniform sampler2D dfgLUT;\nstruct PhysicalMaterial {\n\tvec3 diffuseColor;\n\tvec3 diffuseContribution;\n\tvec3 specularColor;\n\tvec3 specularColorBlended;\n\tfloat roughness;\n\tfloat metalness;\n\tfloat specularF90;\n\tfloat dispersion;\n\tvec2 dfg;\n\tvec3 multiScatteringCompensation;\n\t#ifdef USE_DIFFUSE_ROUGHNESS\n\t\tfloat diffuseRoughness;\n\t#endif\n\t#ifdef USE_RETROREFLECTION\n\t\tfloat retroreflectivity;\n\t#endif\n\t#ifdef USE_CLEARCOAT\n\t\tfloat clearcoat;\n\t\tfloat clearcoatRoughness;\n\t\tvec3 clearcoatF0;\n\t\tfloat clearcoatF90;\n\t#endif\n\t#ifdef USE_IRIDESCENCE\n\t\tfloat iridescence;\n\t\tfloat iridescenceIOR;\n\t\tfloat iridescenceThickness;\n\t\tvec3 iridescenceFresnel;\n\t\tvec3 iridescenceF0Dielectric;\n\t\tvec3 iridescenceF0Metallic;\n\t#endif\n\t#ifdef USE_SHEEN\n\t\tvec3 sheenColor;\n\t\tfloat sheenRoughness;\n\t#endif\n\t#ifdef IOR\n\t\tfloat ior;\n\t#endif\n\t#ifdef USE_TRANSMISSION\n\t\tfloat transmission;\n\t\tfloat transmissionAlpha;\n\t\tfloat thickness;\n\t\tfloat attenuationDistance;\n\t\tvec3 attenuationColor;\n\t#endif\n\t#ifdef USE_ANISOTROPY\n\t\tfloat anisotropy;\n\t\tfloat alphaT;\n\t\tvec3 anisotropyT;\n\t\tvec3 anisotropyB;\n\t#endif\n};\nvec3 clearcoatSpecularDirect = vec3( 0.0 );\nvec3 clearcoatSpecularIndirect = vec3( 0.0 );\nvec3 sheenSpecularDirect = vec3( 0.0 );\nvec3 sheenSpecularIndirect = vec3(0.0 );\nvec3 Schlick_to_F0( const in vec3 f, const in float f90, const in float dotVH ) {\n    float x = clamp( 1.0 - dotVH, 0.0, 1.0 );\n    float x2 = x * x;\n    float x5 = clamp( x * x2 * x2, 0.0, 0.9999 );\n    return ( f - vec3( f90 ) * x5 ) / ( 1.0 - x5 );\n}\n#ifdef USE_DIFFUSE_ROUGHNESS\n\tconst float EON_EPSILON = 1e-7;\n\tfloat FON_DirectionalAlbedo( const in float mu, const in float roughness, const in float A ) {\n\t\tfloat muComp = 1.0 - mu;\n\t\tfloat gOverPi = muComp * ( 0.0571085289 + muComp * ( 0.491881867 + muComp * ( - 0.332181442 + muComp * 0.0714429953 ) ) );\n\t\treturn A * ( 1.0 + roughness * gOverPi );\n\t}\n\tvec3 BRDF_EON( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, const in vec3 diffuseColor, const in float roughness ) {\n\t\tvec3 rho = saturate( diffuseColor );\n\t\tif ( roughness <= EON_EPSILON ) return BRDF_Lambert( rho );\n\t\tfloat dotNL = saturate( dot( normal, lightDir ) );\n\t\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\t\tfloat s = dot( lightDir, viewDir ) - dotNL * dotNV;\n\t\tfloat sOverT = ( s > 0.0 ) ? s / max( max( dotNL, dotNV ), EON_EPSILON ) : s;\n\t\tfloat A = 1.0 / ( 1.0 + ( 0.5 - 2.0 / ( 3.0 * PI ) ) * roughness );\n\t\tvec3 singleScatter = rho * RECIPROCAL_PI * A * ( 1.0 + roughness * sOverT );\n\t\tfloat averageAlbedo = A * ( 1.0 + ( 2.0 / 3.0 - 28.0 / ( 15.0 * PI ) ) * roughness );\n\t\tfloat albedoV = FON_DirectionalAlbedo( dotNV, roughness, A );\n\t\tfloat albedoL = FON_DirectionalAlbedo( dotNL, roughness, A );\n\t\tvec3 rhoMultiScatter = rho * rho * averageAlbedo / max( vec3( EON_EPSILON ), vec3( 1.0 ) - rho * ( 1.0 - averageAlbedo ) );\n\t\tvec3 multiScatter = rhoMultiScatter * RECIPROCAL_PI\n\t\t\t* max( EON_EPSILON, 1.0 - albedoV )\n\t\t\t* max( EON_EPSILON, 1.0 - albedoL )\n\t\t\t/ max( EON_EPSILON, 1.0 - averageAlbedo );\n\t\treturn singleScatter + multiScatter;\n\t}\n\tvec3 EON_DirectionalAlbedo( const in vec3 diffuseColor, const in float roughness, const in float dotNV ) {\n\t\tvec3 rho = saturate( diffuseColor );\n\t\tif ( roughness <= EON_EPSILON ) return rho;\n\t\tfloat A = 1.0 / ( 1.0 + ( 0.5 - 2.0 / ( 3.0 * PI ) ) * roughness );\n\t\tfloat directionalAlbedo = FON_DirectionalAlbedo( dotNV, roughness, A );\n\t\tfloat averageAlbedo = A * ( 1.0 + ( 2.0 / 3.0 - 28.0 / ( 15.0 * PI ) ) * roughness );\n\t\tvec3 rhoMultiScatter = rho * rho * averageAlbedo / max( vec3( EON_EPSILON ), vec3( 1.0 ) - rho * ( 1.0 - averageAlbedo ) );\n\t\treturn rho * directionalAlbedo + rhoMultiScatter * ( 1.0 - directionalAlbedo );\n\t}\n#endif\nfloat V_GGX_SmithCorrelated( const in float alpha, const in float dotNL, const in float dotNV ) {\n\tfloat a2 = pow2( alpha );\n\tfloat gv = dotNL * sqrt( a2 + ( 1.0 - a2 ) * pow2( dotNV ) );\n\tfloat gl = dotNV * sqrt( a2 + ( 1.0 - a2 ) * pow2( dotNL ) );\n\treturn 0.5 / max( gv + gl, EPSILON );\n}\nfloat D_GGX( const in float alpha, const in float dotNH ) {\n\tfloat a2 = pow2( alpha );\n\tfloat denom = pow2( dotNH ) * ( a2 - 1.0 ) + 1.0;\n\treturn RECIPROCAL_PI * a2 / pow2( denom );\n}\n#ifdef USE_ANISOTROPY\n\tfloat V_GGX_SmithCorrelated_Anisotropic( const in float alphaT, const in float alphaB, const in float dotTV, const in float dotBV, const in float dotTL, const in float dotBL, const in float dotNV, const in float dotNL ) {\n\t\tfloat gv = dotNL * length( vec3( alphaT * dotTV, alphaB * dotBV, dotNV ) );\n\t\tfloat gl = dotNV * length( vec3( alphaT * dotTL, alphaB * dotBL, dotNL ) );\n\t\treturn 0.5 / max( gv + gl, EPSILON );\n\t}\n\tfloat D_GGX_Anisotropic( const in float alphaT, const in float alphaB, const in float dotNH, const in float dotTH, const in float dotBH ) {\n\t\tfloat a2 = alphaT * alphaB;\n\t\thighp vec3 v = vec3( alphaB * dotTH, alphaT * dotBH, a2 * dotNH );\n\t\thighp float v2 = dot( v, v );\n\t\tfloat w2 = a2 / v2;\n\t\treturn RECIPROCAL_PI * a2 * pow2 ( w2 );\n\t}\n#endif\n#ifdef USE_CLEARCOAT\n\tvec3 BRDF_GGX_Clearcoat( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, const in PhysicalMaterial material) {\n\t\tvec3 f0 = material.clearcoatF0;\n\t\tfloat f90 = material.clearcoatF90;\n\t\tfloat roughness = max( material.clearcoatRoughness, 0.045 );\n\t\tfloat alpha = pow2( roughness );\n\t\tvec3 halfDir = normalize( lightDir + viewDir );\n\t\tfloat dotNL = saturate( dot( normal, lightDir ) );\n\t\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\t\tfloat dotNH = saturate( dot( normal, halfDir ) );\n\t\tfloat dotVH = saturate( dot( viewDir, halfDir ) );\n\t\tvec3 F = F_Schlick( f0, f90, dotVH );\n\t\tfloat V = V_GGX_SmithCorrelated( alpha, dotNL, dotNV );\n\t\tfloat D = D_GGX( alpha, dotNH );\n\t\treturn F * ( V * D );\n\t}\n#endif\nvec3 BRDF_GGX( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, const in PhysicalMaterial material ) {\n\tvec3 f0 = material.specularColorBlended;\n\tfloat f90 = material.specularF90;\n\tfloat roughness = max( material.roughness, 0.045 );\n\tfloat alpha = pow2( roughness );\n\tvec3 halfDir = normalize( lightDir + viewDir );\n\tfloat dotNL = saturate( dot( normal, lightDir ) );\n\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\tfloat dotNH = saturate( dot( normal, halfDir ) );\n\tfloat dotVH = saturate( dot( viewDir, halfDir ) );\n\tvec3 F = F_Schlick( f0, f90, dotVH );\n\t#ifdef USE_IRIDESCENCE\n\t\tF = mix( F, material.iridescenceFresnel, material.iridescence );\n\t#endif\n\t#ifdef USE_ANISOTROPY\n\t\tfloat dotTL = dot( material.anisotropyT, lightDir );\n\t\tfloat dotTV = dot( material.anisotropyT, viewDir );\n\t\tfloat dotTH = dot( material.anisotropyT, halfDir );\n\t\tfloat dotBL = dot( material.anisotropyB, lightDir );\n\t\tfloat dotBV = dot( material.anisotropyB, viewDir );\n\t\tfloat dotBH = dot( material.anisotropyB, halfDir );\n\t\tfloat alphaT = max( material.alphaT, alpha );\n\t\tfloat V = V_GGX_SmithCorrelated_Anisotropic( alphaT, alpha, dotTV, dotBV, dotTL, dotBL, dotNV, dotNL );\n\t\tfloat D = D_GGX_Anisotropic( alphaT, alpha, dotNH, dotTH, dotBH );\n\t#else\n\t\tfloat V = V_GGX_SmithCorrelated( alpha, dotNL, dotNV );\n\t\tfloat D = D_GGX( alpha, dotNH );\n\t#endif\n\treturn F * ( V * D );\n}\nvec2 LTC_Uv( const in vec3 N, const in vec3 V, const in float roughness ) {\n\tconst float LUT_SIZE = 64.0;\n\tconst float LUT_SCALE = ( LUT_SIZE - 1.0 ) / LUT_SIZE;\n\tconst float LUT_BIAS = 0.5 / LUT_SIZE;\n\tfloat dotNV = saturate( dot( N, V ) );\n\tvec2 uv = vec2( roughness, sqrt( 1.0 - dotNV ) );\n\tuv = uv * LUT_SCALE + LUT_BIAS;\n\treturn uv;\n}\nfloat LTC_ClippedSphereFormFactor( const in vec3 f ) {\n\tfloat l = length( f );\n\treturn max( ( l * l + f.z ) / ( l + 1.0 ), 0.0 );\n}\nvec3 LTC_EdgeVectorFormFactor( const in vec3 v1, const in vec3 v2 ) {\n\tfloat x = dot( v1, v2 );\n\tfloat y = abs( x );\n\tfloat a = 0.8543985 + ( 0.4965155 + 0.0145206 * y ) * y;\n\tfloat b = 3.4175940 + ( 4.1616724 + y ) * y;\n\tfloat v = a / b;\n\tfloat theta_sintheta = ( x > 0.0 ) ? v : 0.5 * inversesqrt( max( 1.0 - x * x, 1e-7 ) ) - v;\n\treturn cross( v1, v2 ) * theta_sintheta;\n}\nvec3 LTC_Evaluate( const in vec3 N, const in vec3 V, const in vec3 P, const in mat3 mInv, const in vec3 rectCoords[ 4 ] ) {\n\tvec3 v1 = rectCoords[ 1 ] - rectCoords[ 0 ];\n\tvec3 v2 = rectCoords[ 3 ] - rectCoords[ 0 ];\n\tvec3 lightNormal = cross( v1, v2 );\n\tif( dot( lightNormal, P - rectCoords[ 0 ] ) < 0.0 ) return vec3( 0.0 );\n\tvec3 T1, T2;\n\tT1 = normalize( V - N * dot( V, N ) );\n\tT2 = - cross( N, T1 );\n\tmat3 mat = mInv * transpose( mat3( T1, T2, N ) );\n\tvec3 coords[ 4 ];\n\tcoords[ 0 ] = mat * ( rectCoords[ 0 ] - P );\n\tcoords[ 1 ] = mat * ( rectCoords[ 1 ] - P );\n\tcoords[ 2 ] = mat * ( rectCoords[ 2 ] - P );\n\tcoords[ 3 ] = mat * ( rectCoords[ 3 ] - P );\n\tcoords[ 0 ] = normalize( coords[ 0 ] );\n\tcoords[ 1 ] = normalize( coords[ 1 ] );\n\tcoords[ 2 ] = normalize( coords[ 2 ] );\n\tcoords[ 3 ] = normalize( coords[ 3 ] );\n\tvec3 vectorFormFactor = vec3( 0.0 );\n\tvectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 0 ], coords[ 1 ] );\n\tvectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 1 ], coords[ 2 ] );\n\tvectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 2 ], coords[ 3 ] );\n\tvectorFormFactor += LTC_EdgeVectorFormFactor( coords[ 3 ], coords[ 0 ] );\n\tfloat result = LTC_ClippedSphereFormFactor( vectorFormFactor );\n\treturn vec3( result );\n}\n#if defined( USE_SHEEN )\nfloat D_Charlie( float roughness, float dotNH ) {\n\tfloat alpha = pow2( roughness );\n\tfloat invAlpha = 1.0 / alpha;\n\tfloat cos2h = dotNH * dotNH;\n\tfloat sin2h = max( 1.0 - cos2h, 0.0078125 );\n\treturn ( 2.0 + invAlpha ) * pow( sin2h, invAlpha * 0.5 ) / ( 2.0 * PI );\n}\nfloat V_Neubelt( float dotNV, float dotNL ) {\n\treturn saturate( 1.0 / ( 4.0 * ( dotNL + dotNV - dotNL * dotNV ) ) );\n}\nvec3 BRDF_Sheen( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, vec3 sheenColor, const in float sheenRoughness ) {\n\tvec3 halfDir = normalize( lightDir + viewDir );\n\tfloat dotNL = saturate( dot( normal, lightDir ) );\n\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\tfloat dotNH = saturate( dot( normal, halfDir ) );\n\tfloat D = D_Charlie( sheenRoughness, dotNH );\n\tfloat V = V_Neubelt( dotNV, dotNL );\n\treturn sheenColor * ( D * V );\n}\n#endif\nfloat IBLSheenBRDF( const in vec3 normal, const in vec3 viewDir, const in float roughness ) {\n\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\tfloat r2 = roughness * roughness;\n\tfloat rInv = 1.0 / ( roughness + 0.1 );\n\tfloat a = -1.9362 + 1.0678 * roughness + 0.4573 * r2 - 0.8469 * rInv;\n\tfloat b = -0.6014 + 0.5538 * roughness - 0.4670 * r2 - 0.1255 * rInv;\n\tfloat DG = exp( a * dotNV + b );\n\treturn saturate( DG );\n}\nvec3 EnvironmentBRDF( const in vec3 normal, const in vec3 viewDir, const in vec3 specularColor, const in float specularF90, const in float roughness ) {\n\tfloat dotNV = saturate( dot( normal, viewDir ) );\n\tvec2 fab = textureLod( dfgLUT, vec2( roughness, dotNV ), 0.0 ).rg;\n\treturn specularColor * fab.x + specularF90 * fab.y;\n}\n#ifdef USE_IRIDESCENCE\nvoid computeMultiscatteringIridescence( const in vec2 fab, const in vec3 specularColor, const in float specularF90, const in float iridescence, const in vec3 iridescenceF0, inout vec3 singleScatter, inout vec3 multiScatter ) {\n#else\nvoid computeMultiscattering( const in vec2 fab, const in vec3 specularColor, const in float specularF90, inout vec3 singleScatter, inout vec3 multiScatter ) {\n#endif\n\t#ifdef USE_IRIDESCENCE\n\t\tvec3 Fr = mix( specularColor, iridescenceF0, iridescence );\n\t#else\n\t\tvec3 Fr = specularColor;\n\t#endif\n\tvec3 FssEss = Fr * fab.x + specularF90 * fab.y;\n\tfloat Ess = fab.x + fab.y;\n\tfloat Ems = 1.0 - Ess;\n\tvec3 Favg = Fr + ( 1.0 - Fr ) * 0.047619;\tvec3 Fms = FssEss * Favg / ( 1.0 - Ems * Favg );\n\tsingleScatter += FssEss;\n\tmultiScatter += Fms * Ems;\n}\n#if NUM_RECT_AREA_LIGHTS > 0\n\tvoid RE_Direct_RectArea_Physical( const in RectAreaLight rectAreaLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n\t\tvec3 normal = geometryNormal;\n\t\tvec3 viewDir = geometryViewDir;\n\t\tvec3 position = geometryPosition;\n\t\tvec3 lightPos = rectAreaLight.position;\n\t\tvec3 halfWidth = rectAreaLight.halfWidth;\n\t\tvec3 halfHeight = rectAreaLight.halfHeight;\n\t\tvec3 lightColor = rectAreaLight.color;\n\t\tfloat roughness = material.roughness;\n\t\tvec3 rectCoords[ 4 ];\n\t\trectCoords[ 0 ] = lightPos + halfWidth - halfHeight;\t\trectCoords[ 1 ] = lightPos - halfWidth - halfHeight;\n\t\trectCoords[ 2 ] = lightPos - halfWidth + halfHeight;\n\t\trectCoords[ 3 ] = lightPos + halfWidth + halfHeight;\n\t\tvec2 uv = LTC_Uv( normal, viewDir, roughness );\n\t\tvec4 t1 = textureLod( ltc_1, uv, 0.0 );\n\t\tvec4 t2 = textureLod( ltc_2, uv, 0.0 );\n\t\tmat3 mInv = mat3(\n\t\t\tvec3( t1.x, 0, t1.y ),\n\t\t\tvec3(    0, 1,    0 ),\n\t\t\tvec3( t1.z, 0, t1.w )\n\t\t);\n\t\tvec3 fresnel = ( material.specularColorBlended * t2.x + ( material.specularF90 - material.specularColorBlended ) * t2.y );\n\t\treflectedLight.directSpecular += lightColor * fresnel * LTC_Evaluate( normal, viewDir, position, mInv, rectCoords );\n\t\treflectedLight.directDiffuse += lightColor * material.diffuseContribution * LTC_Evaluate( normal, viewDir, position, mat3( 1.0 ), rectCoords );\n\t\t#ifdef USE_CLEARCOAT\n\t\t\tvec3 Ncc = geometryClearcoatNormal;\n\t\t\tvec2 uvClearcoat = LTC_Uv( Ncc, viewDir, material.clearcoatRoughness );\n\t\t\tvec4 t1Clearcoat = textureLod( ltc_1, uvClearcoat, 0.0 );\n\t\t\tvec4 t2Clearcoat = textureLod( ltc_2, uvClearcoat, 0.0 );\n\t\t\tmat3 mInvClearcoat = mat3(\n\t\t\t\tvec3( t1Clearcoat.x, 0, t1Clearcoat.y ),\n\t\t\t\tvec3(             0, 1,             0 ),\n\t\t\t\tvec3( t1Clearcoat.z, 0, t1Clearcoat.w )\n\t\t\t);\n\t\t\tvec3 fresnelClearcoat = material.clearcoatF0 * t2Clearcoat.x + ( material.clearcoatF90 - material.clearcoatF0 ) * t2Clearcoat.y;\n\t\t\tclearcoatSpecularDirect += lightColor * fresnelClearcoat * LTC_Evaluate( Ncc, viewDir, position, mInvClearcoat, rectCoords );\n\t\t#endif\n\t}\n#endif\nvoid RE_Direct_Physical( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n\tfloat dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance = dotNL * directLight.color;\n\t#ifdef USE_CLEARCOAT\n\t\tfloat dotNLcc = saturate( dot( geometryClearcoatNormal, directLight.direction ) );\n\t\tvec3 ccIrradiance = dotNLcc * directLight.color;\n\t\tclearcoatSpecularDirect += ccIrradiance * BRDF_GGX_Clearcoat( directLight.direction, geometryViewDir, geometryClearcoatNormal, material );\n\t#endif\n\t#ifdef USE_SHEEN\n \n \t\tsheenSpecularDirect += irradiance * BRDF_Sheen( directLight.direction, geometryViewDir, geometryNormal, material.sheenColor, material.sheenRoughness );\n \n \t\tfloat sheenAlbedoV = IBLSheenBRDF( geometryNormal, geometryViewDir, material.sheenRoughness );\n \t\tfloat sheenAlbedoL = IBLSheenBRDF( geometryNormal, directLight.direction, material.sheenRoughness );\n \n \t\tfloat sheenEnergyComp = 1.0 - max3( material.sheenColor ) * max( sheenAlbedoV, sheenAlbedoL );\n \n \t\tirradiance *= sheenEnergyComp;\n \n \t#endif\n\tvec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );\n\t#ifdef USE_RETROREFLECTION\n\t\tvec3 retroViewDir = reflect( - geometryViewDir, geometryNormal );\n\t\tvec3 retroSpecularBRDF = BRDF_GGX( directLight.direction, retroViewDir, geometryNormal, material );\n\t\tspecularBRDF = mix( specularBRDF, retroSpecularBRDF, saturate( material.retroreflectivity ) );\n\t#endif\n\treflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;\n\tvec3 halfDir = normalize( directLight.direction + geometryViewDir );\n\tfloat dotVH = saturate( dot( geometryViewDir, halfDir ) );\n\tvec3 F = F_Schlick( material.specularColor, material.specularF90, dotVH );\n\t#ifdef USE_RETROREFLECTION\n\t\tvec3 retroHalfDir = normalize( directLight.direction + retroViewDir );\n\t\tfloat dotRetroVH = saturate( dot( retroViewDir, retroHalfDir ) );\n\t\tvec3 retroF = F_Schlick( material.specularColor, material.specularF90, dotRetroVH );\n\t\tF = mix( F, retroF, saturate( material.retroreflectivity ) );\n\t#endif\n\t#ifdef USE_DIFFUSE_ROUGHNESS\n\t\tvec3 diffuseBRDF = BRDF_EON( directLight.direction, geometryViewDir, geometryNormal, material.diffuseColor, material.diffuseRoughness ) * ( 1.0 - material.metalness );\n\t#else\n\t\tvec3 diffuseBRDF = BRDF_Lambert( material.diffuseContribution );\n\t#endif\n\treflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );\n}\nvoid RE_IndirectDiffuse_Physical( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n\tvec3 singleScattering = vec3( 0.0 );\n\tvec3 multiScattering = vec3( 0.0 );\n\t#ifdef USE_IRIDESCENCE\n\t\tcomputeMultiscatteringIridescence( material.dfg, material.specularColor, material.specularF90, material.iridescence, material.iridescenceF0Dielectric, singleScattering, multiScattering );\n\t#else\n\t\tcomputeMultiscattering( material.dfg, material.specularColor, material.specularF90, singleScattering, multiScattering );\n\t#endif\n\t#ifdef USE_DIFFUSE_ROUGHNESS\n\t\tfloat dotNV = saturate( dot( geometryNormal, geometryViewDir ) );\n\t\tvec3 diffuseAlbedo = EON_DirectionalAlbedo( material.diffuseColor, material.diffuseRoughness, dotNV ) * ( 1.0 - material.metalness );\n\t\tvec3 diffuse = irradiance * RECIPROCAL_PI * diffuseAlbedo * ( 1.0 - singleScattering - multiScattering );\n\t#else\n\t\tvec3 diffuse = irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - singleScattering - multiScattering );\n\t#endif\n\t#ifdef USE_SHEEN\n\t\tfloat sheenAlbedo = IBLSheenBRDF( geometryNormal, geometryViewDir, material.sheenRoughness );\n\t\tsheenSpecularIndirect += irradiance * material.sheenColor * sheenAlbedo * RECIPROCAL_PI;\n\t\tfloat sheenEnergyComp = 1.0 - max3( material.sheenColor ) * sheenAlbedo;\n\t\tdiffuse *= sheenEnergyComp;\n\t#endif\n\treflectedLight.indirectDiffuse += diffuse;\n}\nvoid RE_IndirectSpecular_Physical( const in vec3 radiance, const in vec3 clearcoatRadiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {\n\t#ifdef USE_CLEARCOAT\n\t\tclearcoatSpecularIndirect += clearcoatRadiance * EnvironmentBRDF( geometryClearcoatNormal, geometryViewDir, material.clearcoatF0, material.clearcoatF90, material.clearcoatRoughness );\n\t#endif\n\tvec3 singleScatteringDielectric = vec3( 0.0 );\n\tvec3 multiScatteringDielectric = vec3( 0.0 );\n\tvec3 singleScatteringMetallic = vec3( 0.0 );\n\tvec3 multiScatteringMetallic = vec3( 0.0 );\n\t#ifdef USE_IRIDESCENCE\n\t\tcomputeMultiscatteringIridescence( material.dfg, material.specularColor, material.specularF90, material.iridescence, material.iridescenceF0Dielectric, singleScatteringDielectric, multiScatteringDielectric );\n\t\tcomputeMultiscatteringIridescence( material.dfg, material.diffuseColor, material.specularF90, material.iridescence, material.iridescenceF0Metallic, singleScatteringMetallic, multiScatteringMetallic );\n\t#else\n\t\tcomputeMultiscattering( material.dfg, material.specularColor, material.specularF90, singleScatteringDielectric, multiScatteringDielectric );\n\t\tcomputeMultiscattering( material.dfg, material.diffuseColor, material.specularF90, singleScatteringMetallic, multiScatteringMetallic );\n\t#endif\n\tvec3 singleScattering = mix( singleScatteringDielectric, singleScatteringMetallic, material.metalness );\n\tvec3 multiScattering = mix( multiScatteringDielectric, multiScatteringMetallic, material.metalness );\n\tvec3 indirectSpecular = radiance * ( singleScattering + multiScattering );\n\t#ifdef USE_SHEEN\n\t\tfloat sheenAlbedo = IBLSheenBRDF( geometryNormal, geometryViewDir, material.sheenRoughness );\n\t\tfloat sheenEnergyComp = 1.0 - max3( material.sheenColor ) * sheenAlbedo;\n\t\tindirectSpecular *= sheenEnergyComp;\n\t#endif\n\treflectedLight.indirectSpecular += indirectSpecular;\n}\n#define RE_Direct\t\t\t\tRE_Direct_Physical\n#define RE_Direct_RectArea\t\tRE_Direct_RectArea_Physical\n#define RE_IndirectDiffuse\t\tRE_IndirectDiffuse_Physical\n#define RE_IndirectSpecular\t\tRE_IndirectSpecular_Physical\nfloat computeSpecularOcclusion( const in float dotNV, const in float ambientOcclusion, const in float roughness ) {\n\treturn saturate( pow( dotNV + ambientOcclusion, exp2( - 16.0 * roughness - 1.0 ) ) - 1.0 + ambientOcclusion );\n}\nvec3 computeMultiBounceOcclusion( const in float visibility, const in vec3 albedo ) {\n\tvec3 a = 2.0404 * albedo - 0.3324;\n\tvec3 b = - 4.7951 * albedo + 0.6417;\n\tvec3 c = 2.7552 * albedo + 0.6903;\n\treturn max( vec3( visibility ), ( ( visibility * a + b ) * visibility + c ) * visibility );\n}";
 
-var lights_fragment_begin = "\nvec3 geometryPosition = - vViewPosition;\nvec3 geometryNormal = normal;\nvec3 geometryViewDir = ( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition );\nvec3 geometryClearcoatNormal = vec3( 0.0 );\n#ifdef USE_CLEARCOAT\n\tgeometryClearcoatNormal = clearcoatNormal;\n#endif\n#ifdef USE_IRIDESCENCE\n\tfloat dotNVi = saturate( dot( normal, geometryViewDir ) );\n\tif ( material.iridescenceThickness == 0.0 ) {\n\t\tmaterial.iridescence = 0.0;\n\t} else {\n\t\tmaterial.iridescence = saturate( material.iridescence );\n\t}\n\tif ( material.iridescence > 0.0 ) {\n\t\tvec3 iridescenceFresnelDielectric = evalIridescence( 1.0, material.iridescenceIOR, dotNVi, material.iridescenceThickness, material.specularColor );\n\t\tvec3 iridescenceFresnelMetallic = evalIridescence( 1.0, material.iridescenceIOR, dotNVi, material.iridescenceThickness, material.diffuseColor );\n\t\tmaterial.iridescenceFresnel = mix( iridescenceFresnelDielectric, iridescenceFresnelMetallic, material.metalness );\n\t\tmaterial.iridescenceF0Dielectric = Schlick_to_F0( iridescenceFresnelDielectric, 1.0, dotNVi );\n\t\tmaterial.iridescenceF0Metallic = Schlick_to_F0( iridescenceFresnelMetallic, 1.0, dotNVi );\n\t}\n#endif\n#ifdef STANDARD\n\tfloat dotNVms = saturate( dot( geometryNormal, geometryViewDir ) );\n\tmaterial.dfg = texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg;\n\t#if ( NUM_SUN_LIGHTS > 0 || NUM_DIR_LIGHTS > 0 || NUM_POINT_LIGHTS > 0 || NUM_SPOT_LIGHTS > 0 )\n\t\tfloat EssMs = material.dfg.x + material.dfg.y;\n\t\tmaterial.multiScatteringCompensation = 1.0 + material.specularColorBlended * ( 1.0 / EssMs - 1.0 );\n\t#endif\n#endif\nIncidentLight directLight;\n#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )\n\tPointLight pointLight;\n\t#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0\n\tPointLightShadow pointLightShadow;\n\t#endif\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {\n\t\tpointLight = pointLights[ i ];\n\t\tgetPointLightInfo( pointLight, geometryPosition, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_POINT_LIGHT_SHADOWS ) && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC ) )\n\t\tpointLightShadow = pointLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getPointShadow( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowIntensity, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ], pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )\n\tSpotLight spotLight;\n\tvec4 spotColor;\n\tvec3 spotLightCoord;\n\tbool inSpotLightMap;\n\t#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0\n\tSpotLightShadow spotLightShadow;\n\t#endif\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {\n\t\tspotLight = spotLights[ i ];\n\t\tgetSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\t#if ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS )\n\t\t#define SPOT_LIGHT_MAP_INDEX UNROLLED_LOOP_INDEX\n\t\t#elif ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )\n\t\t#define SPOT_LIGHT_MAP_INDEX NUM_SPOT_LIGHT_MAPS\n\t\t#else\n\t\t#define SPOT_LIGHT_MAP_INDEX ( UNROLLED_LOOP_INDEX - NUM_SPOT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS )\n\t\t#endif\n\t\t#if ( SPOT_LIGHT_MAP_INDEX < NUM_SPOT_LIGHT_MAPS )\n\t\t\tspotLightCoord = vSpotLightCoord[ i ].xyz / vSpotLightCoord[ i ].w;\n\t\t\tinSpotLightMap = all( lessThan( abs( spotLightCoord * 2. - 1. ), vec3( 1.0 ) ) );\n\t\t\tspotColor = texture2D( spotLightMap[ SPOT_LIGHT_MAP_INDEX ], spotLightCoord.xy );\n\t\t\tdirectLight.color = inSpotLightMap ? directLight.color * spotColor.rgb : directLight.color;\n\t\t#endif\n\t\t#undef SPOT_LIGHT_MAP_INDEX\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )\n\t\tspotLightShadow = spotLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, spotLightShadow.shadowRadius, vSpotLightCoord[ i ] ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_SUN_LIGHTS > 0 ) && defined( RE_Direct )\n\tSunLight sunLight;\n\t#if defined( USE_SHADOWMAP ) && NUM_SUN_LIGHT_SHADOWS > 0\n\tSunLightShadow sunLightShadow;\n\t#endif\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_SUN_LIGHTS; i ++ ) {\n\t\tsunLight = sunLights[ i ];\n\t\tgetSunLightInfo( sunLight, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SUN_LIGHT_SHADOWS )\n\t\tsunLightShadow = sunLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )\n\tDirectionalLight directionalLight;\n\t#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n\tDirectionalLightShadow directionalLightShadow;\n\t#endif\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {\n\t\tdirectionalLight = directionalLights[ i ];\n\t\tgetDirectionalLightInfo( directionalLight, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )\n\t\tdirectionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_RECT_AREA_LIGHTS > 0 ) && defined( RE_Direct_RectArea )\n\tRectAreaLight rectAreaLight;\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_RECT_AREA_LIGHTS; i ++ ) {\n\t\trectAreaLight = rectAreaLights[ i ];\n\t\tRE_Direct_RectArea( rectAreaLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if defined( RE_IndirectDiffuse )\n\tvec3 iblIrradiance = vec3( 0.0 );\n\tvec3 irradiance = getAmbientLightIrradiance( ambientLightColor );\n\t#if defined( USE_LIGHT_PROBES )\n\t\tirradiance += getLightProbeIrradiance( lightProbe, geometryNormal );\n\t#endif\n\t#if ( NUM_HEMI_LIGHTS > 0 )\n\t\t#pragma unroll_loop_start\n\t\tfor ( int i = 0; i < NUM_HEMI_LIGHTS; i ++ ) {\n\t\t\tirradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );\n\t\t}\n\t\t#pragma unroll_loop_end\n\t#endif\n\t#if NUM_LIGHT_PROBE_GRIDS > 0\n\t\tvec3 probeWorldPos = ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz;\n\t\tvec3 probeWorldNormal = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );\n\t\tint probeGrid = - 1;\n\t\t#pragma unroll_loop_start\n\t\tfor ( int i = 0; i < NUM_LIGHT_PROBE_GRIDS; i ++ ) {\n\t\t\tif ( isInsideLightProbeGrid( probeWorldPos, probeWorldNormal, probesMin[ i ], probesMax[ i ], probesResolution[ i ] ) ) probeGrid = UNROLLED_LOOP_INDEX;\n\t\t}\n\t\t#pragma unroll_loop_end\n\t\t#pragma unroll_loop_start\n\t\tfor ( int i = 0; i < NUM_LIGHT_PROBE_GRIDS; i ++ ) {\n\t\t\tif ( probeGrid == UNROLLED_LOOP_INDEX ) irradiance += getLightProbeGridIrradiance( probesSH[ i ], probesMin[ i ], probesMax[ i ], probesResolution[ i ], probeWorldPos, probeWorldNormal );\n\t\t}\n\t\t#pragma unroll_loop_end\n\t#endif\n#endif\n#if defined( RE_IndirectSpecular )\n\tvec3 radiance = vec3( 0.0 );\n\tvec3 clearcoatRadiance = vec3( 0.0 );\n#endif";
+var lights_fragment_begin = "\nvec3 geometryPosition = - vViewPosition;\nvec3 geometryNormal = normal;\nvec3 geometryViewDir = ( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition );\nvec3 geometryClearcoatNormal = vec3( 0.0 );\n#ifdef USE_CLEARCOAT\n\tgeometryClearcoatNormal = clearcoatNormal;\n#endif\n#ifdef USE_IRIDESCENCE\n\tfloat dotNVi = saturate( dot( normal, geometryViewDir ) );\n\tif ( material.iridescenceThickness == 0.0 ) {\n\t\tmaterial.iridescence = 0.0;\n\t} else {\n\t\tmaterial.iridescence = saturate( material.iridescence );\n\t}\n\tif ( material.iridescence > 0.0 ) {\n\t\tvec3 iridescenceFresnelDielectric = evalIridescence( 1.0, material.iridescenceIOR, dotNVi, material.iridescenceThickness, material.specularColor );\n\t\tvec3 iridescenceFresnelMetallic = evalIridescence( 1.0, material.iridescenceIOR, dotNVi, material.iridescenceThickness, material.diffuseColor );\n\t\tmaterial.iridescenceFresnel = mix( iridescenceFresnelDielectric, iridescenceFresnelMetallic, material.metalness );\n\t\tmaterial.iridescenceF0Dielectric = Schlick_to_F0( iridescenceFresnelDielectric, 1.0, dotNVi );\n\t\tmaterial.iridescenceF0Metallic = Schlick_to_F0( iridescenceFresnelMetallic, 1.0, dotNVi );\n\t}\n#endif\n#ifdef STANDARD\n\tfloat dotNVms = saturate( dot( geometryNormal, geometryViewDir ) );\n\tmaterial.dfg = textureLod( dfgLUT, vec2( material.roughness, dotNVms ), 0.0 ).rg;\n\t#if ( NUM_SUN_LIGHTS > 0 || NUM_DIR_LIGHTS > 0 || NUM_POINT_LIGHTS > 0 || NUM_SPOT_LIGHTS > 0 )\n\t\tfloat EssMs = material.dfg.x + material.dfg.y;\n\t\tmaterial.multiScatteringCompensation = 1.0 + material.specularColorBlended * ( 1.0 / EssMs - 1.0 );\n\t#endif\n#endif\nIncidentLight directLight;\n#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )\n\tPointLight pointLight;\n\t#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0\n\tPointLightShadow pointLightShadow;\n\t#endif\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {\n\t\tpointLight = pointLights[ i ];\n\t\tgetPointLightInfo( pointLight, geometryPosition, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_POINT_LIGHT_SHADOWS ) && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC ) )\n\t\tpointLightShadow = pointLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getPointShadow( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowIntensity, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ], pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )\n\tSpotLight spotLight;\n\tvec4 spotColor;\n\tvec3 spotLightCoord;\n\tbool inSpotLightMap;\n\t#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0\n\tSpotLightShadow spotLightShadow;\n\t#endif\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {\n\t\tspotLight = spotLights[ i ];\n\t\tgetSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\t#if ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS )\n\t\t#define SPOT_LIGHT_MAP_INDEX UNROLLED_LOOP_INDEX\n\t\t#elif ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )\n\t\t#define SPOT_LIGHT_MAP_INDEX NUM_SPOT_LIGHT_MAPS\n\t\t#else\n\t\t#define SPOT_LIGHT_MAP_INDEX ( UNROLLED_LOOP_INDEX - NUM_SPOT_LIGHT_SHADOWS + NUM_SPOT_LIGHT_SHADOWS_WITH_MAPS )\n\t\t#endif\n\t\t#if ( SPOT_LIGHT_MAP_INDEX < NUM_SPOT_LIGHT_MAPS )\n\t\t\tspotLightCoord = vSpotLightCoord[ i ].xyz / vSpotLightCoord[ i ].w;\n\t\t\tinSpotLightMap = all( lessThan( abs( spotLightCoord * 2. - 1. ), vec3( 1.0 ) ) );\n\t\t\tspotColor = texture2D( spotLightMap[ SPOT_LIGHT_MAP_INDEX ], spotLightCoord.xy );\n\t\t\tdirectLight.color = inSpotLightMap ? directLight.color * spotColor.rgb : directLight.color;\n\t\t#endif\n\t\t#undef SPOT_LIGHT_MAP_INDEX\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )\n\t\tspotLightShadow = spotLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, spotLightShadow.shadowRadius, vSpotLightCoord[ i ] ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_SUN_LIGHTS > 0 ) && defined( RE_Direct )\n\tSunLight sunLight;\n\t#if defined( USE_SHADOWMAP ) && NUM_SUN_LIGHT_SHADOWS > 0\n\tSunLightShadow sunLightShadow;\n\t#endif\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_SUN_LIGHTS; i ++ ) {\n\t\tsunLight = sunLights[ i ];\n\t\tgetSunLightInfo( sunLight, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SUN_LIGHT_SHADOWS )\n\t\tsunLightShadow = sunLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )\n\tDirectionalLight directionalLight;\n\t#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n\tDirectionalLightShadow directionalLightShadow;\n\t#endif\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {\n\t\tdirectionalLight = directionalLights[ i ];\n\t\tgetDirectionalLightInfo( directionalLight, directLight );\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )\n\t\tdirectionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif\n\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_RECT_AREA_LIGHTS > 0 ) && defined( RE_Direct_RectArea )\n\tRectAreaLight rectAreaLight;\n\t#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_RECT_AREA_LIGHTS; i ++ ) {\n\t\trectAreaLight = rectAreaLights[ i ];\n\t\tRE_Direct_RectArea( rectAreaLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if defined( RE_IndirectDiffuse )\n\tvec3 irradiance = getAmbientLightIrradiance( ambientLightColor );\n\t#if ( NUM_HEMI_LIGHTS > 0 )\n\t\t#pragma unroll_loop_start\n\t\tfor ( int i = 0; i < NUM_HEMI_LIGHTS; i ++ ) {\n\t\t\tirradiance += getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal );\n\t\t}\n\t\t#pragma unroll_loop_end\n\t#endif\n\t#if NUM_LIGHT_PROBE_GRIDS > 0\n\t\tvec3 probeWorldPos = ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz;\n\t\tvec3 probeWorldNormal = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );\n\t\tint probeGrid = - 1;\n\t\t#pragma unroll_loop_start\n\t\tfor ( int i = 0; i < NUM_LIGHT_PROBE_GRIDS; i ++ ) {\n\t\t\tif ( isInsideLightProbeGrid( probeWorldPos, probeWorldNormal, probesMin[ i ], probesMax[ i ], probesResolution[ i ] ) ) probeGrid = UNROLLED_LOOP_INDEX;\n\t\t}\n\t\t#pragma unroll_loop_end\n\t\t#pragma unroll_loop_start\n\t\tfor ( int i = 0; i < NUM_LIGHT_PROBE_GRIDS; i ++ ) {\n\t\t\tif ( probeGrid == UNROLLED_LOOP_INDEX ) irradiance += getLightProbeGridIrradiance( probesSH[ i ], probesMin[ i ], probesMax[ i ], probesResolution[ i ], probeWorldPos, probeWorldNormal ) * probesIntensity[ i ];\n\t\t}\n\t\t#pragma unroll_loop_end\n\t#endif\n#endif\n#if defined( RE_IndirectSpecular )\n\t#ifdef USE_ANISOTROPY\n\t\tvec3 radianceNormal = getAnisotropyBentNormal( geometryViewDir, geometryNormal, material.roughness, material.anisotropyB, material.anisotropy );\n\t#else\n\t\tvec3 radianceNormal = geometryNormal;\n\t#endif\n\tvec3 radiance = getIndirectLightRadiance( reflect( - geometryViewDir, radianceNormal ), radianceNormal, material.roughness );\n\t#ifdef USE_RETROREFLECTION\n\t\tradiance = mix( radiance, getIndirectLightRadiance( geometryViewDir, radianceNormal, material.roughness ), saturate( material.retroreflectivity ) );\n\t#endif\n\tvec3 clearcoatRadiance = vec3( 0.0 );\n\t#ifdef USE_CLEARCOAT\n\t\tclearcoatRadiance += getIndirectLightRadiance( reflect( - geometryViewDir, geometryClearcoatNormal ), geometryClearcoatNormal, material.clearcoatRoughness );\n\t#endif\n#endif";
 
-var lights_fragment_maps = "#if defined( RE_IndirectDiffuse )\n\t#ifdef USE_LIGHTMAP\n\t\tvec4 lightMapTexel = texture2D( lightMap, vLightMapUv );\n\t\tvec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;\n\t\tirradiance += lightMapIrradiance;\n\t#endif\n\t#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )\n\t\t#if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )\n\t\t\tiblIrradiance += getIBLIrradiance( geometryNormal );\n\t\t#endif\n\t#endif\n#endif\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\n\t#ifdef USE_ANISOTROPY\n\t\tvec3 iblRadiance = getIBLAnisotropyRadiance( geometryViewDir, geometryNormal, material.roughness, material.anisotropyB, material.anisotropy );\n\t#else\n\t\tvec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );\n\t#endif\n\t#ifdef USE_RETROREFLECTION\n\t\t#ifdef USE_ANISOTROPY\n\t\t\tvec3 retroIBLRadiance = getIBLAnisotropyRetroRadiance( geometryViewDir, geometryNormal, material.roughness, material.anisotropyB, material.anisotropy );\n\t\t#else\n\t\t\tvec3 retroIBLRadiance = getIBLRetroRadiance( geometryViewDir, geometryNormal, material.roughness );\n\t\t#endif\n\t\tiblRadiance = mix( iblRadiance, retroIBLRadiance, saturate( material.retroreflectivity ) );\n\t#endif\n\tradiance += iblRadiance;\n\t#ifdef USE_CLEARCOAT\n\t\tclearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );\n\t#endif\n#endif";
+var lights_fragment_maps = "#if defined( RE_IndirectDiffuse )\n\t#ifdef USE_LIGHTMAP\n\t\tvec4 lightMapTexel = texture2D( lightMap, vLightMapUv );\n\t\tvec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;\n\t\tirradiance += lightMapIrradiance;\n\t#endif\n\t#if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )\n\t\t#if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )\n\t\t\tirradiance += getIBLIrradiance( geometryNormal );\n\t\t#endif\n\t#endif\n#endif\n#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )\n\t#ifdef USE_ANISOTROPY\n\t\tvec3 iblRadiance = getIBLAnisotropyRadiance( geometryViewDir, geometryNormal, material.roughness, material.anisotropyB, material.anisotropy );\n\t#else\n\t\tvec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );\n\t#endif\n\t#ifdef USE_RETROREFLECTION\n\t\t#ifdef USE_ANISOTROPY\n\t\t\tvec3 retroIBLRadiance = getIBLAnisotropyRetroRadiance( geometryViewDir, geometryNormal, material.roughness, material.anisotropyB, material.anisotropy );\n\t\t#else\n\t\t\tvec3 retroIBLRadiance = getIBLRetroRadiance( geometryViewDir, geometryNormal, material.roughness );\n\t\t#endif\n\t\tiblRadiance = mix( iblRadiance, retroIBLRadiance, saturate( material.retroreflectivity ) );\n\t#endif\n\tradiance += iblRadiance;\n\t#ifdef USE_CLEARCOAT\n\t\tclearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );\n\t#endif\n#endif";
 
-var lights_fragment_end = "#if defined( RE_IndirectDiffuse )\n\t#if defined( LAMBERT ) || defined( PHONG )\n\t\tirradiance += iblIrradiance;\n\t#endif\n\tRE_IndirectDiffuse( irradiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n#endif\n#if defined( RE_IndirectSpecular )\n\tRE_IndirectSpecular( radiance, iblIrradiance, clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n#endif";
+var lights_fragment_end = "#if defined( RE_IndirectDiffuse )\n\tRE_IndirectDiffuse( irradiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n#endif\n#if defined( RE_IndirectSpecular )\n\tRE_IndirectSpecular( radiance, clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n#endif";
 
-var lightprobes_pars_fragment = "#if NUM_LIGHT_PROBE_GRIDS > 0\nuniform highp sampler3D probesSH[ NUM_LIGHT_PROBE_GRIDS ];\nuniform vec3 probesMin[ NUM_LIGHT_PROBE_GRIDS ];\nuniform vec3 probesMax[ NUM_LIGHT_PROBE_GRIDS ];\nuniform vec3 probesResolution[ NUM_LIGHT_PROBE_GRIDS ];\nbool isInsideLightProbeGrid( vec3 worldPos, vec3 worldNormal, vec3 probesMin, vec3 probesMax, vec3 probesResolution ) {\n\tvec3 spacing = ( probesMax - probesMin ) / probesResolution;\n\tvec3 samplePos = worldPos + worldNormal * spacing * 0.5;\n\tvec3 margin = spacing * 0.01;\n\treturn all( greaterThanEqual( samplePos, probesMin - margin ) ) && all( lessThanEqual( samplePos, probesMax + margin ) );\n}\nvec3 getLightProbeGridIrradiance( highp sampler3D probesSH, vec3 probesMin, vec3 probesMax, vec3 probesResolution, vec3 worldPos, vec3 worldNormal ) {\n\tvec3 res = probesResolution;\n\tvec3 gridRange = probesMax - probesMin;\n\tvec3 probeSpacing = gridRange / res;\n\tvec3 samplePos = worldPos + worldNormal * probeSpacing * 0.5;\n\tvec3 uvw = clamp( ( samplePos - probesMin ) / gridRange, 0.5 / res, 1.0 - 0.5 / res );\n\tfloat nz          = res.z;\n\tfloat paddedSlices = nz + 2.0;\n\tfloat atlasDepth  = 7.0 * paddedSlices;\n\tfloat uvZBase     = uvw.z * nz + 1.0;\n\tvec4 s0 = texture( probesSH, vec3( uvw.xy, ( uvZBase                       ) / atlasDepth ) );\n\tvec4 s1 = texture( probesSH, vec3( uvw.xy, ( uvZBase +       paddedSlices   ) / atlasDepth ) );\n\tvec4 s2 = texture( probesSH, vec3( uvw.xy, ( uvZBase + 2.0 * paddedSlices   ) / atlasDepth ) );\n\tvec4 s3 = texture( probesSH, vec3( uvw.xy, ( uvZBase + 3.0 * paddedSlices   ) / atlasDepth ) );\n\tvec4 s4 = texture( probesSH, vec3( uvw.xy, ( uvZBase + 4.0 * paddedSlices   ) / atlasDepth ) );\n\tvec4 s5 = texture( probesSH, vec3( uvw.xy, ( uvZBase + 5.0 * paddedSlices   ) / atlasDepth ) );\n\tvec4 s6 = texture( probesSH, vec3( uvw.xy, ( uvZBase + 6.0 * paddedSlices   ) / atlasDepth ) );\n\tvec3 c0 = s0.xyz;\n\tvec3 c1 = vec3( s0.w, s1.xy );\n\tvec3 c2 = vec3( s1.zw, s2.x );\n\tvec3 c3 = s2.yzw;\n\tvec3 c4 = s3.xyz;\n\tvec3 c5 = vec3( s3.w, s4.xy );\n\tvec3 c6 = vec3( s4.zw, s5.x );\n\tvec3 c7 = s5.yzw;\n\tvec3 c8 = s6.xyz;\n\tfloat x = worldNormal.x, y = worldNormal.y, z = worldNormal.z;\n\tvec3 result = c0 * 0.886227;\n\tresult += c1 * 2.0 * 0.511664 * y;\n\tresult += c2 * 2.0 * 0.511664 * z;\n\tresult += c3 * 2.0 * 0.511664 * x;\n\tresult += c4 * 2.0 * 0.429043 * x * y;\n\tresult += c5 * 2.0 * 0.429043 * y * z;\n\tresult += c6 * ( 0.743125 * z * z - 0.247708 );\n\tresult += c7 * 2.0 * 0.429043 * x * z;\n\tresult += c8 * 0.429043 * ( x * x - y * y );\n\treturn max( result, vec3( 0.0 ) );\n}\n#endif";
+var lightprobes_pars_fragment = "#if NUM_LIGHT_PROBE_GRIDS > 0\nuniform highp sampler3D probesSH[ NUM_LIGHT_PROBE_GRIDS ];\nuniform vec3 probesMin[ NUM_LIGHT_PROBE_GRIDS ];\nuniform vec3 probesMax[ NUM_LIGHT_PROBE_GRIDS ];\nuniform vec3 probesResolution[ NUM_LIGHT_PROBE_GRIDS ];\nuniform float probesIntensity[ NUM_LIGHT_PROBE_GRIDS ];\nbool isInsideLightProbeGrid( vec3 worldPos, vec3 worldNormal, vec3 probesMin, vec3 probesMax, vec3 probesResolution ) {\n\tvec3 spacing = ( probesMax - probesMin ) / probesResolution;\n\tvec3 samplePos = worldPos + worldNormal * spacing * 0.5 * step( 1.5, probesResolution );\n\tvec3 margin = spacing * 0.01;\n\treturn all( greaterThanEqual( samplePos, probesMin - margin ) ) && all( lessThanEqual( samplePos, probesMax + margin ) );\n}\nvec3 getLightProbeGridIrradiance( highp sampler3D probesSH, vec3 probesMin, vec3 probesMax, vec3 probesResolution, vec3 worldPos, vec3 worldNormal ) {\n\tvec3 res = probesResolution;\n\tvec3 gridRange = probesMax - probesMin;\n\tvec3 probeSpacing = gridRange / res;\n\tvec3 samplePos = worldPos + worldNormal * probeSpacing * 0.5;\n\tvec3 uvw = clamp( ( samplePos - probesMin ) / gridRange, 0.5 / res, 1.0 - 0.5 / res );\n\tfloat nz          = res.z;\n\tfloat paddedSlices = nz + 2.0;\n\tfloat atlasDepth  = 7.0 * paddedSlices;\n\tfloat uvZBase     = uvw.z * nz + 1.0;\n\tvec4 s0 = textureLod( probesSH, vec3( uvw.xy, ( uvZBase                       ) / atlasDepth ), 0.0 );\n\tvec4 s1 = textureLod( probesSH, vec3( uvw.xy, ( uvZBase +       paddedSlices   ) / atlasDepth ), 0.0 );\n\tvec4 s2 = textureLod( probesSH, vec3( uvw.xy, ( uvZBase + 2.0 * paddedSlices   ) / atlasDepth ), 0.0 );\n\tvec4 s3 = textureLod( probesSH, vec3( uvw.xy, ( uvZBase + 3.0 * paddedSlices   ) / atlasDepth ), 0.0 );\n\tvec4 s4 = textureLod( probesSH, vec3( uvw.xy, ( uvZBase + 4.0 * paddedSlices   ) / atlasDepth ), 0.0 );\n\tvec4 s5 = textureLod( probesSH, vec3( uvw.xy, ( uvZBase + 5.0 * paddedSlices   ) / atlasDepth ), 0.0 );\n\tvec4 s6 = textureLod( probesSH, vec3( uvw.xy, ( uvZBase + 6.0 * paddedSlices   ) / atlasDepth ), 0.0 );\n\tvec3 c0 = s0.xyz;\n\tvec3 c1 = vec3( s0.w, s1.xy );\n\tvec3 c2 = vec3( s1.zw, s2.x );\n\tvec3 c3 = s2.yzw;\n\tvec3 c4 = s3.xyz;\n\tvec3 c5 = vec3( s3.w, s4.xy );\n\tvec3 c6 = vec3( s4.zw, s5.x );\n\tvec3 c7 = s5.yzw;\n\tvec3 c8 = s6.xyz;\n\tfloat x = worldNormal.x, y = worldNormal.y, z = worldNormal.z;\n\tvec3 result = c0 * 0.886227;\n\tresult += c1 * 2.0 * 0.511664 * y;\n\tresult += c2 * 2.0 * 0.511664 * z;\n\tresult += c3 * 2.0 * 0.511664 * x;\n\tresult += c4 * 2.0 * 0.429043 * x * y;\n\tresult += c5 * 2.0 * 0.429043 * y * z;\n\tresult += c6 * ( 0.743125 * z * z - 0.247708 );\n\tresult += c7 * 2.0 * 0.429043 * x * z;\n\tresult += c8 * 0.429043 * ( x * x - y * y );\n\treturn max( result, vec3( 0.0 ) );\n}\n#endif";
 
 var logdepthbuf_fragment = "#if defined( USE_LOGARITHMIC_DEPTH_BUFFER )\n\tgl_FragDepth = vIsPerspective == 0.0 ? gl_FragCoord.z : log2( vFragDepth ) * logDepthBufFC * 0.5;\n#endif";
 
@@ -68788,7 +69310,7 @@ var roughnessmap_fragment = "float roughnessFactor = roughness;\n#ifdef USE_ROUG
 
 var roughnessmap_pars_fragment = "#ifdef USE_ROUGHNESSMAP\n\tuniform sampler2D roughnessMap;\n#endif";
 
-var shadowmap_pars_fragment = "#if NUM_SPOT_LIGHT_COORDS > 0\n\tvarying vec4 vSpotLightCoord[ NUM_SPOT_LIGHT_COORDS ];\n#endif\n#if NUM_SPOT_LIGHT_MAPS > 0\n\tuniform sampler2D spotLightMap[ NUM_SPOT_LIGHT_MAPS ];\n#endif\n#ifdef USE_SHADOWMAP\n\t#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\t#define SUN_LIGHT_CASCADES 2\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tuniform sampler2DShadow sunShadowMap[ NUM_SUN_LIGHT_SHADOWS ];\n\t\t#else\n\t\t\tuniform sampler2D sunShadowMap[ NUM_SUN_LIGHT_SHADOWS ];\n\t\t#endif\n\t\tuniform mat4 sunShadowMatrix[ NUM_SUN_LIGHT_SHADOWS * SUN_LIGHT_CASCADES ];\n\t\tuniform vec4 sunShadowCascade[ NUM_SUN_LIGHT_SHADOWS * SUN_LIGHT_CASCADES ];\n\t\tvarying vec4 vSunShadowWorldPosition;\n\t\tvarying vec3 vSunShadowWorldNormal;\n\t\tstruct SunLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t};\n\t\tuniform SunLightShadow sunLightShadows[ NUM_SUN_LIGHT_SHADOWS ];\n\t#endif\n\t#if NUM_DIR_LIGHT_SHADOWS > 0\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tuniform sampler2DShadow directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];\n\t\t#else\n\t\t\tuniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];\n\t\t#endif\n\t\tvarying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tstruct DirectionalLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t};\n\t\tuniform DirectionalLightShadow directionalLightShadows[ NUM_DIR_LIGHT_SHADOWS ];\n\t#endif\n\t#if NUM_SPOT_LIGHT_SHADOWS > 0\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tuniform sampler2DShadow spotShadowMap[ NUM_SPOT_LIGHT_SHADOWS ];\n\t\t#else\n\t\t\tuniform sampler2D spotShadowMap[ NUM_SPOT_LIGHT_SHADOWS ];\n\t\t#endif\n\t\tstruct SpotLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t};\n\t\tuniform SpotLightShadow spotLightShadows[ NUM_SPOT_LIGHT_SHADOWS ];\n\t#endif\n\t#if NUM_POINT_LIGHT_SHADOWS > 0\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tuniform samplerCubeShadow pointShadowMap[ NUM_POINT_LIGHT_SHADOWS ];\n\t\t#elif defined( SHADOWMAP_TYPE_BASIC )\n\t\t\tuniform samplerCube pointShadowMap[ NUM_POINT_LIGHT_SHADOWS ];\n\t\t#endif\n\t\tvarying vec4 vPointShadowCoord[ NUM_POINT_LIGHT_SHADOWS ];\n\t\tstruct PointLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t\tfloat shadowCameraNear;\n\t\t\tfloat shadowCameraFar;\n\t\t};\n\t\tuniform PointLightShadow pointLightShadows[ NUM_POINT_LIGHT_SHADOWS ];\n\t#endif\n\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\tfloat interleavedGradientNoise( vec2 position ) {\n\t\t\treturn fract( 52.9829189 * fract( dot( position, vec2( 0.06711056, 0.00583715 ) ) ) );\n\t\t}\n\t\tvec2 vogelDiskSample( int sampleIndex, int samplesCount, float phi ) {\n\t\t\tconst float goldenAngle = 2.399963229728653;\n\t\t\tfloat r = sqrt( ( float( sampleIndex ) + 0.5 ) / float( samplesCount ) );\n\t\t\tfloat theta = float( sampleIndex ) * goldenAngle + phi;\n\t\t\treturn vec2( cos( theta ), sin( theta ) ) * r;\n\t\t}\n\t#endif\n\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\tfloat getShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {\n\t\t\tfloat shadow = 1.0;\n\t\t\tshadowCoord.xyz /= shadowCoord.w;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tshadowCoord.z -= shadowBias;\n\t\t\t#else\n\t\t\t\tshadowCoord.z += shadowBias;\n\t\t\t#endif\n\t\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;\n\t\t\tbool frustumTest = inFrustum && shadowCoord.z <= 1.0;\n\t\t\tif ( frustumTest ) {\n\t\t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;\n\t\t\t\tvec2 radius = shadowRadius * texelSize;\n\t\t\t\tfloat phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;\n\t\t\t\tshadow = (\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 0, 5, phi ) * radius, shadowCoord.z ) ) +\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 1, 5, phi ) * radius, shadowCoord.z ) ) +\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 2, 5, phi ) * radius, shadowCoord.z ) ) +\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 3, 5, phi ) * radius, shadowCoord.z ) ) +\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 4, 5, phi ) * radius, shadowCoord.z ) )\n\t\t\t\t) * 0.2;\n\t\t\t}\n\t\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t\t}\n\t#elif defined( SHADOWMAP_TYPE_VSM )\n\t\tfloat getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {\n\t\t\tfloat shadow = 1.0;\n\t\t\tshadowCoord.xyz /= shadowCoord.w;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tshadowCoord.z -= shadowBias;\n\t\t\t#else\n\t\t\t\tshadowCoord.z += shadowBias;\n\t\t\t#endif\n\t\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;\n\t\t\tbool frustumTest = inFrustum && shadowCoord.z <= 1.0;\n\t\t\tif ( frustumTest ) {\n\t\t\t\tvec2 distribution = texture2D( shadowMap, shadowCoord.xy ).rg;\n\t\t\t\tfloat mean = distribution.x;\n\t\t\t\tfloat variance = distribution.y * distribution.y;\n\t\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\t\tfloat hard_shadow = step( mean, shadowCoord.z );\n\t\t\t\t#else\n\t\t\t\t\tfloat hard_shadow = step( shadowCoord.z, mean );\n\t\t\t\t#endif\n\t\t\t\t\n\t\t\t\tif ( hard_shadow == 1.0 ) {\n\t\t\t\t\tshadow = 1.0;\n\t\t\t\t} else {\n\t\t\t\t\tvariance = max( variance, 0.0000001 );\n\t\t\t\t\tfloat d = shadowCoord.z - mean;\n\t\t\t\t\tfloat p_max = variance / ( variance + d * d );\n\t\t\t\t\tp_max = clamp( ( p_max - 0.3 ) / 0.65, 0.0, 1.0 );\n\t\t\t\t\tshadow = max( hard_shadow, p_max );\n\t\t\t\t}\n\t\t\t}\n\t\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t\t}\n\t#else\n\t\tfloat getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {\n\t\t\tfloat shadow = 1.0;\n\t\t\tshadowCoord.xyz /= shadowCoord.w;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tshadowCoord.z -= shadowBias;\n\t\t\t#else\n\t\t\t\tshadowCoord.z += shadowBias;\n\t\t\t#endif\n\t\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;\n\t\t\tbool frustumTest = inFrustum && shadowCoord.z <= 1.0;\n\t\t\tif ( frustumTest ) {\n\t\t\t\tfloat depth = texture2D( shadowMap, shadowCoord.xy ).r;\n\t\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\t\tshadow = step( depth, shadowCoord.z );\n\t\t\t\t#else\n\t\t\t\t\tshadow = step( shadowCoord.z, depth );\n\t\t\t\t#endif\n\t\t\t}\n\t\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t\t}\n\t#endif\n\t#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(\n\t\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\t\tsampler2DShadow shadowMap,\n\t\t\t#else\n\t\t\t\tsampler2D shadowMap,\n\t\t\t#endif\n\t\t\tSunLightShadow sunLightShadow,\n\t\t\tint shadowIndex\n\t\t) {\n\t\t\tvec4 shadowWorldPosition = vec4( vSunShadowWorldPosition.xyz + vSunShadowWorldNormal * sunLightShadow.shadowNormalBias, 1.0 );\n\t\t\tfloat viewDepth = vSunShadowWorldPosition.w;\n\t\t\tint cascadeOffset = shadowIndex * SUN_LIGHT_CASCADES;\n\t\t\tfloat shadow = 1.0;\n\t\t\tfor ( int i = SUN_LIGHT_CASCADES - 1; i >= 0; i -- ) {\n\t\t\t\tvec4 cascade = sunShadowCascade[ cascadeOffset + i ];\n\t\t\t\tif ( viewDepth >= cascade.x && viewDepth < cascade.y ) {\n\t\t\t\t\tfloat cascadeShadow = getShadow(\n\t\t\t\t\t\tshadowMap,\n\t\t\t\t\t\tsunLightShadow.shadowMapSize,\n\t\t\t\t\t\tsunLightShadow.shadowIntensity,\n\t\t\t\t\t\tsunLightShadow.shadowBias,\n\t\t\t\t\t\tsunLightShadow.shadowRadius,\n\t\t\t\t\t\tsunShadowMatrix[ cascadeOffset + i ] * shadowWorldPosition\n\t\t\t\t\t);\n\t\t\t\t\tshadow = mix( cascadeShadow, shadow, smoothstep( cascade.z, cascade.y, viewDepth ) );\n\t\t\t\t}\n\t\t\t}\n\t\t\treturn shadow;\n\t\t}\n\t#endif\n\t#if NUM_POINT_LIGHT_SHADOWS > 0\n\t#if defined( SHADOWMAP_TYPE_PCF )\n\tfloat getPointShadow( samplerCubeShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord, float shadowCameraNear, float shadowCameraFar ) {\n\t\tfloat shadow = 1.0;\n\t\tvec3 lightToPosition = shadowCoord.xyz;\n\t\tvec3 bd3D = normalize( lightToPosition );\n\t\tvec3 absVec = abs( lightToPosition );\n\t\tfloat viewSpaceZ = max( max( absVec.x, absVec.y ), absVec.z );\n\t\tif ( viewSpaceZ - shadowCameraFar <= 0.0 && viewSpaceZ - shadowCameraNear >= 0.0 ) {\n\t\t\tfloat lightDistance = length( lightToPosition );\n\t\t\tfloat depthRange = shadowCameraFar - shadowCameraNear;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tfloat depthA = - shadowCameraNear / depthRange - shadowBias;\n\t\t\t\tfloat depthB = shadowCameraNear * shadowCameraFar / ( depthRange * lightDistance );\n\t\t\t#else\n\t\t\t\tfloat depthA = shadowCameraFar / depthRange + shadowBias;\n\t\t\t\tfloat depthB = - shadowCameraNear * shadowCameraFar / ( depthRange * lightDistance );\n\t\t\t#endif\n\t\t\tfloat texelSize = shadowRadius / shadowMapSize.x;\n\t\t\tvec3 absDir = abs( bd3D );\n\t\t\tvec3 tangent = absDir.x > absDir.z ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 );\n\t\t\ttangent = normalize( cross( bd3D, tangent ) );\n\t\t\tvec3 bitangent = cross( bd3D, tangent );\n\t\t\tfloat phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;\n\t\t\tshadow = 0.0;\n\t\t\tfor ( int i = 0; i < 5; i ++ ) {\n\t\t\t\tvec2 offset = vogelDiskSample( i, 5, phi );\n\t\t\t\tvec3 direction = bd3D + ( tangent * offset.x + bitangent * offset.y ) * texelSize;\n\t\t\t\tvec3 absDirection = abs( direction );\n\t\t\t\tfloat dp = depthA + depthB / max( max( absDirection.x, absDirection.y ), absDirection.z );\n\t\t\t\tshadow += texture( shadowMap, vec4( direction, dp ) );\n\t\t\t}\n\t\t\tshadow *= 0.2;\n\t\t}\n\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t}\n\t#elif defined( SHADOWMAP_TYPE_BASIC )\n\tfloat getPointShadow( samplerCube shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord, float shadowCameraNear, float shadowCameraFar ) {\n\t\tfloat shadow = 1.0;\n\t\tvec3 lightToPosition = shadowCoord.xyz;\n\t\tvec3 absVec = abs( lightToPosition );\n\t\tfloat viewSpaceZ = max( max( absVec.x, absVec.y ), absVec.z );\n\t\tif ( viewSpaceZ - shadowCameraFar <= 0.0 && viewSpaceZ - shadowCameraNear >= 0.0 ) {\n\t\t\tfloat dp = ( shadowCameraFar * ( viewSpaceZ - shadowCameraNear ) ) / ( viewSpaceZ * ( shadowCameraFar - shadowCameraNear ) );\n\t\t\tdp += shadowBias;\n\t\t\tvec3 bd3D = normalize( lightToPosition );\n\t\t\tfloat depth = textureCube( shadowMap, bd3D ).r;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tdepth = 1.0 - depth;\n\t\t\t#endif\n\t\t\tshadow = step( dp, depth );\n\t\t}\n\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t}\n\t#endif\n\t#endif\n#endif";
+var shadowmap_pars_fragment = "#if NUM_SPOT_LIGHT_COORDS > 0\n\tvarying vec4 vSpotLightCoord[ NUM_SPOT_LIGHT_COORDS ];\n#endif\n#if NUM_SPOT_LIGHT_MAPS > 0\n\tuniform sampler2D spotLightMap[ NUM_SPOT_LIGHT_MAPS ];\n#endif\n#ifdef USE_SHADOWMAP\n\t#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\t#define SUN_LIGHT_CASCADES 2\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tuniform sampler2DShadow sunShadowMap[ NUM_SUN_LIGHT_SHADOWS ];\n\t\t#else\n\t\t\tuniform sampler2D sunShadowMap[ NUM_SUN_LIGHT_SHADOWS ];\n\t\t#endif\n\t\tuniform mat4 sunShadowMatrix[ NUM_SUN_LIGHT_SHADOWS * SUN_LIGHT_CASCADES ];\n\t\tuniform vec4 sunShadowCascade[ NUM_SUN_LIGHT_SHADOWS * SUN_LIGHT_CASCADES ];\n\t\tvarying vec4 vSunShadowWorldPosition;\n\t\tvarying vec3 vSunShadowWorldNormal;\n\t\tstruct SunLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t};\n\t\tuniform SunLightShadow sunLightShadows[ NUM_SUN_LIGHT_SHADOWS ];\n\t#endif\n\t#if NUM_DIR_LIGHT_SHADOWS > 0\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tuniform sampler2DShadow directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];\n\t\t#else\n\t\t\tuniform sampler2D directionalShadowMap[ NUM_DIR_LIGHT_SHADOWS ];\n\t\t#endif\n\t\tvarying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tstruct DirectionalLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t};\n\t\tuniform DirectionalLightShadow directionalLightShadows[ NUM_DIR_LIGHT_SHADOWS ];\n\t#endif\n\t#if NUM_SPOT_LIGHT_SHADOWS > 0\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tuniform sampler2DShadow spotShadowMap[ NUM_SPOT_LIGHT_SHADOWS ];\n\t\t#else\n\t\t\tuniform sampler2D spotShadowMap[ NUM_SPOT_LIGHT_SHADOWS ];\n\t\t#endif\n\t\tstruct SpotLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t};\n\t\tuniform SpotLightShadow spotLightShadows[ NUM_SPOT_LIGHT_SHADOWS ];\n\t#endif\n\t#if NUM_POINT_LIGHT_SHADOWS > 0\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\tuniform samplerCubeShadow pointShadowMap[ NUM_POINT_LIGHT_SHADOWS ];\n\t\t#elif defined( SHADOWMAP_TYPE_BASIC )\n\t\t\tuniform samplerCube pointShadowMap[ NUM_POINT_LIGHT_SHADOWS ];\n\t\t#endif\n\t\tvarying vec4 vPointShadowCoord[ NUM_POINT_LIGHT_SHADOWS ];\n\t\tstruct PointLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t\tfloat shadowCameraNear;\n\t\t\tfloat shadowCameraFar;\n\t\t};\n\t\tuniform PointLightShadow pointLightShadows[ NUM_POINT_LIGHT_SHADOWS ];\n\t#endif\n\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\tfloat interleavedGradientNoise( vec2 position ) {\n\t\t\treturn fract( 52.9829189 * fract( dot( position, vec2( 0.06711056, 0.00583715 ) ) ) );\n\t\t}\n\t\tvec2 vogelDiskSample( int sampleIndex, int samplesCount, float phi ) {\n\t\t\tconst float goldenAngle = 2.399963229728653;\n\t\t\tfloat r = sqrt( ( float( sampleIndex ) + 0.5 ) / float( samplesCount ) );\n\t\t\tfloat theta = float( sampleIndex ) * goldenAngle + phi;\n\t\t\treturn vec2( cos( theta ), sin( theta ) ) * r;\n\t\t}\n\t#endif\n\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\tfloat getShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {\n\t\t\tfloat shadow = 1.0;\n\t\t\tshadowCoord.xyz /= shadowCoord.w;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tshadowCoord.z -= shadowBias;\n\t\t\t#else\n\t\t\t\tshadowCoord.z += shadowBias;\n\t\t\t#endif\n\t\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;\n\t\t\tbool frustumTest = inFrustum && shadowCoord.z <= 1.0;\n\t\t\tif ( frustumTest ) {\n\t\t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;\n\t\t\t\tvec2 radius = shadowRadius * texelSize;\n\t\t\t\tfloat phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;\n\t\t\t\tshadow = (\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 0, 5, phi ) * radius, shadowCoord.z ) ) +\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 1, 5, phi ) * radius, shadowCoord.z ) ) +\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 2, 5, phi ) * radius, shadowCoord.z ) ) +\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 3, 5, phi ) * radius, shadowCoord.z ) ) +\n\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 4, 5, phi ) * radius, shadowCoord.z ) )\n\t\t\t\t) * 0.2;\n\t\t\t}\n\t\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t\t}\n\t#elif defined( SHADOWMAP_TYPE_VSM )\n\t\tfloat getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {\n\t\t\tfloat shadow = 1.0;\n\t\t\tshadowCoord.xyz /= shadowCoord.w;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tshadowCoord.z -= shadowBias;\n\t\t\t#else\n\t\t\t\tshadowCoord.z += shadowBias;\n\t\t\t#endif\n\t\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;\n\t\t\tbool frustumTest = inFrustum && shadowCoord.z <= 1.0;\n\t\t\tif ( frustumTest ) {\n\t\t\t\tvec2 distribution = textureLod( shadowMap, shadowCoord.xy, 0.0 ).rg;\n\t\t\t\tfloat mean = distribution.x;\n\t\t\t\tfloat variance = distribution.y * distribution.y;\n\t\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\t\tfloat hard_shadow = step( mean, shadowCoord.z );\n\t\t\t\t#else\n\t\t\t\t\tfloat hard_shadow = step( shadowCoord.z, mean );\n\t\t\t\t#endif\n\t\t\t\t\n\t\t\t\tif ( hard_shadow == 1.0 ) {\n\t\t\t\t\tshadow = 1.0;\n\t\t\t\t} else {\n\t\t\t\t\tvariance = max( variance, 0.0000001 );\n\t\t\t\t\tfloat d = shadowCoord.z - mean;\n\t\t\t\t\tfloat p_max = variance / ( variance + d * d );\n\t\t\t\t\tp_max = clamp( ( p_max - 0.3 ) / 0.65, 0.0, 1.0 );\n\t\t\t\t\tshadow = max( hard_shadow, p_max );\n\t\t\t\t}\n\t\t\t}\n\t\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t\t}\n\t#else\n\t\tfloat getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {\n\t\t\tfloat shadow = 1.0;\n\t\t\tshadowCoord.xyz /= shadowCoord.w;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tshadowCoord.z -= shadowBias;\n\t\t\t#else\n\t\t\t\tshadowCoord.z += shadowBias;\n\t\t\t#endif\n\t\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;\n\t\t\tbool frustumTest = inFrustum && shadowCoord.z <= 1.0;\n\t\t\tif ( frustumTest ) {\n\t\t\t\tfloat depth = textureLod( shadowMap, shadowCoord.xy, 0.0 ).r;\n\t\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\t\tshadow = step( depth, shadowCoord.z );\n\t\t\t\t#else\n\t\t\t\t\tshadow = step( shadowCoord.z, depth );\n\t\t\t\t#endif\n\t\t\t}\n\t\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t\t}\n\t#endif\n\t#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tfloat getSunShadow(\n\t\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t\t\tsampler2DShadow shadowMap,\n\t\t\t#else\n\t\t\t\tsampler2D shadowMap,\n\t\t\t#endif\n\t\t\tSunLightShadow sunLightShadow,\n\t\t\tint shadowIndex\n\t\t) {\n\t\t\tvec4 shadowWorldPosition = vec4( vSunShadowWorldPosition.xyz + vSunShadowWorldNormal * sunLightShadow.shadowNormalBias, 1.0 );\n\t\t\tfloat viewDepth = vSunShadowWorldPosition.w;\n\t\t\tint cascadeOffset = shadowIndex * SUN_LIGHT_CASCADES;\n\t\t\tfloat shadow = 1.0;\n\t\t\tfor ( int i = SUN_LIGHT_CASCADES - 1; i >= 0; i -- ) {\n\t\t\t\tvec4 cascade = sunShadowCascade[ cascadeOffset + i ];\n\t\t\t\tif ( viewDepth >= cascade.x && viewDepth < cascade.y ) {\n\t\t\t\t\tfloat cascadeShadow = getShadow(\n\t\t\t\t\t\tshadowMap,\n\t\t\t\t\t\tsunLightShadow.shadowMapSize,\n\t\t\t\t\t\tsunLightShadow.shadowIntensity,\n\t\t\t\t\t\tsunLightShadow.shadowBias,\n\t\t\t\t\t\tsunLightShadow.shadowRadius,\n\t\t\t\t\t\tsunShadowMatrix[ cascadeOffset + i ] * shadowWorldPosition\n\t\t\t\t\t);\n\t\t\t\t\tshadow = mix( cascadeShadow, shadow, smoothstep( cascade.z, cascade.y, viewDepth ) );\n\t\t\t\t}\n\t\t\t}\n\t\t\treturn shadow;\n\t\t}\n\t#endif\n\t#if NUM_POINT_LIGHT_SHADOWS > 0\n\t#if defined( SHADOWMAP_TYPE_PCF )\n\tfloat getPointShadow( samplerCubeShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord, float shadowCameraNear, float shadowCameraFar ) {\n\t\tfloat shadow = 1.0;\n\t\tvec3 lightToPosition = shadowCoord.xyz;\n\t\tvec3 bd3D = normalize( lightToPosition );\n\t\tvec3 absVec = abs( lightToPosition );\n\t\tfloat viewSpaceZ = max( max( absVec.x, absVec.y ), absVec.z );\n\t\tif ( viewSpaceZ - shadowCameraFar <= 0.0 && viewSpaceZ - shadowCameraNear >= 0.0 ) {\n\t\t\tfloat lightDistance = length( lightToPosition );\n\t\t\tfloat depthRange = shadowCameraFar - shadowCameraNear;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tfloat depthA = - shadowCameraNear / depthRange - shadowBias;\n\t\t\t\tfloat depthB = shadowCameraNear * shadowCameraFar / ( depthRange * lightDistance );\n\t\t\t#else\n\t\t\t\tfloat depthA = shadowCameraFar / depthRange + shadowBias;\n\t\t\t\tfloat depthB = - shadowCameraNear * shadowCameraFar / ( depthRange * lightDistance );\n\t\t\t#endif\n\t\t\tfloat texelSize = shadowRadius / shadowMapSize.x;\n\t\t\tvec3 absDir = abs( bd3D );\n\t\t\tvec3 tangent = absDir.x > absDir.z ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 );\n\t\t\ttangent = normalize( cross( bd3D, tangent ) );\n\t\t\tvec3 bitangent = cross( bd3D, tangent );\n\t\t\tfloat phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;\n\t\t\tshadow = 0.0;\n\t\t\tfor ( int i = 0; i < 5; i ++ ) {\n\t\t\t\tvec2 offset = vogelDiskSample( i, 5, phi );\n\t\t\t\tvec3 direction = bd3D + ( tangent * offset.x + bitangent * offset.y ) * texelSize;\n\t\t\t\tvec3 absDirection = abs( direction );\n\t\t\t\tfloat dp = depthA + depthB / max( max( absDirection.x, absDirection.y ), absDirection.z );\n\t\t\t\tshadow += texture( shadowMap, vec4( direction, dp ) );\n\t\t\t}\n\t\t\tshadow *= 0.2;\n\t\t}\n\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t}\n\t#elif defined( SHADOWMAP_TYPE_BASIC )\n\tfloat getPointShadow( samplerCube shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord, float shadowCameraNear, float shadowCameraFar ) {\n\t\tfloat shadow = 1.0;\n\t\tvec3 lightToPosition = shadowCoord.xyz;\n\t\tvec3 absVec = abs( lightToPosition );\n\t\tfloat viewSpaceZ = max( max( absVec.x, absVec.y ), absVec.z );\n\t\tif ( viewSpaceZ - shadowCameraFar <= 0.0 && viewSpaceZ - shadowCameraNear >= 0.0 ) {\n\t\t\tfloat dp = ( shadowCameraFar * ( viewSpaceZ - shadowCameraNear ) ) / ( viewSpaceZ * ( shadowCameraFar - shadowCameraNear ) );\n\t\t\tdp += shadowBias;\n\t\t\tvec3 bd3D = normalize( lightToPosition );\n\t\t\tfloat depth = textureLod( shadowMap, bd3D, 0.0 ).r;\n\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER\n\t\t\t\tdepth = 1.0 - depth;\n\t\t\t#endif\n\t\t\tshadow = step( dp, depth );\n\t\t}\n\t\treturn mix( 1.0, shadow, shadowIntensity );\n\t}\n\t#endif\n\t#endif\n#endif";
 
 var shadowmap_pars_vertex = "#if NUM_SPOT_LIGHT_COORDS > 0\n\tuniform mat4 spotLightMatrix[ NUM_SPOT_LIGHT_COORDS ];\n\tvarying vec4 vSpotLightCoord[ NUM_SPOT_LIGHT_COORDS ];\n#endif\n#ifdef USE_SHADOWMAP\n\t#if NUM_SUN_LIGHT_SHADOWS > 0\n\t\tvarying vec4 vSunShadowWorldPosition;\n\t\tvarying vec3 vSunShadowWorldNormal;\n\t#endif\n\t#if NUM_DIR_LIGHT_SHADOWS > 0\n\t\tuniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tstruct DirectionalLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t};\n\t\tuniform DirectionalLightShadow directionalLightShadows[ NUM_DIR_LIGHT_SHADOWS ];\n\t#endif\n\t#if NUM_SPOT_LIGHT_SHADOWS > 0\n\t\tstruct SpotLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t};\n\t\tuniform SpotLightShadow spotLightShadows[ NUM_SPOT_LIGHT_SHADOWS ];\n\t#endif\n\t#if NUM_POINT_LIGHT_SHADOWS > 0\n\t\tuniform mat4 pointShadowMatrix[ NUM_POINT_LIGHT_SHADOWS ];\n\t\tvarying vec4 vPointShadowCoord[ NUM_POINT_LIGHT_SHADOWS ];\n\t\tstruct PointLightShadow {\n\t\t\tfloat shadowIntensity;\n\t\t\tfloat shadowBias;\n\t\t\tfloat shadowNormalBias;\n\t\t\tfloat shadowRadius;\n\t\t\tvec2 shadowMapSize;\n\t\t\tfloat shadowCameraNear;\n\t\t\tfloat shadowCameraFar;\n\t\t};\n\t\tuniform PointLightShadow pointLightShadows[ NUM_POINT_LIGHT_SHADOWS ];\n\t#endif\n#endif";
 
@@ -68830,7 +69352,7 @@ const fragment$h = "uniform sampler2D t2D;\nuniform float backgroundIntensity;\n
 
 const vertex$g = "varying vec3 vWorldDirection;\n#include <common>\nvoid main() {\n\tvWorldDirection = transformDirection( position, modelMatrix );\n\t#include <begin_vertex>\n\t#include <project_vertex>\n\tgl_Position.z = gl_Position.w;\n}";
 
-const fragment$g = "uniform float backgroundBlurriness;\nuniform float backgroundIntensity;\nuniform mat3 backgroundRotation;\nvarying vec3 vWorldDirection;\n#include <envmap_common_pars_fragment>\nvoid main() {\n\t#ifdef ENVMAP_TYPE_PMREM\n\t\tvec4 texColor = textureLod( envMap, backgroundRotation * vWorldDirection, roughnessToMip( backgroundBlurriness ) );\n\t#else\n\t\tvec4 texColor = textureCube( envMap, backgroundRotation * vWorldDirection );\n\t#endif\n\ttexColor.rgb *= backgroundIntensity;\n\tgl_FragColor = texColor;\n\t#include <tonemapping_fragment>\n\t#include <colorspace_fragment>\n}";
+const fragment$g = "uniform float backgroundBlurriness;\nuniform float backgroundIntensity;\nuniform mat3 backgroundRotation;\nvarying vec3 vWorldDirection;\n#include <envmap_common_pars_fragment>\n#ifndef ENVMAP_TYPE_PMREM\nvec3 cubeDirection( int axis, float side, vec2 uv ) {\n\tvec3 d = vec3( 2.0 * uv - 1.0, side );\n\treturn axis == 0 ? d.zxy : axis == 1 ? d.yzx : d;\n}\nvec4 sampleBlurred( vec3 direction ) {\n\tvec3 a = abs( direction );\n\tint axis = a.x > a.z && a.x > a.y ? 0 : a.z > a.y ? 2 : 1;\n\tvec3 d = direction / max( max( a.x, a.y ), a.z );\n\tfloat side = d[ axis ];\n\tvec2 uv = 0.5 * ( axis == 0 ? d.yz : axis == 1 ? d.zx : d.xy ) + 0.5;\n\tfloat size = float( textureSize( envMap, 0 ).x );\n\tvec2 p = uv * size - 0.5;\n\tvec2 i = floor( p );\n\tvec2 f = p - i;\n\tvec2 s1 = ( 1.0 + f * ( 3.0 + f * ( 3.0 - 2.0 * f ) ) ) / 6.0;\n\tvec2 s0 = 1.0 - s1;\n\tvec2 q = 1.0 - f;\n\tvec2 t0 = ( i + 0.5 - q * q * q / ( 6.0 * s0 ) ) / size;\n\tvec2 t1 = ( i + 1.5 + f * f * f / ( 6.0 * s1 ) ) / size;\n\treturn mix(\n\t\tmix( textureCube( envMap, cubeDirection( axis, side, t0 ) ), textureCube( envMap, cubeDirection( axis, side, vec2( t1.x, t0.y ) ) ), s1.x ),\n\t\tmix( textureCube( envMap, cubeDirection( axis, side, vec2( t0.x, t1.y ) ) ), textureCube( envMap, cubeDirection( axis, side, t1 ) ), s1.x ),\n\t\ts1.y\n\t);\n}\n#endif\nvoid main() {\n\t#ifdef ENVMAP_TYPE_PMREM\n\t\tvec4 texColor = textureLod( envMap, backgroundRotation * vWorldDirection, roughnessToMip( backgroundBlurriness ) );\n\t#else\n\t\tvec3 direction = backgroundRotation * vWorldDirection;\n\t\tvec4 texColor;\n\t\tif ( backgroundBlurriness > 0.0 ) {\n\t\t\ttexColor = sampleBlurred( direction );\n\t\t} else {\n\t\t\ttexColor = textureCube( envMap, direction );\n\t\t}\n\t#endif\n\ttexColor.rgb *= backgroundIntensity;\n\tgl_FragColor = texColor;\n\t#include <tonemapping_fragment>\n\t#include <colorspace_fragment>\n}";
 
 const vertex$f = "varying vec3 vWorldDirection;\n#include <common>\nvoid main() {\n\tvWorldDirection = transformDirection( position, modelMatrix );\n\t#include <begin_vertex>\n\t#include <project_vertex>\n\tgl_Position.z = gl_Position.w;\n}";
 
@@ -69037,6 +69559,694 @@ const ShaderChunk = {
 	sprite_frag: fragment$1
 };
 
+/**
+ * A cube render target used in context of {@link WebGLRenderer}.
+ *
+ * @augments WebGLRenderTarget
+ */
+class WebGLCubeRenderTarget extends WebGLRenderTarget {
+
+	/**
+	 * Constructs a new cube render target.
+	 *
+	 * @param {number} [size=1] - The size of the render target.
+	 * @param {RenderTarget~Options} [options] - The configuration object.
+	 */
+	constructor( size = 1, options = {} ) {
+
+		super( size, size, options );
+
+		/**
+		 * This flag can be used for type testing.
+		 *
+		 * @type {boolean}
+		 * @readonly
+		 * @default true
+		 */
+		this.isWebGLCubeRenderTarget = true;
+
+		const image = { width: size, height: size, depth: 1 };
+		const images = [ image, image, image, image, image, image ];
+
+		/**
+		 * Overwritten with a different texture type.
+		 *
+		 * @type {CubeTexture}
+		 */
+		this.texture = new CubeTexture( images );
+		this._setTextureOptions( options );
+
+		// By convention -- likely based on the RenderMan spec from the 1990's -- cube maps are specified by WebGL (and three.js)
+		// in a coordinate system in which positive-x is to the right when looking up the positive-z axis -- in other words,
+		// in a left-handed coordinate system. By continuing this convention, preexisting cube maps continued to render correctly.
+
+		// three.js uses a right-handed coordinate system. So environment maps used in three.js appear to have px and nx swapped
+		// and the flag isRenderTargetTexture controls this conversion. The flip is not required when using WebGLCubeRenderTarget.texture
+		// as a cube texture (this is detected when isRenderTargetTexture is set to true for cube textures).
+
+		this.texture.isRenderTargetTexture = true;
+
+	}
+
+	/**
+	 * Converts the given equirectangular texture to a cube map.
+	 *
+	 * @param {WebGLRenderer} renderer - The renderer.
+	 * @param {Texture} texture - The equirectangular texture.
+	 * @return {WebGLCubeRenderTarget} A reference to this cube render target.
+	 */
+	fromEquirectangularTexture( renderer, texture ) {
+
+		this.texture.type = texture.type;
+		this.texture.colorSpace = texture.colorSpace;
+
+		this.texture.generateMipmaps = texture.generateMipmaps;
+		this.texture.minFilter = texture.minFilter;
+		this.texture.magFilter = texture.magFilter;
+
+		const shader = {
+
+			uniforms: {
+				tEquirect: { value: null },
+			},
+
+			vertexShader: /* glsl */`
+
+				varying vec3 vWorldDirection;
+
+				vec3 transformDirection( in vec3 dir, in mat4 matrix ) {
+
+					return normalize( ( matrix * vec4( dir, 0.0 ) ).xyz );
+
+				}
+
+				void main() {
+
+					vWorldDirection = transformDirection( position, modelMatrix );
+
+					#include <begin_vertex>
+					#include <project_vertex>
+
+				}
+			`,
+
+			fragmentShader: /* glsl */`
+
+				uniform sampler2D tEquirect;
+
+				varying vec3 vWorldDirection;
+
+				#include <common>
+
+				void main() {
+
+					vec3 direction = normalize( vWorldDirection );
+
+					vec2 sampleUV = equirectUv( direction );
+
+					gl_FragColor = texture2D( tEquirect, sampleUV );
+
+				}
+			`
+		};
+
+		const geometry = new BoxGeometry( 5, 5, 5 );
+
+		const material = new ShaderMaterial( {
+
+			name: 'CubemapFromEquirect',
+
+			uniforms: cloneUniforms( shader.uniforms ),
+			vertexShader: shader.vertexShader,
+			fragmentShader: shader.fragmentShader,
+			side: (/* inlined export .BackSide */1),
+			blending: (/* inlined export .NoBlending */0)
+
+		} );
+
+		material.uniforms.tEquirect.value = texture;
+
+		const mesh = new Mesh( geometry, material );
+
+		const currentMinFilter = texture.minFilter;
+
+		// Avoid blurred poles
+		if ( texture.minFilter === (/* inlined export .LinearMipmapLinearFilter */1008) ) texture.minFilter = (/* inlined export .LinearFilter */1006);
+
+		const camera = new CubeCamera( 1, 10, this );
+		camera.update( renderer, mesh );
+
+		texture.minFilter = currentMinFilter;
+
+		mesh.geometry.dispose();
+		mesh.material.dispose();
+
+		return this;
+
+	}
+
+	/**
+	 * Clears this cube render target.
+	 *
+	 * @param {WebGLRenderer} renderer - The renderer.
+	 * @param {boolean} [color=true] - Whether the color buffer should be cleared or not.
+	 * @param {boolean} [depth=true] - Whether the depth buffer should be cleared or not.
+	 * @param {boolean} [stencil=true] - Whether the stencil buffer should be cleared or not.
+	 */
+	clear( renderer, color = true, depth = true, stencil = true ) {
+
+		const currentRenderTarget = renderer.getRenderTarget();
+
+		for ( let i = 0; i < 6; i ++ ) {
+
+			renderer.setRenderTarget( this, i );
+
+			renderer.clear( color, depth, stencil );
+
+		}
+
+		renderer.setRenderTarget( currentRenderTarget );
+
+	}
+
+}
+
+/**
+ * Renders shader materials into the faces of cube render targets and copies
+ * equirectangular or cube textures into them. Used by {@link PMREMGenerator}
+ * and {@link BackgroundBlurGenerator}.
+ *
+ * @private
+ */
+class CubeMapGenerator {
+
+	/**
+	 * Constructs a new cube map generator.
+	 *
+	 * @param {WebGLRenderer} renderer - The renderer.
+	 * @param {string} name - A prefix for the names of the two copy materials.
+	 */
+	constructor( renderer, name ) {
+
+		this._renderer = renderer;
+		this._name = name;
+
+		this._cubeCamera = new CubeCamera( 1, 10, null );
+		this._boxMesh = new Mesh( new BoxGeometry( 5, 5, 5 ), null );
+
+		this._cubemapMaterial = null;
+		this._equirectMaterial = null;
+
+	}
+
+	/**
+	 * Copies an equirectangular or cube texture into the first mip level of a cube render target.
+	 *
+	 * @param {Texture} texture - The equirectangular or cube texture.
+	 * @param {WebGLCubeRenderTarget} renderTarget - The render target.
+	 * @return {WebGLCubeRenderTarget} The render target.
+	 */
+	fromTexture( texture, renderTarget ) {
+
+		let material;
+
+		if ( texture.mapping === (/* inlined export .CubeReflectionMapping */301) || texture.mapping === (/* inlined export .CubeRefractionMapping */302) ) {
+
+			if ( this._cubemapMaterial === null ) {
+
+				this._cubemapMaterial = _getCubemapMaterial( this._name );
+
+			}
+
+			material = this._cubemapMaterial;
+			material.uniforms.flipEnvMap.value = ( texture.isRenderTargetTexture === false ) ? -1 : 1;
+
+		} else {
+
+			if ( this._equirectMaterial === null ) {
+
+				this._equirectMaterial = _getEquirectMaterial( this._name );
+
+			}
+
+			material = this._equirectMaterial;
+
+		}
+
+		material.uniforms.envMap.value = texture;
+
+		this.render( renderTarget, 0, material );
+
+		return renderTarget;
+
+	}
+
+	/**
+	 * Renders the box mesh with the given material into all six faces of a cube render target.
+	 *
+	 * @param {WebGLCubeRenderTarget} target - The render target.
+	 * @param {number} lod - The mip level to render into.
+	 * @param {ShaderMaterial} material - The material.
+	 */
+	render( target, lod, material ) {
+
+		const boxMesh = this._boxMesh;
+		const cubeCamera = this._cubeCamera;
+
+		boxMesh.material = material;
+
+		cubeCamera.renderTarget = target;
+		cubeCamera.activeMipmapLevel = lod;
+
+		// WebGLRenderer uses the target viewport without scaling it to the active mip.
+
+		const size = target.width >> lod;
+
+		target.viewport.set( 0, 0, size, size );
+
+		cubeCamera.update( this._renderer, boxMesh );
+
+		target.viewport.set( 0, 0, target.width, target.height );
+
+	}
+
+	/**
+	 * Pre-compiles the shader that copies cube textures.
+	 */
+	compileCubemapShader() {
+
+		if ( this._cubemapMaterial === null ) {
+
+			this._cubemapMaterial = _getCubemapMaterial( this._name );
+			this._compileMaterial( this._cubemapMaterial );
+
+		}
+
+	}
+
+	/**
+	 * Pre-compiles the shader that copies equirectangular textures.
+	 */
+	compileEquirectangularShader() {
+
+		if ( this._equirectMaterial === null ) {
+
+			this._equirectMaterial = _getEquirectMaterial( this._name );
+			this._compileMaterial( this._equirectMaterial );
+
+		}
+
+	}
+
+	/**
+	 * Frees the GPU-related resources allocated by this instance.
+	 */
+	dispose() {
+
+		if ( this._cubemapMaterial !== null ) this._cubemapMaterial.dispose();
+		if ( this._equirectMaterial !== null ) this._equirectMaterial.dispose();
+
+		this._boxMesh.geometry.dispose();
+
+	}
+
+	_compileMaterial( material ) {
+
+		this._boxMesh.material = material;
+		this._renderer.compile( this._boxMesh, this._cubeCamera.children[ 0 ] );
+
+	}
+
+}
+
+/**
+ * Creates a half float cube render target for environment maps.
+ *
+ * @private
+ * @param {number} size - The face size.
+ * @param {boolean} generateMipmaps - Whether mipmaps are generated when the target is rendered to.
+ * @param {boolean} depthBuffer - Whether the target has a depth buffer.
+ * @return {WebGLCubeRenderTarget} The render target.
+ */
+function createCubeRenderTarget( size, generateMipmaps, depthBuffer ) {
+
+	return new WebGLCubeRenderTarget( size, {
+		minFilter: (/* inlined export .LinearMipmapLinearFilter */1008),
+		generateMipmaps: generateMipmaps,
+		type: (/* inlined export .HalfFloatType */1016),
+		colorSpace: LinearSRGBColorSpace,
+		depthBuffer: depthBuffer
+	} );
+
+}
+
+/**
+ * Creates a material for {@link CubeMapGenerator#render}. Its fragment shader
+ * receives the direction of the texel in the `vWorldDirection` varying.
+ *
+ * @private
+ * @param {string} name - The name of the material.
+ * @param {Object} uniforms - The uniforms.
+ * @param {string} fragmentShader - The fragment shader.
+ * @return {ShaderMaterial} The material.
+ */
+function createCubeMaterial( name, uniforms, fragmentShader ) {
+
+	return new ShaderMaterial( {
+
+		name: name,
+
+		uniforms: uniforms,
+
+		vertexShader: ShaderChunk.cube_vert,
+		fragmentShader: fragmentShader,
+
+		side: (/* inlined export .BackSide */1),
+		blending: (/* inlined export .NoBlending */0),
+		depthTest: false,
+		depthWrite: false
+
+	} );
+
+}
+
+function _getEquirectMaterial( name ) {
+
+	return createCubeMaterial( name + 'EquirectangularToCubemap', {
+		'envMap': { value: null }
+	}, /* glsl */`
+
+		varying vec3 vWorldDirection;
+
+		uniform sampler2D envMap;
+
+		#include <common>
+
+		void main() {
+
+			// Average four subpixel samples to preserve small, bright features.
+			vec3 direction = normalize( vWorldDirection );
+			vec3 dx = dFdx( direction ) * 0.25;
+			vec3 dy = dFdy( direction ) * 0.25;
+
+			vec3 color = textureLod( envMap, equirectUv( normalize( direction - dx - dy ) ), 0.0 ).rgb;
+			color += textureLod( envMap, equirectUv( normalize( direction + dx - dy ) ), 0.0 ).rgb;
+			color += textureLod( envMap, equirectUv( normalize( direction - dx + dy ) ), 0.0 ).rgb;
+			color += textureLod( envMap, equirectUv( normalize( direction + dx + dy ) ), 0.0 ).rgb;
+			gl_FragColor = vec4( color * 0.25, 1.0 );
+
+		}
+	` );
+
+}
+
+function _getCubemapMaterial( name ) {
+
+	return createCubeMaterial( name + 'CubemapToCubemap', {
+		'envMap': { value: null },
+		'flipEnvMap': { value: -1 }
+	}, /* glsl */`
+
+		varying vec3 vWorldDirection;
+
+		uniform samplerCube envMap;
+		uniform float flipEnvMap;
+
+		void main() {
+
+			gl_FragColor = vec4( textureLod( envMap, vec3( flipEnvMap * vWorldDirection.x, vWorldDirection.yz ), 0.0 ).rgb, 1.0 );
+
+		}
+	` );
+
+}
+
+// The largest face size of a blurred environment.
+const MAX_SIZE = 256;
+
+// The face sizes the environment is captured at, depending on its resolution.
+const MIN_SOURCE_SIZE = 256;
+const MAX_SOURCE_SIZE = 512;
+
+/**
+ * Blurs an environment map with an angular Gaussian. The result is a cube render
+ * target sized to the blur, between 16 and 256 pixels, that is meant to be read
+ * with a cubic filter.
+ *
+ * The renderer uses it for `Scene.backgroundBlurriness`.
+ *
+ * @private
+ */
+class BackgroundBlurGenerator {
+
+	/**
+	 * Constructs a new background blur generator.
+	 *
+	 * @param {WebGLRenderer} renderer - The renderer.
+	 */
+	constructor( renderer ) {
+
+		this._cubeMapGenerator = new CubeMapGenerator( renderer, 'BackgroundBlur' );
+
+		this._sourceTarget = null;
+
+		this._blurMaterial = null;
+
+	}
+
+	/**
+	 * Blurs an equirectangular or cube texture.
+	 *
+	 * @param {Texture} texture - The equirectangular or cube texture.
+	 * @param {number} blurriness - The blur amount in the `[0, 1]` range, see `Scene.backgroundBlurriness`.
+	 * @param {?WebGLCubeRenderTarget} [renderTarget=null] - A previous result to reuse. It is replaced when the blur needs another size.
+	 * @return {WebGLCubeRenderTarget} The blurred environment.
+	 */
+	fromTexture( texture, blurriness, renderTarget = null ) {
+
+		// One ninth of blurriness is a sigma of 0.9 degrees, and every further ninth doubles it.
+		const t = blurriness * 9 - 1;
+		const sigma = ( t < 0 ? Math.max( t + 1, 0 ) : Math.pow( 2, t ) ) / 64;
+
+		// The result shrinks as the blur widens, so that sigma measures 1.5 to 3 of its texels.
+		const size = Math.min( Math.max( floorPowerOfTwo( 6 / sigma ), 16 ), MAX_SIZE );
+
+		// The source is read at twice the resolution of the result, and no finer than the smallest capture.
+		const sourceSize = Math.min( 2 * size, MIN_SOURCE_SIZE );
+		const spacing = 2 / sourceSize;
+		const texel = 2 / size;
+
+		// Remove the variance added by source interpolation and cubic reconstruction.
+		const bakeSigma = Math.max( Math.sqrt( Math.max( sigma * sigma - texel * texel / 3 - spacing * spacing / 6, 0 ) ), 0.25 * texel );
+
+		if ( renderTarget !== null && renderTarget.width !== size ) {
+
+			renderTarget.dispose();
+			renderTarget = null;
+
+		}
+
+		if ( renderTarget === null ) {
+
+			renderTarget = createCubeRenderTarget( size, false, false );
+			renderTarget.texture.minFilter = (/* inlined export .LinearFilter */1006);
+
+		}
+
+		const sourceTarget = this._getSourceTarget( texture );
+
+		if ( this._blurMaterial === null ) {
+
+			this._blurMaterial = _getBlurMaterial$1();
+
+		}
+
+		const uniforms = this._blurMaterial.uniforms;
+
+		uniforms.envMap.value = sourceTarget.texture;
+		uniforms.falloff.value = -0.5 / ( bakeSigma * bakeSigma );
+		uniforms.level.value = Math.log2( sourceTarget.width / sourceSize );
+		uniforms.sourceSize.value = sourceSize;
+		uniforms.radius.value = size > 16 ? Math.ceil( 4 * bakeSigma / spacing ) : 0; // four sigma, or zero for the wide blur
+
+		this._cubeMapGenerator.render( renderTarget, 0, this._blurMaterial );
+
+		return renderTarget;
+
+	}
+
+	/**
+	 * Frees the GPU-related resources allocated by this instance. The blurred
+	 * environments it returned belong to the caller and are not disposed.
+	 */
+	dispose() {
+
+		if ( this._sourceTarget !== null ) this._sourceTarget.dispose();
+		if ( this._blurMaterial !== null ) this._blurMaterial.dispose();
+
+		this._cubeMapGenerator.dispose();
+
+	}
+
+	/**
+	 * Captures the texture into the mipmapped cube map the blur reads from.
+	 *
+	 * @private
+	 * @param {Texture} texture - The equirectangular or cube texture.
+	 * @return {WebGLCubeRenderTarget} The source.
+	 */
+	_getSourceTarget( texture ) {
+
+		// Capture at the size where the copy reads every texel, and let the mipmaps average them:
+		// the four samples it takes per texel resolve an equirectangular map of twice the size.
+		// Equirectangular maps wider than 4096 pixels and cube faces above 1024 are read in part.
+
+		const image = texture.image;
+		const isCubeMap = texture.mapping === (/* inlined export .CubeReflectionMapping */301) || texture.mapping === (/* inlined export .CubeRefractionMapping */302);
+		const detail = isCubeMap ? ( image[ 0 ].width || image[ 0 ].image.width ) : image.width / 8;
+		const size = Math.min( Math.max( floorPowerOfTwo( detail ), MIN_SOURCE_SIZE ), MAX_SOURCE_SIZE );
+
+		if ( this._sourceTarget !== null && this._sourceTarget.width !== size ) {
+
+			this._sourceTarget.dispose();
+			this._sourceTarget = null;
+
+		}
+
+		if ( this._sourceTarget === null ) {
+
+			this._sourceTarget = createCubeRenderTarget( size, true, false );
+
+		}
+
+		this._cubeMapGenerator.fromTexture( texture, this._sourceTarget );
+
+		return this._sourceTarget;
+
+	}
+
+}
+
+function _getBlurMaterial$1() {
+
+	return createCubeMaterial( 'BackgroundBlur', {
+		'envMap': { value: null },
+		'falloff': { value: 0 },
+		'level': { value: 0 },
+		'sourceSize': { value: 0 },
+		'radius': { value: 0 }
+	}, /* glsl */`
+
+		#include <common>
+
+		uniform samplerCube envMap;
+		uniform float falloff;
+		uniform float level;
+		uniform int sourceSize;
+		uniform int radius;
+
+		varying vec3 vWorldDirection;
+
+		// The texels of a cube map get smaller towards the edges of a face.
+		// Taps read a coarser level there, so that they do not skip texels.
+		vec3 sampleSource( vec3 tap ) {
+
+			vec3 a = abs( tap );
+
+			float m = max( a.x, max( a.y, a.z ) );
+
+			return textureLod( envMap, tap, m < 1.0 ? level - 2.0 * log2( m ) : level ).rgb;
+
+		}
+
+		void main() {
+
+			vec3 direction = normalize( vWorldDirection );
+			float spacing = 2.0 / float( sourceSize );
+			vec3 color = vec3( 0.0 );
+			float weightSum = 0.0;
+
+			if ( radius > 0 ) {
+
+				vec3 up = abs( direction.z ) < 0.999 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
+				vec3 tangent = normalize( cross( up, direction ) );
+				vec3 bitangent = cross( direction, tangent );
+
+				// Weight tangent-plane taps by angular Gaussian and solid angle.
+				// Uniform bounds prevent loop unrolling.
+				int radius2 = radius * radius;
+
+				for ( int i = - radius; i <= radius; i ++ ) {
+
+					int jMax = int( sqrt( float( radius2 - i * i ) + 0.5 ) );
+					float ox = float( i ) * spacing;
+					vec3 row = direction + ox * tangent;
+
+					for ( int j = 0; j <= jMax; j ++ ) {
+
+						float oy = float( j ) * spacing;
+						float r2 = ox * ox + oy * oy;
+						float theta = atan( sqrt( r2 ) );
+						float invR = inversesqrt( 1.0 + r2 );
+						float weight = exp( falloff * theta * theta ) * invR * invR * invR;
+						vec3 dy = oy * bitangent;
+
+						color += weight * sampleSource( row + dy );
+						weightSum += weight;
+
+						// Mirrored taps share Gaussian and solid angle weights.
+						if ( j > 0 ) {
+
+							color += weight * sampleSource( row - dy );
+							weightSum += weight;
+
+						}
+
+					}
+
+				}
+
+			} else {
+
+				// Wide blurs pair every texel of the source with its antipode.
+				for ( int axis = 0; axis < 3; axis ++ ) {
+
+					for ( int y = 0; y < sourceSize; y ++ ) {
+
+						for ( int x = 0; x < sourceSize; x ++ ) {
+
+							vec2 st = ( vec2( float( x ), float( y ) ) + 0.5 ) * spacing - 1.0;
+
+							vec3 d = axis == 0 ? vec3( 1.0, st ) : axis == 1 ? vec3( st.x, 1.0, st.y ) : vec3( st, 1.0 );
+							float r2 = dot( d, d );
+							float solidAngle = inversesqrt( r2 * r2 * r2 );
+							float theta = acos( clamp( dot( direction, d * inversesqrt( r2 ) ), - 1.0, 1.0 ) );
+							float weight = exp( falloff * theta * theta ) * solidAngle;
+
+							color += weight * textureLod( envMap, d, level ).rgb;
+							weightSum += weight;
+
+							theta = PI - theta;
+							weight = exp( falloff * theta * theta ) * solidAngle;
+
+							color += weight * textureLod( envMap, - d, level ).rgb;
+							weightSum += weight;
+
+						}
+
+					}
+
+				}
+
+			}
+
+			gl_FragColor = vec4( color / weightSum, 1.0 );
+
+		}
+	` );
+
+}
+
 // Uniforms library for shared webgl shaders
 const UniformsLib = {
 
@@ -69154,8 +70364,6 @@ const UniformsLib = {
 
 		ambientLightColor: { value: [] },
 
-		lightProbe: { value: [] },
-
 		sunLights: { value: [], properties: {
 			direction: {},
 			color: {}
@@ -69247,7 +70455,8 @@ const UniformsLib = {
 		probesSH: { value: [] },
 		probesMin: { value: [] },
 		probesMax: { value: [] },
-		probesResolution: { value: [] }
+		probesResolution: { value: [] },
+		probesIntensity: { value: [] }
 
 	},
 
@@ -69655,18 +70864,93 @@ function WebGLBackground( renderer, environments, state, objects, alpha, premult
 	let currentBackgroundVersion = 0;
 	let currentTonemapping = null;
 
+	let blurredMaps = new WeakMap();
+	let blurGenerator = null;
+
 	function getBackground( scene ) {
 
 		let background = scene.isScene === true ? scene.background : null;
 
 		if ( background && background.isTexture ) {
 
-			const usePMREM = scene.backgroundBlurriness > 0; // use PMREM if the user wants to blur the background
-			background = environments.get( background, usePMREM );
+			const mapping = background.mapping;
+
+			const isEnvironmentMap = ( mapping === (/* inlined export .CubeReflectionMapping */301) || mapping === (/* inlined export .CubeRefractionMapping */302) || mapping === (/* inlined export .EquirectangularReflectionMapping */303) || mapping === (/* inlined export .EquirectangularRefractionMapping */304) );
+
+			if ( isEnvironmentMap && scene.backgroundBlurriness > 0 && background.isPMREMTexture === false ) {
+
+				background = getBlurred( scene );
+
+			} else {
+
+				background = environments.get( background );
+
+			}
 
 		}
 
 		return background;
+
+	}
+
+	// Blurred cube map for Scene.backgroundBlurriness, baked again when the background or the blurriness changes.
+
+	function getBlurred( scene ) {
+
+		const texture = scene.background;
+
+		let entry = blurredMaps.get( scene );
+
+		if ( entry === undefined ) {
+
+			entry = {
+				texture: null,
+				version: 0,
+				blurriness: 0,
+				renderTarget: null,
+				onTextureDispose: function () {
+
+					entry.texture.removeEventListener( 'dispose', entry.onTextureDispose );
+					entry.texture = null;
+
+					entry.renderTarget.dispose();
+					entry.renderTarget = null;
+
+				}
+			};
+
+			blurredMaps.set( scene, entry );
+
+		}
+
+		const blurriness = scene.backgroundBlurriness;
+
+		if ( entry.texture !== texture || entry.version !== texture.pmremVersion || entry.blurriness !== blurriness ) {
+
+			const image = texture.image;
+			const isReady = image && ( texture.isCubeTexture === true ? ( image.length === 6 && image.includes( undefined ) === false ) : image.height > 0 );
+
+			if ( ! isReady ) return null; // image not yet ready. try again next frame
+
+			if ( blurGenerator === null ) blurGenerator = new BackgroundBlurGenerator( renderer );
+
+			entry.renderTarget = blurGenerator.fromTexture( texture, blurriness, entry.renderTarget );
+
+			if ( entry.texture !== texture ) {
+
+				if ( entry.texture !== null ) entry.texture.removeEventListener( 'dispose', entry.onTextureDispose );
+
+				texture.addEventListener( 'dispose', entry.onTextureDispose );
+				entry.texture = texture;
+
+			}
+
+			entry.version = texture.pmremVersion;
+			entry.blurriness = blurriness;
+
+		}
+
+		return entry.renderTarget.texture;
 
 	}
 
@@ -69888,6 +71172,15 @@ function WebGLBackground( renderer, environments, state, objects, alpha, premult
 			planeMesh.material.dispose();
 
 			planeMesh = undefined;
+
+		}
+
+		blurredMaps = new WeakMap();
+
+		if ( blurGenerator !== null ) {
+
+			blurGenerator.dispose();
+			blurGenerator = null;
 
 		}
 
@@ -70962,178 +72255,6 @@ function WebGLClipping( properties ) {
 
 }
 
-/**
- * A cube render target used in context of {@link WebGLRenderer}.
- *
- * @augments WebGLRenderTarget
- */
-class WebGLCubeRenderTarget extends WebGLRenderTarget {
-
-	/**
-	 * Constructs a new cube render target.
-	 *
-	 * @param {number} [size=1] - The size of the render target.
-	 * @param {RenderTarget~Options} [options] - The configuration object.
-	 */
-	constructor( size = 1, options = {} ) {
-
-		super( size, size, options );
-
-		/**
-		 * This flag can be used for type testing.
-		 *
-		 * @type {boolean}
-		 * @readonly
-		 * @default true
-		 */
-		this.isWebGLCubeRenderTarget = true;
-
-		const image = { width: size, height: size, depth: 1 };
-		const images = [ image, image, image, image, image, image ];
-
-		/**
-		 * Overwritten with a different texture type.
-		 *
-		 * @type {DataArrayTexture}
-		 */
-		this.texture = new CubeTexture( images );
-		this._setTextureOptions( options );
-
-		// By convention -- likely based on the RenderMan spec from the 1990's -- cube maps are specified by WebGL (and three.js)
-		// in a coordinate system in which positive-x is to the right when looking up the positive-z axis -- in other words,
-		// in a left-handed coordinate system. By continuing this convention, preexisting cube maps continued to render correctly.
-
-		// three.js uses a right-handed coordinate system. So environment maps used in three.js appear to have px and nx swapped
-		// and the flag isRenderTargetTexture controls this conversion. The flip is not required when using WebGLCubeRenderTarget.texture
-		// as a cube texture (this is detected when isRenderTargetTexture is set to true for cube textures).
-
-		this.texture.isRenderTargetTexture = true;
-
-	}
-
-	/**
-	 * Converts the given equirectangular texture to a cube map.
-	 *
-	 * @param {WebGLRenderer} renderer - The renderer.
-	 * @param {Texture} texture - The equirectangular texture.
-	 * @return {WebGLCubeRenderTarget} A reference to this cube render target.
-	 */
-	fromEquirectangularTexture( renderer, texture ) {
-
-		this.texture.type = texture.type;
-		this.texture.colorSpace = texture.colorSpace;
-
-		this.texture.generateMipmaps = texture.generateMipmaps;
-		this.texture.minFilter = texture.minFilter;
-		this.texture.magFilter = texture.magFilter;
-
-		const shader = {
-
-			uniforms: {
-				tEquirect: { value: null },
-			},
-
-			vertexShader: /* glsl */`
-
-				varying vec3 vWorldDirection;
-
-				vec3 transformDirection( in vec3 dir, in mat4 matrix ) {
-
-					return normalize( ( matrix * vec4( dir, 0.0 ) ).xyz );
-
-				}
-
-				void main() {
-
-					vWorldDirection = transformDirection( position, modelMatrix );
-
-					#include <begin_vertex>
-					#include <project_vertex>
-
-				}
-			`,
-
-			fragmentShader: /* glsl */`
-
-				uniform sampler2D tEquirect;
-
-				varying vec3 vWorldDirection;
-
-				#include <common>
-
-				void main() {
-
-					vec3 direction = normalize( vWorldDirection );
-
-					vec2 sampleUV = equirectUv( direction );
-
-					gl_FragColor = texture2D( tEquirect, sampleUV );
-
-				}
-			`
-		};
-
-		const geometry = new BoxGeometry( 5, 5, 5 );
-
-		const material = new ShaderMaterial( {
-
-			name: 'CubemapFromEquirect',
-
-			uniforms: cloneUniforms( shader.uniforms ),
-			vertexShader: shader.vertexShader,
-			fragmentShader: shader.fragmentShader,
-			side: (/* inlined export .BackSide */1),
-			blending: (/* inlined export .NoBlending */0)
-
-		} );
-
-		material.uniforms.tEquirect.value = texture;
-
-		const mesh = new Mesh( geometry, material );
-
-		const currentMinFilter = texture.minFilter;
-
-		// Avoid blurred poles
-		if ( texture.minFilter === (/* inlined export .LinearMipmapLinearFilter */1008) ) texture.minFilter = (/* inlined export .LinearFilter */1006);
-
-		const camera = new CubeCamera( 1, 10, this );
-		camera.update( renderer, mesh );
-
-		texture.minFilter = currentMinFilter;
-
-		mesh.geometry.dispose();
-		mesh.material.dispose();
-
-		return this;
-
-	}
-
-	/**
-	 * Clears this cube render target.
-	 *
-	 * @param {WebGLRenderer} renderer - The renderer.
-	 * @param {boolean} [color=true] - Whether the color buffer should be cleared or not.
-	 * @param {boolean} [depth=true] - Whether the depth buffer should be cleared or not.
-	 * @param {boolean} [stencil=true] - Whether the stencil buffer should be cleared or not.
-	 */
-	clear( renderer, color = true, depth = true, stencil = true ) {
-
-		const currentRenderTarget = renderer.getRenderTarget();
-
-		for ( let i = 0; i < 6; i ++ ) {
-
-			renderer.setRenderTarget( this, i );
-
-			renderer.clear( color, depth, stencil );
-
-		}
-
-		renderer.setRenderTarget( currentRenderTarget );
-
-	}
-
-}
-
 // Smaller inputs are upsampled so that every PMREM has enough mip levels.
 const MIN_SIZE = 256;
 
@@ -71180,11 +72301,7 @@ class PMREMGenerator {
 		this._cubeSize = 0;
 		this._sourceTarget = null;
 
-		this._cubeCamera = new CubeCamera( 1, 10, null );
-		this._boxMesh = new Mesh( new BoxGeometry( 5, 5, 5 ), null );
-
-		this._cubemapMaterial = null;
-		this._equirectMaterial = null;
+		this._cubeMapGenerator = new CubeMapGenerator( renderer, 'PMREM' );
 
 		this._blurMaterial = null;
 		this._ggxMaterial = null;
@@ -71270,7 +72387,7 @@ class PMREMGenerator {
 	 * at least 256.
 	 *
 	 * @param {Texture} equirectangular - The equirectangular texture to be converted.
-	 * @param {?WebGLCubeRenderTarget} [renderTarget=null] - The render target to use.
+	 * @param {?WebGLCubeRenderTarget} [renderTarget=null] - A PMREM previously returned by this generator to reuse. Its size must match the PMREM being generated.
 	 * @return {WebGLCubeRenderTarget} The resulting PMREM.
 	 */
 	fromEquirectangular( equirectangular, renderTarget = null ) {
@@ -71284,7 +72401,7 @@ class PMREMGenerator {
 	 * the input, rounded down to a power of two and at least 256.
 	 *
 	 * @param {Texture} cubemap - The cubemap texture to be converted.
-	 * @param {?WebGLCubeRenderTarget} [renderTarget=null] - The render target to use.
+	 * @param {?WebGLCubeRenderTarget} [renderTarget=null] - A PMREM previously returned by this generator to reuse. Its size must match the PMREM being generated.
 	 * @return {WebGLCubeRenderTarget} The resulting PMREM.
 	 */
 	fromCubemap( cubemap, renderTarget = null ) {
@@ -71299,12 +72416,7 @@ class PMREMGenerator {
 	 */
 	compileCubemapShader() {
 
-		if ( this._cubemapMaterial === null ) {
-
-			this._cubemapMaterial = _getCubemapMaterial();
-			this._compileMaterial( this._cubemapMaterial );
-
-		}
+		this._cubeMapGenerator.compileCubemapShader();
 
 	}
 
@@ -71314,12 +72426,7 @@ class PMREMGenerator {
 	 */
 	compileEquirectangularShader() {
 
-		if ( this._equirectMaterial === null ) {
-
-			this._equirectMaterial = _getEquirectMaterial();
-			this._compileMaterial( this._equirectMaterial );
-
-		}
+		this._cubeMapGenerator.compileEquirectangularShader();
 
 	}
 
@@ -71331,13 +72438,11 @@ class PMREMGenerator {
 
 		if ( this._sourceTarget !== null ) this._sourceTarget.dispose();
 
-		if ( this._cubemapMaterial !== null ) this._cubemapMaterial.dispose();
-		if ( this._equirectMaterial !== null ) this._equirectMaterial.dispose();
 		if ( this._blurMaterial !== null ) this._blurMaterial.dispose();
 		if ( this._ggxMaterial !== null ) this._ggxMaterial.dispose();
 		if ( this._integrationMaterial !== null ) this._integrationMaterial.dispose();
 
-		this._boxMesh.geometry.dispose();
+		this._cubeMapGenerator.dispose();
 
 	}
 
@@ -71377,7 +72482,7 @@ class PMREMGenerator {
 
 		const pmremTarget = renderTarget || this._allocateTarget();
 
-		this._textureToCubemap( texture );
+		this._cubeMapGenerator.fromTexture( texture, this._getSourceTarget() );
 		this._applyPMREM( pmremTarget );
 
 		return pmremTarget;
@@ -71388,7 +72493,7 @@ class PMREMGenerator {
 
 		const size = this._cubeSize;
 
-		const pmremTarget = _createRenderTarget( size, false, false );
+		const pmremTarget = createCubeRenderTarget( size, false, false );
 
 		// Allocate only the prefiltered mip levels without automatic mipmap generation.
 
@@ -71416,81 +72521,11 @@ class PMREMGenerator {
 
 			if ( sourceTarget !== null ) sourceTarget.dispose();
 
-			this._sourceTarget = _createRenderTarget( size, true, depthBuffer );
+			this._sourceTarget = createCubeRenderTarget( size, true, depthBuffer );
 
 		}
 
 		return this._sourceTarget;
-
-	}
-
-	_compileMaterial( material ) {
-
-		this._boxMesh.material = material;
-		this._renderer.compile( this._boxMesh, this._cubeCamera.children[ 0 ] );
-
-	}
-
-	/**
-	 * Renders the box mesh with the given material into all six faces of a cube render target.
-	 *
-	 * @private
-	 * @param {WebGLCubeRenderTarget} target - The render target.
-	 * @param {number} lod - The mip level to render into.
-	 * @param {ShaderMaterial} material - The material.
-	 */
-	_renderCube( target, lod, material ) {
-
-		const boxMesh = this._boxMesh;
-		const cubeCamera = this._cubeCamera;
-
-		boxMesh.material = material;
-
-		cubeCamera.renderTarget = target;
-		cubeCamera.activeMipmapLevel = lod;
-
-		// WebGLRenderer uses the target viewport without scaling it to the active mip.
-
-		const size = target.width >> lod;
-
-		target.viewport.set( 0, 0, size, size );
-
-		cubeCamera.update( this._renderer, boxMesh );
-
-		target.viewport.set( 0, 0, target.width, target.height );
-
-	}
-
-	_textureToCubemap( texture ) {
-
-		let material;
-
-		if ( texture.mapping === (/* inlined export .CubeReflectionMapping */301) || texture.mapping === (/* inlined export .CubeRefractionMapping */302) ) {
-
-			if ( this._cubemapMaterial === null ) {
-
-				this._cubemapMaterial = _getCubemapMaterial();
-
-			}
-
-			material = this._cubemapMaterial;
-			material.uniforms.flipEnvMap.value = ( texture.isRenderTargetTexture === false ) ? -1 : 1;
-
-		} else {
-
-			if ( this._equirectMaterial === null ) {
-
-				this._equirectMaterial = _getEquirectMaterial();
-
-			}
-
-			material = this._equirectMaterial;
-
-		}
-
-		material.uniforms.envMap.value = texture;
-
-		this._renderCube( this._getSourceTarget(), 0, material );
 
 	}
 
@@ -71530,7 +72565,7 @@ class PMREMGenerator {
 
 				integrationUniforms.roughness.value = roughness;
 
-				this._renderCube( pmremTarget, lod, this._integrationMaterial );
+				this._cubeMapGenerator.render( pmremTarget, lod, this._integrationMaterial );
 
 			} else {
 
@@ -71542,7 +72577,7 @@ class PMREMGenerator {
 				ggxUniforms.roughness.value = roughness;
 				ggxUniforms.lodBias.value = lodBias;
 
-				this._renderCube( pmremTarget, lod, this._ggxMaterial );
+				this._cubeMapGenerator.render( pmremTarget, lod, this._ggxMaterial );
 
 			}
 
@@ -71576,50 +72611,18 @@ class PMREMGenerator {
 		uniforms.sigma.value = Math.min( sigma, Math.PI ) / Math.SQRT2;
 
 		uniforms.envMap.value = sourceTarget.texture;
-		this._renderCube( pmremTarget, 0, material );
+		this._cubeMapGenerator.render( pmremTarget, 0, material );
 
 		uniforms.envMap.value = pmremTarget.texture;
-		this._renderCube( sourceTarget, 0, material );
+		this._cubeMapGenerator.render( sourceTarget, 0, material );
 
 	}
 
 }
 
-function _createRenderTarget( size, generateMipmaps, depthBuffer ) {
-
-	return new WebGLCubeRenderTarget( size, {
-		minFilter: (/* inlined export .LinearMipmapLinearFilter */1008),
-		generateMipmaps: generateMipmaps,
-		type: (/* inlined export .HalfFloatType */1016),
-		colorSpace: LinearSRGBColorSpace,
-		depthBuffer: depthBuffer
-	} );
-
-}
-
-function _getMaterial( name, uniforms, fragmentShader ) {
-
-	return new ShaderMaterial( {
-
-		name: name,
-
-		uniforms: uniforms,
-
-		vertexShader: ShaderChunk.cube_vert,
-		fragmentShader: fragmentShader,
-
-		side: (/* inlined export .BackSide */1),
-		blending: (/* inlined export .NoBlending */0),
-		depthTest: false,
-		depthWrite: false
-
-	} );
-
-}
-
 function _getGGXMaterial() {
 
-	return _getMaterial( 'PMREMGGXConvolution', {
+	return createCubeMaterial( 'PMREMGGXConvolution', {
 		'envMap': { value: null },
 		'roughness': { value: 0 },
 		'lodBias': { value: 0 }
@@ -71713,7 +72716,7 @@ function _getGGXMaterial() {
 
 function _getIntegrationMaterial() {
 
-	return _getMaterial( 'PMREMGGXIntegration', {
+	return createCubeMaterial( 'PMREMGGXIntegration', {
 		'envMap': { value: null },
 		'roughness': { value: 0 },
 		'sourceLod': { value: 0 },
@@ -71777,7 +72780,7 @@ function _getIntegrationMaterial() {
 
 function _getBlurMaterial() {
 
-	return _getMaterial( 'PMREMSphericalGaussianBlur', {
+	return createCubeMaterial( 'PMREMSphericalGaussianBlur', {
 		'envMap': { value: null },
 		'sigma': { value: 0 }
 	}, /* glsl */`
@@ -71826,57 +72829,6 @@ function _getBlurMaterial() {
 			}
 
 			gl_FragColor = vec4( accumColor / accumWeight, 1.0 );
-
-		}
-	` );
-
-}
-
-function _getEquirectMaterial() {
-
-	return _getMaterial( 'PMREMEquirectangularToCubemap', {
-		'envMap': { value: null }
-	}, /* glsl */`
-
-		varying vec3 vWorldDirection;
-
-		uniform sampler2D envMap;
-
-		#include <common>
-
-		void main() {
-
-			// Average four subpixel samples to preserve small, bright features.
-			vec3 direction = normalize( vWorldDirection );
-			vec3 dx = dFdx( direction ) * 0.25;
-			vec3 dy = dFdy( direction ) * 0.25;
-
-			vec3 color = textureLod( envMap, equirectUv( normalize( direction - dx - dy ) ), 0.0 ).rgb;
-			color += textureLod( envMap, equirectUv( normalize( direction + dx - dy ) ), 0.0 ).rgb;
-			color += textureLod( envMap, equirectUv( normalize( direction - dx + dy ) ), 0.0 ).rgb;
-			color += textureLod( envMap, equirectUv( normalize( direction + dx + dy ) ), 0.0 ).rgb;
-			gl_FragColor = vec4( color * 0.25, 1.0 );
-
-		}
-	` );
-
-}
-
-function _getCubemapMaterial() {
-
-	return _getMaterial( 'PMREMCubemapToCubemap', {
-		'envMap': { value: null },
-		'flipEnvMap': { value: -1 }
-	}, /* glsl */`
-
-		varying vec3 vWorldDirection;
-
-		uniform samplerCube envMap;
-		uniform float flipEnvMap;
-
-		void main() {
-
-			gl_FragColor = vec4( textureCube( envMap, vec3( flipEnvMap * vWorldDirection.x, vWorldDirection.yz ) ).rgb, 1.0 );
 
 		}
 	` );
@@ -72259,7 +73211,7 @@ function WebGLGeometries( gl, attributes, info, bindingStates ) {
 
 		}
 
-		const count = geometryIndex !== null ? geometryIndex.array.length : ( geometryPosition.array.length / 3 ) - 1;
+		const count = geometryIndex !== null ? geometryIndex.count : geometryPosition.count - 1;
 
 		// check whether a 32 bit or 16 bit buffer is required to store the indices
 		// account for PRIMITIVE_RESTART_FIXED_INDEX, #24565
@@ -72864,6 +73816,7 @@ function WebGLOutput( type, width, height, antialias, depth, stencil ) {
 	let _savedRenderTarget = null;
 	let _effects = [];
 	let _hasRenderPass = false;
+	let _lastTime = performance.now();
 
 	this.setSize = function ( width, height ) {
 
@@ -72979,12 +73932,17 @@ function WebGLOutput( type, width, height, antialias, depth, stencil ) {
 
 	};
 
-	this.end = function ( renderer, deltaTime ) {
+	this.end = function ( renderer ) {
 
 		// restore tone mapping
 		renderer.toneMapping = _savedToneMapping;
 
 		_isCompositing = true;
+
+		// effects receive the time since the previous frame in seconds
+		const time = performance.now();
+		const deltaTime = ( time - _lastTime ) / 1000;
+		_lastTime = time;
 
 		// run post-processing effects - the scene lives in the multisampled targetScene,
 		// effects ping-pong between the single-sampled targetA and targetB
@@ -73048,6 +74006,7 @@ function WebGLOutput( type, width, height, antialias, depth, stencil ) {
 
 		if ( targetA !== null ) targetA.dispose();
 		if ( targetB !== null ) targetB.dispose();
+		if ( depthTexture !== null ) depthTexture.dispose();
 
 		geometry.dispose();
 		material.dispose();
@@ -73411,6 +74370,8 @@ function setValueM4( gl, v ) {
 function setValueV1i( gl, v ) {
 
 	const cache = this.cache;
+
+	v = Number( v ); // cast booleans to numbers to keep cache numeric, see #36011
 
 	if ( cache[ 0 ] === v ) return;
 
@@ -74843,8 +75804,6 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 
 			parameters.sizeAttenuation ? '#define USE_SIZEATTENUATION' : '',
 
-			parameters.numLightProbes > 0 ? '#define USE_LIGHT_PROBES' : '',
-
 			parameters.logarithmicDepthBuffer ? '#define USE_LOGARITHMIC_DEPTH_BUFFER' : '',
 			parameters.reversedDepthBuffer ? '#define USE_REVERSED_DEPTH_BUFFER' : '',
 
@@ -75009,9 +75968,6 @@ function WebGLProgram( renderer, cacheKey, parameters, bindingStates ) {
 			parameters.shadowMapEnabled ? '#define ' + shadowMapTypeDefine : '',
 
 			parameters.premultipliedAlpha ? '#define PREMULTIPLIED_ALPHA' : '',
-
-			parameters.numLightProbes > 0 ? '#define USE_LIGHT_PROBES' : '',
-
 
 			parameters.decodeVideoTexture ? '#define DECODE_VIDEO_TEXTURE' : '',
 			parameters.decodeVideoTextureEmissive ? '#define DECODE_VIDEO_TEXTURE_EMISSIVE' : '',
@@ -75754,8 +76710,6 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 			numSpotLightShadows: lights.spotShadowMap.length,
 			numSpotLightShadowsWithMaps: lights.numSpotLightShadowsWithMaps,
 
-			numLightProbes: lights.numLightProbes,
-
 			numLightProbeGrids: lightProbeGrids.filter( grid => grid.texture !== null ).length,
 
 			numClippingPlanes: clipping.numPlanes,
@@ -75832,7 +76786,6 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 
 			getProgramCacheKeyParameters( array, parameters );
 			getProgramCacheKeyBooleans( array, parameters );
-			array.push( renderer.outputColorSpace );
 
 		}
 
@@ -75890,7 +76843,6 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 		array.push( parameters.numPointLightShadows );
 		array.push( parameters.numSpotLightShadows );
 		array.push( parameters.numSpotLightShadowsWithMaps );
-		array.push( parameters.numLightProbes );
 		array.push( parameters.numLightProbeGrids );
 		array.push( parameters.shadowMapType );
 		array.push( parameters.toneMapping );
@@ -76580,13 +77532,10 @@ function WebGLLights( extensions ) {
 			numDirectionalShadows: -1,
 			numPointShadows: -1,
 			numSpotShadows: -1,
-			numSpotMaps: -1,
-
-			numLightProbes: -1
+			numSpotMaps: -1
 		},
 
 		ambient: [ 0, 0, 0 ],
-		probe: [],
 		sun: [],
 		sunShadow: [],
 		sunShadowMap: [],
@@ -76609,12 +77558,9 @@ function WebGLLights( extensions ) {
 		pointShadowMap: [],
 		pointShadowMatrix: [],
 		hemi: [],
-		numSpotLightShadowsWithMaps: 0,
-		numLightProbes: 0
+		numSpotLightShadowsWithMaps: 0
 
 	};
-
-	for ( let i = 0; i < 9; i ++ ) state.probe.push( new Vector3() );
 
 	const vector3 = new Vector3();
 	const matrix4 = new Matrix4();
@@ -76623,8 +77569,6 @@ function WebGLLights( extensions ) {
 	function setup( lights ) {
 
 		let r = 0, g = 0, b = 0;
-
-		for ( let i = 0; i < 9; i ++ ) state.probe[ i ].set( 0, 0, 0 );
 
 		let sunLength = 0;
 		let numSunShadows = 0;
@@ -76640,8 +77584,6 @@ function WebGLLights( extensions ) {
 		let numSpotShadows = 0;
 		let numSpotMaps = 0;
 		let numSpotShadowsWithMaps = 0;
-
-		let numLightProbes = 0;
 
 		// ordering : [shadow casting + map texturing, map texturing, shadow casting, none ]
 		lights.sort( shadowCastingAndTexturingLightsFirst );
@@ -76677,16 +77619,6 @@ function WebGLLights( extensions ) {
 				r += color.r * intensity;
 				g += color.g * intensity;
 				b += color.b * intensity;
-
-			} else if ( light.isLightProbe ) {
-
-				for ( let j = 0; j < 9; j ++ ) {
-
-					state.probe[ j ].addScaledVector( light.sh.coefficients[ j ], intensity );
-
-				}
-
-				numLightProbes ++;
 
 			} else if ( light.isSunLight ) {
 
@@ -76902,8 +77834,7 @@ function WebGLLights( extensions ) {
 			hash.numDirectionalShadows !== numDirectionalShadows ||
 			hash.numPointShadows !== numPointShadows ||
 			hash.numSpotShadows !== numSpotShadows ||
-			hash.numSpotMaps !== numSpotMaps ||
-			hash.numLightProbes !== numLightProbes ) {
+			hash.numSpotMaps !== numSpotMaps ) {
 
 			state.sun.length = sunLength;
 			state.directional.length = directionalLength;
@@ -76927,7 +77858,6 @@ function WebGLLights( extensions ) {
 			state.spotLightMatrix.length = numSpotShadows + numSpotMaps - numSpotShadowsWithMaps;
 			state.spotLightMap.length = numSpotMaps;
 			state.numSpotLightShadowsWithMaps = numSpotShadowsWithMaps;
-			state.numLightProbes = numLightProbes;
 
 			hash.sunLength = sunLength;
 			hash.directionalLength = directionalLength;
@@ -76941,8 +77871,6 @@ function WebGLLights( extensions ) {
 			hash.numPointShadows = numPointShadows;
 			hash.numSpotShadows = numSpotShadows;
 			hash.numSpotMaps = numSpotMaps;
-
-			hash.numLightProbes = numLightProbes;
 
 			state.version = nextVersion ++;
 
@@ -77177,7 +78105,7 @@ function WebGLRenderStates( extensions ) {
 
 const vertex = "void main() {\n\tgl_Position = vec4( position, 1.0 );\n}";
 
-const fragment = "uniform sampler2D shadow_pass;\nuniform vec2 resolution;\nuniform float radius;\nvoid main() {\n\tconst float samples = float( VSM_SAMPLES );\n\tfloat mean = 0.0;\n\tfloat squared_mean = 0.0;\n\tfloat uvStride = samples <= 1.0 ? 0.0 : 2.0 / ( samples - 1.0 );\n\tfloat uvStart = samples <= 1.0 ? 0.0 : - 1.0;\n\tfor ( float i = 0.0; i < samples; i ++ ) {\n\t\tfloat uvOffset = uvStart + i * uvStride;\n\t\t#ifdef HORIZONTAL_PASS\n\t\t\tvec2 distribution = texture2D( shadow_pass, ( gl_FragCoord.xy + vec2( uvOffset, 0.0 ) * radius ) / resolution ).rg;\n\t\t\tmean += distribution.x;\n\t\t\tsquared_mean += distribution.y * distribution.y + distribution.x * distribution.x;\n\t\t#else\n\t\t\tfloat depth = texture2D( shadow_pass, ( gl_FragCoord.xy + vec2( 0.0, uvOffset ) * radius ) / resolution ).r;\n\t\t\tmean += depth;\n\t\t\tsquared_mean += depth * depth;\n\t\t#endif\n\t}\n\tmean = mean / samples;\n\tsquared_mean = squared_mean / samples;\n\tfloat std_dev = sqrt( max( 0.0, squared_mean - mean * mean ) );\n\tgl_FragColor = vec4( mean, std_dev, 0.0, 1.0 );\n}";
+const fragment = "uniform sampler2D shadow_pass;\nuniform vec2 resolution;\nuniform float radius;\nvoid main() {\n\tconst float samples = float( VSM_SAMPLES );\n\tfloat mean = 0.0;\n\tfloat squared_mean = 0.0;\n\tfloat uvStride = samples <= 1.0 ? 0.0 : 2.0 / ( samples - 1.0 );\n\tfloat uvStart = samples <= 1.0 ? 0.0 : - 1.0;\n\tfor ( float i = 0.0; i < samples; i ++ ) {\n\t\tfloat uvOffset = uvStart + i * uvStride;\n\t\t#ifdef HORIZONTAL_PASS\n\t\t\tvec2 distribution = textureLod( shadow_pass, ( gl_FragCoord.xy + vec2( uvOffset, 0.0 ) * radius ) / resolution, 0.0 ).rg;\n\t\t\tmean += distribution.x;\n\t\t\tsquared_mean += distribution.y * distribution.y + distribution.x * distribution.x;\n\t\t#else\n\t\t\tfloat depth = textureLod( shadow_pass, ( gl_FragCoord.xy + vec2( 0.0, uvOffset ) * radius ) / resolution, 0.0 ).r;\n\t\t\tmean += depth;\n\t\t\tsquared_mean += depth * depth;\n\t\t#endif\n\t}\n\tmean = mean / samples;\n\tsquared_mean = squared_mean / samples;\n\tfloat std_dev = sqrt( max( 0.0, squared_mean - mean * mean ) );\n\tgl_FragColor = vec4( mean, std_dev, 0.0, 1.0 );\n}";
 
 const _cubeDirections = [
 	/*@__PURE__*/ new Vector3( 1, 0, 0 ), /*@__PURE__*/ new Vector3( -1, 0, 0 ), /*@__PURE__*/ new Vector3( 0, 1, 0 ),
@@ -78249,31 +79177,36 @@ function WebGLState( gl, extensions ) {
 
 	function bindFramebuffer( target, framebuffer ) {
 
-		if ( currentBoundFramebuffers[ target ] !== framebuffer ) {
+		if ( target === gl.FRAMEBUFFER ) {
 
-			gl.bindFramebuffer( target, framebuffer );
+			// binding gl.FRAMEBUFFER updates both gl.READ_FRAMEBUFFER and gl.DRAW_FRAMEBUFFER
 
-			currentBoundFramebuffers[ target ] = framebuffer;
+			if ( currentBoundFramebuffers[ gl.DRAW_FRAMEBUFFER ] === framebuffer && currentBoundFramebuffers[ gl.READ_FRAMEBUFFER ] === framebuffer ) return false;
 
-			// gl.DRAW_FRAMEBUFFER is equivalent to gl.FRAMEBUFFER
+			gl.bindFramebuffer( gl.FRAMEBUFFER, framebuffer );
 
-			if ( target === gl.DRAW_FRAMEBUFFER ) {
-
-				currentBoundFramebuffers[ gl.FRAMEBUFFER ] = framebuffer;
-
-			}
-
-			if ( target === gl.FRAMEBUFFER ) {
-
-				currentBoundFramebuffers[ gl.DRAW_FRAMEBUFFER ] = framebuffer;
-
-			}
+			currentBoundFramebuffers[ gl.DRAW_FRAMEBUFFER ] = framebuffer;
+			currentBoundFramebuffers[ gl.READ_FRAMEBUFFER ] = framebuffer;
 
 			return true;
 
 		}
 
-		return false;
+		if ( currentBoundFramebuffers[ target ] === framebuffer ) return false;
+
+		gl.bindFramebuffer( target, framebuffer );
+
+		currentBoundFramebuffers[ target ] = framebuffer;
+
+		return true;
+
+	}
+
+	function getBoundFramebuffer( target ) {
+
+		if ( target === gl.FRAMEBUFFER ) target = gl.DRAW_FRAMEBUFFER;
+
+		return currentBoundFramebuffers[ target ] || null;
 
 	}
 
@@ -79094,6 +80027,7 @@ function WebGLState( gl, extensions ) {
 		disable: disable,
 
 		bindFramebuffer: bindFramebuffer,
+		getBoundFramebuffer: getBoundFramebuffer,
 		drawBuffers: drawBuffers,
 
 		useProgram: useProgram,
@@ -79243,6 +80177,12 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 	}
 
 	function textureNeedsGenerateMipmaps( texture ) {
+
+		if ( texture.type === (/* inlined export .FloatType */1015) && ( extensions.has( 'OES_texture_float_linear' ) === false || extensions.has( 'EXT_color_buffer_float' ) === false ) ) {
+
+			return false;
+
+		}
 
 		return texture.generateMipmaps;
 
@@ -79858,11 +80798,19 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 	function setTextureParameters( textureType, texture ) {
 
-		if ( texture.type === (/* inlined export .FloatType */1015) && extensions.has( 'OES_texture_float_linear' ) === false &&
-			( texture.magFilter === (/* inlined export .LinearFilter */1006) || texture.magFilter === (/* inlined export .LinearMipmapNearestFilter */1007) || texture.magFilter === (/* inlined export .NearestMipmapLinearFilter */1005) || texture.magFilter === (/* inlined export .LinearMipmapLinearFilter */1008) ||
-			texture.minFilter === (/* inlined export .LinearFilter */1006) || texture.minFilter === (/* inlined export .LinearMipmapNearestFilter */1007) || texture.minFilter === (/* inlined export .NearestMipmapLinearFilter */1005) || texture.minFilter === (/* inlined export .LinearMipmapLinearFilter */1008) ) ) {
+		let magFilter = texture.magFilter;
+		let minFilter = texture.minFilter;
 
-			warn( 'WebGLRenderer: Unable to use linear filtering with floating point textures. OES_texture_float_linear not supported on this device.' );
+		if ( texture.type === (/* inlined export .FloatType */1015) && texture.format !== (/* inlined export .DepthFormat */1026) && texture.format !== (/* inlined export .DepthStencilFormat */1027) && extensions.has( 'OES_texture_float_linear' ) === false ) {
+
+			if ( magFilter !== (/* inlined export .NearestFilter */1003) || ( minFilter !== (/* inlined export .NearestFilter */1003) && minFilter !== (/* inlined export .NearestMipmapNearestFilter */1004) ) ) {
+
+				warnOnce( 'WebGLRenderer: Unable to use linear filtering with floating point textures. OES_texture_float_linear not supported on this device. Falling back to nearest filtering.' );
+
+			}
+
+			magFilter = (/* inlined export .NearestFilter */1003);
+			minFilter = ( minFilter !== (/* inlined export .NearestFilter */1003) && minFilter !== (/* inlined export .LinearFilter */1006) && texture.mipmaps.length > 0 ) ? (/* inlined export .NearestMipmapNearestFilter */1004) : (/* inlined export .NearestFilter */1003);
 
 		}
 
@@ -79875,8 +80823,8 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 		}
 
-		_gl.texParameteri( textureType, _gl.TEXTURE_MAG_FILTER, filterToGL[ texture.magFilter ] );
-		_gl.texParameteri( textureType, _gl.TEXTURE_MIN_FILTER, filterToGL[ texture.minFilter ] );
+		_gl.texParameteri( textureType, _gl.TEXTURE_MAG_FILTER, filterToGL[ magFilter ] );
+		_gl.texParameteri( textureType, _gl.TEXTURE_MIN_FILTER, filterToGL[ minFilter ] );
 
 		if ( texture.compareFunction ) {
 
@@ -80452,16 +81400,13 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 			} else if ( texture.isHTMLTexture ) {
 
-				if ( 'texElementImage2D' in _gl ) {
+				if ( typeof _gl.texElementSubImage2D === 'function' ) {
 
 					const canvas = _gl.canvas;
 
-					// Ensure the canvas supports HTML-in-Canvas and the element is a child.
-					if ( ! canvas.hasAttribute( 'layoutsubtree' ) ) {
-
-						canvas.setAttribute( 'layoutsubtree', 'true' );
-
-					}
+					// Ensure the canvas supports HTML-in-Canvas and the element is a drawable child.
+					if ( canvas.getAttribute( 'content' ) !== 'drawable' ) canvas.setAttribute( 'content', 'drawable' );
+					if ( ! image.hasAttribute( 'drawable' ) ) image.setAttribute( 'drawable', '' );
 
 					if ( image.parentNode !== canvas ) {
 
@@ -80491,24 +81436,41 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 					}
 
-					if ( _gl.texElementImage2D.length === 3 ) {
+					// The snapshot is copied into existing storage, sized to the element snapshot.
 
-						// Chrome 150+
+					let size;
 
-						_gl.texElementImage2D( _gl.TEXTURE_2D, _gl.RGBA8, image );
+					try {
 
-					} else {
+						size = canvas.getElementImageDefaultSize( image );
 
-						// Chrome 138 - 149
+					} catch ( e ) {
 
-						const level = 0;
-						const internalFormat = _gl.RGBA;
-						const srcFormat = _gl.RGBA;
-						const srcType = _gl.UNSIGNED_BYTE;
+						if ( e.name !== 'InvalidStateError' ) throw e;
 
-						_gl.texElementImage2D( _gl.TEXTURE_2D, level, internalFormat, srcFormat, srcType, image );
+						// No paint record yet. The texture stays marked for upload and is retried next frame.
+						canvas.requestPaint();
+						return;
 
 					}
+
+					// Default sizes are fractional, whereas the copy is rounded up.
+					const width = Math.ceil( size.width );
+					const height = Math.ceil( size.height );
+
+					if ( width === 0 || height === 0 ) return;
+
+					// Allocate only on first upload or when the size changes; re-allocating resets the contents.
+					if ( allocateMemory || textureProperties.__width !== width || textureProperties.__height !== height ) {
+
+						state.texImage2D( _gl.TEXTURE_2D, 0, _gl.RGBA8, width, height, 0, _gl.RGBA, _gl.UNSIGNED_BYTE, null );
+						textureProperties.__width = width;
+						textureProperties.__height = height;
+
+					}
+
+					// The destination size makes the copy fill the texture regardless of the canvas size.
+					_gl.texElementSubImage2D( _gl.TEXTURE_2D, 0, 0, 0, image, { width, height } );
 
 					_gl.texParameteri( _gl.TEXTURE_2D, _gl.TEXTURE_MIN_FILTER, _gl.LINEAR );
 					_gl.texParameteri( _gl.TEXTURE_2D, _gl.TEXTURE_WRAP_S, _gl.CLAMP_TO_EDGE );
@@ -81960,7 +82922,8 @@ class WebXRDepthSensing {
 		this.texture = null;
 
 		/**
-		 * A plane mesh for visualizing the depth texture.
+		 * A plane mesh that writes the depth of the user's environment into the
+		 * depth buffer so real-world surfaces occlude virtual objects.
 		 *
 		 * @type {?Mesh}
 		 */
@@ -82008,10 +82971,11 @@ class WebXRDepthSensing {
 	}
 
 	/**
-	 * Returns a plane mesh that visualizes the depth texture.
+	 * Returns a plane mesh that writes the depth of the user's environment into the
+	 * depth buffer so real-world surfaces occlude virtual objects.
 	 *
 	 * @param {ArrayCamera} cameraXR - The XR camera.
-	 * @return {?Mesh} The plane mesh.
+	 * @return {?Mesh} The plane mesh. Returns `null` if no depth texture is available.
 	 */
 	getMesh( cameraXR ) {
 
@@ -82075,7 +83039,7 @@ class WebXRDepthSensing {
 class WebXRManager extends EventDispatcher {
 
 	/**
-	 * Constructs a new WebGL renderer.
+	 * Constructs a new XR manager.
 	 *
 	 * @param {WebGLRenderer} renderer - The renderer.
 	 * @param {WebGL2RenderingContext} gl - The rendering context.
@@ -82186,8 +83150,8 @@ class WebXRManager extends EventDispatcher {
 
 		/**
 		 * Returns a group representing the `grip` space of the XR controller.
-		 * Use this space for visualizing 3D objects that support the user in pointing
-		 * tasks like UI interaction.
+		 * Use this space for visualizing 3D objects held in the user's hand, like
+		 * a model of the controller.
 		 *
 		 * Note: If you want to show something in the user's hand AND offer a
 		 * pointing ray at the same time, you'll want to attached the handheld object
@@ -82216,8 +83180,8 @@ class WebXRManager extends EventDispatcher {
 
 		/**
 		 * Returns a group representing the `hand` space of the XR controller.
-		 * Use this space for visualizing 3D objects that support the user in pointing
-		 * tasks like UI interaction.
+		 * Use this space for visualizing the user's tracked hand. The group's `joints`
+		 * property holds a group for each hand joint.
 		 *
 		 * @param {number} index - The index of the controller.
 		 * @return {Group} A group representing the `hand` space.
@@ -82876,7 +83840,7 @@ class WebXRManager extends EventDispatcher {
 		 *
 		 * See {@link WebXRDepthSensing#getMesh}.
 		 *
-		 * @return {Mesh} The depth sensing mesh.
+		 * @return {?Mesh} The depth sensing mesh. Returns `null` if depth sensing is not available.
 		 */
 		this.getDepthSensingMesh = function () {
 
@@ -82885,7 +83849,7 @@ class WebXRManager extends EventDispatcher {
 		};
 
 		/**
-		 * Retrieves an opaque texture from the view-aligned {@link XRCamera}.
+		 * Retrieves an opaque texture from the view-aligned `XRCamera` (e.g. `view.camera` of an `XRView`).
 		 * Only available during the current animation loop.
 		 *
 		 * @param {XRCamera} xrCamera - The camera to query.
@@ -84270,7 +85234,7 @@ class WebGLRenderer {
 
 		const uintClearColor = new Uint32Array( 4 );
 		const intClearColor = new Int32Array( 4 );
-		const lightProbeGridUniforms = { textures: [], min: [], max: [], resolution: [] };
+		const lightProbeGridUniforms = { textures: [], min: [], max: [], resolution: [], intensity: [] };
 
 		let currentRenderList = null;
 		let currentRenderState = null;
@@ -84411,6 +85375,9 @@ class WebGLRenderer {
 		/**
 		 * The tone mapping technique of the renderer.
 		 *
+		 * Tone mapping is only applied when rendering to the screen or into an XR render target.
+		 * When a custom render target is set, the output is not tone mapped.
+		 *
 		 * @type {(NoToneMapping|LinearToneMapping|ReinhardToneMapping|CineonToneMapping|ACESFilmicToneMapping|CustomToneMapping|AgXToneMapping|NeutralToneMapping)}
 		 * @default NoToneMapping
 		 */
@@ -84538,7 +85505,7 @@ class WebGLRenderer {
 			};
 
 			// OffscreenCanvas does not have setAttribute, see #22811
-			if ( 'setAttribute' in canvas ) canvas.setAttribute( 'data-engine', `three.js r${(/* inlined export .REVISION */"187")}` );
+			if ( 'setAttribute' in canvas ) canvas.setAttribute( 'data-engine', `three.js r${(/* inlined export .REVISION */"188")}` );
 
 			// event listeners must be registered before WebGL context is created, see #12753
 			canvas.addEventListener( 'webglcontextlost', onContextLost, false );
@@ -84780,7 +85747,7 @@ class WebGLRenderer {
 		 */
 		this.setPixelRatio = function ( value ) {
 
-			if ( value === undefined ) return;
+			if ( value === undefined || value === _pixelRatio ) return;
 
 			_pixelRatio = value;
 
@@ -84876,6 +85843,12 @@ class WebGLRenderer {
 			canvas.width = Math.floor( width * pixelRatio );
 			canvas.height = Math.floor( height * pixelRatio );
 
+			if ( output !== null ) {
+
+				output.setSize( canvas.width, canvas.height );
+
+			}
+
 			this.setViewport( 0, 0, width, height );
 
 		};
@@ -84914,10 +85887,10 @@ class WebGLRenderer {
 		};
 
 		/**
-		 * Returns the current viewport definition.
+		 * Returns the current viewport definition in physical pixels.
 		 *
-		 * @param {Vector2} target - The method writes the result in this target object.
-		 * @return {Vector2} The current viewport definition.
+		 * @param {Vector4} target - The method writes the result in this target object.
+		 * @return {Vector4} The current viewport definition.
 		 */
 		this.getCurrentViewport = function ( target ) {
 
@@ -85039,7 +86012,7 @@ class WebGLRenderer {
 		 * Sets a custom transparent sort function for the render lists. Pass `null`
 		 * to use the default `reversePainterSortStable` function.
 		 *
-		 * @param {?Function} method - The opaque sort function.
+		 * @param {?Function} method - The transparent sort function.
 		 */
 		this.setTransparentSort = function ( method ) {
 
@@ -85064,7 +86037,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the clear color and alpha.
 		 *
-		 * @param {Color} color - The clear color.
+		 * @param {(number|Color|string)} color - The clear color.
 		 * @param {number} [alpha=1] - The clear alpha.
 		 */
 		this.setClearColor = function () {
@@ -85230,6 +86203,8 @@ class WebGLRenderer {
 			canvas.removeEventListener( 'webglcontextrestored', onContextRestore, false );
 			canvas.removeEventListener( 'webglcontextcreationerror', onContextCreationError, false );
 
+			if ( output !== null ) output.dispose();
+
 			background.dispose();
 			renderLists.dispose();
 			renderStates.dispose();
@@ -85324,7 +86299,7 @@ class WebGLRenderer {
 
 				} );
 
-				if ( material.isShaderMaterial ) {
+				if ( material.isShaderMaterial || material.isNodeMaterial ) {
 
 					programCache.releaseShaderCache( material );
 
@@ -86437,7 +87412,6 @@ class WebGLRenderer {
 				// wire up the material to this renderer's lighting state
 
 				uniforms.ambientLightColor.value = lights.state.ambient;
-				uniforms.lightProbe.value = lights.state.probe;
 				uniforms.sunLights.value = lights.state.sun;
 				uniforms.sunLightShadows.value = lights.state.sunShadow;
 				uniforms.directionalLights.value = lights.state.directional;
@@ -86940,6 +87914,7 @@ class WebGLRenderer {
 						grids.min[ count ] = grid.boundingBox.min;
 						grids.max[ count ] = grid.boundingBox.max;
 						grids.resolution[ count ] = grid.resolution;
+						grids.intensity[ count ] = grid.intensity;
 						count ++;
 
 					}
@@ -86950,6 +87925,7 @@ class WebGLRenderer {
 					m_uniforms.probesMin.value = grids.min;
 					m_uniforms.probesMax.value = grids.max;
 					m_uniforms.probesResolution.value = grids.resolution;
+					m_uniforms.probesIntensity.value = grids.intensity;
 
 				}
 
@@ -87002,7 +87978,6 @@ class WebGLRenderer {
 		function markUniformsLightsNeedsUpdate( uniforms, value ) {
 
 			uniforms.ambientLightColor.needsUpdate = value;
-			uniforms.lightProbe.needsUpdate = value;
 
 			uniforms.sunLights.needsUpdate = value;
 			uniforms.sunLightShadows.needsUpdate = value;
@@ -87209,8 +88184,8 @@ class WebGLRenderer {
 
 			} else {
 
-				_currentViewport.copy( _viewport ).multiplyScalar( _pixelRatio ).floor();
-				_currentScissor.copy( _scissor ).multiplyScalar( _pixelRatio ).floor();
+				_currentViewport.copy( _viewport ).multiplyScalar( _pixelRatio ).round();
+				_currentScissor.copy( _scissor ).multiplyScalar( _pixelRatio ).round();
 				_currentScissorTest = _scissorTest;
 
 			}
@@ -87283,7 +88258,8 @@ class WebGLRenderer {
 		}
 
 		/**
-		 * Reads the pixel data from the given render target into the given buffer.
+		 * Reads the pixel data from the given render target into the given buffer. The origin
+		 * of the copy region is relative to the lower left corner of the render target.
 		 *
 		 * @param {WebGLRenderTarget} renderTarget - The render target to read from.
 		 * @param {number} x - The `x` coordinate of the copy region's origin.
@@ -87309,14 +88285,16 @@ class WebGLRenderer {
 
 				framebuffer = framebuffer[ activeCubeFaceIndex ];
 
-				// Custom mip chains store one framebuffer per level; read level 0.
-				if ( Array.isArray( framebuffer ) ) framebuffer = framebuffer[ 0 ];
-
 			}
+
+			// Custom mip chains store one framebuffer per level; read level 0.
+			if ( Array.isArray( framebuffer ) ) framebuffer = framebuffer[ 0 ];
 
 			if ( framebuffer ) {
 
-				state.bindFramebuffer( _gl.FRAMEBUFFER, framebuffer );
+				const currentFramebuffer = state.getBoundFramebuffer( _gl.READ_FRAMEBUFFER );
+
+				state.bindFramebuffer( _gl.READ_FRAMEBUFFER, framebuffer );
 
 				try {
 
@@ -87354,10 +88332,7 @@ class WebGLRenderer {
 
 				} finally {
 
-					// restore framebuffer of current render target if necessary
-
-					const framebuffer = ( _currentRenderTarget !== null ) ? properties.get( _currentRenderTarget ).__webglFramebuffer : null;
-					state.bindFramebuffer( _gl.FRAMEBUFFER, framebuffer );
+					state.bindFramebuffer( _gl.READ_FRAMEBUFFER, currentFramebuffer );
 
 				}
 
@@ -87394,18 +88369,19 @@ class WebGLRenderer {
 
 				framebuffer = framebuffer[ activeCubeFaceIndex ];
 
-				// Custom mip chains store one framebuffer per level; read level 0.
-				if ( Array.isArray( framebuffer ) ) framebuffer = framebuffer[ 0 ];
-
 			}
+
+			// Custom mip chains store one framebuffer per level; read level 0.
+			if ( Array.isArray( framebuffer ) ) framebuffer = framebuffer[ 0 ];
 
 			if ( framebuffer ) {
 
 				// the following if statement ensures valid read requests (no out-of-bounds pixels, see #8604)
 				if ( ( x >= 0 && x <= ( renderTarget.width - width ) ) && ( y >= 0 && y <= ( renderTarget.height - height ) ) ) {
 
-					// set the active frame buffer to the one we want to read
-					state.bindFramebuffer( _gl.FRAMEBUFFER, framebuffer );
+					const currentFramebuffer = state.getBoundFramebuffer( _gl.READ_FRAMEBUFFER );
+
+					state.bindFramebuffer( _gl.READ_FRAMEBUFFER, framebuffer );
 
 					const texture = renderTarget.textures[ textureIndex ];
 					const textureFormat = texture.format;
@@ -87436,9 +88412,7 @@ class WebGLRenderer {
 					_gl.readPixels( x, y, width, height, utils.convert( textureFormat ), utils.convert( textureType ), 0 );
 					_gl.bindBuffer( _gl.PIXEL_PACK_BUFFER, null );
 
-					// reset the frame buffer to the currently set buffer before waiting
-					const currFramebuffer = _currentRenderTarget !== null ? properties.get( _currentRenderTarget ).__webglFramebuffer : null;
-					state.bindFramebuffer( _gl.FRAMEBUFFER, currFramebuffer );
+					state.bindFramebuffer( _gl.READ_FRAMEBUFFER, currentFramebuffer );
 
 					// check if the commands have finished every 8 ms
 					const sync = _gl.fenceSync( _gl.SYNC_GPU_COMMANDS_COMPLETE, 0 );
@@ -87484,6 +88458,8 @@ class WebGLRenderer {
 
 			textures.setTexture2D( texture, 0 );
 
+			state.activeTexture( _gl.TEXTURE0 ); // see #33153
+
 			_gl.copyTexSubImage2D( _gl.TEXTURE_2D, level, 0, 0, x, y, width, height );
 
 			state.unbindTexture();
@@ -87522,8 +88498,8 @@ class WebGLRenderer {
 			} else {
 
 				const levelScale = Math.pow( 2, - srcLevel );
-				width = Math.floor( image.width * levelScale );
-				height = Math.floor( image.height * levelScale );
+				width = Math.floor( srcTexture.width * levelScale );
+				height = Math.floor( srcTexture.height * levelScale );
 				if ( srcTexture.isDataArrayTexture ) {
 
 					depth = image.depth;
@@ -87693,7 +88669,7 @@ class WebGLRenderer {
 
 					} else if ( dstTexture.isCompressedArrayTexture ) {
 
-						_gl.compressedTexSubImage3D( glTarget, dstLevel, dstX, dstY, dstZ, width, height, depth, glFormat, image.data );
+						_gl.compressedTexSubImage3D( glTarget, dstLevel, dstX, dstY, dstZ, image.width, image.height, depth, glFormat, image.data );
 
 					} else {
 
@@ -87829,6 +88805,9 @@ class WebGLRenderer {
 	/**
 	 * Defines the output color space of the renderer.
 	 *
+	 * The output color space is only applied when rendering to the screen or into an XR render
+	 * target. When a custom render target is set, the output is in the working color space.
+	 *
 	 * @type {SRGBColorSpace|LinearSRGBColorSpace}
 	 * @default SRGBColorSpace
 	 */
@@ -87850,7 +88829,7 @@ class WebGLRenderer {
 
 }
 
-;
+
 
 ;// ./node_modules/use-sync-external-store/shim/with-selector.js
 with_selector_namespaceFn();
@@ -88177,7 +89156,7 @@ function N() {
     t.connected = !1, t.sync(!0);
   }), [t]), t.Bridge;
 }
-;
+
 //# sourceMappingURL=index.js.map
 
 // EXTERNAL MODULE: ./node_modules/scheduler/index.js
@@ -88228,7 +89207,7 @@ function Gate({
   promise,
   onSettled
 }) {
-  ;(react_namespaceFn().use)(promise);
+  (react_namespaceFn().use)(promise);
   useIsomorphicLayoutEffect(onSettled, [onSettled]);
   return null;
 }
@@ -97270,10 +98249,10 @@ function createPointerEvents(store) {
   };
 }
 
-;
+
 
 ;// ./node_modules/react-use-measure/dist/index.js
-function dist_g(n,t){let o;return(...i)=>{window.clearTimeout(o),o=window.setTimeout(()=>n(...i),t)}}function j({debounce:n,scroll:t,polyfill:o,offsetSize:i}={debounce:0,scroll:!1,offsetSize:!1}){const a=o||(typeof window=="undefined"?class{}:window.ResizeObserver);if(!a)throw new Error("This browser does not support ResizeObserver out of the box. See: https://github.com/react-spring/react-use-measure/#resize-observer-polyfills");const[c,h]=(0,react_namespaceFn().useState)({left:0,top:0,width:0,height:0,bottom:0,right:0,x:0,y:0}),e=(0,react_namespaceFn().useRef)({element:null,scrollContainers:null,resizeObserver:null,lastBounds:c,orientationHandler:null}),d=n?typeof n=="number"?n:n.scroll:null,f=n?typeof n=="number"?n:n.resize:null,w=(0,react_namespaceFn().useRef)(!1);(0,react_namespaceFn().useEffect)(()=>(w.current=!0,()=>void(w.current=!1)));const[z,m,s]=(0,react_namespaceFn().useMemo)(()=>{const r=()=>{if(!e.current.element)return;const{left:y,top:C,width:H,height:O,bottom:S,right:x,x:B,y:R}=e.current.element.getBoundingClientRect(),l={left:y,top:C,width:H,height:O,bottom:S,right:x,x:B,y:R};e.current.element instanceof HTMLElement&&i&&(l.height=e.current.element.offsetHeight,l.width=e.current.element.offsetWidth),Object.freeze(l),w.current&&!D(e.current.lastBounds,l)&&h(e.current.lastBounds=l)};return[r,f?dist_g(r,f):r,d?dist_g(r,d):r]},[h,i,d,f]);function v(){e.current.scrollContainers&&(e.current.scrollContainers.forEach(r=>r.removeEventListener("scroll",s,!0)),e.current.scrollContainers=null),e.current.resizeObserver&&(e.current.resizeObserver.disconnect(),e.current.resizeObserver=null),e.current.orientationHandler&&("orientation"in screen&&"removeEventListener"in screen.orientation?screen.orientation.removeEventListener("change",e.current.orientationHandler):"onorientationchange"in window&&window.removeEventListener("orientationchange",e.current.orientationHandler))}function b(){e.current.element&&(e.current.resizeObserver=new a(s),e.current.resizeObserver.observe(e.current.element),t&&e.current.scrollContainers&&e.current.scrollContainers.forEach(r=>r.addEventListener("scroll",s,{capture:!0,passive:!0})),e.current.orientationHandler=()=>{s()},"orientation"in screen&&"addEventListener"in screen.orientation?screen.orientation.addEventListener("change",e.current.orientationHandler):"onorientationchange"in window&&window.addEventListener("orientationchange",e.current.orientationHandler))}const L=r=>{!r||r===e.current.element||(v(),e.current.element=r,e.current.scrollContainers=dist_E(r),b())};return X(s,!!t),W(m),(0,react_namespaceFn().useEffect)(()=>{v(),b()},[t,s,m]),(0,react_namespaceFn().useEffect)(()=>v,[]),[L,c,z]}function W(n){;(0,react_namespaceFn().useEffect)(()=>{const t=n;return window.addEventListener("resize",t),()=>void window.removeEventListener("resize",t)},[n])}function X(n,t){;(0,react_namespaceFn().useEffect)(()=>{if(t){const o=n;return window.addEventListener("scroll",o,{capture:!0,passive:!0}),()=>void window.removeEventListener("scroll",o,!0)}},[n,t])}function dist_E(n){const t=[];if(!n||n===document.body)return t;const{overflow:o,overflowX:i,overflowY:a}=window.getComputedStyle(n);return[o,i,a].some(c=>c==="auto"||c==="scroll")&&t.push(n),[...t,...dist_E(n.parentElement)]}const k=["x","y","top","bottom","left","right","width","height"],D=(n,t)=>k.every(o=>n[o]===t[o]);
+function dist_g(n,t){let o;return(...i)=>{window.clearTimeout(o),o=window.setTimeout(()=>n(...i),t)}}function j({debounce:n,scroll:t,polyfill:o,offsetSize:i}={debounce:0,scroll:!1,offsetSize:!1}){const a=o||(typeof window=="undefined"?class{}:window.ResizeObserver);if(!a)throw new Error("This browser does not support ResizeObserver out of the box. See: https://github.com/react-spring/react-use-measure/#resize-observer-polyfills");const[c,h]=(0,react_namespaceFn().useState)({left:0,top:0,width:0,height:0,bottom:0,right:0,x:0,y:0}),e=(0,react_namespaceFn().useRef)({element:null,scrollContainers:null,resizeObserver:null,lastBounds:c,orientationHandler:null}),d=n?typeof n=="number"?n:n.scroll:null,f=n?typeof n=="number"?n:n.resize:null,w=(0,react_namespaceFn().useRef)(!1);(0,react_namespaceFn().useEffect)(()=>(w.current=!0,()=>void(w.current=!1)));const[z,m,s]=(0,react_namespaceFn().useMemo)(()=>{const r=()=>{if(!e.current.element)return;const{left:y,top:C,width:H,height:O,bottom:S,right:x,x:B,y:R}=e.current.element.getBoundingClientRect(),l={left:y,top:C,width:H,height:O,bottom:S,right:x,x:B,y:R};e.current.element instanceof HTMLElement&&i&&(l.height=e.current.element.offsetHeight,l.width=e.current.element.offsetWidth),Object.freeze(l),w.current&&!D(e.current.lastBounds,l)&&h(e.current.lastBounds=l)};return[r,f?dist_g(r,f):r,d?dist_g(r,d):r]},[h,i,d,f]);function v(){e.current.scrollContainers&&(e.current.scrollContainers.forEach(r=>r.removeEventListener("scroll",s,!0)),e.current.scrollContainers=null),e.current.resizeObserver&&(e.current.resizeObserver.disconnect(),e.current.resizeObserver=null),e.current.orientationHandler&&("orientation"in screen&&"removeEventListener"in screen.orientation?screen.orientation.removeEventListener("change",e.current.orientationHandler):"onorientationchange"in window&&window.removeEventListener("orientationchange",e.current.orientationHandler))}function b(){e.current.element&&(e.current.resizeObserver=new a(s),e.current.resizeObserver.observe(e.current.element),t&&e.current.scrollContainers&&e.current.scrollContainers.forEach(r=>r.addEventListener("scroll",s,{capture:!0,passive:!0})),e.current.orientationHandler=()=>{s()},"orientation"in screen&&"addEventListener"in screen.orientation?screen.orientation.addEventListener("change",e.current.orientationHandler):"onorientationchange"in window&&window.addEventListener("orientationchange",e.current.orientationHandler))}const L=r=>{!r||r===e.current.element||(v(),e.current.element=r,e.current.scrollContainers=dist_E(r),b())};return X(s,!!t),W(m),(0,react_namespaceFn().useEffect)(()=>{v(),b()},[t,s,m]),(0,react_namespaceFn().useEffect)(()=>v,[]),[L,c,z]}function W(n){(0,react_namespaceFn().useEffect)(()=>{const t=n;return window.addEventListener("resize",t),()=>void window.removeEventListener("resize",t)},[n])}function X(n,t){(0,react_namespaceFn().useEffect)(()=>{if(t){const o=n;return window.addEventListener("scroll",o,{capture:!0,passive:!0}),()=>void window.removeEventListener("scroll",o,!0)}},[n,t])}function dist_E(n){const t=[];if(!n||n===document.body)return t;const{overflow:o,overflowX:i,overflowY:a}=window.getComputedStyle(n);return[o,i,a].some(c=>c==="auto"||c==="scroll")&&t.push(n),[...t,...dist_E(n.parentElement)]}const k=["x","y","top","bottom","left","right","width","height"],D=(n,t)=>k.every(o=>n[o]===t[o]);
 //# sourceMappingURL=index.js.map
 
 ;// ./node_modules/@react-three/fiber/dist/react-three-fiber.esm.js
@@ -97476,7 +98455,7 @@ function Canvas(props) {
   });
 }
 
-;
+
 
 // EXTERNAL MODULE: ./node_modules/remotion/dist/esm/no-react.mjs
 var no_react = __webpack_require__(9382);
@@ -97544,16 +98523,83 @@ var Scale = ({
   }, [setSize, width, height, set]);
   return null;
 };
-var ManualFrameRenderer = ({ onRendered }) => {
-  const { advance } = useThree();
+var ManualFrameRenderer = ({
+  children,
+  onSceneCreated,
+  onRendered
+}) => {
+  const { advance, get, set } = useThree();
   const frame = (0,esm/* useCurrentFrame */.UC)();
+  const { delayRender, continueRender, cancelRender } = (0,esm/* useDelayRender */.dB)();
+  const notified = (0,react_namespaceFn().useRef)(false);
+  const [initialized, setInitialized] = (0,react_namespaceFn().useState)(false);
+  const pending = (0,react_namespaceFn().useRef)(null);
+  const drawing = (0,react_namespaceFn().useRef)(false);
+  const awaitingFrameEffect = (0,react_namespaceFn().useRef)(true);
+  const draw = (0,react_namespaceFn().useCallback)(() => {
+    const handle = pending.current;
+    pending.current = null;
+    drawing.current = true;
+    try {
+      advance(performance.now());
+    } catch (error) {
+      cancelRender(error);
+    } finally {
+      drawing.current = false;
+      if (handle !== null) {
+        continueRender(handle);
+      }
+    }
+  }, [advance, cancelRender, continueRender]);
+  (0,react_namespaceFn().useLayoutEffect)(() => {
+    awaitingFrameEffect.current = true;
+  }, [frame]);
+  (0,react_namespaceFn().useLayoutEffect)(() => {
+    const originalInvalidate = get().invalidate;
+    let mounted = true;
+    const invalidate = () => {
+      if (!mounted || drawing.current || pending.current !== null) {
+        return;
+      }
+      const handle = delayRender("Waiting for an invalidated Three.js scene");
+      pending.current = handle;
+      queueMicrotask(() => {
+        if (pending.current === handle && !awaitingFrameEffect.current) {
+          draw();
+        }
+      });
+    };
+    set({ invalidate });
+    setInitialized(true);
+    return () => {
+      mounted = false;
+      set({ invalidate: originalInvalidate });
+      if (pending.current !== null) {
+        continueRender(pending.current);
+        pending.current = null;
+      }
+    };
+  }, [continueRender, delayRender, draw, get, set]);
+  (0,react_namespaceFn().useLayoutEffect)(() => {
+    if (initialized && !notified.current) {
+      notified.current = true;
+      onSceneCreated?.(get());
+    }
+  }, [get, initialized, onSceneCreated]);
   (0,react_namespaceFn().useEffect)(() => {
-    advance(performance.now());
+    if (!initialized) {
+      return;
+    }
+    awaitingFrameEffect.current = false;
+    draw();
     onRendered();
-  }, [frame, advance, onRendered]);
-  return null;
+  }, [frame, draw, initialized, onRendered]);
+  return initialized ? children : null;
 };
-var ThreeCanvasContent = (props) => {
+var createThreeCanvasContent = ({
+  FrameRenderer,
+  gl
+}) => (react_namespaceFn().forwardRef)((props, ref) => {
   const {
     children,
     width,
@@ -97562,12 +98608,10 @@ var ThreeCanvasContent = (props) => {
     resize,
     frameloop,
     onCreated,
-    FrameRenderer,
-    advanceOnCreated,
-    documentationLink: _,
+    gl: canvasGl,
     ...rest
   } = props;
-  const { isRendering } = (0,esm/* useRemotionEnvironment */.OK)();
+  const { isRendering, isClientSideRendering } = (0,esm/* useRemotionEnvironment */.OK)();
   const { delayRender, continueRender } = (0,esm/* useDelayRender */.dB)();
   const contexts = esm.Internals.useRemotionContexts();
   const videoEnabled = esm.Internals.useVideoEnabled();
@@ -97589,24 +98633,34 @@ var ThreeCanvasContent = (props) => {
   const frameDelayHandle = (0,react_namespaceFn().useRef)(null);
   validateDimension(width, "width", "of the <ThreeCanvas /> component");
   validateDimension(height, "height", "of the <ThreeCanvas /> component");
+  const renderer = (react_namespaceFn().useMemo)(() => {
+    const options = gl ?? canvasGl;
+    if (!isClientSideRendering || typeof options === "function" || options && "render" in options) {
+      return options;
+    }
+    if (options && "preserveDrawingBuffer" in options && options.preserveDrawingBuffer !== undefined) {
+      return options;
+    }
+    return { ...options, preserveDrawingBuffer: true };
+  }, [canvasGl, isClientSideRendering]);
   const actualStyle = {
     width,
     height,
     ...style
   };
+  const deferOnCreated = isRendering && videoEnabled && FrameRenderer === ManualFrameRenderer;
   const remotion_onCreated = (0,react_namespaceFn().useCallback)((state) => {
-    if (isRendering && videoEnabled && advanceOnCreated) {
-      state.advance(performance.now());
-    }
     created.current = true;
     if (createdHold.current !== null) {
       continueRender(createdHold.current);
       createdHold.current = null;
     }
-    onCreated?.(state);
-  }, [onCreated, continueRender, isRendering, videoEnabled, advanceOnCreated]);
+    if (!deferOnCreated) {
+      onCreated?.(state);
+    }
+  }, [deferOnCreated, onCreated, continueRender]);
   (0,react_namespaceFn().useLayoutEffect)(() => {
-    if (!isRendering || !videoEnabled || frame === 0) {
+    if (!isRendering || !videoEnabled) {
       return;
     }
     frameDelayHandle.current = delayRender(`Waiting for R3F to render frame ${frame}`);
@@ -97624,6 +98678,8 @@ var ThreeCanvasContent = (props) => {
   }, [continueRender]);
   return /* @__PURE__ */ (0,jsx_runtime.jsx)(SuspenseLoader, {
     children: /* @__PURE__ */ (0,jsx_runtime.jsxs)(Canvas, {
+      ref,
+      gl: renderer,
       style: actualStyle,
       ...rest,
       resize: { offsetSize: true, ...resize },
@@ -97634,92 +98690,28 @@ var ThreeCanvasContent = (props) => {
           width,
           height
         }),
-        /* @__PURE__ */ (0,jsx_runtime.jsxs)(esm.Internals.RemotionContextProvider, {
+        /* @__PURE__ */ (0,jsx_runtime.jsx)(esm.Internals.RemotionContextProvider, {
           contexts,
-          children: [
-            isRendering && videoEnabled ? /* @__PURE__ */ (0,jsx_runtime.jsx)(FrameRenderer, {
-              onRendered: handleRendered
-            }) : null,
+          children: isRendering && videoEnabled ? /* @__PURE__ */ (0,jsx_runtime.jsx)(FrameRenderer, {
+            onRendered: handleRendered,
+            onSceneCreated: deferOnCreated ? onCreated ?? null : null,
             children
-          ]
+          }) : children
         })
       ]
     })
   });
-};
-var ThreeCanvasInternals = ({
-  from,
-  durationInFrames,
-  trimBefore,
-  playbackRate,
-  loop,
-  freeze,
-  hidden,
-  name,
-  showInTimeline,
-  premountFor,
-  postmountFor,
-  styleWhilePremounted,
-  styleWhilePostmounted,
-  style,
-  ...props
-}) => {
-  const {
-    effectivePremountFor,
-    effectivePostmountFor,
-    freezeFrame,
-    isPremountingOrPostmounting,
-    premountingActive,
-    postmountingActive,
-    premountingStyle
-  } = esm.Internals.usePremounting({
-    from: from ?? 0,
-    durationInFrames: esm.Internals.resolveSequenceDuration({
-      durationInFrames,
-      playbackRate,
-      loop
-    }),
-    premountFor: premountFor ?? null,
-    postmountFor: postmountFor ?? null,
-    style: style ?? null,
-    styleWhilePremounted: styleWhilePremounted ?? null,
-    styleWhilePostmounted: styleWhilePostmounted ?? null,
-    hideWhilePremounted: "opacity"
-  });
-  return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Freeze */.Kl, {
-    frame: freezeFrame,
-    active: isPremountingOrPostmounting,
-    children: /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Sequence */.gd, {
-      layout: "none",
-      from,
-      durationInFrames,
-      trimBefore,
-      playbackRate,
-      loop,
-      freeze,
-      hidden,
-      name: name ?? "<ThreeCanvas>",
-      _remotionInternalDocumentationLink: props.documentationLink,
-      showInTimeline: showInTimeline ?? false,
-      _remotionInternalPremountDisplay: effectivePremountFor || null,
-      _remotionInternalPostmountDisplay: effectivePostmountFor || null,
-      _remotionInternalIsPremounting: premountingActive,
-      _remotionInternalIsPostmounting: postmountingActive,
-      children: /* @__PURE__ */ (0,jsx_runtime.jsx)(ThreeCanvasContent, {
-        ...props,
-        style: premountingStyle ?? undefined
-      })
-    })
-  });
-};
-var ThreeCanvas = (props) => {
-  return /* @__PURE__ */ (0,jsx_runtime.jsx)(ThreeCanvasInternals, {
-    ...props,
+});
+var ThreeCanvas = esm/* Interactive */.HG.create({
+  Component: createThreeCanvasContent({
     FrameRenderer: ManualFrameRenderer,
-    advanceOnCreated: true,
-    documentationLink: "https://www.remotion.dev/docs/three-canvas"
-  });
-};
+    gl: null
+  }),
+  componentName: "<ThreeCanvas>",
+  componentIdentity: "dev.remotion.three.ThreeCanvas",
+  documentationLink: "https://www.remotion.dev/docs/three-canvas"
+});
+ThreeCanvas.displayName = "ThreeCanvas";
 // src/use-offthread-video-texture.ts
 
 
@@ -97829,7 +98821,7 @@ function useOffthreadVideoTexture({
 }
 
 // src/use-video-texture.ts
-;
+
 
 var warned = false;
 var warnAboutRequestVideoFrameCallback = () => {
@@ -98061,6 +99053,8 @@ class RoomEnvironment extends Scene {
 	 */
 	dispose() {
 
+		super.dispose();
+
 		const resources = new Set();
 
 		this.traverse( ( object ) => {
@@ -98097,7 +99091,7 @@ function createAreaLightMaterial( intensity ) {
 
 }
 
-;
+
 
 ;// ./src/Pictos3D.tsx
 
@@ -99033,7 +100027,9 @@ const ContadorMC = ({ valor, sufijo = "", prefijo = "", etiqueta = "", acento, T
   const R = useResorte();
   const q = Widgets_suave((t - 0.25) / 1.4);
   const r = 230 * U, grosor = 34 * U;
-  const n = Math.round(valor * q);
+  const dec = Number.isInteger(valor) ? 0 : 1;
+  const n = Number((valor * q).toFixed(dec));
+  const lleno = sufijo.trim() === "%" ? Math.max(5e-3, clamp(valor / 100)) : 0.92;
   const entra = R(0.05, { damping: 13, stiffness: 140 });
   const [ar, ag, ab] = rgb(acento);
   const circ = 2 * Math.PI * r;
@@ -99062,7 +100058,7 @@ const ContadorMC = ({ valor, sufijo = "", prefijo = "", etiqueta = "", acento, T
           strokeWidth: grosor,
           strokeLinecap: "round",
           strokeDasharray: circ,
-          strokeDashoffset: circ * (1 - 0.92 * q),
+          strokeDashoffset: circ * (1 - lleno * q),
           style: { filter: `drop-shadow(0 0 ${14 * U}px rgba(${ar},${ag},${ab},.6))` }
         }
       )
@@ -99077,7 +100073,7 @@ const ContadorMC = ({ valor, sufijo = "", prefijo = "", etiqueta = "", acento, T
         fontVariantNumeric: "tabular-nums"
       }, children: [
         prefijo,
-        n.toLocaleString("es"),
+        n.toLocaleString("es", { minimumFractionDigits: dec, maximumFractionDigits: dec }),
         sufijo
       ] }),
       etiqueta && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { marginTop: 6 * U, fontFamily: FAMILIA.inter, fontWeight: 600, fontSize: 38 * U, color: T.suave, opacity: Widgets_easeOut((t - 0.6) / 0.4) }, children: etiqueta })
@@ -101452,8 +102448,8 @@ const Vida = ({ dur, lado = 0, empuje, children }) => {
   const U = Math.min(W, H) / 1080;
   const t = frame / fps;
   const conf = { damping: 13, stiffness: 115, mass: 0.9 };
-  const s = (0,esm/* spring */.oz)({ frame, fps, config: conf });
-  const s0 = (0,esm/* spring */.oz)({ frame: Math.max(0, frame - 1), fps, config: conf });
+  const s = esm/* spring */.oz({ frame, fps, config: conf });
+  const s0 = esm/* spring */.oz({ frame: Math.max(0, frame - 1), fps, config: conf });
   const vel = Math.abs(s - s0) * fps;
   const q = MotionsCompleto_easeOut((t - dur) / SAL);
   const blur = Math.min(18, vel * 9) + q * 16;
@@ -102500,7 +103496,7 @@ const KitNeon = ({ escena = [], codigo = "", L = {}, imagenes = {}, t0 = 0, tema
         pintar(tRef.current);
         setListo(true);
       } finally {
-        ;(0,esm/* continueRender */._8)(h);
+        (0,esm/* continueRender */._8)(h);
       }
     })();
     return () => {
@@ -102553,8 +103549,8 @@ const EmojiPro = ({
   const e = Math.max(0.3, Number(energia) || 1);
   const lado = Number(tamano) / 100 * Math.min(width, height);
   const n = idEmoji(id);
-  const resorte = (amort, retraso = 0) => (0,esm/* spring */.oz)({ frame: f - retraso, fps, config: { damping: amort, stiffness: 170, mass: 0.7 } });
-  const salida = (0,esm/* interpolate */.GW)(
+  const resorte = (amort, retraso = 0) => esm/* spring */.oz({ frame: f - retraso, fps, config: { damping: amort, stiffness: 170, mass: 0.7 } });
+  const salida = esm/* interpolate */.GW(
     f,
     [durationInFrames - Math.round(0.28 * fps), durationInFrames - 1],
     [1, 0],
@@ -102622,7 +103618,7 @@ const EmojiPro = ({
     case "sticker": {
       const ent = resorte(9);
       escala = ent;
-      rot = (0,esm/* interpolate */.GW)(ent, [0, 1], [-28, -7]) + Math.sin(t * 2.6) * 3 * e;
+      rot = esm/* interpolate */.GW(ent, [0, 1], [-28, -7]) + Math.sin(t * 2.6) * 3 * e;
       const o = Math.max(2, lado * 0.03);
       filtro = `drop-shadow(${o}px 0 0 #fff) drop-shadow(-${o}px 0 0 #fff) drop-shadow(0 ${o}px 0 #fff) drop-shadow(0 -${o}px 0 #fff) drop-shadow(0 ${o * 2}px ${o * 2.5}px rgba(0,0,0,0.35))`;
       break;
@@ -102630,7 +103626,7 @@ const EmojiPro = ({
     case "3d_salto": {
       const ent = resorte(8);
       const s = salto(1.25, 0.16);
-      dy = (0,esm/* interpolate */.GW)(ent, [0, 1], [lado * 1.2, 0]) + (f > fps * 0.5 ? s.dy : 0);
+      dy = esm/* interpolate */.GW(ent, [0, 1], [lado * 1.2, 0]) + (f > fps * 0.5 ? s.dy : 0);
       sx = s.sx;
       sy = s.sy;
       sombra = 1 - (f > fps * 0.5 ? s.k * 0.6 : 0.6 * (1 - ent));
@@ -102644,7 +103640,7 @@ const EmojiPro = ({
       break;
     case "3d_giro": {
       escala = resorte(12);
-      rotY = (0,esm/* interpolate */.GW)(f, [0, Math.round(0.9 * fps)], [-360, 0], { extrapolateRight: "clamp" }) + Math.sin(t * 2.1) * 35 * Math.min(1.2, e);
+      rotY = esm/* interpolate */.GW(f, [0, Math.round(0.9 * fps)], [-360, 0], { extrapolateRight: "clamp" }) + Math.sin(t * 2.1) * 35 * Math.min(1.2, e);
       dy = Math.sin(t * 2.4) * lado * 0.05 * e;
       sombra = 0.8;
       break;
@@ -102664,8 +103660,8 @@ const EmojiPro = ({
       rot = Math.sin(t * 3.1) * 5 * e;
       const re = t > 0.8 ? (t - 0.8) % 1.4 : t;
       const grande = t <= 0.8;
-      const onda = (0,esm/* interpolate */.GW)(re, [0, 0.5], [0, 1], { extrapolateRight: "clamp" }) * (grande ? 1 : 0.75);
-      const chispa = (0,esm/* interpolate */.GW)(re, [0, 0.15, 0.75], [0, 1, 0], { extrapolateRight: "clamp" }) * (grande ? 1 : 0.8);
+      const onda = esm/* interpolate */.GW(re, [0, 0.5], [0, 1], { extrapolateRight: "clamp" }) * (grande ? 1 : 0.75);
+      const chispa = esm/* interpolate */.GW(re, [0, 0.15, 0.75], [0, 1, 0], { extrapolateRight: "clamp" }) * (grande ? 1 : 0.8);
       delante = /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, { children: [
         /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
           position: "absolute",
@@ -102679,7 +103675,7 @@ const EmojiPro = ({
         } }),
         Array.from({ length: 14 }, (_v, i) => {
           const ang = i / 14 * Math.PI * 2 + 0.3;
-          const d = (0,esm/* interpolate */.GW)(t, [0, 0.7], [lado * 0.3, lado * 1.15 * e], { extrapolateRight: "clamp" });
+          const d = esm/* interpolate */.GW(t, [0, 0.7], [lado * 0.3, lado * 1.15 * e], { extrapolateRight: "clamp" });
           const r = lado * (i % 3 === 0 ? 0.075 : 0.05);
           return /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: {
             position: "absolute",
@@ -103182,49 +104178,33 @@ exports.d = injectCSS;
   .__remotion-vertical-scrollbar::-webkit-scrollbar {
       width: 6px;
   }
-  .__remotion-vertical-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.0);
-  }
-  .__remotion-vertical-scrollbar:hover::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.6);
-  }
-  .__remotion-vertical-scrollbar:hover::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(0, 0, 0, 1);
-  }
-
-
   .__remotion-horizontal-scrollbar::-webkit-scrollbar {
     height: 6px;
   }
+  .__remotion-vertical-scrollbar::-webkit-scrollbar-thumb,
   .__remotion-horizontal-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.0);
+    background-color: var(--remotion-scrollbar-thumb, transparent);
   }
+  .__remotion-vertical-scrollbar:hover::-webkit-scrollbar-thumb,
   .__remotion-horizontal-scrollbar:hover::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: var(--remotion-scrollbar-thumb-hover, rgba(0, 0, 0, 0.6));
   }
+  .__remotion-vertical-scrollbar:hover::-webkit-scrollbar-thumb:hover,
   .__remotion-horizontal-scrollbar:hover::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(0, 0, 0, 1);
+    background-color: var(--remotion-scrollbar-thumb-highlight, black);
   }
 
 
   @-moz-document url-prefix() {
-    .__remotion-vertical-scrollbar {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(0, 0, 0, 0.6) rgba(0, 0, 0, 0);
-    }
-
-    .__remotion-vertical-scrollbar:hover {
-      scrollbar-color: rgba(0, 0, 0, 1) rgba(0, 0, 0, 0);
-    }
-
+    .__remotion-vertical-scrollbar,
     .__remotion-horizontal-scrollbar {
       scrollbar-width: thin;
-      scrollbar-color: rgba(0, 0, 0, 0.6) rgba(0, 0, 0, 0);
+      scrollbar-color: var(--remotion-scrollbar-thumb, rgba(0, 0, 0, 0.6)) transparent;
     }
 
+    .__remotion-vertical-scrollbar:hover,
     .__remotion-horizontal-scrollbar:hover {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(0, 0, 0, 1) rgba(0, 0, 0, 0);
+      scrollbar-color: var(--remotion-scrollbar-thumb-hover, black) transparent;
     }
   }
 
@@ -140413,7 +141393,7 @@ if (true) {
 
 /***/ },
 
-/***/ 1695
+/***/ 7353
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -140495,7 +141475,6 @@ if (true) {
 /* harmony export */   bw: () => (/* binding */ COLOR_PICKER_HUE_GRADIENT),
 /* harmony export */   cC: () => (/* binding */ BLACK_ALPHA_60),
 /* harmony export */   cx: () => (/* binding */ SELECTED_OUTLINE_DROP_SHADOW),
-/* harmony export */   dA: () => (/* binding */ BORDER_WHITE),
 /* harmony export */   ei: () => (/* binding */ BORDER_WHITE_2PX),
 /* harmony export */   er: () => (/* binding */ BLUE_DISABLED),
 /* harmony export */   ev: () => (/* binding */ BLACK_HEX),
@@ -140516,6 +141495,7 @@ if (true) {
 /* harmony export */   lJ: () => (/* binding */ CHECKERBOARD_BACKGROUND_IMAGE),
 /* harmony export */   lR: () => (/* binding */ BACKGROUND_HEX),
 /* harmony export */   lV: () => (/* binding */ BACKGROUND__TRANSPARENT),
+/* harmony export */   lc: () => (/* binding */ DIVIDER_BORDER),
 /* harmony export */   ld: () => (/* binding */ LIGHT_GRAY),
 /* harmony export */   m7: () => (/* binding */ SPLITTER_COLOR),
 /* harmony export */   nR: () => (/* binding */ PRISM_CLASS_NAME_COLOR),
@@ -140524,8 +141504,10 @@ if (true) {
 /* harmony export */   nz: () => (/* binding */ ERROR_CODE_FRAME_LINE_BACKGROUND),
 /* harmony export */   p8: () => (/* binding */ RENDER_STATUS_BACKGROUND),
 /* harmony export */   pj: () => (/* binding */ WARNING_COLOR),
+/* harmony export */   pl: () => (/* binding */ getDividerColor),
 /* harmony export */   pv: () => (/* binding */ PRISM_FUNCTION_COLOR),
 /* harmony export */   qD: () => (/* binding */ TIMELINE_TRACK_SEPARATOR),
+/* harmony export */   r5: () => (/* binding */ SUBTLE_DIVIDER_BORDER),
 /* harmony export */   rG: () => (/* binding */ TIMELINE_SELECTED_BACKGROUND_COLOR),
 /* harmony export */   sq: () => (/* binding */ ERROR_LINK_COLOR),
 /* harmony export */   t9: () => (/* binding */ BORDER_BLACK),
@@ -140602,8 +141584,9 @@ var BLUE_DISABLED = "var(--remotion-studio-blue-disabled)";
 var UNSELECTED_GUIDE = "var(--remotion-studio-unselected-guide)";
 var SELECTED_GUIDE = "var(--remotion-studio-selected-guide)";
 var LINE_COLOR = "var(--remotion-studio-line-color)";
-var SPLITTER_COLOR = "var(--remotion-studio-splitter-color)";
-var TIMELINE_TRACK_SEPARATOR = "var(--remotion-studio-timeline-track-separator)";
+var getDividerColor = (classicColor) => `var(--remotion-studio-divider-color, ${classicColor})`;
+var SPLITTER_COLOR = getDividerColor("var(--remotion-studio-splitter-color)");
+var TIMELINE_TRACK_SEPARATOR = getDividerColor("var(--remotion-studio-timeline-track-separator)");
 var LIGHT_GRAY = "var(--remotion-studio-light-gray)";
 var NOTIFICATION_BACKGROUND = "var(--remotion-studio-notification-background)";
 var RENDER_STATUS_BACKGROUND = "var(--remotion-studio-render-status-background)";
@@ -140646,12 +141629,11 @@ var PRISM_CLASS_NAME_COLOR = "var(--remotion-studio-prism-class-name-color)";
 var PRISM_SELECTOR_COLOR = "var(--remotion-studio-prism-selector-color)";
 var PRISM_LINE_HIGHLIGHT_BACKGROUND = "var(--remotion-studio-prism-line-highlight-background)";
 var PRISM_LINE_HIGHLIGHT_BORDER_COLOR = "var(--remotion-studio-prism-line-highlight-border-color)";
+var DIVIDER_BORDER = `1px solid ${getDividerColor(BLACK)}`;
+var SUBTLE_DIVIDER_BORDER = `1px solid ${getDividerColor(WHITE_ALPHA_12)}`;
 var BORDER_BLACK = `1px solid ${BLACK_HEX}`;
-var BORDER_WHITE = `1px solid ${WHITE_HEX}`;
 var BORDER_WHITE_2PX = `2px solid ${WHITE_HEX}`;
-var BORDER_CURRENT_COLOR = (/* unused pure expression or super */ null && (`1px solid ${CURRENT_COLOR}`));
 var BORDER_TRANSPARENT_2PX = `2px solid ${TRANSPARENT}`;
-var BORDER_BLACK_ALPHA_50 = (/* unused pure expression or super */ null && (`1px solid ${BLACK_ALPHA_50}`));
 var BORDER_BLACK_ALPHA_60 = `1px solid ${BLACK_ALPHA_60}`;
 var BORDER_WHITE_ALPHA_12 = `1px solid ${WHITE_ALPHA_12}`;
 var BORDER_WHITE_ALPHA_20 = `1px solid ${WHITE_ALPHA_20}`;
@@ -140856,7 +141838,7 @@ var applyStudioHighContrast = (enabled) => {
 
 "use strict";
 /* unused harmony export setBundleModeAndUpdate */
-/* harmony import */ var _index_50s6bgpe_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(1695);
+/* harmony import */ var _index_79qbzw1y_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(7353);
 /* harmony import */ var _index_ety3p0fq_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(7079);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(6540);
 /* harmony import */ var react_dom_client__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(5338);
@@ -140882,7 +141864,7 @@ var getBundleMode = () => {
   return currentBundleMode;
 };
 remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.CSSUtils.injectCSS(_index_ety3p0fq_mjs__WEBPACK_IMPORTED_MODULE_1__/* .studioCssVariables */ .B);
-remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.CSSUtils.injectCSS(remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.CSSUtils.makeDefaultPreviewCSS(null, _index_50s6bgpe_mjs__WEBPACK_IMPORTED_MODULE_0__/* .BACKGROUND_HEX */ .lR));
+remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.CSSUtils.injectCSS(remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.CSSUtils.makeDefaultPreviewCSS(null, _index_79qbzw1y_mjs__WEBPACK_IMPORTED_MODULE_0__/* .BACKGROUND_HEX */ .lR));
 var getCanSerializeDefaultProps = (object) => {
   try {
     const str = JSON.stringify(object);
@@ -140916,7 +141898,7 @@ var DelayedSpinner = () => {
       alignItems: "center",
       fontSize: 13,
       opacity: 0.6,
-      color: _index_50s6bgpe_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WHITE */ .UE,
+      color: _index_79qbzw1y_mjs__WEBPACK_IMPORTED_MODULE_0__/* .WHITE */ .UE,
       fontFamily: "Helvetica, Arial, sans-serif"
     },
     children: "Loading Studio"
@@ -140981,7 +141963,7 @@ var GetVideoComposition = ({ state }) => {
       width: currentCompositionMetadata.width,
       height: currentCompositionMetadata.height,
       display: "flex",
-      backgroundColor: _index_50s6bgpe_mjs__WEBPACK_IMPORTED_MODULE_0__/* .TRANSPARENT */ .nj
+      backgroundColor: _index_79qbzw1y_mjs__WEBPACK_IMPORTED_MODULE_0__/* .TRANSPARENT */ .nj
     }
   });
 };
@@ -141018,7 +142000,7 @@ var CompositionRootContexts = ({ children }) => {
     numberOfAudioTags: 0,
     audioLatencyHint: window.remotion_audioLatencyHint ?? "playback",
     previewSampleRate: window.remotion_sampleRate,
-    _experimentalKeepAudioContextAlive: false,
+    audioContextMode: "suspend-when-idle",
     children
   });
 };
@@ -141066,14 +142048,17 @@ var renderContent = (Root) => {
       },
       initialCompositions: [],
       children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(CompositionRootContexts, {
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.RenderAssetManagerProvider, {
-          collectAssets: null,
-          children: [
-            /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(Root, {}),
-            /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(GetVideoComposition, {
-              state: bundleMode
-            })
-          ]
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.RenderResourceManagerContext.Provider, {
+          value: { manager: null, frameRange: bundleMode.frameRange },
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsxs)(remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.RenderAssetManagerProvider, {
+            collectAssets: null,
+            children: [
+              /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(Root, {}),
+              /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(GetVideoComposition, {
+                state: bundleMode
+              })
+            ]
+          })
         })
       })
     });
@@ -141094,7 +142079,7 @@ var renderContent = (Root) => {
         numberOfAudioTags: 0,
         audioLatencyHint: window.remotion_audioLatencyHint ?? "playback",
         previewSampleRate: window.remotion_sampleRate,
-        _experimentalKeepAudioContextAlive: false,
+        audioContextMode: "suspend-when-idle",
         children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(remotion__WEBPACK_IMPORTED_MODULE_4__.Internals.RenderAssetManagerProvider, {
           collectAssets: null,
           children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(Root, {})
@@ -141110,7 +142095,7 @@ var renderContent = (Root) => {
     renderToDOM(/* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)("div", {
       children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_6__.jsx)(DelayedSpinner, {})
     }));
-    Promise.all(/* import() */[__webpack_require__.e(4716), __webpack_require__.e(6428), __webpack_require__.e(4226)]).then(() => (__webpack_require__(6428))).then(({ StudioInternals }) => {
+    Promise.all(/* import() */[__webpack_require__.e(4716), __webpack_require__.e(6428)]).then(() => (__webpack_require__(6428))).then(({ StudioInternals }) => {
       window.remotion_isStudio = true;
       window.remotion_isReadOnlyStudio = true;
       window.remotion_inputProps = "{}";
@@ -141251,12 +142236,12 @@ if (typeof window !== "undefined") {
   };
   window.remotion_setBundleMode = setBundleModeAndUpdate;
 }
-;
+
 
 
 /***/ },
 
-/***/ 9811
+/***/ 9044
 (__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -141266,7 +142251,9 @@ if (typeof window !== "undefined") {
 /* harmony export */   $t: () => (/* binding */ getRemotionEnvironment2),
 /* harmony export */   C6: () => (/* binding */ getAbsoluteSrc),
 /* harmony export */   CE: () => (/* binding */ getMediaTime),
+/* harmony export */   CH: () => (/* binding */ getPlaybackRateAtFrame),
 /* harmony export */   Cu: () => (/* binding */ getExpectedMediaFrameUncorrected),
+/* harmony export */   Cy: () => (/* binding */ getLoopIteration),
 /* harmony export */   D0: () => (/* binding */ validateDefaultAndInputProps),
 /* harmony export */   DA: () => (/* binding */ evaluateSourceNumericValue),
 /* harmony export */   Ex: () => (/* binding */ borderSchema),
@@ -141282,6 +142269,7 @@ if (typeof window !== "undefined") {
 /* harmony export */   KC: () => (/* binding */ extendSchemaWithSequenceName),
 /* harmony export */   Ks: () => (/* binding */ evaluateSourcePropStatuses),
 /* harmony export */   Nc: () => (/* binding */ NoReactInternals2),
+/* harmony export */   Q5: () => (/* binding */ getPlaybackSegments),
 /* harmony export */   QE: () => (/* binding */ spring2),
 /* harmony export */   SL: () => (/* binding */ DELAY_RENDER_RETRY_TOKEN),
 /* harmony export */   Sd: () => (/* binding */ sequenceVisualStyleSchema),
@@ -141293,6 +142281,7 @@ if (typeof window !== "undefined") {
 /* harmony export */   XK: () => (/* binding */ sequenceSchema),
 /* harmony export */   Z1: () => (/* binding */ validatePreferredEffectBackend),
 /* harmony export */   Z4: () => (/* binding */ sequencePremountSchema),
+/* harmony export */   Zc: () => (/* binding */ validateAudioContextMode),
 /* harmony export */   Zu: () => (/* binding */ textSchema),
 /* harmony export */   _6: () => (/* binding */ DELAY_RENDER_RETRIES_LEFT),
 /* harmony export */   _Q: () => (/* binding */ sequenceSchemaDefaultLayoutNone),
@@ -141301,13 +142290,18 @@ if (typeof window !== "undefined") {
 /* harmony export */   bF: () => (/* binding */ validateRenderAsset),
 /* harmony export */   c_: () => (/* binding */ deserializeJSONWithSpecialTypes),
 /* harmony export */   cq: () => (/* binding */ interpolate2),
+/* harmony export */   eA: () => (/* binding */ evaluateSourcePropStatusesWithCallbacks),
 /* harmony export */   fJ: () => (/* binding */ validateDimension),
+/* harmony export */   gh: () => (/* binding */ createFrameMapping),
 /* harmony export */   iF: () => (/* binding */ DEFAULT_SEQUENCE_ACTIVITY_LIMIT),
 /* harmony export */   ib: () => (/* binding */ svgStrokeSchema),
+/* harmony export */   iy: () => (/* binding */ getPropStatusesForSequenceStatus),
 /* harmony export */   k7: () => (/* binding */ DELAY_RENDER_CALLSTACK_TOKEN),
 /* harmony export */   ky: () => (/* binding */ Easing2),
 /* harmony export */   lL: () => (/* binding */ hiddenField),
 /* harmony export */   lY: () => (/* binding */ DELAY_RENDER_CLEAR_TOKEN),
+/* harmony export */   lp: () => (/* binding */ getPlaybackState),
+/* harmony export */   mD: () => (/* binding */ getPlaybackDuration),
 /* harmony export */   oN: () => (/* binding */ premountSchema),
 /* harmony export */   oP: () => (/* binding */ transformSchema),
 /* harmony export */   oU: () => (/* binding */ freezeField),
@@ -141323,6 +142317,7 @@ if (typeof window !== "undefined") {
 /* harmony export */   vN: () => (/* binding */ truthy),
 /* harmony export */   wI: () => (/* binding */ validateDurationInFrames),
 /* harmony export */   wq: () => (/* binding */ validateFps),
+/* harmony export */   xG: () => (/* binding */ getPlaybackPosition),
 /* harmony export */   yJ: () => (/* binding */ findPropsToDelete),
 /* harmony export */   zT: () => (/* binding */ childrenSchema)
 /* harmony export */ });
@@ -141356,11 +142351,12 @@ var getRemotionEnvironment2 = () => {
 // src/input-props-serialization.ts
 var DATE_TOKEN = "remotion-date:";
 var FILE_TOKEN = "remotion-file:";
+var UNDEFINED_TOKEN = "remotion-undefined:";
 var serializeJSONWithSpecialTypes = ({
   data,
   indent,
   staticBase
-}) => {
+}, preserveUndefined = false) => {
   let customDateUsed = false;
   let customFileUsed = false;
   let mapUsed = false;
@@ -141368,6 +142364,14 @@ var serializeJSONWithSpecialTypes = ({
   try {
     const serializedString = JSON.stringify(data, function(key, value) {
       const item = this[key];
+      if (preserveUndefined) {
+        if (item === undefined) {
+          return UNDEFINED_TOKEN;
+        }
+        if (typeof item === "string" && item.startsWith(UNDEFINED_TOKEN)) {
+          return UNDEFINED_TOKEN + item;
+        }
+      }
       if (item instanceof Date) {
         customDateUsed = true;
         return `${DATE_TOKEN}${item.toISOString()}`;
@@ -141403,8 +142407,18 @@ var resolveFileTokenToUrl = (value) => {
   }
   return `${window.remotion_staticBase}/${encodedName}`;
 };
-var deserializeJSONWithSpecialTypes = (data) => {
-  return JSON.parse(data, (_, value) => {
+var deserializeJSONWithSpecialTypes = (data, preserveUndefined = false) => {
+  const undefinedValues = [];
+  const result = JSON.parse(data, function(key, value) {
+    if (preserveUndefined && typeof value === "string") {
+      if (value === UNDEFINED_TOKEN) {
+        undefinedValues.push({ parent: this, key });
+        return null;
+      }
+      if (value.startsWith(UNDEFINED_TOKEN + UNDEFINED_TOKEN)) {
+        return value.slice(UNDEFINED_TOKEN.length);
+      }
+    }
     if (typeof value === "string" && value.startsWith(DATE_TOKEN)) {
       return new Date(value.replace(DATE_TOKEN, ""));
     }
@@ -141413,13 +142427,17 @@ var deserializeJSONWithSpecialTypes = (data) => {
     }
     return value;
   });
+  for (const { parent, key } of undefinedValues) {
+    parent[key] = undefined;
+  }
+  return result;
 };
 var serializeThenDeserialize = (props) => {
   return deserializeJSONWithSpecialTypes(serializeJSONWithSpecialTypes({
     data: props,
     indent: 2,
     staticBase: window.remotion_staticBase
-  }).serializedString);
+  }, true).serializedString, true);
 };
 var serializeThenDeserializeInStudio = (props) => {
   if (getRemotionEnvironment2().isStudio) {
@@ -141505,6 +142523,9 @@ var DELAY_RENDER_RETRIES_LEFT = "Retries left: ";
 var DELAY_RENDER_RETRY_TOKEN = "- Rendering the frame will be retried.";
 var DELAY_RENDER_CLEAR_TOKEN = "handle was cleared after";
 
+// src/sequence-activity-defaults.ts
+var DEFAULT_SEQUENCE_ACTIVITY_LIMIT = Infinity;
+
 // src/v5-flag.ts
 var ENABLE_V5_BREAKING_CHANGES = false;
 var resolveV5Default = (value) => {
@@ -141519,9 +142540,6 @@ var validateDefaultPremountInSeconds = (value) => {
     throw new TypeError(`defaultPremountInSeconds must be a finite, non-negative number, but got ${String(value)}.`);
   }
 };
-
-// src/sequence-activity-defaults.ts
-var DEFAULT_SEQUENCE_ACTIVITY_LIMIT = Infinity;
 
 // src/interactivity-schema.ts
 var captionsSchema = {
@@ -141910,7 +142928,8 @@ var playbackRateField = {
   step: 0.1,
   description: "Playback rate",
   hiddenFromList: false,
-  keyframable: false
+  keyframable: true,
+  keyframeSyntax: "frame-callback"
 };
 var baseSchema = {
   durationInFrames: durationInFramesField,
@@ -141964,6 +142983,276 @@ var sequenceSchemaDefaultLayoutNone = {
   }
 };
 
+// src/playback-rate.ts
+var playbackCache = new WeakMap;
+var getPlaybackCache = (rate, untilFrame, untilPosition) => {
+  let cache = playbackCache.get(rate);
+  if (!cache) {
+    cache = { prefix: [0], rates: [], roundingError: 0 };
+    playbackCache.set(rate, cache);
+  }
+  const { prefix } = cache;
+  while (prefix.length - 1 < untilFrame && prefix[prefix.length - 1] < untilPosition) {
+    const frame = prefix.length - 1;
+    const value = rate(frame);
+    if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+      throw new TypeError(`The playbackRate callback must return a positive finite number, but returned ${String(value)} at frame ${frame}.`);
+    }
+    const step = value - cache.roundingError;
+    const next = prefix[frame] + step;
+    if (!Number.isFinite(next) || next <= prefix[frame]) {
+      throw new RangeError(`The playbackRate callback cannot advance the source position at frame ${frame}.`);
+    }
+    cache.roundingError = next - prefix[frame] - step;
+    cache.rates.push(value);
+    prefix.push(next);
+  }
+  return cache;
+};
+var getPlaybackRateAtFrame = (rate, index) => typeof rate === "number" ? rate : getPlaybackCache(rate, index + 1, Infinity).rates[index];
+var loopTolerance = (frame, offset) => Number.EPSILON * Math.max(1, Math.abs(frame), Math.abs(offset)) * 8;
+var snapFrame = (frame, tolerance) => {
+  const nearest = Math.round(frame);
+  if (Math.abs(frame - nearest) > tolerance)
+    return frame;
+  return nearest === 0 ? 0 : nearest;
+};
+var snapCallbackFrame = (frame, elapsed) => snapFrame(frame, loopTolerance(frame, elapsed));
+var loopRemainder = (value, period, tolerance) => {
+  const remainder = value % period;
+  return Math.abs(period - remainder) < tolerance ? 0 : snapFrame(remainder, tolerance);
+};
+var samplePosition = (rate, frame, elapsed) => {
+  if (typeof rate === "number")
+    return frame * rate;
+  if (frame === 0)
+    return 0;
+  if (!Number.isFinite(frame))
+    return frame;
+  const index = Math.max(0, Math.floor(frame));
+  const { prefix, rates } = getPlaybackCache(rate, Math.max(1, Math.ceil(frame)), Infinity);
+  if (index === frame)
+    return prefix[index];
+  const value = prefix[index] + (frame - index) * rates[index];
+  return snapFrame(value, loopTolerance(value, elapsed * rates[index]));
+};
+var getPlaybackPosition = (rate, frame) => samplePosition(rate, frame, frame);
+var getFrameAtPosition = (rate, position, sourceAtZero, maxFrames) => {
+  const distance = position - sourceAtZero;
+  if (typeof rate === "number")
+    return distance / rate;
+  if (distance === 0 || !Number.isFinite(distance))
+    return distance;
+  const tolerance = Number.EPSILON * Math.max(Math.abs(position), Math.abs(sourceAtZero)) * 8;
+  if (Math.abs(distance) <= tolerance)
+    return 0;
+  if (distance < 0)
+    return distance / getPlaybackPosition(rate, 1);
+  const target = distance - tolerance;
+  const cached = playbackCache.get(rate)?.prefix;
+  const limit = typeof maxFrames === "number" ? maxFrames : cached && cached[cached.length - 1] >= target ? cached.length - 1 : maxFrames();
+  if (!Number.isFinite(limit)) {
+    throw new Error("Expected a finite playback window when resolving a speed ramp.");
+  }
+  const { prefix, rates } = getPlaybackCache(rate, limit, target);
+  let left = 0;
+  let right = prefix.length - 1;
+  if (prefix[right] < target)
+    return Infinity;
+  while (left + 1 < right) {
+    const middle = Math.floor((left + right) / 2);
+    if (prefix[middle] < target) {
+      left = middle;
+    } else {
+      right = middle;
+    }
+  }
+  const frame = prefix[right] <= distance + tolerance ? right : left + (distance - prefix[left]) / rates[left];
+  if (frame <= limit)
+    return frame;
+  return frame - limit <= Number.EPSILON * frame * 8 ? limit : Infinity;
+};
+var getPlaybackDuration = (rate, distance, maxFrames) => getFrameAtPosition(rate, distance, 0, maxFrames);
+var getPlaybackState = ({
+  playbackRate,
+  frame,
+  startsAt,
+  loopDuration,
+  behavior
+}) => {
+  const callbackFrame = snapCallbackFrame(frame + startsAt, frame);
+  const start = getPlaybackPosition(playbackRate, snapCallbackFrame(startsAt, 0));
+  if (loopDuration === null || !Number.isFinite(loopDuration)) {
+    const position = getPlaybackPosition(playbackRate, callbackFrame) - start;
+    return { position, sourceFrame: position, callbackFrame };
+  }
+  if (loopDuration <= 0) {
+    throw new Error("Cannot loop over an empty range.");
+  }
+  if (typeof playbackRate === "number") {
+    const position = frame * playbackRate;
+    const wrapped = loopRemainder(position, loopDuration, loopTolerance(position, start));
+    return {
+      position,
+      sourceFrame: wrapped,
+      callbackFrame: behavior === "extend" ? callbackFrame : Math.max(0, Math.min(callbackFrame, snapCallbackFrame(wrapped / playbackRate, frame)))
+    };
+  }
+  if (behavior === "extend") {
+    const position = getPlaybackPosition(playbackRate, callbackFrame) - start;
+    let tolerance = loopTolerance(position, start);
+    if (Number.isFinite(callbackFrame) && !Number.isInteger(callbackFrame)) {
+      const index = Math.max(0, Math.floor(callbackFrame));
+      const rate = getPlaybackRateAtFrame(playbackRate, index);
+      tolerance = Math.max(tolerance, loopTolerance(callbackFrame, frame) * rate);
+    }
+    return {
+      position,
+      sourceFrame: loopRemainder(position, loopDuration, tolerance),
+      callbackFrame
+    };
+  }
+  const firstFullPass = Math.max(0, Math.ceil(-start / loopDuration));
+  const repeatFrom = getFrameAtPosition(playbackRate, firstFullPass * loopDuration, -start, Math.max(0, Math.ceil(callbackFrame)));
+  const elapsed = callbackFrame - repeatFrom;
+  if (elapsed < -loopTolerance(frame, startsAt)) {
+    const position = getPlaybackPosition(playbackRate, callbackFrame) - start;
+    return {
+      position,
+      sourceFrame: loopRemainder(position, loopDuration, loopTolerance(position, start)),
+      callbackFrame: Math.max(0, callbackFrame)
+    };
+  }
+  const sinceReset = snapCallbackFrame(elapsed, frame);
+  const period = getPlaybackDuration(playbackRate, loopDuration, Math.ceil(sinceReset));
+  const local = Number.isFinite(period) ? loopRemainder(sinceReset, period, loopTolerance(sinceReset, frame)) : sinceReset;
+  const iteration = Number.isFinite(period) ? Math.round((sinceReset - local) / period) : 0;
+  const sourceFrame = samplePosition(playbackRate, local, frame);
+  return {
+    position: (firstFullPass + iteration) * loopDuration + sourceFrame,
+    sourceFrame,
+    callbackFrame: local
+  };
+};
+var getLoopIteration = ({ position, sourceFrame }, duration) => Math.round((position - sourceFrame) / duration);
+var getPlaybackSegments = ({
+  parent,
+  playbackRate,
+  startsAt,
+  loopDuration,
+  behavior,
+  clock
+}) => {
+  const segments = [];
+  const limit = parent.source + (parent.end - parent.from) * parent.rate;
+  let input = parent.source;
+  let cursor = parent.from;
+  while (input < limit) {
+    const state = getPlaybackState({
+      playbackRate,
+      frame: input,
+      startsAt,
+      loopDuration,
+      behavior
+    });
+    const { sourceFrame, callbackFrame } = state;
+    const iteration = loopDuration !== null && Number.isFinite(loopDuration) ? getLoopIteration(state, loopDuration) : 0;
+    const index = Math.max(0, Math.floor(callbackFrame));
+    let next = limit;
+    let { rate } = parent;
+    if (clock !== "callback") {
+      if (clock === "pitch" || typeof playbackRate === "function") {
+        next = Math.min(next, input + (index + 1 - callbackFrame));
+      }
+      rate *= getPlaybackRateAtFrame(playbackRate, index);
+    }
+    if (loopDuration !== null && Number.isFinite(loopDuration) && (clock === "sequence" || clock === "callback" || behavior === "repeat")) {
+      const start = getPlaybackPosition(playbackRate, snapCallbackFrame(startsAt, 0));
+      const max = clock === "callback" ? limit + startsAt : index + 1;
+      const reset = typeof playbackRate === "number" ? (loopDuration - sourceFrame) / playbackRate : behavior === "repeat" && iteration >= Math.ceil(-start / loopDuration) ? getPlaybackDuration(playbackRate, loopDuration, max) - callbackFrame : getFrameAtPosition(playbackRate, (iteration + 1) * loopDuration, -start, max) - startsAt - input;
+      next = Math.min(next, input + reset);
+    }
+    if (next <= input)
+      break;
+    const end = next === limit ? parent.end : Math.min(parent.end, parent.from + (next - parent.source) / parent.rate);
+    input = next;
+    if (end <= cursor)
+      continue;
+    segments.push({ ...state, from: cursor, end, rate, iteration });
+    cursor = end;
+  }
+  return segments;
+};
+var createFrameMapping = ({
+  parent,
+  parentOrigin,
+  parentRate,
+  from,
+  trimBefore,
+  playbackRate,
+  maxFrames,
+  loop
+}) => {
+  if (typeof playbackRate === "number" && !parent && !loop)
+    return null;
+  const pass = loop?.iteration ?? null;
+  const localFrame = (source, iteration) => trimBefore + source + (loop && pass !== null ? (iteration - pass) * loop.duration : 0);
+  const project = (local) => {
+    const input = snapCallbackFrame(local - from, local);
+    if (!loop)
+      return trimBefore + samplePosition(playbackRate, input, local);
+    const state = getPlaybackState({
+      playbackRate,
+      frame: input,
+      startsAt: 0,
+      behavior: loop.behavior,
+      loopDuration: input < 0 ? null : loop.duration
+    });
+    return localFrame(state.sourceFrame, getLoopIteration(state, loop.duration));
+  };
+  return {
+    toLocal: (frame) => {
+      const local = parent ? parent.toLocal(frame) : (frame - parentOrigin) * parentRate;
+      return project(local);
+    },
+    toComposition: (frame) => {
+      const offset = loop && pass !== null ? pass * loop.duration : 0;
+      const local = from + getPlaybackDuration(playbackRate, frame - trimBefore + offset, maxFrames);
+      return parent ? parent.toComposition(local) : parentOrigin + local / parentRate;
+    },
+    ranges: (begin, end) => {
+      const upstream = parent?.ranges(begin, end) ?? [
+        {
+          from: begin,
+          end,
+          source: (begin - parentOrigin) * parentRate,
+          rate: parentRate
+        }
+      ];
+      const ranges = [];
+      for (const range of upstream) {
+        const segments = getPlaybackSegments({
+          parent: { ...range, source: range.source - from },
+          playbackRate,
+          startsAt: 0,
+          behavior: loop?.behavior ?? "repeat",
+          loopDuration: loop?.duration ?? null,
+          clock: "sequence"
+        });
+        for (const part of segments) {
+          ranges.push({
+            from: part.from,
+            end: part.end,
+            source: localFrame(part.sourceFrame, part.iteration),
+            rate: part.rate
+          });
+        }
+      }
+      return ranges;
+    }
+  };
+};
+
 // src/evaluate-source-expressions.ts
 var evaluateSourceNumericValue = (expression, config) => {
   if (typeof expression === "number") {
@@ -141998,8 +143287,8 @@ var evaluateSourceNumericValue = (expression, config) => {
   return value;
 };
 var evaluatedProps = new WeakMap;
-var evaluateSourcePropStatuses = (props, config) => {
-  const configKey = config === null ? "" : `${config.durationInFrames}:${config.fps}:${config.width}:${config.height}`;
+var resolveSourcePropStatuses = (props, config, includeCallbacks, target) => {
+  const configKey = target + (includeCallbacks ? "callback:" : "") + (config === null ? "" : `${config.durationInFrames}:${config.fps}:${config.width}:${config.height}`);
   const cached = evaluatedProps.get(props) ?? new Map;
   const existing = cached.get(configKey);
   if (existing)
@@ -142007,6 +143296,9 @@ var evaluateSourcePropStatuses = (props, config) => {
   const result = Object.fromEntries(Object.entries(props).map(([key, status]) => {
     if (status.status === "computed") {
       return [key, status];
+    }
+    if (!includeCallbacks && status.status === "keyframed" && status.keyframeSyntax === "frame-callback") {
+      return [key, { status: "computed" }];
     }
     const adjustment = status.keyframeDisplayOffsetAdjustment === null ? null : evaluateSourceNumericValue(status.keyframeDisplayOffsetAdjustment, config);
     const rate = evaluateSourceNumericValue(status.keyframePlaybackRateAdjustment ?? 1, config);
@@ -142031,13 +143323,64 @@ var evaluateSourcePropStatuses = (props, config) => {
     if (keyframes.some((keyframe, index) => !Number.isFinite(keyframe.frame) || index > 0 && keyframe.frame <= keyframes[index - 1].frame)) {
       return [key, { status: "computed" }];
     }
-    return [key, { ...status, ...timing, keyframes }];
+    return [
+      key,
+      {
+        ...status,
+        keyframeSyntax: status.keyframeSyntax ?? "expression",
+        ...timing,
+        keyframes
+      }
+    ];
   }));
+  const translate = result["style.translate"];
+  if (target === "studio" && translate) {
+    if (translate.status === "static" && typeof translate.codeValue === "string" && translate.codeValue.includes("%")) {
+      result["style.translate"] = { ...translate, canKeyframe: false };
+    } else if (translate.status === "keyframed" && translate.keyframes.some(({ value }) => typeof value === "string" && value.includes("%"))) {
+      result["style.translate"] = { status: "computed" };
+    }
+  }
   cached.set(configKey, result);
   if (cached.size > 8)
     cached.delete(cached.keys().next().value);
   evaluatedProps.set(props, cached);
   return result;
+};
+var evaluateSourcePropStatuses = (props, config) => resolveSourcePropStatuses(props, config, false, "source");
+var evaluateSourcePropStatusesWithCallbacks = (props, config) => resolveSourcePropStatuses(props, config, true, "source");
+var getPropStatusesForSequenceStatus = (status, config, includeCallbacks) => status?.canUpdate ? resolveSourcePropStatuses(status.props, config, includeCallbacks, "studio") : undefined;
+
+// src/find-props-to-delete.ts
+var findPropsToDelete = ({
+  schema,
+  key,
+  value
+}) => {
+  const fieldSchema = schema[key];
+  if (!fieldSchema) {
+    throw new Error("Key " + JSON.stringify(key) + " not found in schema");
+  }
+  if (typeof value !== "string") {
+    throw new Error("Value must be a string, but is " + JSON.stringify(value));
+  }
+  if (fieldSchema.type !== "enum") {
+    throw new Error("Key " + JSON.stringify(key) + " is not an enum");
+  }
+  const currentVariant = fieldSchema.variants[value];
+  if (!currentVariant) {
+    throw new Error("Value for " + JSON.stringify(key) + " must be one of " + Object.keys(fieldSchema.variants).map((v) => JSON.stringify(v)).join(", ") + ", got " + JSON.stringify(value));
+  }
+  const otherVariants = Object.keys(fieldSchema.variants).filter((v) => v !== value);
+  const otherKeys = new Set;
+  for (const variant of otherVariants) {
+    const otherVariant = fieldSchema.variants[variant];
+    const keys = Object.keys(otherVariant);
+    for (const k of keys) {
+      otherKeys.add(k);
+    }
+  }
+  return [...otherKeys];
 };
 
 // src/bezier.ts
@@ -143058,66 +144401,62 @@ var defaultSpringConfig = {
   stiffness: 100,
   overshootClamping: false
 };
-var advanceCache = {};
-function advance({
-  animation,
-  now,
-  config
-}) {
-  const { toValue, lastTimestamp, current, velocity } = animation;
-  const deltaTime = Math.min(now - lastTimestamp, 64);
-  if (config.damping <= 0) {
+function evictOldest(cache, limit) {
+  if (cache.size >= limit) {
+    const oldest = cache.keys().next();
+    if (!oldest.done)
+      cache.delete(oldest.value);
+  }
+}
+function createSpringStepper(config) {
+  const { damping } = config;
+  if (damping <= 0) {
     throw new Error("Spring damping must be greater than 0, otherwise the spring() animation will never end, causing an infinite loop.");
   }
-  const c = config.damping;
-  const m = config.mass;
-  const k = config.stiffness;
-  const cacheKey = [
-    toValue,
-    lastTimestamp,
-    current,
-    velocity,
-    c,
-    m,
-    k,
-    now
-  ].join("-");
-  if (advanceCache[cacheKey]) {
-    return advanceCache[cacheKey];
-  }
-  const v0 = -velocity;
-  const x0 = toValue - current;
-  const zeta = c / (2 * Math.sqrt(k * m));
-  const omega0 = Math.sqrt(k / m);
-  const omega1 = omega0 * Math.sqrt(1 - zeta ** 2);
-  const t = deltaTime / 1000;
-  const sin1 = Math.sin(omega1 * t);
-  const cos1 = Math.cos(omega1 * t);
-  const underDampedEnvelope = Math.exp(-zeta * omega0 * t);
-  const underDampedFrag1 = underDampedEnvelope * (sin1 * ((v0 + zeta * omega0 * x0) / omega1) + x0 * cos1);
-  const underDampedPosition = toValue - underDampedFrag1;
-  const underDampedVelocity = zeta * omega0 * underDampedFrag1 - underDampedEnvelope * (cos1 * (v0 + zeta * omega0 * x0) - omega1 * x0 * sin1);
-  const criticallyDampedEnvelope = Math.exp(-omega0 * t);
-  const criticallyDampedPosition = toValue - criticallyDampedEnvelope * (x0 + (v0 + omega0 * x0) * t);
-  const criticallyDampedVelocity = criticallyDampedEnvelope * (v0 * (t * omega0 - 1) + t * x0 * omega0 * omega0);
-  const animationNode = {
-    toValue,
-    prevPosition: current,
-    lastTimestamp: now,
-    current: zeta < 1 ? underDampedPosition : criticallyDampedPosition,
-    velocity: zeta < 1 ? underDampedVelocity : criticallyDampedVelocity
+  const zeta = damping / (2 * Math.sqrt(config.stiffness * config.mass));
+  const omega0 = Math.sqrt(config.stiffness / config.mass);
+  const underDamped = zeta < 1;
+  const omega1 = underDamped ? omega0 * Math.sqrt(1 - zeta ** 2) : 0;
+  const rates = new Map;
+  return (animation, now) => {
+    const t = Math.min(now - animation.lastTimestamp, 64) / 1000;
+    let rate = rates.get(t);
+    if (!rate) {
+      rate = underDamped ? [
+        Math.exp(-zeta * omega0 * t),
+        Math.sin(omega1 * t),
+        Math.cos(omega1 * t)
+      ] : [Math.exp(-omega0 * t), 0, 0];
+      if (rates.size >= 32)
+        rates.clear();
+      rates.set(t, rate);
+    }
+    const v0 = -animation.velocity;
+    const x0 = animation.toValue - animation.current;
+    animation.prevPosition = animation.current;
+    animation.lastTimestamp = now;
+    if (underDamped) {
+      const [envelope, sin, cos] = rate;
+      const fragment = envelope * (sin * ((v0 + zeta * omega0 * x0) / omega1) + x0 * cos);
+      animation.current = animation.toValue - fragment;
+      animation.velocity = zeta * omega0 * fragment - envelope * (cos * (v0 + zeta * omega0 * x0) - omega1 * x0 * sin);
+    } else {
+      animation.current = animation.toValue - rate[0] * (x0 + (v0 + omega0 * x0) * t);
+      animation.velocity = rate[0] * (v0 * (t * omega0 - 1) + t * x0 * omega0 * omega0);
+    }
   };
-  advanceCache[cacheKey] = animationNode;
-  return animationNode;
 }
-var calculationCache = {};
+var requestedFrames = new Map;
+var maxRequestedFrames = 2048;
+var springCheckpoints = new Map;
+var checkpointStride = 64;
+var maxConfigs = 64;
+var maxFramesPerConfig = 128;
 function springCalculation({
   frame,
   fps,
   config = {}
 }) {
-  const from = 0;
-  const to = 1;
   const resolvedConfig = {
     damping: config.damping ?? defaultSpringConfig.damping,
     mass: config.mass ?? defaultSpringConfig.mass,
@@ -143132,37 +144471,53 @@ function springCalculation({
     resolvedConfig.stiffness
   ].join("-");
   const cacheKey = `${frame}-${configKey}`;
-  if (calculationCache[cacheKey]) {
-    return calculationCache[cacheKey];
-  }
+  const cached = requestedFrames.get(cacheKey);
+  if (cached)
+    return cached;
   const frameClamped = Math.max(0, frame);
   const previousFrame = Math.ceil(frameClamped) - 1;
-  const previousAnimation = previousFrame >= 0 ? calculationCache[`${previousFrame}-${configKey}`] : undefined;
-  let animation = previousAnimation ?? {
+  const previousAnimation = previousFrame >= 0 ? requestedFrames.get(`${previousFrame}-${configKey}`) : undefined;
+  const lastInteger = Math.floor(frameClamped);
+  let lastFrame = previousAnimation ? previousFrame : -1;
+  let checkpoint = previousAnimation;
+  let history;
+  if (lastInteger >= checkpointStride) {
+    history = springCheckpoints.get(configKey);
+    if (!history) {
+      evictOldest(springCheckpoints, maxConfigs);
+      history = new Map;
+      springCheckpoints.set(configKey, history);
+    }
+    if (!previousAnimation) {
+      for (const [savedFrame, savedState] of history) {
+        if (savedFrame <= lastInteger && savedFrame > lastFrame) {
+          lastFrame = savedFrame;
+          checkpoint = savedState;
+        }
+      }
+    }
+  }
+  const animation = checkpoint ? { ...checkpoint } : {
+    toValue: 1,
+    prevPosition: 0,
     lastTimestamp: 0,
-    current: from,
-    toValue: to,
-    velocity: 0,
-    prevPosition: 0
+    current: 0,
+    velocity: 0
   };
-  const unevenRest = frameClamped % 1;
-  const startFrame = previousAnimation ? previousFrame + 1 : 0;
-  for (let f = startFrame;f <= Math.floor(frameClamped); f++) {
-    const time = f / fps * 1000;
-    animation = advance({
-      animation,
-      now: time,
-      config: resolvedConfig
-    });
+  if (lastFrame < lastInteger || frameClamped % 1 > 0) {
+    const step = createSpringStepper(resolvedConfig);
+    for (let f = lastFrame + 1;f <= lastInteger; f++) {
+      step(animation, f / fps * 1000);
+      if (history && f > 0 && f % checkpointStride === 0 && !history.has(f)) {
+        evictOldest(history, maxFramesPerConfig);
+        history.set(f, { ...animation });
+      }
+    }
+    if (frameClamped % 1 > 0)
+      step(animation, frameClamped / fps * 1000);
   }
-  if (unevenRest > 0) {
-    animation = advance({
-      animation,
-      now: frameClamped / fps * 1000,
-      config: resolvedConfig
-    });
-  }
-  calculationCache[cacheKey] = animation;
+  evictOldest(requestedFrames, maxRequestedFrames);
+  requestedFrames.set(cacheKey, animation);
   return animation;
 }
 
@@ -143898,38 +145253,6 @@ var interpolateColors2 = (input, inputRange, outputRange, options) => {
   return interpolateColorsRGB(input, inputRange, processedOutputRange, options);
 };
 
-// src/find-props-to-delete.ts
-var findPropsToDelete = ({
-  schema,
-  key,
-  value
-}) => {
-  const fieldSchema = schema[key];
-  if (!fieldSchema) {
-    throw new Error("Key " + JSON.stringify(key) + " not found in schema");
-  }
-  if (typeof value !== "string") {
-    throw new Error("Value must be a string, but is " + JSON.stringify(value));
-  }
-  if (fieldSchema.type !== "enum") {
-    throw new Error("Key " + JSON.stringify(key) + " is not an enum");
-  }
-  const currentVariant = fieldSchema.variants[value];
-  if (!currentVariant) {
-    throw new Error("Value for " + JSON.stringify(key) + " must be one of " + Object.keys(fieldSchema.variants).map((v) => JSON.stringify(v)).join(", ") + ", got " + JSON.stringify(value));
-  }
-  const otherVariants = Object.keys(fieldSchema.variants).filter((v) => v !== value);
-  const otherKeys = new Set;
-  for (const variant of otherVariants) {
-    const otherVariant = fieldSchema.variants[variant];
-    const keys = Object.keys(otherVariant);
-    for (const k of keys) {
-      otherKeys.add(k);
-    }
-  }
-  return [...otherKeys];
-};
-
 // src/effects/validate-preferred-effect-backend.ts
 var validatePreferredEffectBackend = (value) => {
   if (value !== "auto" && value !== "webgpu" && value !== "webgl2" && value !== "2d") {
@@ -143981,6 +145304,14 @@ var getAbsoluteSrc = (relativeSrc) => {
     return relativeSrc;
   }
   return new URL(relativeSrc, document.baseURI).href;
+};
+
+// src/audio/audio-context-mode.ts
+var validateAudioContextMode = (value) => {
+  if (value !== "suspend-when-idle" && value !== "keep-alive") {
+    throw new TypeError(`audioContextMode must be "suspend-when-idle" or "keep-alive", got ${String(value)}`);
+  }
+  return value;
 };
 
 // src/video/get-current-time.ts
@@ -144077,6 +145408,431 @@ var getOffthreadVideoSource = ({
   toneMapped
 }) => {
   return `http://localhost:${window.remotion_proxyPort}/proxy?src=${encodeURIComponent(getAbsoluteSrc(src))}&time=${encodeURIComponent(Math.max(0, currentTime))}&transparent=${String(transparent)}&toneMapped=${String(toneMapped)}`;
+};
+
+// src/audio/streaming-pitch-shifter.ts
+var REFERENCE_SAMPLE_RATE = 48000;
+var REFERENCE_HOP_SIZE = 512;
+var SILENCE_LEVEL = 1 / 32768;
+var makePlanarAudio = (numberOfChannels, length) => {
+  return new Array(numberOfChannels).fill(null).map(() => new Float32Array(length));
+};
+var ensurePlanarCapacity = ({
+  buffers,
+  requiredLength
+}) => {
+  if (buffers[0].length >= requiredLength) {
+    return buffers;
+  }
+  let newLength = buffers[0].length;
+  while (newLength < requiredLength) {
+    newLength *= 2;
+  }
+  return buffers.map((buffer) => {
+    const expanded = new Float32Array(newLength);
+    expanded.set(buffer);
+    return expanded;
+  });
+};
+
+class PitchResampler {
+  tail = { input: 0, resampled: 0, pitch: 1, next: null };
+  analysis = this.tail;
+  resampling = this.tail;
+  inputLength = 0;
+  source;
+  sourceStart = 0;
+  consumed = 0;
+  windowStart = 0;
+  windowEnd = 0;
+  samples;
+  constructor(numberOfChannels, windowSize) {
+    this.source = makePlanarAudio(numberOfChannels, windowSize);
+    this.samples = makePlanarAudio(numberOfChannels, windowSize);
+  }
+  addSegment(length, pitch) {
+    if (!Number.isFinite(pitch) || pitch <= 0) {
+      throw new Error(`Expected a positive pitch multiplier, got ${pitch}.`);
+    }
+    if (this.tail.pitch !== pitch) {
+      this.tail.next = {
+        input: this.inputLength,
+        resampled: this.resampledLength(0),
+        pitch,
+        next: null
+      };
+      this.tail = this.tail.next;
+    }
+    this.inputLength += length;
+  }
+  append(audio, toneFrequency, changes) {
+    const { length } = audio[0];
+    const retained = this.inputLength - this.sourceStart - this.consumed;
+    this.source = ensurePlanarCapacity({
+      buffers: this.source,
+      requiredLength: retained + length
+    });
+    for (let channel = 0;channel < audio.length; channel++) {
+      this.source[channel].copyWithin(0, this.consumed, this.consumed + retained);
+      this.source[channel].set(audio[channel], retained);
+    }
+    this.sourceStart += this.consumed;
+    this.consumed = 0;
+    let start = 0;
+    let pitch = toneFrequency;
+    if (changes) {
+      for (const change of changes) {
+        if (change.sample >= length)
+          break;
+        if (change.sample > start)
+          this.addSegment(change.sample - start, pitch);
+        start = change.sample;
+        pitch = change.toneFrequency;
+      }
+    }
+    this.addSegment(length - start, pitch);
+  }
+  resampledLength(lookahead) {
+    const { input, resampled, pitch } = this.tail;
+    return resampled + (this.inputLength - input - lookahead) / pitch;
+  }
+  resampledAt(position) {
+    while (this.analysis.next && position >= this.analysis.next.input) {
+      this.analysis = this.analysis.next;
+    }
+    const { input, resampled, pitch } = this.analysis;
+    return resampled + (position - input) / pitch;
+  }
+  read(start, end) {
+    const retained = Math.max(0, this.windowEnd - start);
+    for (const channel of this.samples) {
+      channel.copyWithin(0, start - this.windowStart, start - this.windowStart + retained);
+    }
+    const last = this.inputLength - this.sourceStart - 1;
+    for (let offset = retained;offset < end - start; offset++) {
+      const i = start + offset;
+      while (this.resampling.next && i >= this.resampling.next.resampled) {
+        this.resampling = this.resampling.next;
+      }
+      const { input, resampled, pitch } = this.resampling;
+      const position = input + (i - resampled) * pitch - this.sourceStart;
+      const left = Math.min(Math.floor(position), last);
+      const right = Math.min(left + 1, last);
+      const fraction = position - left;
+      for (let channel = 0;channel < this.samples.length; channel++) {
+        const data = this.source[channel];
+        this.samples[channel][offset] = data[left] + (data[right] - data[left]) * fraction;
+      }
+      this.consumed = left;
+    }
+    this.windowStart = start;
+    this.windowEnd = Math.max(this.windowEnd, end);
+  }
+}
+
+class StreamingPitchShifter {
+  numberOfChannels;
+  resampler;
+  hopSize;
+  windowSize;
+  searchRadius;
+  input;
+  output;
+  outputLength = 0;
+  synthesisPosition = 0;
+  initialized = false;
+  finalized = false;
+  totalOutputFrames = 0;
+  constructor({
+    numberOfChannels,
+    sampleRate
+  }) {
+    this.numberOfChannels = numberOfChannels;
+    this.hopSize = Math.max(32, Math.round(REFERENCE_HOP_SIZE * sampleRate / REFERENCE_SAMPLE_RATE));
+    this.windowSize = this.hopSize * 2;
+    this.searchRadius = this.hopSize;
+    this.resampler = new PitchResampler(numberOfChannels, this.windowSize + 2 * this.searchRadius + 1);
+    this.input = this.resampler.samples;
+    this.output = makePlanarAudio(numberOfChannels, this.windowSize);
+  }
+  append(audio, toneFrequency, changes) {
+    if (this.finalized) {
+      throw new Error("Cannot append audio after the pitch shifter was finalized.");
+    }
+    if (!audio[0].length)
+      return makePlanarAudio(audio.length, 0);
+    this.resampler.append(audio, toneFrequency, changes);
+    this.process(false);
+    return this.drainFinalizedOutput();
+  }
+  findBestAnalysisPosition({
+    expectedPosition,
+    maximum,
+    overlap,
+    nextSynthesisPosition
+  }) {
+    const nearest = Math.round(expectedPosition);
+    let bestPosition = nearest;
+    for (const coarse of [true, false]) {
+      const step = coarse ? 4 : 1;
+      const stride = coarse ? 2 : 1;
+      const start = coarse ? nearest % step : Math.max(0, bestPosition - 4);
+      const end = coarse ? maximum : Math.min(maximum, bestPosition + 4);
+      let bestDistance = Infinity;
+      for (let candidate = start;candidate <= end; candidate += step) {
+        let dotProduct = 0;
+        let previousEnergy = 0;
+        let candidateEnergy = 0;
+        for (let channel = 0;channel < this.numberOfChannels; channel++) {
+          const previous = this.output[channel];
+          const incoming = this.input[channel];
+          for (let frame = 0;frame < overlap; frame += stride) {
+            const previousValue = previous[nextSynthesisPosition + frame];
+            const candidateValue = incoming[candidate + frame];
+            dotProduct += previousValue * candidateValue;
+            previousEnergy += previousValue * previousValue;
+            candidateEnergy += candidateValue * candidateValue;
+          }
+        }
+        const correlation = dotProduct / (Math.sqrt(previousEnergy * candidateEnergy) || Number.EPSILON);
+        const displacement = (candidate - expectedPosition) / (2 * this.searchRadius);
+        const distance = 2 - 2 * correlation + displacement ** 2;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestPosition = candidate;
+        }
+      }
+    }
+    return bestPosition;
+  }
+  process(final) {
+    const available = Math.ceil(this.resampler.resampledLength(final ? 0 : 1));
+    if (!this.initialized) {
+      if (!final && available < this.windowSize + this.searchRadius) {
+        return;
+      }
+      this.resampler.read(0, this.windowSize);
+      for (let channel = 0;channel < this.numberOfChannels; channel++) {
+        this.output[channel].set(this.input[channel].subarray(0, this.windowSize));
+      }
+      this.outputLength = this.windowSize;
+      this.initialized = true;
+    }
+    while (true) {
+      const nextWindow = this.totalOutputFrames + this.synthesisPosition + this.hopSize;
+      if (nextWindow >= this.resampler.inputLength)
+        break;
+      const remaining = this.resampler.inputLength - nextWindow;
+      if (!final && remaining < this.windowSize)
+        break;
+      const size = Math.min(this.windowSize, remaining);
+      const overlap = Math.min(this.hopSize, size);
+      const center = size / 2;
+      const position = this.resampler.resampledAt(nextWindow + center) - center;
+      if (!final && position + this.searchRadius + size > available)
+        break;
+      const expected = Math.max(0, Math.min(position, available - size));
+      const start = Math.max(0, Math.floor(expected - this.searchRadius));
+      const end = Math.min(available, Math.ceil(expected + this.searchRadius) + size);
+      this.resampler.read(start, end);
+      const nextSynthesisPosition = this.synthesisPosition + this.hopSize;
+      this.output = ensurePlanarCapacity({
+        buffers: this.output,
+        requiredLength: nextSynthesisPosition + size
+      });
+      const bestPosition = this.findBestAnalysisPosition({
+        expectedPosition: expected - start,
+        maximum: end - start - size,
+        overlap,
+        nextSynthesisPosition
+      });
+      let outgoingPeak = 0;
+      let incomingPeak = 0;
+      for (let channel = 0;channel < this.numberOfChannels; channel++) {
+        for (let frame = 0;frame < overlap; frame++) {
+          outgoingPeak = Math.max(outgoingPeak, Math.abs(this.output[channel][nextSynthesisPosition + frame]));
+          incomingPeak = Math.max(incomingPeak, Math.abs(this.input[channel][bestPosition + frame]));
+        }
+      }
+      const outgoingSilent = outgoingPeak <= SILENCE_LEVEL;
+      const incomingSilent = incomingPeak <= SILENCE_LEVEL;
+      const fadeLength = outgoingSilent || incomingSilent ? Math.max(1, Math.round(overlap / 32)) : overlap;
+      const fadeStart = incomingSilent && !outgoingSilent ? overlap - fadeLength : 0;
+      for (let channel = 0;channel < this.numberOfChannels; channel++) {
+        for (let frame = 0;frame < overlap; frame++) {
+          const fadePosition = Math.max(0, Math.min(1, (frame - fadeStart + 1) / (fadeLength + 1)));
+          const fadeIn = 0.5 - 0.5 * Math.cos(Math.PI * fadePosition);
+          const outputIndex = nextSynthesisPosition + frame;
+          this.output[channel][outputIndex] = this.output[channel][outputIndex] * (1 - fadeIn) + this.input[channel][bestPosition + frame] * fadeIn;
+        }
+        this.output[channel].set(this.input[channel].subarray(bestPosition + overlap, bestPosition + size), nextSynthesisPosition + overlap);
+      }
+      this.synthesisPosition = nextSynthesisPosition;
+      this.outputLength = nextSynthesisPosition + size;
+    }
+  }
+  drainFinalizedOutput() {
+    if (!this.initialized) {
+      return makePlanarAudio(this.numberOfChannels, 0);
+    }
+    const finalizedLength = Math.min(this.resampler.inputLength - this.totalOutputFrames, this.synthesisPosition + this.hopSize);
+    const result = this.output.map((channel) => channel.slice(0, finalizedLength));
+    this.totalOutputFrames += finalizedLength;
+    for (let channel = 0;channel < this.numberOfChannels; channel++) {
+      this.output[channel].copyWithin(0, finalizedLength, this.outputLength);
+    }
+    this.outputLength -= finalizedLength;
+    this.synthesisPosition -= finalizedLength;
+    return result;
+  }
+  finalize() {
+    if (this.finalized) {
+      throw new Error("The pitch shifter has already been finalized.");
+    }
+    this.finalized = true;
+    const available = Math.ceil(this.resampler.resampledLength(0));
+    if (available === 0)
+      return makePlanarAudio(this.numberOfChannels, 0);
+    if (available === 1) {
+      this.resampler.read(0, 1);
+      return this.input.map((channel) => new Float32Array(this.resampler.inputLength).fill(channel[0]));
+    }
+    if (!this.initialized && available < this.windowSize + this.searchRadius) {
+      this.hopSize = Math.max(1, Math.floor(available / 4));
+      this.windowSize = this.hopSize * 2;
+    }
+    this.process(true);
+    return this.drainFinalizedOutput();
+  }
+}
+
+// src/audio/pitch-block.ts
+var PITCH_CROSSFADE_SECONDS = 0.01;
+var getPitchBlock = (frame, fps) => {
+  const size = Math.ceil(fps);
+  const start = Math.floor(frame / size) * size;
+  const end = start + size;
+  return { start, end, through: end + Math.ceil(fps * 0.05) };
+};
+var getPitchedAudioRange = ({
+  first,
+  last,
+  fps,
+  durationInFrames
+}) => {
+  if (first === 0 && last >= durationInFrames - 1) {
+    return null;
+  }
+  const block = getPitchBlock(first, fps);
+  const from = first - block.start < Math.ceil(fps * PITCH_CROSSFADE_SECONDS) ? getPitchBlock(Math.max(0, block.start - 1), fps).start : block.start;
+  const to = Math.max(last + 1, Math.min(durationInFrames, getPitchBlock(last, fps).through));
+  return { first, last, from, to };
+};
+var createPitchCurveShifter = ({
+  fps,
+  sampleRate,
+  onBlock
+}) => {
+  const pending = [];
+  const fade = Math.round(sampleRate * PITCH_CROSSFADE_SECONDS);
+  let overlap = null;
+  const shiftBlock = () => {
+    const { end } = getPitchBlock(pending[0].frame, fps);
+    let count = 0;
+    let length = 0;
+    let writeLength = 0;
+    for (const frame of pending) {
+      length += frame.length;
+      if (frame.frame < end) {
+        writeLength = length;
+        count++;
+      }
+    }
+    const shifter = new StreamingPitchShifter({
+      sampleRate,
+      numberOfChannels: 2
+    });
+    const shifted = [new Float32Array(length), new Float32Array(length)];
+    let offset = 0;
+    const append = (channels) => {
+      shifted[0].set(channels[0], offset);
+      shifted[1].set(channels[1], offset);
+      offset += channels[0].length;
+    };
+    for (const { length: frameLength, pcm, toneFrequency, changes } of pending) {
+      const channels = [
+        new Float32Array(frameLength),
+        new Float32Array(frameLength)
+      ];
+      for (let sample = 0;sample < frameLength; sample++) {
+        channels[0][sample] = pcm[sample * 2] / 32768;
+        channels[1][sample] = pcm[sample * 2 + 1] / 32768;
+      }
+      append(shifter.append(channels, toneFrequency, changes));
+    }
+    append(shifter.finalize());
+    const data = new Int16Array(writeLength * 2);
+    for (let sample = 0;sample < writeLength; sample++) {
+      const weight = overlap && sample < overlap[0].length ? 0.5 + 0.5 * Math.cos(Math.PI * (sample + 1) / (overlap[0].length + 1)) : 0;
+      for (let channel = 0;channel < 2; channel++) {
+        const value = shifted[channel][sample] * (1 - weight) + (weight && overlap ? overlap[channel][sample] * weight : 0);
+        data[sample * 2 + channel] = Math.max(-32768, Math.min(32767, value * 32768));
+      }
+    }
+    onBlock(data, pending.splice(0, count));
+    overlap = length > writeLength ? shifted.map((channel) => channel.slice(writeLength, writeLength + fade)) : null;
+  };
+  const flush = () => {
+    while (pending.length > 0)
+      shiftBlock();
+    overlap = null;
+  };
+  return {
+    append(frame) {
+      const previous = pending[pending.length - 1];
+      const gap = previous !== undefined && previous.start + previous.length !== frame.start;
+      if (gap)
+        flush();
+      pending.push(frame);
+      if (frame.frame + 1 < getPitchBlock(pending[0].frame, fps).through) {
+        return gap;
+      }
+      shiftBlock();
+      return true;
+    },
+    flush
+  };
+};
+
+// src/get-loop-display-segments.ts
+var getLoopDisplaySegments = ({
+  displayDurationInFrames,
+  displayOffsetInFrames,
+  loopDurationInFrames
+}) => {
+  if (!Number.isFinite(displayDurationInFrames) || displayDurationInFrames <= 0 || !Number.isFinite(displayOffsetInFrames) || !Number.isFinite(loopDurationInFrames) || loopDurationInFrames <= 0) {
+    return [];
+  }
+  const displayEndInFrames = displayOffsetInFrames + displayDurationInFrames;
+  const firstLoopIndex = Math.floor(displayOffsetInFrames / loopDurationInFrames);
+  const lastLoopIndex = Math.floor(displayEndInFrames / loopDurationInFrames);
+  const segments = [];
+  for (let loopIndex = firstLoopIndex;loopIndex <= lastLoopIndex; loopIndex++) {
+    const loopStartInFrames = loopIndex * loopDurationInFrames;
+    const segmentStart = Math.max(displayOffsetInFrames, loopStartInFrames);
+    const segmentEnd = Math.min(displayEndInFrames, loopStartInFrames + loopDurationInFrames);
+    const durationInFrames = segmentEnd - segmentStart;
+    if (durationInFrames <= 0) {
+      continue;
+    }
+    segments.push({
+      loopIndex,
+      absoluteOffsetInFrames: segmentStart,
+      loopOffsetInFrames: segmentStart - loopStartInFrames,
+      durationInFrames
+    });
+  }
+  return segments;
 };
 // src/font-face-registry.ts
 var registeredFontFaces = [];
@@ -144222,6 +145978,16 @@ var validateSelectedFrames = ({
 
 // src/no-react.ts
 var NoReactInternals2 = {
+  createPitchCurveShifter,
+  getPitchedAudioRange,
+  StreamingPitchShifter,
+  createFrameMapping,
+  getPlaybackPosition,
+  getPlaybackDuration,
+  getPlaybackState,
+  getPlaybackSegments,
+  getLoopDisplaySegments,
+  validateAudioContextMode,
   validatePreferredEffectBackend,
   DEFAULT_PREMOUNT_IN_SECONDS,
   DEFAULT_STUDIO_PREMOUNT_IN_SECONDS,
@@ -144229,6 +145995,7 @@ var NoReactInternals2 = {
   validateDefaultPremountInSeconds,
   evaluateSourceNumericValue,
   evaluateSourcePropStatuses,
+  evaluateSourcePropStatusesWithCallbacks,
   processColor,
   truthy,
   validateFps,
@@ -144255,6 +146022,7 @@ var NoReactInternals2 = {
   colorNames,
   DATE_TOKEN,
   FILE_TOKEN,
+  UNDEFINED_TOKEN,
   validateCodec,
   proResProfileOptions,
   findPropsToDelete,
@@ -144284,8 +146052,8 @@ var NoReactInternals2 = {
 /* harmony export */   E9: () => (/* binding */ Img),
 /* harmony export */   FZ: () => (/* binding */ Loop),
 /* harmony export */   Fx: () => (/* binding */ useBufferState),
-/* harmony export */   GS: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.ky),
-/* harmony export */   GW: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.cq),
+/* harmony export */   GS: () => (/* reexport safe */ _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__.ky),
+/* harmony export */   GW: () => (/* reexport safe */ _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__.cq),
 /* harmony export */   H1: () => (/* binding */ AbsoluteFill),
 /* harmony export */   HG: () => (/* binding */ Interactive),
 /* harmony export */   IH: () => (/* binding */ delayRender),
@@ -144293,9 +146061,9 @@ var NoReactInternals2 = {
 /* harmony export */   K_: () => (/* binding */ watchStaticFile),
 /* harmony export */   Kl: () => (/* binding */ Freeze),
 /* harmony export */   OK: () => (/* binding */ useRemotionEnvironment),
-/* harmony export */   P1: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.$t),
+/* harmony export */   P1: () => (/* reexport safe */ _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__.$t),
 /* harmony export */   UC: () => (/* binding */ useCurrentFrame),
-/* harmony export */   Y7: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__._x),
+/* harmony export */   Y7: () => (/* reexport safe */ _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__._x),
 /* harmony export */   _8: () => (/* binding */ continueRender),
 /* harmony export */   dB: () => (/* binding */ useDelayRender),
 /* harmony export */   dQ: () => (/* binding */ staticFile),
@@ -144304,20 +146072,20 @@ var NoReactInternals2 = {
 /* harmony export */   gd: () => (/* binding */ Sequence),
 /* harmony export */   jC: () => (/* binding */ HtmlInCanvas),
 /* harmony export */   kY: () => (/* binding */ Html5Video),
-/* harmony export */   oz: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.QE),
+/* harmony export */   oz: () => (/* reexport safe */ _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__.QE),
 /* harmony export */   pe: () => (/* binding */ OffthreadVideo),
 /* harmony export */   ti: () => (/* binding */ getInputProps),
 /* harmony export */   uk: () => (/* binding */ MediaPlaybackError),
 /* harmony export */   xN: () => (/* binding */ Html5Audio),
 /* harmony export */   xv: () => (/* binding */ VERSION),
-/* harmony export */   yT: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.Wy),
+/* harmony export */   yT: () => (/* reexport safe */ _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__.Wy),
 /* harmony export */   zo: () => (/* binding */ cancelRender)
 /* harmony export */ });
-/* unused harmony exports AnimatedImage, Artifact, CanvasImage, Config, Experimental, Folder, FolderContext, HTML_IN_CANVAS_UNSUPPORTED_MESSAGE, IFrame, Series, Solid, Still, Track, Video, absoluteFillSchema, createEffect, createEffectImplementation, getHtmlInCanvasUnsupportedMessage, getStaticFiles, prefetch, useCurrentScale, useIsInsideNonPremountFreeze, usePixelDensity */
+/* unused harmony exports AnimatedImage, Artifact, CanvasImage, Config, Experimental, Folder, FolderContext, HTML_IN_CANVAS_UNSUPPORTED_MESSAGE, IFrame, Marker, Series, Solid, Still, Track, Video, absoluteFillSchema, createEffect, createEffectImplementation, getHtmlInCanvasUnsupportedMessage, getStaticFiles, prefetch, useCurrentScale, useIsInsideNonPremountFreeze, usePixelDensity */
 /* unused harmony import specifier */ var getRemotionEnvironment2;
 /* unused harmony import specifier */ var ENABLE_V5_BREAKING_CHANGES;
-/* unused harmony import specifier */ var useContext53;
-/* harmony import */ var _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9811);
+/* unused harmony import specifier */ var useContext54;
+/* harmony import */ var _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9044);
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(6540);
 /* harmony import */ var react_dom__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(961);
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(4848);
@@ -144601,7 +146369,7 @@ class CompositionErrorBoundary extends react__WEBPACK_IMPORTED_MODULE_1__.Compon
 }
 
 // src/CompositionManagerContext.tsx
-;
+
 var getAssetPreviewCompositionId = (asset) => `asset:${asset}`;
 var defaultCompositionManagerContext = {
   compositions: [],
@@ -144653,7 +146421,7 @@ var Folder = (props) => {
   const parent = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(FolderContext);
   const stack = props._remotionInternalStack ?? null;
   validateFolderName(name);
-  const parentNameArr = [parent.parentName, parent.folderName].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN);
+  const parentNameArr = [parent.parentName, parent.folderName].filter(_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN);
   const parentName = parentNameArr.length === 0 ? null : parentNameArr.join("/");
   const value = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
@@ -144849,7 +146617,7 @@ var RemotionEnvironmentContext = react__WEBPACK_IMPORTED_MODULE_1__.createContex
 // src/use-remotion-environment.ts
 var useRemotionEnvironment = () => {
   const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(RemotionEnvironmentContext);
-  const [env] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)());
+  const [env] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)());
   return context ?? env;
 };
 
@@ -144871,9 +146639,14 @@ var getKey = () => {
   return `remotion_inputPropsOverride` + window.location.origin;
 };
 var getInputPropsOverride = () => {
-  if (typeof localStorage === "undefined")
+  let override;
+  try {
+    if (typeof localStorage === "undefined")
+      return null;
+    override = localStorage.getItem(getKey());
+  } catch {
     return null;
-  const override = localStorage.getItem(getKey());
+  }
   if (!override)
     return null;
   return JSON.parse(override);
@@ -144904,7 +146677,7 @@ var getInputProps = () => {
     warnOnceSSRImport();
     return {};
   }
-  if ((0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isPlayer) {
+  if ((0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isPlayer) {
     throw new Error("You cannot call `getInputProps()` from a <Player>. Instead, the props are available as React props from component that you passed as `component` prop.");
   }
   const override = getInputPropsOverride();
@@ -144918,8 +146691,8 @@ var getInputProps = () => {
   if (!param) {
     return {};
   }
-  const parsed = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .deserializeJSONWithSpecialTypes */ .c_)(param);
-  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDefaultAndInputProps */ .D0)(parsed, "inputProps", null);
+  const parsed = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .deserializeJSONWithSpecialTypes */ .c_)(param);
+  (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDefaultAndInputProps */ .D0)(parsed, "inputProps", null);
   return parsed;
 };
 
@@ -145005,13 +146778,13 @@ var useResolvedVideoConfig = (preferredCompositionId) => {
       };
     }
     if (!needsResolution(composition)) {
-      (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(composition.durationInFrames, {
+      _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI(composition.durationInFrames, {
         allowFloats: false,
         component: `in <Composition id="${composition.id}">`
       });
-      (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateFps */ .wq)(composition.fps, `in <Composition id="${composition.id}">`, false);
-      (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(composition.width, "width", `in <Composition id="${composition.id}">`);
-      (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(composition.height, "height", `in <Composition id="${composition.id}">`);
+      _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateFps */ .wq(composition.fps, `in <Composition id="${composition.id}">`, false);
+      _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ(composition.width, "width", `in <Composition id="${composition.id}">`);
+      _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ(composition.height, "height", `in <Composition id="${composition.id}">`);
       return {
         type: "success",
         metadataSource: null,
@@ -145321,7 +147094,7 @@ var isErrorLike = (err) => {
   }
   return true;
 };
-function cancelRenderInternal(scope, err) {
+var normalizeError = (err) => {
   let error;
   if (isErrorLike(err)) {
     error = err;
@@ -145333,14 +147106,33 @@ function cancelRenderInternal(scope, err) {
   } else {
     error = Error("Rendering was cancelled");
   }
+  return error;
+};
+var throwCancellation = (scope, error) => {
   if (scope) {
     scope.remotion_cancelledErrorObject = error;
     scope.remotion_cancelledError = getErrorStackWithMessage(error);
   }
   throw error;
+};
+function cancelRenderInternal(scope, err, cancellationOwner) {
+  const error = normalizeError(err);
+  if (cancellationOwner) {
+    cancellationOwner(error);
+    throw error;
+  }
+  return throwCancellation(scope, error);
+}
+function reportRenderErrorInternal(scope, err, cancellationOwner) {
+  const error = normalizeError(err);
+  if (cancellationOwner) {
+    cancellationOwner(error);
+    return;
+  }
+  throwCancellation(scope, error);
 }
 function cancelRender(err) {
-  return cancelRenderInternal(typeof window !== "undefined" ? window : undefined, err);
+  return throwCancellation(typeof window !== "undefined" ? window : undefined, normalizeError(err));
 }
 
 // src/log.ts
@@ -145357,10 +147149,10 @@ var transformArgs = ({
   tag
 }) => {
   const arr = [...args];
-  if ((0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering && !(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isClientSideRendering) {
+  if ((0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering && !(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isClientSideRendering) {
     arr.unshift(Symbol.for(`__remotion_level_${logLevel}`));
   }
-  if (tag && (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering && !(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isClientSideRendering) {
+  if (tag && (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering && !(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isClientSideRendering) {
     arr.unshift(Symbol.for(`__remotion_tag_${tag}`));
   }
   return arr;
@@ -145405,6 +147197,19 @@ if (typeof window !== "undefined") {
   window.remotion_delayRenderHandles = [];
 }
 var timeoutSuspensions = new WeakMap;
+var disposeDelayRenderScope = (scope) => {
+  const state = timeoutSuspensions.get(scope);
+  if (state) {
+    for (const entry of state.handles.values())
+      entry.cancel();
+    timeoutSuspensions.delete(scope);
+  }
+  for (const entry of Object.values(scope.remotion_delayRenderTimeouts)) {
+    clearTimeout(entry.timeout);
+  }
+  scope.remotion_delayRenderTimeouts = {};
+  scope.remotion_delayRenderHandles = [];
+};
 var getDelayRenderSuspendedTime = (scope) => {
   const state = timeoutSuspensions.get(scope);
   return state ? state.elapsed + (state.active > 0 ? Date.now() - state.startedAt : 0) : 0;
@@ -145461,17 +147266,17 @@ var delayRenderInternal = ({
         `A delayRender()`,
         label ? `"${label}"` : null,
         `was called but not cleared after ${timeoutToUse}ms. See https://remotion.dev/docs/timeout for help.`,
-        retriesLeft > 0 ? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_RETRIES_LEFT */ ._6 + retriesLeft : null,
-        retriesLeft > 0 ? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_RETRY_TOKEN */ .SL : null,
-        _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_CALLSTACK_TOKEN */ .k7,
+        retriesLeft > 0 ? _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_RETRIES_LEFT */ ._6 + retriesLeft : null,
+        retriesLeft > 0 ? _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_RETRY_TOKEN */ .SL : null,
+        _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_CALLSTACK_TOKEN */ .k7,
         called
-      ].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
+      ].filter(_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
       if (environment.isClientSideRendering) {
         const error = Error(message);
         scope.remotion_cancelledErrorObject = error;
         scope.remotion_cancelledError = getErrorStackWithMessage(error);
       } else {
-        cancelRenderInternal(scope, Error(message));
+        cancelRenderInternal(scope, Error(message), null);
       }
     };
     scope.remotion_delayRenderTimeouts[handle] = {
@@ -145513,7 +147318,7 @@ var delayRender = (label, options) => {
   }
   return delayRenderInternal({
     scope: window,
-    environment: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)(),
+    environment: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)(),
     label: label ?? null,
     options: options ?? {}
   });
@@ -145538,15 +147343,16 @@ var continueRenderInternal = ({
     clearTimeout(timeout);
     const message = [
       label ? `"${label}"` : "A handle",
-      _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_CLEAR_TOKEN */ .lY,
+      _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DELAY_RENDER_CLEAR_TOKEN */ .lY,
       `${Date.now() - startTime}ms`
-    ].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
+    ].filter(_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
     Log.verbose({ logLevel, tag: "delayRender()" }, message);
     delete scope.remotion_delayRenderTimeouts[handle];
   }
   scope.remotion_delayRenderHandles = scope.remotion_delayRenderHandles.filter((h) => h !== handle);
   if (scope.remotion_delayRenderHandles.length === 0 && scope.remotion_cancelledError === undefined) {
     scope.remotion_renderReady = true;
+    scope.remotion_onRenderReady?.();
   }
 };
 var continueRender = (handle) => {
@@ -145556,7 +147362,7 @@ var continueRender = (handle) => {
   continueRenderInternal({
     scope: window,
     handle,
-    environment: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)(),
+    environment: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)(),
     logLevel: window.remotion_logLevel ?? "info"
   });
 };
@@ -145584,9 +147390,11 @@ var useMountTime = () => {
 };
 
 // src/use-delay-render.tsx
+var CancelRenderContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 var DelayRenderContextType = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 var useDelayRender = () => {
   const environment = useRemotionEnvironment();
+  const cancellationOwner = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CancelRenderContext);
   const scope = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DelayRenderContextType) ?? (typeof window !== "undefined" ? window : undefined);
   const logLevel = useLogLevel();
   const delayRender = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((label, options) => {
@@ -145611,10 +147419,17 @@ var useDelayRender = () => {
       logLevel
     });
   }, [environment, logLevel, scope]);
-  const cancelRender = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((err) => {
-    return cancelRenderInternal(scope ?? (typeof window !== "undefined" ? window : undefined), err);
-  }, [scope]);
-  return { delayRender, continueRender, cancelRender };
+  const scopedCancelRender = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((err) => {
+    return cancelRenderInternal(scope ?? (typeof window !== "undefined" ? window : undefined), err, cancellationOwner);
+  }, [scope, cancellationOwner]);
+  return { delayRender, continueRender, cancelRender: scopedCancelRender };
+};
+var useReportRenderError = () => {
+  const cancellationOwner = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CancelRenderContext);
+  const scope = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DelayRenderContextType) ?? (typeof window !== "undefined" ? window : undefined);
+  return (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((error) => {
+    reportRenderErrorInternal(scope, error, cancellationOwner);
+  }, [scope, cancellationOwner]);
 };
 
 // src/use-lazy-component.ts
@@ -145729,7 +147544,7 @@ var createComponentWrapper = (componentStore) => {
   };
   return Wrapper;
 };
-var useLazyComponent = ({
+var useLazyComponentWithStore = ({
   compProps,
   componentName,
   noSuspense
@@ -145762,9 +147577,32 @@ var useLazyComponent = ({
     throw new Error("You must pass either 'component' or 'lazyComponent'");
   }, [lazyComponentFromProps, componentStore, Wrapper]);
   if ("component" in compProps && (typeof document === "undefined" || noSuspense)) {
-    return compProps.component;
+    return {
+      component: compProps.component,
+      componentStore,
+      usesCommittedComponent: false,
+      renderingOwner: compProps.component ?? null
+    };
   }
-  return lazy;
+  return {
+    component: lazy,
+    componentStore,
+    usesCommittedComponent: "component" in compProps,
+    renderingOwner: lazyComponentFromProps ?? null
+  };
+};
+var useLazyComponent = (options) => {
+  return useLazyComponentWithStore(options).component;
+};
+var useLazyComponentWithOwner = (options) => {
+  const result = useLazyComponentWithStore(options);
+  const committedComponent = useSyncExternalStore2(result.componentStore.subscribe, result.componentStore.getSnapshot, result.componentStore.getSnapshot);
+  const renderingOwner = result.usesCommittedComponent ? committedComponent : result.renderingOwner;
+  return {
+    component: result.component,
+    renderingOwner,
+    isReplacingComponent: result.usesCommittedComponent && "component" in options.compProps && !Object.is(committedComponent, options.compProps.component)
+  };
 };
 
 // src/validation/validate-composition-id.ts
@@ -145823,7 +147661,7 @@ var InnerComposition = ({
       throw new Error("No id for composition passed.");
     }
     validateCompositionId(id);
-    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDefaultAndInputProps */ .D0)(defaultProps, "defaultProps", id);
+    (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDefaultAndInputProps */ .D0)(defaultProps, "defaultProps", id);
     return {
       durationInFrames: durationInFrames ?? undefined,
       fps: fps ?? undefined,
@@ -145832,7 +147670,7 @@ var InnerComposition = ({
       id,
       folderName,
       component: lazy,
-      defaultProps: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(defaultProps ?? {}),
+      defaultProps: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(defaultProps ?? {}),
       order: null,
       parentFolderName: parentName,
       componentFromProps,
@@ -145959,7 +147797,7 @@ var getStackForControls = (controls) => {
 };
 
 // src/version.ts
-var VERSION = "4.0.547";
+var VERSION = "4.0.551";
 
 // src/multiple-versions-warning.ts
 var checkMultipleRemotionVersions = () => {
@@ -145984,7 +147822,7 @@ var checkMultipleRemotionVersions = () => {
     throw new TypeError(`\uD83D\uDEA8 Multiple versions of Remotion detected: ${[
       VERSION,
       typeof alreadyImported === "string" ? alreadyImported : "an older version"
-    ].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" and ")}. This will cause things to break in an unexpected way.
+    ].filter(_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" and ")}. This will cause things to break in an unexpected way.
 Check that all your Remotion packages are on the same version. If your dependencies depend on Remotion, make them peer dependencies. You can also run \`npx remotion versions\` from your terminal to see which versions are mismatching.`);
   }
   set();
@@ -145998,11 +147836,17 @@ var Null = () => {
 // src/Sequence.tsx
 
 
-// src/DefaultPremountContext.ts
+// src/audio/use-audio-frame.ts
 
-var DefaultPremountContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_PREMOUNT_IN_SECONDS */ .p$);
 
-// src/freeze.tsx
+// src/loop/loop-context.ts
+
+var LoopContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
+
+// src/use-current-frame.ts
+
+
+// src/timeline-position-state.ts
 
 
 // src/sequence-activity-context.ts
@@ -146016,9 +147860,6 @@ var SequenceActivityAbsoluteTimeContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.
 var SequenceContent = ({ children }) => {
   return (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext) ? null : children;
 };
-
-// src/timeline-position-state.ts
-
 
 // src/TimelineContext.tsx
 
@@ -146214,13 +148055,14 @@ var persistCurrentFrame = (time) => {
   localStorage.setItem(makeKey(), JSON.stringify(time));
 };
 var getInitialFrameState = () => {
-  const item = localStorage.getItem(makeKey()) ?? "{}";
-  const obj = JSON.parse(item);
-  return obj;
+  try {
+    return JSON.parse(localStorage.getItem(makeKey()) ?? "{}");
+  } catch {
+    return {};
+  }
 };
 var getFrameForComposition = (composition) => {
-  const item = localStorage.getItem(makeKey()) ?? "{}";
-  const obj = JSON.parse(item);
+  const obj = getInitialFrameState();
   if (obj[composition] !== undefined) {
     return Number(obj[composition]);
   }
@@ -146294,7 +148136,6 @@ var useTimelineSeekFrame = () => {
 };
 
 // src/use-current-frame.ts
-
 var useCurrentFrameWithOptionalSubscription = (subscribe) => {
   const canUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CanUseRemotionHooks);
   const env = useRemotionEnvironment();
@@ -146302,19 +148143,51 @@ var useCurrentFrameWithOptionalSubscription = (subscribe) => {
     if (env.isPlayer) {
       throw new Error(`useCurrentFrame can only be called inside a component that was passed to <Player>. See: https://www.remotion.dev/docs/player/examples`);
     }
-    throw new Error(`useCurrentFrame() can only be called inside a component that was registered as a composition. See https://www.remotion.dev/docs/the-fundamentals#defining-compositions`);
+    throw new Error(`useCurrentFrame() can only be called inside a component that was registered as a composition. See https://www.remotion.dev/docs/compositions`);
   }
   const frame = useTimelinePositionWithOptionalSubscription(subscribe);
   const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   if (!subscribe) {
     return 0;
   }
+  if (context?.frameMapping)
+    return context.frameMapping.toLocal(frame);
   const contextOffset = context ? context.cumulatedFrom + context.relativeFrom : 0;
   return (frame - contextOffset) * (context?.playbackRate ?? 1);
 };
 var useCurrentFrame = () => {
   return useCurrentFrameWithOptionalSubscription(true);
 };
+
+// src/audio/use-audio-frame.ts
+var Html5MediaTrimContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(0);
+var useMediaStartsAt = () => {
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  return parentSequence?.cumulatedNegativeFrom ?? 0;
+};
+var getLoopCallbackOffset = (behavior, loop, sequence) => {
+  if (behavior === "repeat" || !loop?.iteration)
+    return 0;
+  return loop.iteration * (sequence?.loopDuration ?? loop.durationInFrames);
+};
+var useLoopCallbackOffset = (behavior) => {
+  const loop = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(LoopContext);
+  const sequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  return getLoopCallbackOffset(behavior, loop, sequence);
+};
+var useFrameForVolumeProp = (behavior) => {
+  const frame = useCurrentFrame();
+  const startsAt = useMediaStartsAt();
+  const extension = useLoopCallbackOffset(behavior);
+  return frame + startsAt + extension;
+};
+
+// src/DefaultPremountContext.ts
+
+var DefaultPremountContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_PREMOUNT_IN_SECONDS */ .p$);
+
+// src/freeze.tsx
+
 
 // src/use-video-config.ts
 
@@ -146330,7 +148203,7 @@ var useVideoConfig = () => {
         "- You have multiple versions of Remotion installed which causes the React context to get lost."
       ].join("-"));
     }
-    throw new Error("No video config found. You are probably calling useVideoConfig() from a component which has not been registered as a <Composition />. See https://www.remotion.dev/docs/the-fundamentals#defining-compositions for more information.");
+    throw new Error("No video config found. You are probably calling useVideoConfig() from a component which has not been registered as a <Composition />. See https://www.remotion.dev/docs/compositions for more information.");
   }
   if (!context) {
     throw new Error("Called useVideoConfig() outside a Remotion composition.");
@@ -146402,9 +148275,12 @@ var Freeze = ({
     }
     return {
       ...sequenceContext,
-      cumulatedFrom: 0
+      cumulatedFrom: 0,
+      frameMapping: null,
+      getLoopWindow: null,
+      getLocalFrameEnd: (throughFrame) => Math.max(sequenceContext.getLocalFrameEnd(throughFrame), frameToFreeze + 1)
     };
-  }, [sequenceContext, isActive]);
+  }, [sequenceContext, isActive, frameToFreeze]);
   const providedTimeline = isActive ? frozenTimelineValue : timelineContext;
   return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(NonPremountFreezeContext.Provider, {
     value: isInsideNonPremountFreeze || Boolean(isActive) && !_remotionInternalIsPremounting,
@@ -146432,10 +148308,6 @@ var getSequenceBoundaryTolerance = ({
   return Math.min(durationInFrames / 2, Number.EPSILON * Math.max(Math.abs(absoluteFrame * parentPlaybackRate), Math.abs(cumulatedFrom * parentPlaybackRate), Math.abs(from)) * 4);
 };
 
-// src/loop/loop-context.ts
-
-var LoopContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
-
 // src/resolve-sequence-duration.ts
 var resolveSequenceContentDuration = ({
   durationInFrames
@@ -146450,9 +148322,8 @@ var resolveSequenceDuration = ({
   if (loop) {
     return Infinity;
   }
-  return resolveSequenceContentDuration({
-    durationInFrames
-  }) / (playbackRate ?? 1);
+  const duration = resolveSequenceContentDuration({ durationInFrames });
+  return typeof playbackRate === "function" ? (untilFrame) => (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackDuration */ .mD)(playbackRate, duration, untilFrame) : duration / (playbackRate ?? 1);
 };
 
 // src/sequence-crop.ts
@@ -146610,7 +148481,7 @@ var createActivityBudget = () => {
   const registry = createRegistryStore(new Set);
   const candidates = new Map;
   let frame = {};
-  let limit = _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF;
+  let limit = _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF;
   let scheduled = false;
   let suspended = false;
   const schedule = () => {
@@ -146690,7 +148561,7 @@ var SequenceActivityBudgetProvider = ({ children }) => {
   const enabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
   const settings = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySettingsContext);
   const suspended = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySuspensionContext);
-  const limit = settings?.limit ?? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF;
+  const limit = settings?.limit ?? _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF;
   const admitting = enabled && limit > 0 && limit !== Infinity;
   const [budget] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(createActivityBudget);
   const timeline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(admitting && !suspended ? TimelineContext : InactiveTimelineContext);
@@ -146715,7 +148586,7 @@ var useSequenceActivityAdmission = (candidate) => {
   const budget = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(ActivityBudgetContext);
   const enabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
   const settings = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySettingsContext);
-  const unlimited = enabled && (settings?.limit ?? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF) === Infinity;
+  const unlimited = enabled && (settings?.limit ?? _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF) === Infinity;
   const selected = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(ActivitySelectionContext);
   const id = candidate?.id ?? null;
   const parent = candidate?.parent ?? null;
@@ -147152,7 +149023,7 @@ var SequenceManagerScopeProviders = ({ children, dragOverridesSubscription, from
     children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModeDragOverridesSubscriptionContext.Provider, {
       value: scopedDragOverridesSubscription,
       children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityContext.Provider, {
-        value: (activitySettings?.limit ?? _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF) > 0 && isStudio && commitRegistrationEnabled && typeof react__WEBPACK_IMPORTED_MODULE_1__.Activity !== "undefined",
+        value: (activitySettings?.limit ?? _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF) > 0 && isStudio && commitRegistrationEnabled && typeof react__WEBPACK_IMPORTED_MODULE_1__.Activity !== "undefined",
         children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivitySuspensionProvider, {
           children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityBudgetProvider, {
             children
@@ -147816,7 +149687,7 @@ var PremountContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
 // src/use-premounting.ts
 var usePremounting = ({
   from,
-  durationInFrames,
+  durationInFrames: duration,
   premountFor,
   postmountFor,
   style,
@@ -147832,6 +149703,7 @@ var usePremounting = ({
   const effectivePostmountFor = postmountFor ?? 0;
   const needsFrame = !environment.isRendering && (effectivePremountFor !== 0 || effectivePostmountFor !== 0);
   const frame = useCurrentFrameWithOptionalSubscription(needsFrame) - parentPremountContext.premountFramesRemaining;
+  const durationInFrames = typeof duration === "number" ? duration : needsFrame && effectivePostmountFor > 0 ? duration(Math.max(0, frame - from)) : Infinity;
   const endExclusive = from + durationInFrames;
   const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const boundaryTolerance = getSequenceBoundaryTolerance({
@@ -147959,8 +149831,199 @@ var deleteNestedKey = (obj, keysToRemove) => {
   return obj;
 };
 
-// src/effects/use-memoized-effects.ts
+// src/flatten-schema.ts
+var flattenActiveSchema = (schema, resolve) => {
+  const out = {};
+  for (const key of Object.keys(schema)) {
+    const field = schema[key];
+    if (field.type === "hidden") {
+      continue;
+    } else if (field.type === "enum") {
+      out[key] = field;
+      const current = resolve(key) ?? field.default;
+      const variant = field.variants[current];
+      if (variant) {
+        Object.assign(out, flattenActiveSchema(variant, resolve));
+      }
+    } else {
+      out[key] = field;
+    }
+  }
+  return out;
+};
+var getFlatSchemaWithAllKeys = (schema) => {
+  const out = {};
+  const addKey = (key, field) => {
+    if (key in out) {
+      return;
+    }
+    out[key] = field;
+  };
+  for (const key of Object.keys(schema)) {
+    const field = schema[key];
+    addKey(key, field);
+    if (field.type === "enum") {
+      for (const variant of Object.values(field.variants)) {
+        const flatVariant = getFlatSchemaWithAllKeys(variant);
+        for (const variantKey of Object.keys(flatVariant)) {
+          addKey(variantKey, flatVariant[variantKey]);
+        }
+      }
+    }
+  }
+  return out;
+};
 
+// src/optimistic-sequence-deletion.ts
+
+var deletions = new Map;
+var stackToNode = new Map;
+var listeners = new Set;
+var empty = new Set;
+var snapshot = empty;
+var keyForNode = (node) => JSON.stringify([node.absolutePath, node.nodePath]);
+var publish = (force = false) => {
+  const next = new Set([...deletions].filter(([, value]) => value.deleted).map(([key]) => key));
+  if (!force && next.size === snapshot.size && [...next].every((key) => snapshot.has(key))) {
+    return;
+  }
+  snapshot = next.size === 0 ? empty : next;
+  for (const listener of listeners) {
+    listener();
+  }
+};
+var subscribe = (listener) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+var usePendingSequenceDeletions = () => {
+  const environment = useRemotionEnvironment();
+  const value = useSyncExternalStore2(subscribe, () => snapshot, () => empty);
+  return environment.isStudio && !environment.isRendering ? value : empty;
+};
+var OptimisticSequenceDeletion = {
+  getSnapshot: () => snapshot,
+  register: (stack, node) => {
+    if (stack === null || node === null) {
+      return;
+    }
+    const key = keyForNode(node);
+    if (stackToNode.get(stack) === key) {
+      return;
+    }
+    stackToNode.set(stack, key);
+    if (snapshot.size > 0) {
+      publish(true);
+    }
+  },
+  isDeleted: (node, pending) => node !== null && pending.has(keyForNode(node)),
+  isElementDeleted: (element, pending) => {
+    if (!(0,react__WEBPACK_IMPORTED_MODULE_1__.isValidElement)(element)) {
+      return false;
+    }
+    const stack = element.props._remotionInternalStack;
+    const key = stack === undefined ? undefined : stackToNode.get(stack);
+    return key !== undefined && pending.has(key);
+  },
+  set: (nodes, revision, deleted) => {
+    for (const node of nodes) {
+      const key = keyForNode(node);
+      const previous = deletions.get(key);
+      if (previous && previous.revision > revision) {
+        continue;
+      }
+      deletions.set(key, { id: revision, revision, deleted });
+    }
+    publish();
+  },
+  rollback: (nodes, revision) => {
+    for (const node of nodes) {
+      const key = keyForNode(node);
+      if (deletions.get(key)?.revision === revision) {
+        deletions.delete(key);
+      }
+    }
+    publish();
+  },
+  rollbackRevision: (revision) => {
+    for (const [key, deletion] of deletions) {
+      if (deletion.revision === revision) {
+        deletions.delete(key);
+      }
+    }
+    publish();
+  },
+  remap: (remappings) => {
+    const moves = remappings.flatMap((remapping) => {
+      const oldKey = keyForNode(remapping.previousNodePath);
+      const deletion = deletions.get(oldKey);
+      if (deletion?.id !== remapping.revision) {
+        return [];
+      }
+      const newKey = remapping.nodePath === null ? null : keyForNode(remapping.nodePath);
+      return oldKey === newKey ? [] : [{ oldKey, newKey, deletion }];
+    });
+    if (moves.length === 0) {
+      return;
+    }
+    for (const { oldKey } of moves) {
+      deletions.delete(oldKey);
+    }
+    for (const { newKey, deletion } of moves) {
+      if (newKey === null) {
+        continue;
+      }
+      const existing = deletions.get(newKey);
+      if (existing && existing.revision > deletion.revision) {
+        continue;
+      }
+      deletions.set(newKey, deletion);
+    }
+    publish();
+  },
+  restore: (nodes, revision, deleted) => {
+    for (const node of nodes) {
+      const key = keyForNode(node);
+      const previous = deletions.get(key);
+      if (previous && previous.revision <= revision) {
+        deletions.set(key, { ...previous, revision, deleted });
+      }
+    }
+    publish();
+  },
+  prepareRetirement: (nodes, dispatchedRevision) => {
+    const keys = nodes.map(keyForNode);
+    return () => {
+      let changed = false;
+      for (const key of keys) {
+        const deletion = deletions.get(key);
+        if (deletion !== undefined && deletion.id <= dispatchedRevision) {
+          changed = deletions.delete(key) || changed;
+        }
+      }
+      if (changed) {
+        publish();
+      }
+    };
+  }
+};
+
+// src/react-refresh-event.ts
+var REACT_REFRESH_STARTED_EVENT = "remotion-react-refresh-started";
+var REACT_REFRESH_FINISHED_EVENT = "remotion-react-refresh-finished";
+
+// src/sequence-node-path.tsx
+
+var OverrideIdsToNodePathsGettersContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  overrideIdToNodePathMappings: {}
+});
+var OverrideIdsToNodePathsSettersContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
+  setOverrideIdToNodePath: () => {
+    throw new Error("OverrideIdsToNodePathsSettersContext not initialized");
+  }
+});
 
 // src/interpolate-keyframed-status.ts
 var interpolatePaths = null;
@@ -147973,11 +150036,11 @@ var easingToFn = ({
 }) => {
   switch (easing.type) {
     case "linear":
-      return _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.linear;
+      return _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.linear;
     case "step1":
-      return _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.step1;
+      return _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.step1;
     case "spring":
-      return _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.spring({
+      return _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .Easing2 */ .ky.spring({
         allowTail: forceSpringAllowTail ?? easing.allowTail ?? undefined,
         damping: easing.damping,
         durationRestThreshold: easing.durationRestThreshold ?? undefined,
@@ -147986,7 +150049,7 @@ var easingToFn = ({
         stiffness: easing.stiffness
       });
     case "bezier":
-      return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .bezier */ .a7)(easing.x1, easing.y1, easing.x2, easing.y2);
+      return _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .bezier */ .a7(easing.x1, easing.y1, easing.x2, easing.y2);
     default:
       throw new TypeError(`Unsupported easing: ${JSON.stringify(easing)}`);
   }
@@ -148005,7 +150068,7 @@ var prepareNumericKeyframedStatus = ({
     return null;
   }
   try {
-    const evaluate = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .prepareNumericInterpolation */ .rU)({
+    const evaluate = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .prepareNumericInterpolation */ .rU)({
       inputRange,
       outputRange,
       options: {
@@ -148068,7 +150131,7 @@ var interpolateKeyframedStatus = ({
       return outputs[0];
     }
     try {
-      return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .interpolateColors2 */ ._x)(frame, inputRange, outputs, {
+      return (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .interpolateColors2 */ ._x)(frame, inputRange, outputs, {
         easing: easing.map((e) => easingToFn({ easing: e, forceSpringAllowTail })),
         posterize: status.posterize
       });
@@ -148080,7 +150143,7 @@ var interpolateKeyframedStatus = ({
     return null;
   }
   try {
-    return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .interpolate2 */ .cq)(frame, inputRange, outputs, {
+    return _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .interpolate2 */ .cq(frame, inputRange, outputs, {
       easing: easing.map((e) => easingToFn({ easing: e, forceSpringAllowTail })),
       extrapolateLeft: clamping.left,
       extrapolateRight: clamping.right,
@@ -148153,17 +150216,1445 @@ var getEffectiveVisualModeValue = ({
   return propStatus.codeValue;
 };
 
+// src/use-schema.ts
+var DEFAULT_LINEAR_EASING = {
+  type: "linear"
+};
+var getEasingIndexToDuplicate = ({
+  insertedKeyframeIndex,
+  easingLength,
+  keyframeCount
+}) => {
+  const isSplittingExistingSegment = insertedKeyframeIndex > 0 && insertedKeyframeIndex < keyframeCount - 1;
+  if (!isSplittingExistingSegment || easingLength === 0) {
+    return null;
+  }
+  return Math.min(insertedKeyframeIndex - 1, easingLength - 1);
+};
+var makeStaticDragOverride = (value) => {
+  return { type: "static", value };
+};
+var makeKeyframedDragOverride = ({
+  status,
+  frame,
+  value,
+  defaultEasing = DEFAULT_LINEAR_EASING
+}) => {
+  const existingIndex = status.keyframes.findIndex((keyframe) => keyframe.frame === frame);
+  const keyframes = existingIndex === -1 ? [...status.keyframes, { frame, value }].sort((first, second) => first.frame - second.frame) : status.keyframes.map((keyframe, index) => index === existingIndex ? { frame, value } : keyframe);
+  const easing = [...status.easing];
+  if (existingIndex === -1) {
+    const insertedKeyframeIndex = keyframes.findIndex((keyframe) => keyframe.frame === frame);
+    const easingIndexToDuplicate = getEasingIndexToDuplicate({
+      insertedKeyframeIndex,
+      easingLength: easing.length,
+      keyframeCount: keyframes.length
+    });
+    const easingToDuplicate = easingIndexToDuplicate === null ? defaultEasing : easing[easingIndexToDuplicate];
+    easing.splice(insertedKeyframeIndex, 0, easingToDuplicate);
+  }
+  while (easing.length < keyframes.length - 1) {
+    easing.push(defaultEasing);
+  }
+  if (easing.length > keyframes.length - 1) {
+    easing.length = keyframes.length - 1;
+  }
+  return {
+    type: "keyframed",
+    status: {
+      ...status,
+      keyframes,
+      easing
+    }
+  };
+};
+var getStaticDragOverrideValue = (dragOverrideValue) => {
+  if (dragOverrideValue?.type !== "static") {
+    return;
+  }
+  return dragOverrideValue.value;
+};
+var isKeyframedStatus = (status) => {
+  return status !== null && status.status === "keyframed";
+};
+var findFieldInSchema = (schema, key) => {
+  if (key in schema) {
+    return schema[key];
+  }
+  for (const field of Object.values(schema)) {
+    if (field.type !== "enum") {
+      continue;
+    }
+    for (const variant of Object.values(field.variants)) {
+      const found = findFieldInSchema(variant, key);
+      if (found) {
+        return found;
+      }
+    }
+  }
+  return;
+};
+var computeEffectiveSchemaValuesDotNotation = ({
+  schema,
+  currentValue,
+  overrideValues,
+  propStatus,
+  frame
+}) => {
+  const merged = {};
+  const propsToDelete = new Set;
+  for (const key of Object.keys(currentValue)) {
+    const status = propStatus?.[key] ?? null;
+    const field = findFieldInSchema(schema, key);
+    if (field?.type === "hidden") {
+      continue;
+    }
+    let value;
+    const override = overrideValues[key];
+    const authoredCallback = field?.type === "number" && field.keyframeSyntax === "frame-callback";
+    const callbackStatus = override?.type === "keyframed" ? override.status : status;
+    if (isKeyframedStatus(callbackStatus) && (callbackStatus.keyframeSyntax === "frame-callback" || authoredCallback && override?.type === "keyframed")) {
+      const original = currentValue[key];
+      if (override?.type === "static") {
+        value = override.value;
+      } else if (authoredCallback || key === "volume" && typeof original === "function") {
+        const curve = prepareNumericKeyframedStatus({
+          status: callbackStatus,
+          forceSpringAllowTail: null
+        });
+        value = curve === null ? original : (callbackFrame) => curve(callbackFrame) ?? (typeof original === "function" ? original(callbackFrame) : original);
+      } else {
+        value = original;
+      }
+    } else if (status === null) {
+      const dragOverride = resolveDragOverrideValue({
+        dragOverrideValue: overrideValues[key],
+        frame
+      });
+      value = dragOverride.type === "resolved" ? dragOverride.value : currentValue[key];
+    } else if (isKeyframedStatus(status)) {
+      if (field?.type === "array") {
+        value = currentValue[key];
+      } else {
+        const dragOverride = resolveDragOverrideValue({
+          dragOverrideValue: overrideValues[key],
+          frame
+        });
+        if (dragOverride.type === "resolved") {
+          value = dragOverride.value;
+        } else if (frame !== null) {
+          const interpolated = interpolateKeyframedStatus({
+            forceSpringAllowTail: null,
+            frame: getFrameInKeyframedStatusClock({ frame, status }),
+            status
+          });
+          value = interpolated ?? currentValue[key];
+        } else {
+          value = currentValue[key];
+        }
+      }
+    } else if (status.status === "computed") {
+      value = currentValue[key];
+    } else {
+      value = getEffectiveVisualModeValue({
+        propStatus: status,
+        dragOverrideValue: overrideValues[key],
+        defaultValue: field?.default,
+        frame,
+        shouldResortToDefaultValueIfUndefined: false
+      });
+    }
+    if (field?.type === "asset" && typeof value === "string" && value.startsWith(_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .FILE_TOKEN */ .FU)) {
+      value = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveFileTokenToUrl */ .Sk)(value);
+    }
+    if (value === undefined) {
+      propsToDelete.add(key);
+    }
+    merged[key] = value;
+  }
+  for (const key of Object.keys(overrideValues)) {
+    if (schema[key]?.type === "enum") {
+      const propsToDeleteForKey = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .findPropsToDelete */ .yJ)({
+        schema,
+        key,
+        value: merged[key]
+      });
+      for (const propToDelete of propsToDeleteForKey) {
+        propsToDelete.add(propToDelete);
+      }
+    }
+  }
+  return { merged, propsToDelete };
+};
+
+// src/with-interactivity-schema.ts
+var sourceRefreshGeneration = 0;
+if (typeof window !== "undefined") {
+  window.addEventListener(REACT_REFRESH_STARTED_EVENT, () => {
+    sourceRefreshGeneration++;
+  });
+}
+var getNestedValue = (obj, key) => {
+  const parts = key.split(".");
+  let current = obj;
+  for (const part of parts) {
+    if (current === null || current === undefined || typeof current !== "object")
+      return;
+    current = current[part];
+  }
+  return current;
+};
+var getRuntimeValueForSchemaKey = ({
+  flatSchema,
+  key,
+  props
+}) => {
+  const value = getNestedValue(props, key);
+  if ((flatSchema[key]?.type === "string" || flatSchema[key]?.type === "text-content") && typeof value !== "string") {
+    return;
+  }
+  return value;
+};
+var readValuesFromProps = (props, keys, flatSchema) => {
+  const out = {};
+  for (const key of keys) {
+    out[key] = flatSchema ? getRuntimeValueForSchemaKey({ flatSchema, key, props }) : getNestedValue(props, key);
+  }
+  return out;
+};
+var selectActiveKeys = (schema, values) => {
+  return Object.keys(flattenActiveSchema(schema, (key) => values[key]));
+};
+var mergeValues = ({
+  flatSchema,
+  props,
+  valuesDotNotation,
+  schemaKeys,
+  propsToDelete
+}) => {
+  const merged = { ...props };
+  for (const key of schemaKeys) {
+    const value = valuesDotNotation[key];
+    if ((flatSchema[key]?.type === "string" || flatSchema[key]?.type === "text-content") && value === undefined) {
+      continue;
+    }
+    const parts = key.split(".");
+    if (parts.length === 1) {
+      merged[key] = value;
+      continue;
+    }
+    let current = merged;
+    for (let i = 0;i < parts.length - 1; i++) {
+      const part = parts[i];
+      if (typeof current[part] === "object" && current[part] !== null) {
+        current[part] = { ...current[part] };
+      } else {
+        current[part] = {};
+      }
+      current = current[part];
+    }
+    current[parts[parts.length - 1]] = value;
+  }
+  const propsToDeleteWithoutTextContent = new Set([...propsToDelete].filter((key) => !((flatSchema[key]?.type === "string" || flatSchema[key]?.type === "text-content") && valuesDotNotation[key] === undefined)));
+  deleteNestedKey(merged, propsToDeleteWithoutTextContent);
+  return merged;
+};
+var DisableInteractivityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var DisableInteractivityProvider = ({ children }) => {
+  return react__WEBPACK_IMPORTED_MODULE_1__.createElement(DisableInteractivityContext.Provider, { value: true }, children);
+};
+var EnableInteractivityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
+var EnableInteractivityProvider = ({ children }) => {
+  return react__WEBPACK_IMPORTED_MODULE_1__.createElement(EnableInteractivityContext.Provider, { value: true }, children);
+};
+var withInteractivitySchema = ({
+  Component,
+  componentName,
+  componentIdentity = null,
+  schema,
+  supportsEffects
+}) => {
+  const schemaWithSequenceName = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .extendSchemaWithSequenceName */ .KC)(schema);
+  const flatSchema = getFlatSchemaWithAllKeys(schemaWithSequenceName);
+  const flatKeys = Object.keys(flatSchema);
+  let stackToOverrideMap = {};
+  let overrideMapGeneration = sourceRefreshGeneration;
+  const Wrapped = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((props, ref) => {
+    const {
+      _remotionInternalStack: internalStack,
+      ...propsWithoutInternalStack
+    } = props;
+    const cleanProps = propsWithoutInternalStack;
+    const env = useRemotionEnvironment();
+    const pendingDeletions = usePendingSequenceDeletions();
+    const canUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CanUseRemotionHooks);
+    const disableInteractivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DisableInteractivityContext);
+    const enableInteractivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(EnableInteractivityContext);
+    if (!env.isStudio && !enableInteractivity || env.isRendering || !canUseRemotionHooks || disableInteractivity) {
+      return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
+        ...cleanProps,
+        controls: null,
+        ref
+      });
+    }
+    const nodePathMapping = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(OverrideIdsToNodePathsGettersContext);
+    const videoConfig = useUnsafeVideoConfig();
+    const durationInFrames = videoConfig?.durationInFrames;
+    const fps = videoConfig?.fps;
+    const height = videoConfig?.height;
+    const width = videoConfig?.width;
+    const videoConfigValues = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => durationInFrames === undefined || fps === undefined || height === undefined || width === undefined ? null : {
+      durationInFrames,
+      fps,
+      height,
+      width
+    }, [durationInFrames, fps, height, width]);
+    const passedControls = cleanProps.controls;
+    const resolvedPassedControls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+      if (!passedControls || getStackForControls(passedControls) !== null || internalStack === undefined) {
+        return passedControls;
+      }
+      const controlsWithStack = { ...passedControls };
+      setStackForControls(controlsWithStack, internalStack);
+      return controlsWithStack;
+    }, [internalStack, passedControls]);
+    if (resolvedPassedControls) {
+      return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
+        ...cleanProps,
+        controls: resolvedPassedControls,
+        ref
+      });
+    }
+    const [overrideId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => {
+      if (!internalStack) {
+        return String(Math.random());
+      }
+      if (overrideMapGeneration !== sourceRefreshGeneration) {
+        stackToOverrideMap = {};
+        overrideMapGeneration = sourceRefreshGeneration;
+      }
+      const existingOverrideId = stackToOverrideMap[internalStack];
+      if (existingOverrideId) {
+        return existingOverrideId;
+      }
+      const newOverrideId = String(Math.random());
+      stackToOverrideMap[internalStack] = newOverrideId;
+      return newOverrideId;
+    });
+    const nodePath = env.isReadOnlyStudio ? null : nodePathMapping.overrideIdToNodePathMappings[overrideId] ?? null;
+    const dragOverrides = useDragOverridesForNodePath(nodePath);
+    const sequenceStatus = usePropStatusForNodePath(nodePath);
+    const propStatus = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPropStatusesForSequenceStatus */ .iy)(sequenceStatus, videoConfigValues, true), [sequenceStatus, videoConfigValues]);
+    const needsFrame = flatKeys.some((key) => propStatus?.[key]?.status === "keyframed" && propStatus[key].keyframeSyntax === "expression" || dragOverrides[key]?.type === "keyframed" && dragOverrides[key].status.keyframeSyntax !== "frame-callback");
+    const frame = useCurrentFrameWithOptionalSubscription(needsFrame);
+    const runtimeValues = flatKeys.map((key) => getRuntimeValueForSchemaKey({
+      flatSchema,
+      key,
+      props: cleanProps
+    }));
+    const currentRuntimeValueDotNotation = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => readValuesFromProps(cleanProps, flatKeys, flatSchema), runtimeValues);
+    const [runtimeValueStore] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => createRuntimeValueStore(currentRuntimeValueDotNotation));
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+      runtimeValueStore.setSnapshot(currentRuntimeValueDotNotation);
+    }, [currentRuntimeValueDotNotation, runtimeValueStore]);
+    const controls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+      const controlsForRender = {
+        schema: schemaWithSequenceName,
+        currentRuntimeValueDotNotation,
+        runtimeValues: runtimeValueStore.store,
+        videoConfigValues,
+        overrideId,
+        supportsEffects,
+        componentIdentity,
+        componentName
+      };
+      setStackForControls(controlsForRender, internalStack);
+      return controlsForRender;
+    }, [
+      currentRuntimeValueDotNotation,
+      internalStack,
+      overrideId,
+      runtimeValueStore.store,
+      videoConfigValues
+    ]);
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+      OptimisticSequenceDeletion.register(internalStack ?? null, nodePath);
+    }, [internalStack, nodePath]);
+    const { merged: valuesDotNotation, propsToDelete } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+      return computeEffectiveSchemaValuesDotNotation({
+        schema: schemaWithSequenceName,
+        currentValue: currentRuntimeValueDotNotation,
+        overrideValues: dragOverrides,
+        propStatus,
+        frame
+      });
+    }, [currentRuntimeValueDotNotation, dragOverrides, propStatus, frame]);
+    const activeKeys = selectActiveKeys(schemaWithSequenceName, valuesDotNotation);
+    const mergedProps = mergeValues({
+      flatSchema,
+      props: cleanProps,
+      valuesDotNotation,
+      schemaKeys: activeKeys,
+      propsToDelete
+    });
+    const nameStatus = propStatus?.name;
+    if (flatSchema.name?.type === "hidden" && nameStatus?.status === "static") {
+      mergedProps.name = typeof nameStatus.codeValue === "string" ? nameStatus.codeValue : undefined;
+    }
+    if (OptimisticSequenceDeletion.isDeleted(nodePath, pendingDeletions)) {
+      return null;
+    }
+    return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
+      ...mergedProps,
+      controls,
+      ref
+    });
+  });
+  Wrapped.displayName = `withInteractivitySchema(${Component.displayName || Component.name || "Component"})`;
+  return Wrapped;
+};
+
+// src/Sequence.tsx
+
+var SeriesContentVisibilityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(true);
+var SequenceContextProvider = withCommittedMetadata(SequenceContext.Provider);
+var EMPTY_EFFECTS = [];
+var getSequenceRegistration = (sequence) => {
+  return sequence;
+};
+var getSequenceStack = (stack) => {
+  return stack;
+};
+var getSequenceCurrentFrame = (ref) => {
+  return ref.current;
+};
+var setSequenceWrapperRef = (ref, wrapperRef, node) => {
+  wrapperRef.current = node;
+  if (typeof ref === "function") {
+    ref(node);
+  } else if (ref) {
+    ref.current = node;
+  }
+};
+var getSingleChildPropsFromRef = (childrenRef) => getSingleChildProps(childrenRef.current);
+var getAvailableFrames = (parent, duration, from, throughFrame = Infinity) => Math.max(0, (parent?.getLocalFrameEnd(throughFrame) ?? Math.min(duration, throughFrame)) - from);
+var createSequenceContext = ({
+  context,
+  parent,
+  loopDuration,
+  from,
+  trimBefore,
+  loopBehavior,
+  times,
+  availableFrames,
+  playbackRate,
+  trim,
+  end
+}) => {
+  const endAt = (available, offset) => {
+    const length = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackDuration */ .mD)(playbackRate, end - offset, available);
+    return Number.isFinite(length) && length <= available ? end : offset + (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackPosition */ .xG)(playbackRate, available);
+  };
+  const getLoopWindow = (frame, throughFrame) => {
+    const inherited = parent?.getLoopWindow?.(frame, throughFrame);
+    if (parent?.getLoopWindow && !inherited)
+      return null;
+    const origin = parent?.absoluteFrom ?? 0;
+    const rate = parent?.playbackRate ?? 1;
+    const parentClock = inherited?.mapping ?? parent?.frameMapping ?? {
+      toLocal: (t) => (t - origin) * rate,
+      toComposition: (t) => origin + t / rate,
+      ranges: (startFrame, endFrame) => [
+        {
+          from: startFrame,
+          end: endFrame,
+          source: (startFrame - origin) * rate,
+          rate
+        }
+      ]
+    };
+    const first = inherited?.first ?? -(parent?.cumulatedNegativeFrom ?? 0);
+    const limit = inherited?.end ?? parent?.getLocalFrameEnd(throughFrame) ?? throughFrame;
+    let start = from;
+    let offset = trimBefore;
+    let iteration = inherited?.iteration ?? 0;
+    if (loopDuration !== null) {
+      const elapsed = Math.max(0, parentClock.toLocal(frame) - from);
+      const state = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackState */ .lp)({
+        frame: elapsed,
+        playbackRate,
+        startsAt: 0,
+        loopDuration,
+        behavior: loopBehavior
+      });
+      iteration = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getLoopIteration */ .Cy)(state, loopDuration);
+      if (iteration >= times)
+        return null;
+      if (loopBehavior === "extend")
+        offset -= iteration * loopDuration;
+      else
+        start += elapsed - state.callbackFrame;
+    }
+    const available = limit - start;
+    if (available <= 0)
+      return null;
+    const mapping = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .createFrameMapping */ .gh)({
+      parent: parentClock,
+      parentOrigin: origin,
+      parentRate: rate,
+      from: start,
+      trimBefore,
+      playbackRate,
+      maxFrames: available,
+      loop: loopDuration !== null && loopBehavior === "extend" ? { duration: loopDuration, behavior: loopBehavior, iteration } : null
+    });
+    const localEnd = endAt(available, offset);
+    if (mapping.toLocal(frame) >= localEnd)
+      return null;
+    return {
+      mapping,
+      first: Math.max(trimBefore, offset + (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackPosition */ .xG)(playbackRate, Math.max(0, first - start))),
+      end: localEnd,
+      iteration
+    };
+  };
+  let localFrameEnd = null;
+  let lastThroughFrame = Infinity;
+  return {
+    ...context,
+    get loopDuration() {
+      if (loopDuration !== null)
+        return loopDuration;
+      const pass = parent?.loopDuration;
+      return pass === null || pass === undefined ? null : (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackPosition */ .xG)(playbackRate, pass);
+    },
+    getLoopWindow: loopDuration !== null || parent?.getLoopWindow ? getLoopWindow : null,
+    getLocalFrameEnd(throughFrame) {
+      if (localFrameEnd === null || lastThroughFrame !== throughFrame) {
+        const available = availableFrames(throughFrame);
+        lastThroughFrame = throughFrame;
+        localFrameEnd = endAt(available, trim);
+      }
+      return localFrameEnd;
+    }
+  };
+};
+var RegularSequenceContentRefForwardingFunction = ({
+  timing,
+  from = 0,
+  trimBefore = 0,
+  playbackRate = 1,
+  loop = false,
+  loopBehavior = "repeat",
+  freeze,
+  durationInFrames,
+  children,
+  name,
+  height,
+  width,
+  showInTimeline = true,
+  hidden = false,
+  controls,
+  refForOutline: outlineOverride = null,
+  _remotionInternalEffects,
+  _remotionInternalTimelineTrack: timelineTrackItem,
+  _remotionInternalLoopDisplay: loopDisplay,
+  _remotionInternalStack: stack,
+  _remotionInternalSingleChildComponent: childComponentOverride,
+  _remotionInternalSingleChildren: authoredChildrenOverride,
+  documentationLink,
+  _remotionInternalPremountDisplay: premountDisplay,
+  _remotionInternalPostmountDisplay: postmountDisplay,
+  _remotionInternalIsMedia: isMedia,
+  cropLeft,
+  cropRight,
+  cropTop,
+  cropBottom,
+  ...other
+}, ref) => {
+  const { layout = "absolute-fill" } = other;
+  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const parentLoop = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(LoopContext);
+  const activityRequested = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
+  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const activitySuspended = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySuspensionContext);
+  const hadActivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const env = useRemotionEnvironment();
+  const activityEnabled = activityRequested && env.isStudio && !env.isRendering;
+  const timelineTrack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(TimelineTrackContext);
+  const timelineTrackRole = timelineTrackItem?.role ?? "clip";
+  const seriesOffset = timelineTrackItem?.seriesOffset ?? null;
+  const parentPlaybackRate = parentSequence?.playbackRate ?? 1;
+  const constantRate = typeof playbackRate === "number" ? playbackRate : 1;
+  const cumulativePlaybackRate = parentPlaybackRate * constantRate;
+  const cumulatedFrom = parentSequence ? parentSequence.cumulatedFrom + parentSequence.relativeFrom : 0;
+  if (layout !== "absolute-fill" && layout !== "none") {
+    throw new TypeError(`The layout prop of <Sequence /> expects either "absolute-fill" or "none", but you passed: ${layout}`);
+  }
+  const cropProps = { cropLeft, cropRight, cropTop, cropBottom };
+  const hasCropProp = Object.values(cropProps).some((value) => value !== undefined);
+  if (layout === "none" && hasCropProp) {
+    throw new TypeError('The cropLeft, cropRight, cropTop and cropBottom props of <Sequence /> are only supported with layout="absolute-fill".');
+  }
+  validateSequenceCrop(cropProps);
+  const {
+    left: resolvedCropLeft,
+    right: resolvedCropRight,
+    top: resolvedCropTop,
+    bottom: resolvedCropBottom
+  } = resolveSequenceCrop(cropProps);
+  if (layout === "none" && typeof other.style !== "undefined") {
+    throw new TypeError('If layout="none", you may not pass a style. Passed: ' + JSON.stringify(other.style));
+  }
+  const {
+    effectiveDurationInFrames,
+    actualDurationInFrames,
+    loopPeriod,
+    loopIteration,
+    contentVisible,
+    inheritedFrozenFrame,
+    currentFrameRef
+  } = timing;
+  const videoConfig = useVideoConfig();
+  const authoredDuration = durationInFrames ?? Infinity;
+  const isOpenEnded = authoredDuration === Infinity;
+  const contentDurationInFrames = isOpenEnded ? videoConfig.durationInFrames : authoredDuration;
+  if (typeof contentDurationInFrames !== "number") {
+    throw new TypeError(`You passed to durationInFrames an argument of type ${typeof contentDurationInFrames}, but it must be a number.`);
+  }
+  if (contentDurationInFrames <= 0) {
+    throw new TypeError(`durationInFrames must be positive, but got ${contentDurationInFrames}`);
+  }
+  if (typeof from !== "number") {
+    throw new TypeError(`You passed to the "from" props of your <Sequence> an argument of type ${typeof from}, but it must be a number.`);
+  }
+  if (!Number.isFinite(from)) {
+    throw new TypeError(`The "from" prop of a sequence must be finite, but got ${from}.`);
+  }
+  if (typeof trimBefore !== "number") {
+    throw new TypeError(`You passed to the "trimBefore" prop of your <Sequence> an argument of type ${typeof trimBefore}, but it must be a number.`);
+  }
+  if (trimBefore < 0) {
+    throw new TypeError(`The "trimBefore" prop of <Sequence /> must be greater than or equal to 0, but got ${trimBefore}.`);
+  }
+  if (Number.isNaN(trimBefore)) {
+    throw new TypeError('The "trimBefore" prop of <Sequence /> must be a real number, but it is NaN.');
+  }
+  if (!Number.isFinite(trimBefore)) {
+    throw new TypeError(`The "trimBefore" prop of <Sequence /> must be finite, but it is ${trimBefore}.`);
+  }
+  if (typeof loop !== "boolean") {
+    throw new TypeError(`The "loop" prop of <Sequence /> must be a boolean, but is of type ${typeof loop}.`);
+  }
+  if (loop && !Number.isFinite(durationInFrames)) {
+    throw new Error('The "loop" prop of <Sequence /> requires a finite "durationInFrames" prop, because a <Sequence /> has no intrinsic duration.');
+  }
+  if (typeof freeze !== "undefined" && freeze !== null) {
+    if (typeof freeze !== "number") {
+      throw new TypeError(`The "freeze" prop of <Sequence /> must be a number, but is of type ${typeof freeze}.`);
+    }
+    if (Number.isNaN(freeze)) {
+      throw new TypeError(`The "freeze" prop of <Sequence /> must be a real number, but it is NaN.`);
+    }
+    if (!Number.isFinite(freeze)) {
+      throw new TypeError(`The "freeze" prop of <Sequence /> must be finite, but it is ${freeze}.`);
+    }
+  }
+  const parentMapping = parentSequence?.frameMapping ?? null;
+  const parentDuration = videoConfig.durationInFrames;
+  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceRegistrationContext);
+  const canvasOutlinesEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceOutlineContext);
+  const shouldDiscoverOutline = env.isStudio || canvasOutlinesEnabled;
+  const automaticOutlineRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => shouldDiscoverOutline && layout === "none" && outlineOverride === null ? SequenceOutlineInternals.createRef() : null, [shouldDiscoverOutline, layout, outlineOverride]);
+  const wrapperRefForOutline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const refForOutline = outlineOverride ?? (layout === "none" ? automaticOutlineRef : wrapperRefForOutline);
+  const premounting = parentSequence?.premounting || Boolean(other._remotionInternalIsPremounting);
+  const postmounting = parentSequence?.postmounting || Boolean(other._remotionInternalIsPostmounting);
+  const times = loopDisplay && "times" in loopDisplay ? loopDisplay.times : Infinity;
+  const { contextValue, firstFrame } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    const extend = loop && loopBehavior === "extend" && typeof playbackRate === "function";
+    const sourceOffset = extend && loopIteration > 0 ? loopIteration * authoredDuration : 0;
+    const rampFrom = extend || loopPeriod === null ? from : from + loopIteration * loopPeriod;
+    const availableFrames = getAvailableFrames.bind(null, parentSequence, parentDuration, rampFrom);
+    const clockFrom = extend ? from + (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackDuration */ .mD)(playbackRate, sourceOffset, availableFrames) : rampFrom;
+    const frameMapping = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .createFrameMapping */ .gh)({
+      parent: parentMapping,
+      parentOrigin: cumulatedFrom,
+      parentRate: parentPlaybackRate,
+      from: rampFrom,
+      trimBefore,
+      playbackRate,
+      maxFrames: availableFrames,
+      loop: extend ? {
+        duration: authoredDuration,
+        behavior: loopBehavior,
+        iteration: loopIteration
+      } : null
+    });
+    const relativeFrom = frameMapping ? frameMapping.toComposition(0) - cumulatedFrom : (clockFrom - trimBefore / constantRate) / parentPlaybackRate;
+    const absoluteFrom = (parentSequence?.absoluteFrom ?? 0) + relativeFrom;
+    const currentSequenceStart = cumulatedFrom + relativeFrom;
+    const parentFirstFrame = parentMapping && parentSequence ? parentMapping.toComposition(-parentSequence.cumulatedNegativeFrom) : parentSequence ? cumulatedFrom - parentSequence.cumulatedNegativeFrom / parentPlaybackRate : 0;
+    const firstVisibleFrame = Math.max(0, parentFirstFrame, parentMapping ? parentMapping.toComposition(clockFrom) : cumulatedFrom + clockFrom / parentPlaybackRate);
+    const cumulatedNegativeFrom = frameMapping ? -frameMapping.toLocal(firstVisibleFrame) : (currentSequenceStart - firstVisibleFrame) * cumulativePlaybackRate;
+    const context = createSequenceContext({
+      context: {
+        playbackRate: cumulativePlaybackRate,
+        absoluteFrom,
+        cumulatedFrom,
+        relativeFrom,
+        cumulatedNegativeFrom,
+        durationInFrames: contentDurationInFrames,
+        frameMapping,
+        parentFrom: parentSequence?.relativeFrom ?? 0,
+        id,
+        height: height ?? parentSequence?.height ?? null,
+        width: width ?? parentSequence?.width ?? null,
+        premounting,
+        postmounting,
+        premountDisplay: premountDisplay ?? null,
+        postmountDisplay: postmountDisplay ?? null
+      },
+      parent: parentSequence,
+      loopDuration: loop ? authoredDuration : null,
+      from,
+      trimBefore,
+      loopBehavior,
+      times,
+      availableFrames,
+      playbackRate,
+      trim: trimBefore - sourceOffset,
+      end: trimBefore + authoredDuration
+    });
+    return { contextValue: context, firstFrame: firstVisibleFrame };
+  }, [
+    loop,
+    loopBehavior,
+    playbackRate,
+    loopIteration,
+    authoredDuration,
+    from,
+    loopPeriod,
+    parentSequence,
+    parentDuration,
+    parentMapping,
+    cumulatedFrom,
+    parentPlaybackRate,
+    trimBefore,
+    constantRate,
+    cumulativePlaybackRate,
+    contentDurationInFrames,
+    times,
+    id,
+    height,
+    width,
+    premounting,
+    postmounting,
+    premountDisplay,
+    postmountDisplay
+  ]);
+  const loopContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (!loop) {
+      return null;
+    }
+    return {
+      iteration: loopIteration,
+      durationInFrames: contentDurationInFrames
+    };
+  }, [contentDurationInFrames, loopIteration, loop]);
+  const resolvedLoopDisplay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (loopDisplay && !("times" in loopDisplay))
+      return loopDisplay;
+    if (loopPeriod === null)
+      return;
+    return {
+      numberOfTimes: actualDurationInFrames / loopPeriod,
+      startOffset: 0,
+      durationInFrames: loopPeriod,
+      sourceDurationInFrames: authoredDuration
+    };
+  }, [actualDurationInFrames, authoredDuration, loopDisplay, loopPeriod]);
+  const timelineClipName = name ?? "";
+  const resolvedDocumentationLink = documentationLink ?? "https://www.remotion.dev/docs/sequence";
+  const isInsideSeries = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(IsInsideSeriesContext);
+  const authoredChildren = authoredChildrenOverride === undefined ? children : authoredChildrenOverride;
+  const singleChildComponent = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => childComponentOverride === undefined ? getSingleChildComponent(authoredChildren) : childComponentOverride, [authoredChildren, childComponentOverride]);
+  const childrenRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(authoredChildren);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+    childrenRef.current = authoredChildren;
+  }, [authoredChildren]);
+  const getRegisteredSingleChildProps = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => childComponentOverride === undefined ? getSingleChildPropsFromRef.bind(null, childrenRef) : null, [childComponentOverride]);
+  const registrationStack = controls ? getStackForControls(controls) ?? stack ?? null : stack ?? null;
+  const getStack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceStack.bind(null, registrationStack), [registrationStack]);
+  const registeredFrozenFrame = typeof freeze === "number" ? freeze : null;
+  const getCurrentFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceCurrentFrame.bind(null, currentFrameRef), [currentFrameRef]);
+  const registeredTrimBefore = trimBefore === 0 ? null : trimBefore;
+  const parentCumulatedNegativeFrom = parentSequence?.cumulatedNegativeFrom ?? 0;
+  const startMediaFrom = isMedia && isMedia.type !== "image" ? isMedia.data.startMediaFrom + parentCumulatedNegativeFrom - contextValue.cumulatedNegativeFrom : null;
+  const mediaFrameAtSequenceZero = isMedia && isMedia.type !== "image" ? isMedia.data.startMediaFrom + parentCumulatedNegativeFrom : null;
+  const mediaFreezeFrame = registeredFrozenFrame ?? (contentVisible && !parentDormant && !premounting && !postmounting ? inheritedFrozenFrame : null);
+  const frozenMediaFrame = isMedia && isMedia.type !== "image" && mediaFrameAtSequenceZero !== null && mediaFreezeFrame !== null ? mediaFrameAtSequenceZero + (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackState */ .lp)({
+    playbackRate: isMedia.data.playbackRate,
+    frame: mediaFreezeFrame,
+    startsAt: contextValue.cumulatedNegativeFrom + getLoopCallbackOffset(isMedia.loopVolumeCurveBehavior, parentLoop, contextValue),
+    loopDuration: resolvedLoopDisplay?.sourceDurationInFrames ?? null,
+    behavior: isMedia.loopVolumeCurveBehavior
+  }).sourceFrame : null;
+  const controlsSchema = controls?.schema;
+  const controlsRuntimeValues = controls?.runtimeValues;
+  const controlsOverrideId = controls?.overrideId;
+  const controlsSupportsEffects = controls?.supportsEffects;
+  const controlsComponentIdentity = controls?.componentIdentity;
+  const controlsComponentName = controls?.componentName;
+  const controlsVideoConfigValues = controls?.videoConfigValues;
+  const canInferDuration = (controlsComponentIdentity === "dev.remotion.remotion.Series" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries") && !loop && registeredFrozenFrame === null && inheritedFrozenFrame === null && !hidden;
+  const autoDuration = canInferDuration && durationInFrames === undefined;
+  const isSeriesChild = controlsComponentIdentity === "dev.remotion.remotion.Series.Sequence" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Sequence" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Transition" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Overlay";
+  const effectRuntimeValues = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => _remotionInternalEffects?.runtimeValues ?? null, [_remotionInternalEffects]);
+  const registrationControls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (controlsSchema === undefined || controlsRuntimeValues === undefined || controlsOverrideId === undefined || controlsSupportsEffects === undefined || controlsComponentIdentity === undefined || controlsComponentName === undefined || controlsVideoConfigValues === undefined) {
+      return null;
+    }
+    return {
+      schema: controlsSchema,
+      runtimeValues: controlsRuntimeValues,
+      overrideId: controlsOverrideId,
+      supportsEffects: controlsSupportsEffects,
+      componentIdentity: controlsComponentIdentity,
+      componentName: controlsComponentName,
+      videoConfigValues: controlsVideoConfigValues
+    };
+  }, [
+    controlsComponentIdentity,
+    controlsComponentName,
+    controlsVideoConfigValues,
+    controlsOverrideId,
+    controlsRuntimeValues,
+    controlsSchema,
+    controlsSupportsEffects
+  ]);
+  const sequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    const media = isMedia && isMedia.type !== "image" ? isMedia : null;
+    const rate = media ? media.data.playbackRate : playbackRate;
+    const playbackRateCurve = typeof rate === "function" ? { rate, behavior: media?.loopVolumeCurveBehavior ?? loopBehavior } : null;
+    const trackRegistration = timelineTrack ? {
+      timelineTrack: {
+        ...timelineTrack,
+        role: timelineTrackRole,
+        seriesOffset
+      }
+    } : {};
+    if (isMedia) {
+      if (isMedia.type === "image") {
+        return {
+          ...trackRegistration,
+          sequencePlaybackRate: constantRate,
+          playbackRateCurve,
+          type: "image",
+          controls: registrationControls,
+          effects: _remotionInternalEffects ?? EMPTY_EFFECTS,
+          effectRuntimeValues,
+          displayName: timelineClipName,
+          documentationLink: resolvedDocumentationLink,
+          duration: actualDurationInFrames,
+          from,
+          trimBefore: registeredTrimBefore,
+          id,
+          loopDisplay: resolvedLoopDisplay,
+          parent: parentSequence?.id ?? null,
+          postmountDisplay: postmountDisplay ?? null,
+          premountDisplay: premountDisplay ?? null,
+          showInTimeline,
+          timelineOrder: null,
+          src: isMedia.src,
+          animated: isMedia.animated,
+          getStack,
+          getCurrentFrame,
+          marker: null,
+          refForOutline: refForOutline ?? null,
+          isInsideSeries,
+          frozenFrame: registeredFrozenFrame,
+          singleChildComponent: singleChildComponent ?? null,
+          getSingleChildProps: getRegisteredSingleChildProps
+        };
+      }
+      return {
+        ...trackRegistration,
+        type: isMedia.type,
+        loopVolumeCurveBehavior: isMedia.loopVolumeCurveBehavior,
+        sequencePlaybackRate: constantRate,
+        playbackRateCurve,
+        controls: registrationControls,
+        effects: _remotionInternalEffects ?? EMPTY_EFFECTS,
+        effectRuntimeValues,
+        displayName: timelineClipName,
+        documentationLink: resolvedDocumentationLink,
+        duration: actualDurationInFrames,
+        from,
+        trimBefore: registeredTrimBefore,
+        id,
+        loopDisplay: resolvedLoopDisplay,
+        parent: parentSequence?.id ?? null,
+        playbackRate: typeof isMedia.data.playbackRate === "number" ? isMedia.data.playbackRate : 1,
+        postmountDisplay: postmountDisplay ?? null,
+        premountDisplay: premountDisplay ?? null,
+        showInTimeline,
+        timelineOrder: null,
+        src: isMedia.data.src,
+        getStack,
+        getCurrentFrame,
+        startMediaFrom: startMediaFrom ?? isMedia.data.startMediaFrom,
+        mediaFrameAtSequenceZero,
+        muted: isMedia.data.muted,
+        marker: null,
+        refForOutline: refForOutline ?? null,
+        isInsideSeries,
+        frozenFrame: registeredFrozenFrame,
+        frozenMediaFrame,
+        singleChildComponent: singleChildComponent ?? null,
+        getSingleChildProps: getRegisteredSingleChildProps
+      };
+    }
+    return {
+      ...trackRegistration,
+      from,
+      sequencePlaybackRate: constantRate,
+      playbackRateCurve,
+      trimBefore: registeredTrimBefore,
+      duration: actualDurationInFrames,
+      ...autoDuration ? { autoDuration: true } : {},
+      ...canInferDuration ? { canInferDuration: true } : {},
+      ...isSeriesChild ? { unclippedDuration: effectiveDurationInFrames } : {},
+      id,
+      displayName: timelineClipName,
+      documentationLink: resolvedDocumentationLink,
+      parent: parentSequence?.id ?? null,
+      type: "sequence",
+      showInTimeline,
+      timelineOrder: null,
+      loopDisplay: resolvedLoopDisplay,
+      getStack,
+      getCurrentFrame,
+      premountDisplay: premountDisplay ?? null,
+      postmountDisplay: postmountDisplay ?? null,
+      controls: registrationControls,
+      effects: _remotionInternalEffects ?? EMPTY_EFFECTS,
+      effectRuntimeValues,
+      marker: null,
+      refForOutline: refForOutline ?? null,
+      isInsideSeries,
+      frozenFrame: registeredFrozenFrame,
+      singleChildComponent: singleChildComponent ?? null,
+      getSingleChildProps: getRegisteredSingleChildProps
+    };
+  }, [
+    id,
+    timelineTrack,
+    timelineTrackRole,
+    seriesOffset,
+    getCurrentFrame,
+    getStack,
+    timelineClipName,
+    constantRate,
+    loopBehavior,
+    playbackRate,
+    parentSequence?.id,
+    actualDurationInFrames,
+    autoDuration,
+    canInferDuration,
+    isSeriesChild,
+    effectiveDurationInFrames,
+    from,
+    registeredTrimBefore,
+    showInTimeline,
+    resolvedLoopDisplay,
+    premountDisplay,
+    postmountDisplay,
+    registrationControls,
+    _remotionInternalEffects,
+    effectRuntimeValues,
+    isMedia,
+    resolvedDocumentationLink,
+    refForOutline,
+    isInsideSeries,
+    registeredFrozenFrame,
+    startMediaFrom,
+    mediaFrameAtSequenceZero,
+    frozenMediaFrame,
+    singleChildComponent,
+    getRegisteredSingleChildProps
+  ]);
+  const getSequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceRegistration.bind(null, sequenceForRegistration), [sequenceForRegistration]);
+  const registration = useSequenceRegistration({
+    getSequence: env.isStudio || sequenceRegistrationEnabled ? getSequenceForRegistration : null,
+    id
+  });
+  const activityDormant = parentDormant || !contentVisible;
+  const admitted = useSequenceActivityAdmission(activityEnabled && !hidden ? {
+    id,
+    parent: parentSequence?.id ?? null,
+    compositionId: videoConfig.id,
+    from: firstFrame,
+    end: parentMapping ? parentMapping.toComposition(from + actualDurationInFrames) : cumulatedFrom + (from + actualDurationInFrames) / parentPlaybackRate
+  } : null);
+  const renderActivity = activityEnabled && (!activityDormant || admitted || activitySuspended && hadActivity.current);
+  const useCommitEffect = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
+  useCommitEffect(() => {
+    hadActivity.current = renderActivity;
+  }, [renderActivity]);
+  const content = (activityEnabled ? renderActivity : contentVisible) ? children : null;
+  const frozenContent = content === null || typeof freeze === "undefined" || freeze === null ? content : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
+    frame: freeze,
+    children: content
+  });
+  const loopedContent = frozenContent === null ? null : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LoopContext.Provider, {
+    value: loopContextValue ?? parentLoop,
+    children: frozenContent
+  });
+  const styleIfThere = other.layout === "none" ? undefined : other.style;
+  const cropClipPath = getSequenceCropClipPath({
+    left: resolvedCropLeft,
+    right: resolvedCropRight,
+    top: resolvedCropTop,
+    bottom: resolvedCropBottom,
+    style: styleIfThere
+  });
+  const sequenceRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => setSequenceWrapperRef.bind(null, ref, wrapperRefForOutline), [ref, wrapperRefForOutline]);
+  const defaultStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    return {
+      flexDirection: undefined,
+      ...width ? { width } : {},
+      ...height ? { height } : {},
+      ...styleIfThere ?? {},
+      ...cropClipPath ? {
+        clipPath: cropClipPath
+      } : {}
+    };
+  }, [cropClipPath, height, styleIfThere, width]);
+  if (ref !== null && layout === "none") {
+    throw new TypeError('It is not supported to pass both a `ref` and `layout="none"` to <Sequence />.');
+  }
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => shouldDiscoverOutline || registration !== null ? {
+    type: "sequence",
+    id,
+    value: registration,
+    outlineChildrenRef: automaticOutlineRef
+  } : null, [automaticOutlineRef, id, registration, shouldDiscoverOutline]);
+  if (hidden) {
+    return shouldDiscoverOutline || registration !== null ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContextProvider, {
+      value: contextValue,
+      _remotionCommitMetadata: metadata,
+      children: null
+    }) : null;
+  }
+  const retainSeriesRegistration = env.isStudio && canInferDuration;
+  const contentForLayout = renderActivity ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityContent, {
+    dormant: activityDormant,
+    children: loopedContent
+  }) : loopedContent;
+  const renderedContent = loopedContent === null ? retainSeriesRegistration ? children : null : other.layout === "none" ? contentForLayout : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
+    ref: sequenceRef,
+    style: defaultStyle,
+    className: other.className,
+    children: contentForLayout
+  });
+  const activityContent = renderActivity ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityBoundary, {
+    dormant: activityDormant,
+    frame: firstFrame,
+    children: renderedContent
+  }) : renderedContent;
+  const sequenceContent = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContextProvider, {
+    value: contextValue,
+    _remotionCommitMetadata: metadata,
+    children: retainSeriesRegistration ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SeriesContentVisibilityContext.Provider, {
+      value: renderActivity || contentVisible,
+      children: activityContent
+    }) : activityContent
+  });
+  const sequence = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineTrackContext.Provider, {
+    value: timelineTrackRole === "track" || timelineTrackRole === "clip" && !showInTimeline ? timelineTrack : null,
+    children: sequenceContent
+  });
+  return sequence;
+};
+var RegularSequenceContent = react__WEBPACK_IMPORTED_MODULE_1__.memo((0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(RegularSequenceContentRefForwardingFunction));
+var SequenceFrameCommit = ({ currentFrame, currentFrameRef }) => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+    currentFrameRef.current = currentFrame;
+  }, [currentFrame, currentFrameRef]);
+  return null;
+};
+var RegularSequenceRefForwardingFunction = (props, ref) => {
+  const {
+    from = 0,
+    trimBefore = 0,
+    playbackRate = 1,
+    loop = false,
+    loopBehavior = "repeat",
+    durationInFrames = Infinity,
+    freeze
+  } = props;
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const parentPlaybackRate = parentSequence?.playbackRate ?? 1;
+  const cumulatedFrom = parentSequence ? parentSequence.cumulatedFrom + parentSequence.relativeFrom : 0;
+  const activityRequested = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
+  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
+  const env = useRemotionEnvironment();
+  const activityEnabled = activityRequested && env.isStudio && !env.isRendering;
+  const seriesContentVisible = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SeriesContentVisibilityContext);
+  const videoConfig = useVideoConfig();
+  const compositionDurationInFrames = useVideo()?.durationInFrames ?? videoConfig.durationInFrames;
+  const absoluteFrame = useTimelinePosition();
+  const lastPlaybackRate = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({
+    playbackRate,
+    loopBehavior,
+    frame: absoluteFrame
+  });
+  if (loopBehavior !== "repeat" && loopBehavior !== "extend") {
+    throw new TypeError('The "loopBehavior" prop must be "repeat" or "extend".');
+  }
+  if (lastPlaybackRate.current.frame !== absoluteFrame && lastPlaybackRate.current.loopBehavior !== loopBehavior) {
+    throw new Error('The "loopBehavior" prop of <Sequence /> must be constant.');
+  }
+  if (typeof playbackRate !== "function" && (typeof playbackRate !== "number" || !Number.isFinite(playbackRate) || playbackRate <= 0)) {
+    throw new TypeError(`The "playbackRate" prop of <Sequence /> must be a positive finite number, but got ${playbackRate}.`);
+  }
+  if (lastPlaybackRate.current.frame !== absoluteFrame && lastPlaybackRate.current.playbackRate !== playbackRate && (typeof playbackRate !== "function" || typeof lastPlaybackRate.current.playbackRate !== "function")) {
+    throw new Error('The "playbackRate" prop of <Sequence /> must be constant when passed as a number. To change speed over time, pass a callback instead.');
+  }
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+    lastPlaybackRate.current = {
+      playbackRate,
+      loopBehavior,
+      frame: absoluteFrame
+    };
+  }, [absoluteFrame, playbackRate, loopBehavior]);
+  const registrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceRegistrationContext);
+  const parentMapping = parentSequence?.frameMapping ?? null;
+  const frameInParent = parentMapping ? parentMapping.toLocal(absoluteFrame) : (absoluteFrame - cumulatedFrom) * parentPlaybackRate;
+  const needsLength = env.isStudio || registrationEnabled;
+  const elapsed = Math.max(0, frameInParent - from);
+  const available = parentMapping ? needsLength ? Math.max(0, parentSequence.getLocalFrameEnd(Infinity) - from) : Infinity : Math.max(0, (compositionDurationInFrames - cumulatedFrom) * parentPlaybackRate - from);
+  const until = needsLength ? available : elapsed;
+  const duration = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackDuration */ .mD)(playbackRate, durationInFrames, until);
+  const extend = loop && loopBehavior === "extend" && typeof playbackRate === "function";
+  const display = props._remotionInternalLoopDisplay;
+  const times = display && "times" in display ? display.times : Infinity;
+  const effectiveDurationInFrames = !loop ? duration : extend ? (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackDuration */ .mD)(playbackRate, durationInFrames * times, until) : duration * times;
+  const loopPeriod = loop && Number.isFinite(duration) ? duration : null;
+  const actualDurationInFrames = Number.isFinite(effectiveDurationInFrames) ? effectiveDurationInFrames : available;
+  const loopState = loopPeriod !== null && (!activityEnabled || !parentDormant && frameInParent >= from && frameInParent < from + actualDurationInFrames) ? (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackState */ .lp)({
+    playbackRate,
+    frame: elapsed,
+    startsAt: 0,
+    loopDuration: durationInFrames,
+    behavior: loopBehavior
+  }) : null;
+  const loopIteration = loopState && loopPeriod !== null ? Math.max(0, Math.min(extend ? Infinity : Math.ceil(actualDurationInFrames / loopPeriod) - 1, (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getLoopIteration */ .Cy)(loopState, durationInFrames))) : 0;
+  const endThreshold = from + effectiveDurationInFrames;
+  const boundaryTolerance = getSequenceBoundaryTolerance({
+    absoluteFrame,
+    cumulatedFrom,
+    from,
+    parentPlaybackRate,
+    durationInFrames: effectiveDurationInFrames
+  });
+  const contentVisible = seriesContentVisible && frameInParent - from >= -boundaryTolerance && frameInParent - endThreshold < -boundaryTolerance;
+  const loopOffset = loopPeriod === null ? 0 : loopIteration * loopPeriod;
+  const currentFrame = typeof freeze === "number" ? freeze : !contentVisible && !needsLength ? 0 : loopState && (extend || contentVisible) ? trimBefore + loopState.sourceFrame : trimBefore + (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackPosition */ .xG)(playbackRate, extend ? elapsed : Math.min(effectiveDurationInFrames, frameInParent - from - loopOffset));
+  const inheritedFrozenFrame = useIsInsideNonPremountFreeze() ? currentFrame : null;
+  const currentFrameRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(currentFrame);
+  const timing = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    effectiveDurationInFrames,
+    actualDurationInFrames,
+    loopPeriod,
+    loopIteration,
+    contentVisible,
+    inheritedFrozenFrame,
+    currentFrameRef
+  }), [
+    effectiveDurationInFrames,
+    actualDurationInFrames,
+    loopPeriod,
+    loopIteration,
+    contentVisible,
+    inheritedFrozenFrame
+  ]);
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(react__WEBPACK_IMPORTED_MODULE_1__.Fragment, {
+    children: [
+      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceFrameCommit, {
+        currentFrame,
+        currentFrameRef
+      }),
+      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequenceContent, {
+        ...props,
+        ref,
+        timing
+      })
+    ]
+  });
+};
+var RegularSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(RegularSequenceRefForwardingFunction);
+var PremountedSequenceContentRefForwardingFunction = ({
+  freezeFrame,
+  isPremountingOrPostmounting,
+  premountingActive,
+  postmountingActive,
+  premountingStyle,
+  from = 0,
+  durationInFrames,
+  premountFor = 0,
+  postmountFor = 0,
+  style: _style,
+  styleWhilePremounted: _styleWhilePremounted,
+  styleWhilePostmounted: _styleWhilePostmounted,
+  ...otherProps
+}, ref) => {
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
+    frame: freezeFrame,
+    active: isPremountingOrPostmounting,
+    _remotionInternalIsPremounting: premountingActive,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequence, {
+      ref,
+      from,
+      durationInFrames,
+      style: premountingStyle ?? undefined,
+      _remotionInternalPremountDisplay: premountFor,
+      _remotionInternalPostmountDisplay: postmountFor,
+      _remotionInternalIsPremounting: premountingActive,
+      _remotionInternalIsPostmounting: postmountingActive,
+      ...otherProps
+    })
+  });
+};
+var PremountedSequenceContent = react__WEBPACK_IMPORTED_MODULE_1__.memo((0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(PremountedSequenceContentRefForwardingFunction));
+var PremountedPostmountedSequenceRefForwardingFunction = (props, ref) => {
+  if (props.layout === "none") {
+    throw new Error('`<Sequence>` with `premountFor` and `postmountFor` props does not support layout="none"');
+  }
+  const {
+    style: passedStyle,
+    from = 0,
+    durationInFrames,
+    premountFor = 0,
+    postmountFor = 0,
+    styleWhilePremounted,
+    styleWhilePostmounted,
+    ...otherProps
+  } = props;
+  const {
+    freezeFrame,
+    isPremountingOrPostmounting,
+    postmountingActive,
+    premountingActive,
+    premountingStyle
+  } = usePremounting({
+    from,
+    durationInFrames: resolveSequenceDuration({
+      durationInFrames,
+      playbackRate: otherProps.playbackRate,
+      loop: otherProps.loop
+    }),
+    premountFor,
+    postmountFor,
+    style: passedStyle ?? null,
+    styleWhilePremounted: styleWhilePremounted ?? null,
+    styleWhilePostmounted: styleWhilePostmounted ?? null,
+    hideWhilePremounted: "opacity"
+  });
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PremountedSequenceContent, {
+    ...props,
+    ref,
+    freezeFrame,
+    isPremountingOrPostmounting,
+    postmountingActive,
+    premountingActive,
+    premountingStyle
+  });
+};
+var PremountedPostmountedSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(PremountedPostmountedSequenceRefForwardingFunction);
+var SequenceRefForwardingFunction = (props, ref) => {
+  const env = useRemotionEnvironment();
+  const { fps } = useVideoConfig();
+  const defaultPremountInSeconds = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DefaultPremountContext);
+  if (props.layout !== "none" && !env.isRendering) {
+    const effectivePremountFor = props.premountFor ?? Math.round(defaultPremountInSeconds * fps);
+    if (effectivePremountFor || props.postmountFor) {
+      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PremountedPostmountedSequence, {
+        ref,
+        ...props,
+        premountFor: effectivePremountFor
+      });
+    }
+  }
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequence, {
+    ...props,
+    ref
+  });
+};
+var SequenceInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(SequenceRefForwardingFunction);
+var SequenceWithoutSchema = SequenceInner;
+var Sequence = withInteractivitySchema({
+  Component: SequenceInner,
+  componentName: "<Sequence>",
+  componentIdentity: "dev.remotion.remotion.Sequence",
+  schema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
+  supportsEffects: false
+});
+var SequenceWithoutFrom = withInteractivitySchema({
+  Component: SequenceInner,
+  componentName: "<Sequence>",
+  componentIdentity: null,
+  schema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchemaWithoutFrom */ .$7,
+  supportsEffects: false
+});
+
+// src/AbsoluteFill.tsx
+
+
+var absoluteFillSchema = {
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
+};
+var AbsoluteFillWithTiming = ({
+  elementRef,
+  from,
+  premountFor,
+  postmountFor,
+  styleWhilePremounted,
+  styleWhilePostmounted,
+  trimBefore,
+  playbackRate,
+  loop,
+  loopBehavior,
+  freeze,
+  durationInFrames,
+  hidden,
+  name,
+  showInTimeline,
+  stack,
+  controls,
+  children,
+  ...divProps
+}) => {
+  const {
+    effectivePremountFor,
+    effectivePostmountFor,
+    freezeFrame,
+    isPremountingOrPostmounting,
+    premountingActive,
+    postmountingActive,
+    premountingStyle
+  } = usePremounting({
+    from: from ?? 0,
+    durationInFrames: resolveSequenceDuration({
+      durationInFrames,
+      playbackRate,
+      loop
+    }),
+    premountFor: premountFor ?? null,
+    postmountFor: postmountFor ?? null,
+    style: divProps.style ?? null,
+    styleWhilePremounted: styleWhilePremounted ?? null,
+    styleWhilePostmounted: styleWhilePostmounted ?? null,
+    hideWhilePremounted: "opacity"
+  });
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
+    frame: freezeFrame,
+    active: isPremountingOrPostmounting,
+    _remotionInternalIsPremounting: premountingActive,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
+      layout: "none",
+      from: from ?? 0,
+      trimBefore,
+      playbackRate,
+      loop,
+      loopBehavior,
+      freeze,
+      durationInFrames,
+      hidden,
+      name: name ?? "<AbsoluteFill>",
+      showInTimeline: showInTimeline ?? true,
+      controls,
+      _remotionInternalStack: stack,
+      documentationLink: "https://www.remotion.dev/docs/absolute-fill",
+      _remotionInternalPremountDisplay: effectivePremountFor || null,
+      _remotionInternalPostmountDisplay: effectivePostmountFor || null,
+      _remotionInternalIsPremounting: premountingActive,
+      _remotionInternalIsPostmounting: postmountingActive,
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
+        ref: elementRef,
+        ...divProps,
+        style: premountingStyle ?? undefined,
+        children
+      })
+    })
+  });
+};
+var AbsoluteFillInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((props, ref) => {
+  const videoConfig = useUnsafeVideoConfig();
+  if (videoConfig !== null) {
+    return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillWithTiming, {
+      ...props,
+      elementRef: ref
+    });
+  }
+  const {
+    from,
+    premountFor,
+    postmountFor,
+    styleWhilePremounted,
+    styleWhilePostmounted,
+    trimBefore,
+    playbackRate,
+    loop,
+    loopBehavior,
+    freeze,
+    durationInFrames,
+    hidden,
+    name,
+    showInTimeline,
+    stack,
+    controls,
+    ...divProps
+  } = props;
+  return hidden ? null : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
+    ...divProps,
+    ref
+  });
+});
+AbsoluteFillInner.displayName = "AbsoluteFillInner";
+var AbsoluteFill = withInteractivitySchema({
+  Component: AbsoluteFillInner,
+  componentName: "<AbsoluteFill>",
+  componentIdentity: "dev.remotion.remotion.AbsoluteFill",
+  schema: absoluteFillSchema,
+  supportsEffects: false
+});
+addSequenceStackTraces(AbsoluteFill);
+// src/animated-image/AnimatedImage.tsx
+
+
+// src/effects/use-memoized-effects.ts
+
+
 // src/optimistic-effects.ts
 
 
 // src/optimistic-effect-prop-statuses.ts
 var nodes = new Map;
-var listeners = new Set;
-var keyForNode = (nodePath) => JSON.stringify([nodePath.absolutePath, nodePath.nodePath]);
+var listeners2 = new Set;
+var keyForNode2 = (nodePath) => JSON.stringify([nodePath.absolutePath, nodePath.nodePath]);
 var OptimisticEffectPropStatuses = {
-  get: (nodePath, id) => nodes.get(keyForNode(nodePath))?.get(id) ?? null,
+  get: (nodePath, id) => nodes.get(keyForNode2(nodePath))?.get(id) ?? null,
   set: (nodePath, id, props) => {
-    const key = keyForNode(nodePath);
+    const key = keyForNode2(nodePath);
     const current = nodes.get(key);
     if ((current?.get(id) ?? null) === props)
       return;
@@ -148176,7 +151667,7 @@ var OptimisticEffectPropStatuses = {
       next.set(id, props);
       nodes.set(key, next);
     }
-    for (const listener of listeners)
+    for (const listener of listeners2)
       listener(nodePath);
   },
   copy: (nodePath, fromId, toId) => {
@@ -148186,52 +151677,52 @@ var OptimisticEffectPropStatuses = {
     OptimisticEffectPropStatuses.set(nodePath, toId, props);
   },
   removeNode: (nodePath) => {
-    if (!nodes.delete(keyForNode(nodePath)))
+    if (!nodes.delete(keyForNode2(nodePath)))
       return;
-    for (const listener of listeners)
+    for (const listener of listeners2)
       listener(nodePath);
   },
   remap: (remappings) => {
     const moved = remappings.map(({ oldNodePath, nodePath }) => ({
       oldNodePath,
       nodePath,
-      props: nodes.get(keyForNode(oldNodePath))
+      props: nodes.get(keyForNode2(oldNodePath))
     }));
     for (const { oldNodePath } of moved)
-      nodes.delete(keyForNode(oldNodePath));
+      nodes.delete(keyForNode2(oldNodePath));
     for (const { nodePath, props } of moved) {
       if (nodePath !== null && props)
-        nodes.set(keyForNode(nodePath), props);
+        nodes.set(keyForNode2(nodePath), props);
     }
     for (const { oldNodePath, nodePath } of moved) {
-      for (const listener of listeners)
+      for (const listener of listeners2)
         listener(oldNodePath);
       if (nodePath !== null)
-        for (const listener of listeners)
+        for (const listener of listeners2)
           listener(nodePath);
     }
   },
   clear: () => nodes.clear(),
   subscribe: (listener) => {
-    listeners.add(listener);
+    listeners2.add(listener);
     return () => {
-      listeners.delete(listener);
+      listeners2.delete(listener);
     };
   }
 };
 
 // src/optimistic-effects.ts
 var entries = new Map;
-var listeners2 = new Set;
+var listeners3 = new Set;
 var nodeListeners = new Map;
 var installedMutations = new Set;
 var acknowledgedMutations = new Set;
 var activeSourceRevision = null;
 var nextId = 0;
 var nextOperation = 0;
-var snapshot = [];
+var snapshot2 = [];
 var emptyItems = [];
-var keyForNode2 = (node) => JSON.stringify([node.absolutePath, node.nodePath]);
+var keyForNode3 = (node) => JSON.stringify([node.absolutePath, node.nodePath]);
 var apply = (entry, items, operation) => {
   const { action } = operation;
   if (action.type === "restore") {
@@ -148341,13 +151832,13 @@ var update = (entry) => {
     operations: [...entry.operations]
   };
 };
-var publish = (keys) => {
-  snapshot = [...entries.values()].map((entry) => entry.snapshot);
+var publish2 = (keys) => {
+  snapshot2 = [...entries.values()].map((entry) => entry.snapshot);
   for (const key of new Set(keys)) {
     for (const listener of nodeListeners.get(key) ?? [])
       listener();
   }
-  for (const listener of listeners2)
+  for (const listener of listeners3)
     listener();
 };
 var settleEntry = (entry) => {
@@ -148393,7 +151884,7 @@ var subscribeToKey = (key, listener) => {
   };
 };
 var ensure = (nodePath, definitions) => {
-  const key = keyForNode2(nodePath);
+  const key = keyForNode3(nodePath);
   const previous = entries.get(key);
   if (previous)
     return previous;
@@ -148420,18 +151911,18 @@ var ensure = (nodePath, definitions) => {
   };
   update(entry);
   entries.set(key, entry);
-  snapshot = [...entries.values()].map((item) => item.snapshot);
+  snapshot2 = [...entries.values()].map((item) => item.snapshot);
   return entry;
 };
 OptimisticEffectPropStatuses.subscribe((nodePath) => {
-  const entry = entries.get(keyForNode2(nodePath));
+  const entry = entries.get(keyForNode3(nodePath));
   if (!entry)
     return;
   update(entry);
-  publish([keyForNode2(nodePath)]);
+  publish2([keyForNode3(nodePath)]);
 });
 var entryForEffect = (nodePath, id) => {
-  const entry = entries.get(keyForNode2(nodePath));
+  const entry = entries.get(keyForNode3(nodePath));
   if (entry?.recipes.has(id))
     return entry;
   return [...entries.values()].find((candidate) => candidate.recipes.has(id));
@@ -148451,7 +151942,7 @@ var releaseRefreshedRuntimes = () => {
 var acknowledgeOperations = (operations, mutationId) => {
   const changedEntries = new Set;
   for (const operation of operations) {
-    const entry = entries.get(keyForNode2(operation.nodePath));
+    const entry = entries.get(keyForNode3(operation.nodePath));
     if (!entry || operation.status !== "queued")
       continue;
     operation.status = "acknowledged";
@@ -148463,19 +151954,19 @@ var acknowledgeOperations = (operations, mutationId) => {
   for (const entry of changedEntries) {
     update(entry);
     settleEntry(entry);
-    changedKeys.push(keyForNode2(entry.nodePath));
+    changedKeys.push(keyForNode3(entry.nodePath));
   }
   changedKeys.push(...releaseRefreshedRuntimes());
   if (changedKeys.length > 0)
-    publish(changedKeys);
+    publish2(changedKeys);
 };
 var OptimisticEffects = {
-  get: (nodePath) => entries.get(keyForNode2(nodePath))?.snapshot ?? null,
+  get: (nodePath) => entries.get(keyForNode3(nodePath))?.snapshot ?? null,
   getItems: (nodePath, definitions) => {
-    const entry = definitions === null ? entries.get(keyForNode2(nodePath)) : ensure(nodePath, definitions);
+    const entry = definitions === null ? entries.get(keyForNode3(nodePath)) : ensure(nodePath, definitions);
     return entry?.snapshot.items ?? emptyItems;
   },
-  getSnapshot: () => snapshot,
+  getSnapshot: () => snapshot2,
   startSourceMutation: (revision) => {
     activeSourceRevision = revision;
   },
@@ -148484,7 +151975,7 @@ var OptimisticEffects = {
       activeSourceRevision = null;
     const changed = releaseRefreshedRuntimes();
     if (changed.length > 0)
-      publish(changed);
+      publish2(changed);
   },
   startRefresh: () => {
     for (const entry of entries.values()) {
@@ -148499,7 +151990,7 @@ var OptimisticEffects = {
     acknowledgedMutations.add(mutationId);
     const changed = releaseRefreshedRuntimes();
     if (changed.length > 0)
-      publish(changed);
+      publish2(changed);
   },
   getPropStatuses: (nodePath, id) => {
     const entry = entryForEffect(nodePath, id);
@@ -148511,12 +152002,12 @@ var OptimisticEffects = {
       OptimisticEffectPropStatuses.set(entry.nodePath, id, props);
   },
   subscribe: (listener) => {
-    listeners2.add(listener);
+    listeners3.add(listener);
     return () => {
-      listeners2.delete(listener);
+      listeners3.delete(listener);
     };
   },
-  subscribeToNode: (nodePath, listener) => subscribeToKey(keyForNode2(nodePath), listener),
+  subscribeToNode: (nodePath, listener) => subscribeToKey(keyForNode3(nodePath), listener),
   begin: ({
     nodePath,
     definitions,
@@ -148569,15 +152060,15 @@ var OptimisticEffects = {
       action.ids.forEach((id, index) => OptimisticEffectPropStatuses.copy(entry.nodePath, id, added[index].id));
     }
     update(entry);
-    publish([keyForNode2(entry.nodePath)]);
+    publish2([keyForNode3(entry.nodePath)]);
     return operation;
   },
   resolveIndex: (nodePath, id) => {
-    const index = entries.get(keyForNode2(nodePath))?.snapshot.persistedItems.findIndex((item) => item.id === id) ?? -1;
+    const index = entries.get(keyForNode3(nodePath))?.snapshot.persistedItems.findIndex((item) => item.id === id) ?? -1;
     return index < 0 ? null : index;
   },
   getItemsAfterOperation: (operation) => {
-    const entry = entries.get(keyForNode2(operation.nodePath));
+    const entry = entries.get(keyForNode3(operation.nodePath));
     if (!entry)
       return null;
     let items = entry.compiled;
@@ -148595,7 +152086,7 @@ var OptimisticEffects = {
   },
   getOperationStatus: (operation) => operation.status,
   setAddedDescriptor: (operation, descriptor) => {
-    const entry = entries.get(keyForNode2(operation.nodePath));
+    const entry = entries.get(keyForNode3(operation.nodePath));
     if (!entry || operation.action.type !== "add" || operation.status === "failed" || operation.status === "cancelled" || operation.status === "settled")
       return;
     const id = operation.addedIds[0];
@@ -148621,7 +152112,7 @@ var OptimisticEffects = {
       });
     }
     update(entry);
-    publish([keyForNode2(entry.nodePath)]);
+    publish2([keyForNode3(entry.nodePath)]);
   },
   acknowledge: (operation, mutationId) => acknowledgeOperations([operation], mutationId),
   acknowledgeOperations,
@@ -148640,21 +152131,21 @@ var OptimisticEffects = {
     }
     keys.push(...releaseRefreshedRuntimes());
     if (keys.length > 0)
-      publish(keys);
+      publish2(keys);
   },
   rollback: (operation) => {
-    const entry = entries.get(keyForNode2(operation.nodePath));
+    const entry = entries.get(keyForNode3(operation.nodePath));
     if (!entry || operation.status === "settled" || operation.status === "failed" || operation.status === "cancelled")
       return;
     operation.status = "failed";
     update(entry);
-    publish([keyForNode2(entry.nodePath)]);
+    publish2([keyForNode3(entry.nodePath)]);
   },
   remap: (remappings) => {
     const changes = remappings.map(({ oldNodePath, nodePath }) => ({
-      oldKey: keyForNode2(oldNodePath),
+      oldKey: keyForNode3(oldNodePath),
       nodePath,
-      entry: entries.get(keyForNode2(oldNodePath))
+      entry: entries.get(keyForNode3(oldNodePath))
     }));
     for (const { oldKey } of changes)
       entries.delete(oldKey);
@@ -148671,12 +152162,12 @@ var OptimisticEffects = {
         continue;
       }
       entry.nodePath = nodePath;
-      const newKey = keyForNode2(nodePath);
+      const newKey = keyForNode3(nodePath);
       entries.set(newKey, entry);
       changedKeys.push(newKey);
       update(entry);
     }
-    publish(changedKeys);
+    publish2(changedKeys);
   },
   clear: () => {
     const keys = [...entries.keys()];
@@ -148689,7 +152180,7 @@ var OptimisticEffects = {
     installedMutations.clear();
     acknowledgedMutations.clear();
     activeSourceRevision = null;
-    publish(keys);
+    publish2(keys);
   },
   invalidateFile: (absolutePath) => {
     const keys = [];
@@ -148705,10 +152196,10 @@ var OptimisticEffects = {
       keys.push(key);
     }
     if (keys.length > 0)
-      publish(keys);
+      publish2(keys);
   },
   reconcile: (nodePath, definitions) => {
-    const entry = entries.get(keyForNode2(nodePath));
+    const entry = entries.get(keyForNode3(nodePath));
     if (!entry || entry.operations.some((operation) => operation.status === "queued" || operation.status === "acknowledged"))
       return;
     if (entry.compiled.length === definitions.length && entry.compiled.every((item, index) => item.definition === definitions[index]))
@@ -148730,10 +152221,10 @@ var OptimisticEffects = {
     entry.operations = [];
     entry.recipes = new Map(entry.compiled.map((item) => [item.id, item]));
     update(entry);
-    publish([keyForNode2(entry.nodePath)]);
+    publish2([keyForNode3(entry.nodePath)]);
   },
   projectEffects: (nodePath, effects, history) => {
-    const entry = nodePath === null ? null : entries.get(keyForNode2(nodePath));
+    const entry = nodePath === null ? null : entries.get(keyForNode3(nodePath));
     if (entry && history && !entry.frozenRuntime && entry.compiled.length === effects.length && entry.compiled.every((item, index) => item.definition === effects[index].definition)) {
       entry.compiled.forEach((item, index) => history.set(item.id, effects[index]));
     }
@@ -148760,24 +152251,13 @@ var OptimisticEffects = {
   }
 };
 var useOptimisticEffects = (nodePath) => {
-  const key = nodePath === null ? null : keyForNode2(nodePath);
+  const key = nodePath === null ? null : keyForNode3(nodePath);
   const observer = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     subscribe: (listener) => subscribeToKey(key, listener),
     getSnapshot: () => key === null ? null : entries.get(key)?.snapshot ?? null
   }), [key]);
   return useSyncExternalStore2(observer.subscribe, observer.getSnapshot, () => null);
 };
-
-// src/sequence-node-path.tsx
-
-var OverrideIdsToNodePathsGettersContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
-  overrideIdToNodePathMappings: {}
-});
-var OverrideIdsToNodePathsSettersContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)({
-  setOverrideIdToNodePath: () => {
-    throw new Error("OverrideIdsToNodePathsSettersContext not initialized");
-  }
-});
 
 // src/effects/effect-source-observer.ts
 
@@ -149039,7 +152519,7 @@ var getEffectStatusForSequenceStatus = ({
   }
   return {
     type: "can-update-effect",
-    props: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks)(effect.props, videoConfigValues)
+    props: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks)(effect.props, videoConfigValues)
   };
 };
 var getEffectPropStatusesCtx = ({
@@ -149053,17 +152533,8 @@ var getEffectPropStatusesCtx = ({
     videoConfigValues: nodePath.videoConfigValues
   });
 };
-var getPropStatusesForSequenceStatus = (status, videoConfigValues) => {
-  if (!status) {
-    return;
-  }
-  if (!status.canUpdate) {
-    return;
-  }
-  return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks)(status.props, videoConfigValues);
-};
 var getPropStatusesCtx = (propStatuses, nodePath) => {
-  return getPropStatusesForSequenceStatus(propStatuses[makeSequencePropsSubscriptionKey(nodePath)] ?? null, nodePath.videoConfigValues);
+  return (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPropStatusesForSequenceStatus */ .iy)(propStatuses[makeSequencePropsSubscriptionKey(nodePath)] ?? null, nodePath.videoConfigValues, false);
 };
 var useMemoizedEffects = ({
   effects: sourceEffects,
@@ -149103,7 +152574,7 @@ var useMemoizedEffects = ({
     const overlay = id ? OptimisticEffects.getPropStatuses(nodePath, id) : null;
     return overlay === null ? props : {
       ...props,
-      ...(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks)(overlay, videoConfigValues)
+      ...(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks)(overlay, videoConfigValues)
     };
   }), [
     effects.length,
@@ -149156,1443 +152627,6 @@ var useMemoizedEffects = ({
   const inspectionKey = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => isStudio && nodePath !== null ? makeSequencePropsSubscriptionKey(nodePath) : null, [isStudio, nodePath]);
   return useEffectSourceInspection(next, inspectionKey);
 };
-
-// src/flatten-schema.ts
-var flattenActiveSchema = (schema, resolve) => {
-  const out = {};
-  for (const key of Object.keys(schema)) {
-    const field = schema[key];
-    if (field.type === "hidden") {
-      continue;
-    } else if (field.type === "enum") {
-      out[key] = field;
-      const current = resolve(key) ?? field.default;
-      const variant = field.variants[current];
-      if (variant) {
-        Object.assign(out, flattenActiveSchema(variant, resolve));
-      }
-    } else {
-      out[key] = field;
-    }
-  }
-  return out;
-};
-var getFlatSchemaWithAllKeys = (schema) => {
-  const out = {};
-  const addKey = (key, field) => {
-    if (key in out) {
-      return;
-    }
-    out[key] = field;
-  };
-  for (const key of Object.keys(schema)) {
-    const field = schema[key];
-    addKey(key, field);
-    if (field.type === "enum") {
-      for (const variant of Object.values(field.variants)) {
-        const flatVariant = getFlatSchemaWithAllKeys(variant);
-        for (const variantKey of Object.keys(flatVariant)) {
-          addKey(variantKey, flatVariant[variantKey]);
-        }
-      }
-    }
-  }
-  return out;
-};
-
-// src/optimistic-sequence-deletion.ts
-
-var deletions = new Map;
-var stackToNode = new Map;
-var listeners3 = new Set;
-var empty = new Set;
-var snapshot2 = empty;
-var keyForNode3 = (node) => JSON.stringify([node.absolutePath, node.nodePath]);
-var publish2 = (force = false) => {
-  const next = new Set([...deletions].filter(([, value]) => value.deleted).map(([key]) => key));
-  if (!force && next.size === snapshot2.size && [...next].every((key) => snapshot2.has(key))) {
-    return;
-  }
-  snapshot2 = next.size === 0 ? empty : next;
-  for (const listener of listeners3) {
-    listener();
-  }
-};
-var subscribe = (listener) => {
-  listeners3.add(listener);
-  return () => {
-    listeners3.delete(listener);
-  };
-};
-var usePendingSequenceDeletions = () => {
-  const environment = useRemotionEnvironment();
-  const value = useSyncExternalStore2(subscribe, () => snapshot2, () => empty);
-  return environment.isStudio && !environment.isRendering ? value : empty;
-};
-var OptimisticSequenceDeletion = {
-  register: (stack, node) => {
-    if (stack === null || node === null) {
-      return;
-    }
-    const key = keyForNode3(node);
-    if (stackToNode.get(stack) === key) {
-      return;
-    }
-    stackToNode.set(stack, key);
-    if (snapshot2.size > 0) {
-      publish2(true);
-    }
-  },
-  isDeleted: (node, pending) => node !== null && pending.has(keyForNode3(node)),
-  isElementDeleted: (element, pending) => {
-    if (!(0,react__WEBPACK_IMPORTED_MODULE_1__.isValidElement)(element)) {
-      return false;
-    }
-    const stack = element.props._remotionInternalStack;
-    const key = stack === undefined ? undefined : stackToNode.get(stack);
-    return key !== undefined && pending.has(key);
-  },
-  set: (nodes, revision, deleted) => {
-    for (const node of nodes) {
-      const key = keyForNode3(node);
-      const previous = deletions.get(key);
-      if (previous && previous.revision > revision) {
-        continue;
-      }
-      deletions.set(key, { id: revision, revision, deleted });
-    }
-    publish2();
-  },
-  rollback: (nodes, revision) => {
-    for (const node of nodes) {
-      const key = keyForNode3(node);
-      if (deletions.get(key)?.revision === revision) {
-        deletions.delete(key);
-      }
-    }
-    publish2();
-  },
-  rollbackRevision: (revision) => {
-    for (const [key, deletion] of deletions) {
-      if (deletion.revision === revision) {
-        deletions.delete(key);
-      }
-    }
-    publish2();
-  },
-  remap: (remappings) => {
-    const moves = remappings.flatMap((remapping) => {
-      const oldKey = keyForNode3(remapping.previousNodePath);
-      const deletion = deletions.get(oldKey);
-      if (deletion?.id !== remapping.revision) {
-        return [];
-      }
-      const newKey = remapping.nodePath === null ? null : keyForNode3(remapping.nodePath);
-      return oldKey === newKey ? [] : [{ oldKey, newKey, deletion }];
-    });
-    if (moves.length === 0) {
-      return;
-    }
-    for (const { oldKey } of moves) {
-      deletions.delete(oldKey);
-    }
-    for (const { newKey, deletion } of moves) {
-      if (newKey === null) {
-        continue;
-      }
-      const existing = deletions.get(newKey);
-      if (existing && existing.revision > deletion.revision) {
-        continue;
-      }
-      deletions.set(newKey, deletion);
-    }
-    publish2();
-  },
-  restore: (nodes, revision, deleted) => {
-    for (const node of nodes) {
-      const key = keyForNode3(node);
-      const previous = deletions.get(key);
-      if (previous && previous.revision <= revision) {
-        deletions.set(key, { ...previous, revision, deleted });
-      }
-    }
-    publish2();
-  },
-  prepareRetirement: (nodes, dispatchedRevision) => {
-    const keys = nodes.map(keyForNode3);
-    return () => {
-      let changed = false;
-      for (const key of keys) {
-        const deletion = deletions.get(key);
-        if (deletion !== undefined && deletion.id <= dispatchedRevision) {
-          changed = deletions.delete(key) || changed;
-        }
-      }
-      if (changed) {
-        publish2();
-      }
-    };
-  }
-};
-
-// src/react-refresh-event.ts
-var REACT_REFRESH_STARTED_EVENT = "remotion-react-refresh-started";
-var REACT_REFRESH_FINISHED_EVENT = "remotion-react-refresh-finished";
-
-// src/use-schema.ts
-var DEFAULT_LINEAR_EASING = {
-  type: "linear"
-};
-var getEasingIndexToDuplicate = ({
-  insertedKeyframeIndex,
-  easingLength,
-  keyframeCount
-}) => {
-  const isSplittingExistingSegment = insertedKeyframeIndex > 0 && insertedKeyframeIndex < keyframeCount - 1;
-  if (!isSplittingExistingSegment || easingLength === 0) {
-    return null;
-  }
-  return Math.min(insertedKeyframeIndex - 1, easingLength - 1);
-};
-var makeStaticDragOverride = (value) => {
-  return { type: "static", value };
-};
-var makeKeyframedDragOverride = ({
-  status,
-  frame,
-  value,
-  defaultEasing = DEFAULT_LINEAR_EASING
-}) => {
-  const existingIndex = status.keyframes.findIndex((keyframe) => keyframe.frame === frame);
-  const keyframes = existingIndex === -1 ? [...status.keyframes, { frame, value }].sort((first, second) => first.frame - second.frame) : status.keyframes.map((keyframe, index) => index === existingIndex ? { frame, value } : keyframe);
-  const easing = [...status.easing];
-  if (existingIndex === -1) {
-    const insertedKeyframeIndex = keyframes.findIndex((keyframe) => keyframe.frame === frame);
-    const easingIndexToDuplicate = getEasingIndexToDuplicate({
-      insertedKeyframeIndex,
-      easingLength: easing.length,
-      keyframeCount: keyframes.length
-    });
-    const easingToDuplicate = easingIndexToDuplicate === null ? defaultEasing : easing[easingIndexToDuplicate];
-    easing.splice(insertedKeyframeIndex, 0, easingToDuplicate);
-  }
-  while (easing.length < keyframes.length - 1) {
-    easing.push(defaultEasing);
-  }
-  if (easing.length > keyframes.length - 1) {
-    easing.length = keyframes.length - 1;
-  }
-  return {
-    type: "keyframed",
-    status: {
-      ...status,
-      keyframes,
-      easing
-    }
-  };
-};
-var getStaticDragOverrideValue = (dragOverrideValue) => {
-  if (dragOverrideValue?.type !== "static") {
-    return;
-  }
-  return dragOverrideValue.value;
-};
-var isKeyframedStatus = (status) => {
-  return status !== null && status.status === "keyframed";
-};
-var findFieldInSchema = (schema, key) => {
-  if (key in schema) {
-    return schema[key];
-  }
-  for (const field of Object.values(schema)) {
-    if (field.type !== "enum") {
-      continue;
-    }
-    for (const variant of Object.values(field.variants)) {
-      const found = findFieldInSchema(variant, key);
-      if (found) {
-        return found;
-      }
-    }
-  }
-  return;
-};
-var computeEffectiveSchemaValuesDotNotation = ({
-  schema,
-  currentValue,
-  overrideValues,
-  propStatus,
-  frame
-}) => {
-  const merged = {};
-  const propsToDelete = new Set;
-  for (const key of Object.keys(currentValue)) {
-    const status = propStatus?.[key] ?? null;
-    const field = findFieldInSchema(schema, key);
-    if (field?.type === "hidden") {
-      continue;
-    }
-    let value;
-    if (status === null) {
-      const dragOverride = resolveDragOverrideValue({
-        dragOverrideValue: overrideValues[key],
-        frame
-      });
-      value = dragOverride.type === "resolved" ? dragOverride.value : currentValue[key];
-    } else if (isKeyframedStatus(status)) {
-      if (field?.type === "array") {
-        value = currentValue[key];
-      } else {
-        const dragOverride = resolveDragOverrideValue({
-          dragOverrideValue: overrideValues[key],
-          frame
-        });
-        if (dragOverride.type === "resolved") {
-          value = dragOverride.value;
-        } else if (frame !== null) {
-          const interpolated = interpolateKeyframedStatus({
-            forceSpringAllowTail: null,
-            frame: getFrameInKeyframedStatusClock({ frame, status }),
-            status
-          });
-          value = interpolated ?? currentValue[key];
-        } else {
-          value = currentValue[key];
-        }
-      }
-    } else if (status.status === "computed") {
-      value = currentValue[key];
-    } else {
-      value = getEffectiveVisualModeValue({
-        propStatus: status,
-        dragOverrideValue: overrideValues[key],
-        defaultValue: field?.default,
-        frame,
-        shouldResortToDefaultValueIfUndefined: false
-      });
-    }
-    if (field?.type === "asset" && typeof value === "string" && value.startsWith(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .FILE_TOKEN */ .FU)) {
-      value = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveFileTokenToUrl */ .Sk)(value);
-    }
-    if (value === undefined) {
-      propsToDelete.add(key);
-    }
-    merged[key] = value;
-  }
-  for (const key of Object.keys(overrideValues)) {
-    if (schema[key]?.type === "enum") {
-      const propsToDeleteForKey = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .findPropsToDelete */ .yJ)({
-        schema,
-        key,
-        value: merged[key]
-      });
-      for (const propToDelete of propsToDeleteForKey) {
-        propsToDelete.add(propToDelete);
-      }
-    }
-  }
-  return { merged, propsToDelete };
-};
-
-// src/with-interactivity-schema.ts
-var sourceRefreshGeneration = 0;
-if (typeof window !== "undefined") {
-  window.addEventListener(REACT_REFRESH_STARTED_EVENT, () => {
-    sourceRefreshGeneration++;
-  });
-}
-var getNestedValue = (obj, key) => {
-  const parts = key.split(".");
-  let current = obj;
-  for (const part of parts) {
-    if (current === null || current === undefined || typeof current !== "object")
-      return;
-    current = current[part];
-  }
-  return current;
-};
-var getRuntimeValueForSchemaKey = ({
-  flatSchema,
-  key,
-  props
-}) => {
-  const value = getNestedValue(props, key);
-  if ((flatSchema[key]?.type === "string" || flatSchema[key]?.type === "text-content") && typeof value !== "string") {
-    return;
-  }
-  return value;
-};
-var readValuesFromProps = (props, keys, flatSchema) => {
-  const out = {};
-  for (const key of keys) {
-    out[key] = flatSchema ? getRuntimeValueForSchemaKey({ flatSchema, key, props }) : getNestedValue(props, key);
-  }
-  return out;
-};
-var selectActiveKeys = (schema, values) => {
-  return Object.keys(flattenActiveSchema(schema, (key) => values[key]));
-};
-var mergeValues = ({
-  flatSchema,
-  props,
-  valuesDotNotation,
-  schemaKeys,
-  propsToDelete
-}) => {
-  const merged = { ...props };
-  for (const key of schemaKeys) {
-    const value = valuesDotNotation[key];
-    if ((flatSchema[key]?.type === "string" || flatSchema[key]?.type === "text-content") && value === undefined) {
-      continue;
-    }
-    const parts = key.split(".");
-    if (parts.length === 1) {
-      merged[key] = value;
-      continue;
-    }
-    let current = merged;
-    for (let i = 0;i < parts.length - 1; i++) {
-      const part = parts[i];
-      if (typeof current[part] === "object" && current[part] !== null) {
-        current[part] = { ...current[part] };
-      } else {
-        current[part] = {};
-      }
-      current = current[part];
-    }
-    current[parts[parts.length - 1]] = value;
-  }
-  const propsToDeleteWithoutTextContent = new Set([...propsToDelete].filter((key) => !((flatSchema[key]?.type === "string" || flatSchema[key]?.type === "text-content") && valuesDotNotation[key] === undefined)));
-  deleteNestedKey(merged, propsToDeleteWithoutTextContent);
-  return merged;
-};
-var DisableInteractivityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
-var DisableInteractivityProvider = ({ children }) => {
-  return react__WEBPACK_IMPORTED_MODULE_1__.createElement(DisableInteractivityContext.Provider, { value: true }, children);
-};
-var EnableInteractivityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(false);
-var EnableInteractivityProvider = ({ children }) => {
-  return react__WEBPACK_IMPORTED_MODULE_1__.createElement(EnableInteractivityContext.Provider, { value: true }, children);
-};
-var withInteractivitySchema = ({
-  Component,
-  componentName,
-  componentIdentity = null,
-  schema,
-  supportsEffects
-}) => {
-  const schemaWithSequenceName = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .extendSchemaWithSequenceName */ .KC)(schema);
-  const flatSchema = getFlatSchemaWithAllKeys(schemaWithSequenceName);
-  const flatKeys = Object.keys(flatSchema);
-  let stackToOverrideMap = {};
-  let overrideMapGeneration = sourceRefreshGeneration;
-  const Wrapped = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((props, ref) => {
-    const {
-      _remotionInternalStack: internalStack,
-      ...propsWithoutInternalStack
-    } = props;
-    const cleanProps = propsWithoutInternalStack;
-    const env = useRemotionEnvironment();
-    const pendingDeletions = usePendingSequenceDeletions();
-    const canUseRemotionHooks = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(CanUseRemotionHooks);
-    const disableInteractivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DisableInteractivityContext);
-    const enableInteractivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(EnableInteractivityContext);
-    if (!env.isStudio && !enableInteractivity || env.isRendering || !canUseRemotionHooks || disableInteractivity) {
-      return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
-        ...cleanProps,
-        controls: null,
-        ref
-      });
-    }
-    const nodePathMapping = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(OverrideIdsToNodePathsGettersContext);
-    const videoConfig = useUnsafeVideoConfig();
-    const durationInFrames = videoConfig?.durationInFrames;
-    const fps = videoConfig?.fps;
-    const height = videoConfig?.height;
-    const width = videoConfig?.width;
-    const videoConfigValues = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => durationInFrames === undefined || fps === undefined || height === undefined || width === undefined ? null : {
-      durationInFrames,
-      fps,
-      height,
-      width
-    }, [durationInFrames, fps, height, width]);
-    const passedControls = cleanProps.controls;
-    const resolvedPassedControls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-      if (!passedControls || getStackForControls(passedControls) !== null || internalStack === undefined) {
-        return passedControls;
-      }
-      const controlsWithStack = { ...passedControls };
-      setStackForControls(controlsWithStack, internalStack);
-      return controlsWithStack;
-    }, [internalStack, passedControls]);
-    if (resolvedPassedControls) {
-      return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
-        ...cleanProps,
-        controls: resolvedPassedControls,
-        ref
-      });
-    }
-    const [overrideId] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => {
-      if (!internalStack) {
-        return String(Math.random());
-      }
-      if (overrideMapGeneration !== sourceRefreshGeneration) {
-        stackToOverrideMap = {};
-        overrideMapGeneration = sourceRefreshGeneration;
-      }
-      const existingOverrideId = stackToOverrideMap[internalStack];
-      if (existingOverrideId) {
-        return existingOverrideId;
-      }
-      const newOverrideId = String(Math.random());
-      stackToOverrideMap[internalStack] = newOverrideId;
-      return newOverrideId;
-    });
-    const nodePath = env.isReadOnlyStudio ? null : nodePathMapping.overrideIdToNodePathMappings[overrideId] ?? null;
-    const dragOverrides = useDragOverridesForNodePath(nodePath);
-    const sequenceStatus = usePropStatusForNodePath(nodePath);
-    const propStatus = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getPropStatusesForSequenceStatus(sequenceStatus, videoConfigValues), [sequenceStatus, videoConfigValues]);
-    const needsFrame = flatKeys.some((key) => propStatus?.[key]?.status === "keyframed" || dragOverrides[key]?.type === "keyframed");
-    const frame = useCurrentFrameWithOptionalSubscription(needsFrame);
-    const runtimeValues = flatKeys.map((key) => getRuntimeValueForSchemaKey({
-      flatSchema,
-      key,
-      props: cleanProps
-    }));
-    const currentRuntimeValueDotNotation = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => readValuesFromProps(cleanProps, flatKeys, flatSchema), runtimeValues);
-    const [runtimeValueStore] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => createRuntimeValueStore(currentRuntimeValueDotNotation));
-    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
-      runtimeValueStore.setSnapshot(currentRuntimeValueDotNotation);
-    }, [currentRuntimeValueDotNotation, runtimeValueStore]);
-    const controls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-      const controlsForRender = {
-        schema: schemaWithSequenceName,
-        currentRuntimeValueDotNotation,
-        runtimeValues: runtimeValueStore.store,
-        videoConfigValues,
-        overrideId,
-        supportsEffects,
-        componentIdentity,
-        componentName
-      };
-      setStackForControls(controlsForRender, internalStack);
-      return controlsForRender;
-    }, [
-      currentRuntimeValueDotNotation,
-      internalStack,
-      overrideId,
-      runtimeValueStore.store,
-      videoConfigValues
-    ]);
-    (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
-      OptimisticSequenceDeletion.register(internalStack ?? null, nodePath);
-    }, [internalStack, nodePath]);
-    const { merged: valuesDotNotation, propsToDelete } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-      return computeEffectiveSchemaValuesDotNotation({
-        schema: schemaWithSequenceName,
-        currentValue: currentRuntimeValueDotNotation,
-        overrideValues: dragOverrides,
-        propStatus,
-        frame
-      });
-    }, [currentRuntimeValueDotNotation, dragOverrides, propStatus, frame]);
-    const activeKeys = selectActiveKeys(schemaWithSequenceName, valuesDotNotation);
-    const mergedProps = mergeValues({
-      flatSchema,
-      props: cleanProps,
-      valuesDotNotation,
-      schemaKeys: activeKeys,
-      propsToDelete
-    });
-    const nameStatus = propStatus?.name;
-    if (flatSchema.name?.type === "hidden" && nameStatus?.status === "static") {
-      mergedProps.name = typeof nameStatus.codeValue === "string" ? nameStatus.codeValue : undefined;
-    }
-    if (OptimisticSequenceDeletion.isDeleted(nodePath, pendingDeletions)) {
-      return null;
-    }
-    return react__WEBPACK_IMPORTED_MODULE_1__.createElement(Component, {
-      ...mergedProps,
-      controls,
-      ref
-    });
-  });
-  Wrapped.displayName = `withInteractivitySchema(${Component.displayName || Component.name || "Component"})`;
-  return Wrapped;
-};
-
-// src/Sequence.tsx
-
-var SeriesContentVisibilityContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(true);
-var SequenceContextProvider = withCommittedMetadata(SequenceContext.Provider);
-var EMPTY_EFFECTS = [];
-var getSequenceRegistration = (sequence) => {
-  return sequence;
-};
-var getSequenceStack = (stack) => {
-  return stack;
-};
-var getSequenceCurrentFrame = (ref) => {
-  return ref.current;
-};
-var setSequenceWrapperRef = (ref, wrapperRef, node) => {
-  wrapperRef.current = node;
-  if (typeof ref === "function") {
-    ref(node);
-  } else if (ref) {
-    ref.current = node;
-  }
-};
-var getSingleChildPropsFromRef = (childrenRef) => getSingleChildProps(childrenRef.current);
-var RegularSequenceContentRefForwardingFunction = ({
-  timing,
-  from = 0,
-  trimBefore = 0,
-  playbackRate = 1,
-  loop = false,
-  freeze,
-  durationInFrames,
-  children,
-  name,
-  height,
-  width,
-  showInTimeline = true,
-  hidden = false,
-  controls,
-  _remotionInternalEffects,
-  _remotionInternalTimelineTrack: timelineTrackItem,
-  _remotionInternalLoopDisplay: loopDisplay,
-  _remotionInternalStack: stack,
-  _remotionInternalSingleChildComponent: childComponentOverride,
-  _remotionInternalSingleChildren: authoredChildrenOverride,
-  _remotionInternalDocumentationLink: documentationLink,
-  _remotionInternalPremountDisplay: premountDisplay,
-  _remotionInternalPostmountDisplay: postmountDisplay,
-  _remotionInternalIsMedia: isMedia,
-  cropLeft,
-  cropRight,
-  cropTop,
-  cropBottom,
-  ...other
-}, ref) => {
-  const { layout = "absolute-fill" } = other;
-  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
-  const parentLoop = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(LoopContext);
-  const activityRequested = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
-  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
-  const activitySuspended = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivitySuspensionContext);
-  const hadActivity = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
-  const env = useRemotionEnvironment();
-  const activityEnabled = activityRequested && env.isStudio && !env.isRendering;
-  const timelineTrack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(TimelineTrackContext);
-  const timelineTrackRole = timelineTrackItem?.role ?? "clip";
-  const seriesOffset = timelineTrackItem?.seriesOffset ?? null;
-  const parentPlaybackRate = parentSequence?.playbackRate ?? 1;
-  const cumulativePlaybackRate = parentPlaybackRate * playbackRate;
-  const cumulatedFrom = parentSequence ? parentSequence.cumulatedFrom + parentSequence.relativeFrom : 0;
-  if (layout !== "absolute-fill" && layout !== "none") {
-    throw new TypeError(`The layout prop of <Sequence /> expects either "absolute-fill" or "none", but you passed: ${layout}`);
-  }
-  const cropProps = { cropLeft, cropRight, cropTop, cropBottom };
-  const hasCropProp = Object.values(cropProps).some((value) => value !== undefined);
-  if (layout === "none" && hasCropProp) {
-    throw new TypeError('The cropLeft, cropRight, cropTop and cropBottom props of <Sequence /> are only supported with layout="absolute-fill".');
-  }
-  validateSequenceCrop(cropProps);
-  const {
-    left: resolvedCropLeft,
-    right: resolvedCropRight,
-    top: resolvedCropTop,
-    bottom: resolvedCropBottom
-  } = resolveSequenceCrop(cropProps);
-  if (layout === "none" && typeof other.style !== "undefined") {
-    throw new TypeError('If layout="none", you may not pass a style. Passed: ' + JSON.stringify(other.style));
-  }
-  const {
-    contentDurationInFrames,
-    effectiveDurationInFrames,
-    actualDurationInFrames,
-    loopPeriod,
-    loopIteration,
-    contentVisible,
-    inheritedFrozenFrame,
-    currentFrameRef
-  } = timing;
-  if (typeof contentDurationInFrames !== "number") {
-    throw new TypeError(`You passed to durationInFrames an argument of type ${typeof contentDurationInFrames}, but it must be a number.`);
-  }
-  if (contentDurationInFrames <= 0) {
-    throw new TypeError(`durationInFrames must be positive, but got ${contentDurationInFrames}`);
-  }
-  if (typeof from !== "number") {
-    throw new TypeError(`You passed to the "from" props of your <Sequence> an argument of type ${typeof from}, but it must be a number.`);
-  }
-  if (!Number.isFinite(from)) {
-    throw new TypeError(`The "from" prop of a sequence must be finite, but got ${from}.`);
-  }
-  if (typeof trimBefore !== "number") {
-    throw new TypeError(`You passed to the "trimBefore" prop of your <Sequence> an argument of type ${typeof trimBefore}, but it must be a number.`);
-  }
-  if (trimBefore < 0) {
-    throw new TypeError(`The "trimBefore" prop of <Sequence /> must be greater than or equal to 0, but got ${trimBefore}.`);
-  }
-  if (Number.isNaN(trimBefore)) {
-    throw new TypeError('The "trimBefore" prop of <Sequence /> must be a real number, but it is NaN.');
-  }
-  if (!Number.isFinite(trimBefore)) {
-    throw new TypeError(`The "trimBefore" prop of <Sequence /> must be finite, but it is ${trimBefore}.`);
-  }
-  if (typeof loop !== "boolean") {
-    throw new TypeError(`The "loop" prop of <Sequence /> must be a boolean, but is of type ${typeof loop}.`);
-  }
-  if (loop && !Number.isFinite(durationInFrames)) {
-    throw new Error('The "loop" prop of <Sequence /> requires a finite "durationInFrames" prop, because a <Sequence /> has no intrinsic duration.');
-  }
-  if (typeof freeze !== "undefined" && freeze !== null) {
-    if (typeof freeze !== "number") {
-      throw new TypeError(`The "freeze" prop of <Sequence /> must be a number, but is of type ${typeof freeze}.`);
-    }
-    if (Number.isNaN(freeze)) {
-      throw new TypeError(`The "freeze" prop of <Sequence /> must be a real number, but it is NaN.`);
-    }
-    if (!Number.isFinite(freeze)) {
-      throw new TypeError(`The "freeze" prop of <Sequence /> must be finite, but it is ${freeze}.`);
-    }
-  }
-  const videoConfig = useVideoConfig();
-  const loopOffset = loopPeriod === null ? 0 : loopIteration * loopPeriod;
-  const clockFrom = from + loopOffset;
-  const effectiveRelativeFrom = clockFrom - trimBefore / playbackRate;
-  const relativeFrom = effectiveRelativeFrom / parentPlaybackRate;
-  const absoluteFrom = (parentSequence?.absoluteFrom ?? 0) + relativeFrom;
-  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceRegistrationContext);
-  const canvasOutlinesEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceOutlineContext);
-  const shouldDiscoverOutline = env.isStudio || canvasOutlinesEnabled;
-  const automaticOutlineRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => shouldDiscoverOutline && layout === "none" ? SequenceOutlineInternals.createRef() : null, [shouldDiscoverOutline, layout]);
-  const wrapperRefForOutline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
-  const refForOutline = layout === "none" ? automaticOutlineRef : wrapperRefForOutline;
-  const premounting = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return parentSequence?.premounting || Boolean(other._remotionInternalIsPremounting);
-  }, [other._remotionInternalIsPremounting, parentSequence?.premounting]);
-  const postmounting = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return parentSequence?.postmounting || Boolean(other._remotionInternalIsPostmounting);
-  }, [other._remotionInternalIsPostmounting, parentSequence?.postmounting]);
-  const currentSequenceStart = cumulatedFrom + relativeFrom;
-  const parentSequenceStart = parentSequence ? parentSequence.cumulatedFrom + parentSequence.relativeFrom : 0;
-  const parentFirstFrame = parentSequence ? parentSequenceStart - parentSequence.cumulatedNegativeFrom / parentPlaybackRate : 0;
-  const firstFrame = Math.max(0, parentFirstFrame, cumulatedFrom + clockFrom / parentPlaybackRate);
-  const cumulatedNegativeFrom = (currentSequenceStart - firstFrame) * cumulativePlaybackRate;
-  const contextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return {
-      playbackRate: cumulativePlaybackRate,
-      absoluteFrom,
-      cumulatedFrom,
-      relativeFrom,
-      cumulatedNegativeFrom,
-      durationInFrames: contentDurationInFrames,
-      trimBefore,
-      parentFrom: parentSequence?.relativeFrom ?? 0,
-      id,
-      height: height ?? parentSequence?.height ?? null,
-      width: width ?? parentSequence?.width ?? null,
-      premounting,
-      postmounting,
-      premountDisplay: premountDisplay ?? null,
-      postmountDisplay: postmountDisplay ?? null
-    };
-  }, [
-    cumulatedFrom,
-    absoluteFrom,
-    relativeFrom,
-    cumulativePlaybackRate,
-    contentDurationInFrames,
-    trimBefore,
-    parentSequence,
-    id,
-    height,
-    width,
-    premounting,
-    postmounting,
-    premountDisplay,
-    postmountDisplay,
-    cumulatedNegativeFrom
-  ]);
-  const loopContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    if (loopPeriod === null) {
-      return null;
-    }
-    return {
-      iteration: loopIteration,
-      durationInFrames: contentDurationInFrames
-    };
-  }, [contentDurationInFrames, loopIteration, loopPeriod]);
-  const resolvedLoopDisplay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    if (loopDisplay || loopPeriod === null) {
-      return loopDisplay;
-    }
-    return {
-      numberOfTimes: actualDurationInFrames / loopPeriod,
-      startOffset: 0,
-      durationInFrames: loopPeriod
-    };
-  }, [actualDurationInFrames, loopDisplay, loopPeriod]);
-  const timelineClipName = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return name ?? "";
-  }, [name]);
-  const resolvedDocumentationLink = documentationLink ?? "https://www.remotion.dev/docs/sequence";
-  const isInsideSeries = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(IsInsideSeriesContext);
-  const authoredChildren = authoredChildrenOverride === undefined ? children : authoredChildrenOverride;
-  const singleChildComponent = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => childComponentOverride === undefined ? getSingleChildComponent(authoredChildren) : childComponentOverride, [authoredChildren, childComponentOverride]);
-  const childrenRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(authoredChildren);
-  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
-    childrenRef.current = authoredChildren;
-  }, [authoredChildren]);
-  const getRegisteredSingleChildProps = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => childComponentOverride === undefined ? getSingleChildPropsFromRef.bind(null, childrenRef) : null, [childComponentOverride]);
-  const registrationStack = controls ? getStackForControls(controls) ?? stack ?? null : stack ?? null;
-  const getStack = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceStack.bind(null, registrationStack), [registrationStack]);
-  const registeredFrozenFrame = typeof freeze === "number" ? freeze : null;
-  const getCurrentFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceCurrentFrame.bind(null, currentFrameRef), [currentFrameRef]);
-  const registeredTrimBefore = trimBefore === 0 ? null : trimBefore;
-  const parentCumulatedNegativeFrom = parentSequence?.cumulatedNegativeFrom ?? 0;
-  const startMediaFrom = isMedia && isMedia.type !== "image" ? isMedia.data.startMediaFrom + parentCumulatedNegativeFrom - cumulatedNegativeFrom : null;
-  const mediaFrameAtSequenceZero = isMedia && isMedia.type !== "image" ? isMedia.data.startMediaFrom + parentCumulatedNegativeFrom : null;
-  const mediaFreezeFrame = registeredFrozenFrame ?? (contentVisible && !parentDormant && !premounting && !postmounting ? inheritedFrozenFrame : null);
-  const frozenMediaFrame = isMedia && isMedia.type !== "image" && mediaFrameAtSequenceZero !== null && mediaFreezeFrame !== null ? mediaFrameAtSequenceZero + (resolvedLoopDisplay ? mediaFreezeFrame % resolvedLoopDisplay.durationInFrames : mediaFreezeFrame) * isMedia.data.playbackRate : null;
-  const controlsSchema = controls?.schema;
-  const controlsRuntimeValues = controls?.runtimeValues;
-  const controlsOverrideId = controls?.overrideId;
-  const controlsSupportsEffects = controls?.supportsEffects;
-  const controlsComponentIdentity = controls?.componentIdentity;
-  const controlsComponentName = controls?.componentName;
-  const controlsVideoConfigValues = controls?.videoConfigValues;
-  const canInferDuration = (controlsComponentIdentity === "dev.remotion.remotion.Series" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries") && !loop && registeredFrozenFrame === null && inheritedFrozenFrame === null && !hidden;
-  const autoDuration = canInferDuration && durationInFrames === undefined;
-  const isSeriesChild = controlsComponentIdentity === "dev.remotion.remotion.Series.Sequence" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Sequence" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Transition" || controlsComponentIdentity === "dev.remotion.transitions.TransitionSeries.Overlay";
-  const effectRuntimeValues = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => _remotionInternalEffects?.runtimeValues ?? null, [_remotionInternalEffects]);
-  const registrationControls = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    if (controlsSchema === undefined || controlsRuntimeValues === undefined || controlsOverrideId === undefined || controlsSupportsEffects === undefined || controlsComponentIdentity === undefined || controlsComponentName === undefined || controlsVideoConfigValues === undefined) {
-      return null;
-    }
-    return {
-      schema: controlsSchema,
-      runtimeValues: controlsRuntimeValues,
-      overrideId: controlsOverrideId,
-      supportsEffects: controlsSupportsEffects,
-      componentIdentity: controlsComponentIdentity,
-      componentName: controlsComponentName,
-      videoConfigValues: controlsVideoConfigValues
-    };
-  }, [
-    controlsComponentIdentity,
-    controlsComponentName,
-    controlsVideoConfigValues,
-    controlsOverrideId,
-    controlsRuntimeValues,
-    controlsSchema,
-    controlsSupportsEffects
-  ]);
-  const sequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    const trackRegistration = timelineTrack ? {
-      timelineTrack: {
-        ...timelineTrack,
-        role: timelineTrackRole,
-        seriesOffset
-      }
-    } : {};
-    if (isMedia) {
-      if (isMedia.type === "image") {
-        return {
-          ...trackRegistration,
-          sequencePlaybackRate: playbackRate,
-          type: "image",
-          controls: registrationControls,
-          effects: _remotionInternalEffects ?? EMPTY_EFFECTS,
-          effectRuntimeValues,
-          displayName: timelineClipName,
-          documentationLink: resolvedDocumentationLink,
-          duration: actualDurationInFrames,
-          from,
-          trimBefore: registeredTrimBefore,
-          id,
-          loopDisplay: resolvedLoopDisplay,
-          parent: parentSequence?.id ?? null,
-          postmountDisplay: postmountDisplay ?? null,
-          premountDisplay: premountDisplay ?? null,
-          showInTimeline,
-          timelineOrder: null,
-          src: isMedia.src,
-          animated: isMedia.animated,
-          getStack,
-          getCurrentFrame,
-          refForOutline: refForOutline ?? null,
-          isInsideSeries,
-          frozenFrame: registeredFrozenFrame,
-          singleChildComponent: singleChildComponent ?? null,
-          getSingleChildProps: getRegisteredSingleChildProps
-        };
-      }
-      return {
-        ...trackRegistration,
-        type: isMedia.type,
-        sequencePlaybackRate: playbackRate,
-        controls: registrationControls,
-        effects: _remotionInternalEffects ?? EMPTY_EFFECTS,
-        effectRuntimeValues,
-        displayName: timelineClipName,
-        documentationLink: resolvedDocumentationLink,
-        duration: actualDurationInFrames,
-        from,
-        trimBefore: registeredTrimBefore,
-        id,
-        loopDisplay: resolvedLoopDisplay,
-        parent: parentSequence?.id ?? null,
-        playbackRate: isMedia.data.playbackRate,
-        postmountDisplay: postmountDisplay ?? null,
-        premountDisplay: premountDisplay ?? null,
-        showInTimeline,
-        timelineOrder: null,
-        src: isMedia.data.src,
-        getStack,
-        getCurrentFrame,
-        startMediaFrom: startMediaFrom ?? isMedia.data.startMediaFrom,
-        mediaFrameAtSequenceZero,
-        muted: isMedia.data.muted,
-        refForOutline: refForOutline ?? null,
-        isInsideSeries,
-        frozenFrame: registeredFrozenFrame,
-        frozenMediaFrame,
-        singleChildComponent: singleChildComponent ?? null,
-        getSingleChildProps: getRegisteredSingleChildProps
-      };
-    }
-    return {
-      ...trackRegistration,
-      from,
-      sequencePlaybackRate: playbackRate,
-      trimBefore: registeredTrimBefore,
-      duration: actualDurationInFrames,
-      ...autoDuration ? { autoDuration: true } : {},
-      ...canInferDuration ? { canInferDuration: true } : {},
-      ...isSeriesChild ? { unclippedDuration: effectiveDurationInFrames } : {},
-      id,
-      displayName: timelineClipName,
-      documentationLink: resolvedDocumentationLink,
-      parent: parentSequence?.id ?? null,
-      type: "sequence",
-      showInTimeline,
-      timelineOrder: null,
-      loopDisplay: resolvedLoopDisplay,
-      getStack,
-      getCurrentFrame,
-      premountDisplay: premountDisplay ?? null,
-      postmountDisplay: postmountDisplay ?? null,
-      controls: registrationControls,
-      effects: _remotionInternalEffects ?? EMPTY_EFFECTS,
-      effectRuntimeValues,
-      refForOutline: refForOutline ?? null,
-      isInsideSeries,
-      frozenFrame: registeredFrozenFrame,
-      singleChildComponent: singleChildComponent ?? null,
-      getSingleChildProps: getRegisteredSingleChildProps
-    };
-  }, [
-    id,
-    timelineTrack,
-    timelineTrackRole,
-    seriesOffset,
-    getCurrentFrame,
-    getStack,
-    timelineClipName,
-    playbackRate,
-    parentSequence?.id,
-    actualDurationInFrames,
-    autoDuration,
-    canInferDuration,
-    isSeriesChild,
-    effectiveDurationInFrames,
-    from,
-    registeredTrimBefore,
-    showInTimeline,
-    resolvedLoopDisplay,
-    premountDisplay,
-    postmountDisplay,
-    registrationControls,
-    _remotionInternalEffects,
-    effectRuntimeValues,
-    isMedia,
-    resolvedDocumentationLink,
-    refForOutline,
-    isInsideSeries,
-    registeredFrozenFrame,
-    startMediaFrom,
-    mediaFrameAtSequenceZero,
-    frozenMediaFrame,
-    singleChildComponent,
-    getRegisteredSingleChildProps
-  ]);
-  const getSequenceForRegistration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => getSequenceRegistration.bind(null, sequenceForRegistration), [sequenceForRegistration]);
-  const registration = useSequenceRegistration({
-    getSequence: env.isStudio || sequenceRegistrationEnabled ? getSequenceForRegistration : null,
-    id
-  });
-  const activityDormant = parentDormant || !contentVisible;
-  const admitted = useSequenceActivityAdmission(activityEnabled && !hidden ? {
-    id,
-    parent: parentSequence?.id ?? null,
-    compositionId: videoConfig.id,
-    from: firstFrame,
-    end: cumulatedFrom + (from + actualDurationInFrames) / parentPlaybackRate
-  } : null);
-  const renderActivity = activityEnabled && (!activityDormant || admitted || activitySuspended && hadActivity.current);
-  const useCommitEffect = react__WEBPACK_IMPORTED_MODULE_1__.useInsertionEffect ?? react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect;
-  useCommitEffect(() => {
-    hadActivity.current = renderActivity;
-  }, [renderActivity]);
-  const content = (activityEnabled ? renderActivity : contentVisible) ? children : null;
-  const frozenContent = content === null || typeof freeze === "undefined" || freeze === null ? content : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
-    frame: freeze,
-    children: content
-  });
-  const loopedContent = frozenContent === null ? null : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LoopContext.Provider, {
-    value: loopContextValue ?? parentLoop,
-    children: frozenContent
-  });
-  const styleIfThere = other.layout === "none" ? undefined : other.style;
-  const cropClipPath = getSequenceCropClipPath({
-    left: resolvedCropLeft,
-    right: resolvedCropRight,
-    top: resolvedCropTop,
-    bottom: resolvedCropBottom,
-    style: styleIfThere
-  });
-  const sequenceRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => setSequenceWrapperRef.bind(null, ref, wrapperRefForOutline), [ref, wrapperRefForOutline]);
-  const defaultStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return {
-      flexDirection: undefined,
-      ...width ? { width } : {},
-      ...height ? { height } : {},
-      ...styleIfThere ?? {},
-      ...cropClipPath ? {
-        clipPath: cropClipPath
-      } : {}
-    };
-  }, [cropClipPath, height, styleIfThere, width]);
-  if (ref !== null && layout === "none") {
-    throw new TypeError('It is not supported to pass both a `ref` and `layout="none"` to <Sequence />.');
-  }
-  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => shouldDiscoverOutline || registration !== null ? {
-    type: "sequence",
-    id,
-    value: registration,
-    outlineChildrenRef: automaticOutlineRef
-  } : null, [automaticOutlineRef, id, registration, shouldDiscoverOutline]);
-  if (hidden) {
-    return shouldDiscoverOutline || registration !== null ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContextProvider, {
-      value: contextValue,
-      _remotionCommitMetadata: metadata,
-      children: null
-    }) : null;
-  }
-  const retainSeriesRegistration = env.isStudio && canInferDuration;
-  const contentForLayout = renderActivity ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityContent, {
-    dormant: activityDormant,
-    children: loopedContent
-  }) : loopedContent;
-  const renderedContent = loopedContent === null ? retainSeriesRegistration ? children : null : other.layout === "none" ? contentForLayout : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
-    ref: sequenceRef,
-    style: defaultStyle,
-    className: other.className,
-    children: contentForLayout
-  });
-  const activityContent = renderActivity ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityBoundary, {
-    dormant: activityDormant,
-    frame: firstFrame,
-    children: renderedContent
-  }) : renderedContent;
-  const sequenceContent = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContextProvider, {
-    value: contextValue,
-    _remotionCommitMetadata: metadata,
-    children: retainSeriesRegistration ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SeriesContentVisibilityContext.Provider, {
-      value: renderActivity || contentVisible,
-      children: activityContent
-    }) : activityContent
-  });
-  const sequence = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineTrackContext.Provider, {
-    value: timelineTrackRole === "track" || timelineTrackRole === "clip" && !showInTimeline ? timelineTrack : null,
-    children: sequenceContent
-  });
-  return sequence;
-};
-var RegularSequenceContent = react__WEBPACK_IMPORTED_MODULE_1__.memo((0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(RegularSequenceContentRefForwardingFunction));
-var SequenceFrameCommit = ({ currentFrame, currentFrameRef }) => {
-  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
-    currentFrameRef.current = currentFrame;
-  }, [currentFrame, currentFrameRef]);
-  return null;
-};
-var RegularSequenceRefForwardingFunction = (props, ref) => {
-  const {
-    from = 0,
-    trimBefore = 0,
-    playbackRate = 1,
-    loop = false,
-    durationInFrames,
-    freeze
-  } = props;
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
-  const parentPlaybackRate = parentSequence?.playbackRate ?? 1;
-  const cumulatedFrom = parentSequence ? parentSequence.cumulatedFrom + parentSequence.relativeFrom : 0;
-  const activityRequested = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityContext);
-  const parentDormant = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceActivityDormantContext);
-  const env = useRemotionEnvironment();
-  const activityEnabled = activityRequested && env.isStudio && !env.isRendering;
-  const seriesContentVisible = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SeriesContentVisibilityContext);
-  const videoConfig = useVideoConfig();
-  const compositionDurationInFrames = useVideo()?.durationInFrames ?? videoConfig.durationInFrames;
-  const contentDurationInFrames = durationInFrames === Infinity ? compositionDurationInFrames : durationInFrames ?? compositionDurationInFrames;
-  const absoluteFrame = useTimelinePosition();
-  const lastPlaybackRate = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({ playbackRate, frame: absoluteFrame });
-  if (typeof playbackRate !== "number" || !Number.isFinite(playbackRate) || playbackRate <= 0) {
-    throw new TypeError(`The "playbackRate" prop of <Sequence /> must be a positive finite number, but got ${playbackRate}.`);
-  }
-  if (lastPlaybackRate.current.frame !== absoluteFrame && lastPlaybackRate.current.playbackRate !== playbackRate) {
-    throw new Error('The "playbackRate" prop of <Sequence /> must be constant. Animating playbackRate is not supported.');
-  }
-  ;(0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
-    lastPlaybackRate.current = { playbackRate, frame: absoluteFrame };
-  }, [absoluteFrame, playbackRate]);
-  const effectiveDurationInFrames = resolveSequenceDuration({
-    durationInFrames,
-    playbackRate,
-    loop
-  });
-  const frameInParent = (absoluteFrame - cumulatedFrom) * parentPlaybackRate;
-  const loopPeriod = loop && Number.isFinite(durationInFrames) ? contentDurationInFrames / playbackRate : null;
-  const actualDurationInFrames = Number.isFinite(effectiveDurationInFrames) ? effectiveDurationInFrames : Math.max(0, (compositionDurationInFrames - cumulatedFrom) * parentPlaybackRate - from);
-  let loopIteration = 0;
-  if (loopPeriod !== null && (!activityEnabled || !parentDormant && frameInParent >= from && frameInParent < from + actualDurationInFrames)) {
-    const loopsElapsed = (frameInParent - from) / loopPeriod;
-    const nearestIteration = Math.round(loopsElapsed);
-    const isAtBoundary = Math.abs(loopsElapsed - nearestIteration) <= Number.EPSILON * Math.max(1, Math.abs(loopsElapsed)) * 4;
-    const lastIteration = Math.ceil(actualDurationInFrames / loopPeriod) - 1;
-    loopIteration = Math.max(0, Math.min(lastIteration, isAtBoundary ? nearestIteration : Math.floor(loopsElapsed)));
-  }
-  const endThreshold = from + effectiveDurationInFrames;
-  const boundaryTolerance = getSequenceBoundaryTolerance({
-    absoluteFrame,
-    cumulatedFrom,
-    from,
-    parentPlaybackRate,
-    durationInFrames: effectiveDurationInFrames
-  });
-  const contentVisible = seriesContentVisible && frameInParent - from >= -boundaryTolerance && frameInParent - endThreshold < -boundaryTolerance;
-  const loopOffset = loopPeriod === null ? 0 : loopIteration * loopPeriod;
-  const currentSequenceStart = cumulatedFrom + (from + loopOffset - trimBefore / playbackRate) / parentPlaybackRate;
-  const currentFrame = typeof freeze === "number" ? freeze : (absoluteFrame - currentSequenceStart) * (parentPlaybackRate * playbackRate);
-  const inheritedFrozenFrame = useIsInsideNonPremountFreeze() ? currentFrame : null;
-  const currentFrameRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(currentFrame);
-  const timing = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
-    contentDurationInFrames,
-    effectiveDurationInFrames,
-    actualDurationInFrames,
-    loopPeriod,
-    loopIteration,
-    contentVisible,
-    inheritedFrozenFrame,
-    currentFrameRef
-  }), [
-    contentDurationInFrames,
-    effectiveDurationInFrames,
-    actualDurationInFrames,
-    loopPeriod,
-    loopIteration,
-    contentVisible,
-    inheritedFrozenFrame
-  ]);
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(react__WEBPACK_IMPORTED_MODULE_1__.Fragment, {
-    children: [
-      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceFrameCommit, {
-        currentFrame,
-        currentFrameRef
-      }),
-      /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequenceContent, {
-        ...props,
-        ref,
-        timing
-      })
-    ]
-  });
-};
-var RegularSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(RegularSequenceRefForwardingFunction);
-var PremountedSequenceContentRefForwardingFunction = ({
-  freezeFrame,
-  isPremountingOrPostmounting,
-  premountingActive,
-  postmountingActive,
-  premountingStyle,
-  from = 0,
-  durationInFrames,
-  premountFor = 0,
-  postmountFor = 0,
-  style: _style,
-  styleWhilePremounted: _styleWhilePremounted,
-  styleWhilePostmounted: _styleWhilePostmounted,
-  ...otherProps
-}, ref) => {
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
-    frame: freezeFrame,
-    active: isPremountingOrPostmounting,
-    _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequence, {
-      ref,
-      from,
-      durationInFrames,
-      style: premountingStyle ?? undefined,
-      _remotionInternalPremountDisplay: premountFor,
-      _remotionInternalPostmountDisplay: postmountFor,
-      _remotionInternalIsPremounting: premountingActive,
-      _remotionInternalIsPostmounting: postmountingActive,
-      ...otherProps
-    })
-  });
-};
-var PremountedSequenceContent = react__WEBPACK_IMPORTED_MODULE_1__.memo((0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(PremountedSequenceContentRefForwardingFunction));
-var PremountedPostmountedSequenceRefForwardingFunction = (props, ref) => {
-  if (props.layout === "none") {
-    throw new Error('`<Sequence>` with `premountFor` and `postmountFor` props does not support layout="none"');
-  }
-  const {
-    style: passedStyle,
-    from = 0,
-    durationInFrames,
-    premountFor = 0,
-    postmountFor = 0,
-    styleWhilePremounted,
-    styleWhilePostmounted,
-    ...otherProps
-  } = props;
-  const {
-    freezeFrame,
-    isPremountingOrPostmounting,
-    postmountingActive,
-    premountingActive,
-    premountingStyle
-  } = usePremounting({
-    from,
-    durationInFrames: resolveSequenceDuration({
-      durationInFrames,
-      playbackRate: otherProps.playbackRate,
-      loop: otherProps.loop
-    }),
-    premountFor,
-    postmountFor,
-    style: passedStyle ?? null,
-    styleWhilePremounted: styleWhilePremounted ?? null,
-    styleWhilePostmounted: styleWhilePostmounted ?? null,
-    hideWhilePremounted: "opacity"
-  });
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PremountedSequenceContent, {
-    ...props,
-    ref,
-    freezeFrame,
-    isPremountingOrPostmounting,
-    postmountingActive,
-    premountingActive,
-    premountingStyle
-  });
-};
-var PremountedPostmountedSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(PremountedPostmountedSequenceRefForwardingFunction);
-var SequenceRefForwardingFunction = (props, ref) => {
-  const env = useRemotionEnvironment();
-  const { fps } = useVideoConfig();
-  const defaultPremountInSeconds = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DefaultPremountContext);
-  if (props.layout !== "none" && !env.isRendering) {
-    const effectivePremountFor = props.premountFor ?? Math.round(defaultPremountInSeconds * fps);
-    if (effectivePremountFor || props.postmountFor) {
-      return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PremountedPostmountedSequence, {
-        ref,
-        ...props,
-        premountFor: effectivePremountFor
-      });
-    }
-  }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RegularSequence, {
-    ...props,
-    ref
-  });
-};
-var SequenceInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(SequenceRefForwardingFunction);
-var SequenceWithoutSchema = SequenceInner;
-var Sequence = withInteractivitySchema({
-  Component: SequenceInner,
-  componentName: "<Sequence>",
-  componentIdentity: "dev.remotion.remotion.Sequence",
-  schema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
-  supportsEffects: false
-});
-var SequenceWithoutFrom = withInteractivitySchema({
-  Component: SequenceInner,
-  componentName: "<Sequence>",
-  componentIdentity: null,
-  schema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchemaWithoutFrom */ .$7,
-  supportsEffects: false
-});
-
-// src/AbsoluteFill.tsx
-
-
-var absoluteFillSchema = {
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
-};
-var setRef = (ref, value) => {
-  if (typeof ref === "function") {
-    ref(value);
-  } else if (ref) {
-    ref.current = value;
-  }
-};
-var AbsoluteFillWithTiming = ({
-  ref: callbackRef,
-  from,
-  premountFor,
-  postmountFor,
-  styleWhilePremounted,
-  styleWhilePostmounted,
-  trimBefore,
-  playbackRate,
-  loop,
-  freeze,
-  durationInFrames,
-  hidden,
-  name,
-  showInTimeline,
-  stack,
-  controls,
-  children,
-  ...divProps
-}) => {
-  const {
-    effectivePremountFor,
-    effectivePostmountFor,
-    freezeFrame,
-    isPremountingOrPostmounting,
-    premountingActive,
-    postmountingActive,
-    premountingStyle
-  } = usePremounting({
-    from: from ?? 0,
-    durationInFrames: resolveSequenceDuration({
-      durationInFrames,
-      playbackRate,
-      loop
-    }),
-    premountFor: premountFor ?? null,
-    postmountFor: postmountFor ?? null,
-    style: divProps.style ?? null,
-    styleWhilePremounted: styleWhilePremounted ?? null,
-    styleWhilePostmounted: styleWhilePostmounted ?? null,
-    hideWhilePremounted: "opacity"
-  });
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
-    frame: freezeFrame,
-    active: isPremountingOrPostmounting,
-    _remotionInternalIsPremounting: premountingActive,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
-      layout: "none",
-      from: from ?? 0,
-      trimBefore,
-      playbackRate,
-      loop,
-      freeze,
-      durationInFrames,
-      hidden,
-      name: name ?? "<AbsoluteFill>",
-      showInTimeline: showInTimeline ?? true,
-      controls,
-      _remotionInternalStack: stack,
-      _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/absolute-fill",
-      _remotionInternalPremountDisplay: effectivePremountFor || null,
-      _remotionInternalPostmountDisplay: effectivePostmountFor || null,
-      _remotionInternalIsPremounting: premountingActive,
-      _remotionInternalIsPostmounting: postmountingActive,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
-        ref: callbackRef,
-        ...divProps,
-        style: premountingStyle ?? undefined,
-        children
-      })
-    })
-  });
-};
-var AbsoluteFillInner = ({
-  ref,
-  from,
-  premountFor,
-  postmountFor,
-  styleWhilePremounted,
-  styleWhilePostmounted,
-  trimBefore,
-  playbackRate,
-  loop,
-  freeze,
-  durationInFrames,
-  hidden,
-  name,
-  showInTimeline,
-  stack,
-  controls,
-  children,
-  ...divProps
-}) => {
-  const videoConfig = useUnsafeVideoConfig();
-  const callbackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((element) => {
-    setRef(ref, element);
-  }, [ref]);
-  if (videoConfig === null) {
-    return hidden ? null : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillElement, {
-      ref: callbackRef,
-      ...divProps,
-      children
-    });
-  }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AbsoluteFillWithTiming, {
-    ...divProps,
-    ref: callbackRef,
-    from,
-    premountFor,
-    postmountFor,
-    styleWhilePremounted,
-    styleWhilePostmounted,
-    trimBefore,
-    playbackRate,
-    loop,
-    freeze,
-    durationInFrames,
-    hidden,
-    name,
-    showInTimeline,
-    stack,
-    controls,
-    children
-  });
-};
-var AbsoluteFill = withInteractivitySchema({
-  Component: AbsoluteFillInner,
-  componentName: "<AbsoluteFill>",
-  componentIdentity: "dev.remotion.remotion.AbsoluteFill",
-  schema: absoluteFillSchema,
-  supportsEffects: false
-});
-addSequenceStackTraces(AbsoluteFill);
-// src/animated-image/AnimatedImage.tsx
-
 
 // src/get-canvas-props-from-sequence-props.ts
 var getCanvasPropsFromSequenceProps = (props) => {
@@ -151141,13 +153175,26 @@ class CanvasPool {
         return canvas;
       }
       case "webgl2": {
+        const messages = [];
+        const onCreationError = (event) => {
+          const { statusMessage } = event;
+          if (event.isTrusted && statusMessage) {
+            messages.push(statusMessage);
+          }
+        };
+        canvas.addEventListener("webglcontextcreationerror", onCreationError);
         const ctx = canvas.getContext("webgl2", {
           premultipliedAlpha: true,
           alpha: true,
           preserveDrawingBuffer: true
         });
+        canvas.removeEventListener("webglcontextcreationerror", onCreationError);
         if (!ctx) {
-          throw createWebGL2ContextError("effects");
+          const error = createWebGL2ContextError("effects");
+          if (messages.length > 0) {
+            error.message += ` Browser reported "${messages.join(" | ")}".`;
+          }
+          throw error;
         }
         canvas.addEventListener("webglcontextlost", () => {
           if (this.disposed || !this.allocated.has(canvas)) {
@@ -151391,10 +153438,11 @@ var disposeEffectChainState = (state) => {
     }
   }
 };
-var createEffectChainState = (width, height) => {
+var createEffectChainState = (width, height, contentRect = null) => {
   const state = {
     width,
     height,
+    contentRect: contentRect ?? { x: 0, y: 0, width, height },
     preferredEffectBackend: typeof window === "undefined" ? "auto" : window.remotion_preferredEffectBackend ?? "auto",
     gpuDevice: null,
     selections: new WeakMap,
@@ -151535,6 +153583,7 @@ var runEffectChainWithoutResize = async (options, initialFlipSourceY, runId, pre
         if (run.backend === "webgl2")
           canvasPool.prepareWebGL(dst, flipWebGLSourceY);
         const link = {
+          contentRect: state.contentRect,
           final: runIndex === runs.length - 1 && eff === run.effects[run.effects.length - 1],
           precise: null,
           check: null
@@ -151548,6 +153597,9 @@ var runEffectChainWithoutResize = async (options, initialFlipSourceY, runId, pre
             params: eff.params,
             width: state.width,
             height: state.height,
+            outputWidth: width,
+            outputHeight: height,
+            contentRect: state.contentRect,
             gpuDevice,
             flipSourceY: run.backend === "webgl2" ? flipWebGLSourceY : false
           });
@@ -151720,7 +153772,7 @@ var runEffectChainWithResize = async (options, runId, allowBackendFallback) => {
   state.gpuDevice = gpuDevice;
   if (state.currentRunId !== runId)
     return false;
-  if (state.width === width && state.height === height || !effects.some((effect) => !effect.params.disabled)) {
+  if (state.width === width && state.height === height || typeof OffscreenCanvas !== "undefined" && source instanceof OffscreenCanvas && source.width === state.width && source.height === state.height || !effects.some((effect) => !effect.params.disabled)) {
     return runEffectChainWithoutResize(options, true, runId, {
       resolved,
       gpuDevice,
@@ -151816,16 +153868,15 @@ var runEffectChain = async (options) => {
 var PreferredEffectBackendContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 
 // src/effects/use-effect-chain-state.ts
-var useEffectChainState = (effectsOutputSize = null) => {
-  const preferredEffectBackend = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validatePreferredEffectBackend */ .Z1)((0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(PreferredEffectBackendContext) ?? (typeof window === "undefined" ? "auto" : window.remotion_preferredEffectBackend ?? "auto"));
+var useEffectChainState = (effectsOutputSize = null, geometry = null) => {
+  const preferredEffectBackend = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validatePreferredEffectBackend */ .Z1)((0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(PreferredEffectBackendContext) ?? (typeof window === "undefined" ? "auto" : window.remotion_preferredEffectBackend ?? "auto"));
   const effectWidth = effectsOutputSize?.width;
   const effectHeight = effectsOutputSize?.height;
   if (effectsOutputSize) {
-    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(effectWidth, "effectsOutputSize.width", "on an effect-capable component");
-    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(effectHeight, "effectsOutputSize.height", "on an effect-capable component");
+    _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ(effectWidth, "effectsOutputSize.width", "on an effect-capable component");
+    _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ(effectHeight, "effectsOutputSize.height", "on an effect-capable component");
   }
   const chainStateRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
-  const sizeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
   const [recoveryRevision, setRecoveryRevision] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(0);
   (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
@@ -151835,33 +153886,39 @@ var useEffectChainState = (effectsOutputSize = null) => {
       if (chainStateRef.current) {
         cleanupEffectChainState(chainStateRef.current);
         chainStateRef.current = null;
-        sizeRef.current = null;
       }
     };
   }, []);
   return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     recoveryRevision,
     get: (width, height) => {
-      width = effectWidth ?? width;
-      height = effectHeight ?? height;
+      width = geometry?.width ?? effectWidth ?? width;
+      height = geometry?.height ?? effectHeight ?? height;
       if (unmountedRef.current) {
         return null;
       }
-      if (!sizeRef.current || sizeRef.current.width !== width || sizeRef.current.height !== height || chainStateRef.current?.preferredEffectBackend !== preferredEffectBackend) {
-        if (chainStateRef.current) {
-          cleanupEffectChainState(chainStateRef.current);
+      const state = chainStateRef.current;
+      const rect = geometry?.contentRect ?? null;
+      if (!state || state.width !== width || state.height !== height || state.contentRect.x !== (rect?.x ?? 0) || state.contentRect.y !== (rect?.y ?? 0) || state.contentRect.width !== (rect?.width ?? width) || state.contentRect.height !== (rect?.height ?? height) || state.preferredEffectBackend !== preferredEffectBackend) {
+        if (state) {
+          cleanupEffectChainState(state);
         }
-        chainStateRef.current = createEffectChainState(width, height);
+        chainStateRef.current = createEffectChainState(width, height, rect);
         chainStateRef.current.requestRedraw = () => {
           if (!unmountedRef.current)
             setRecoveryRevision((revision) => revision + 1);
         };
         chainStateRef.current.preferredEffectBackend = preferredEffectBackend;
-        sizeRef.current = { width, height };
       }
       return chainStateRef.current;
     }
-  }), [effectWidth, effectHeight, preferredEffectBackend, recoveryRevision]);
+  }), [
+    effectWidth,
+    effectHeight,
+    preferredEffectBackend,
+    recoveryRevision,
+    geometry
+  ]);
 };
 
 // src/animated-image/canvas.tsx
@@ -152226,13 +154283,13 @@ var animatedImageSchema = {
     description: "Source",
     keyframable: false
   },
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
-  loop: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .loopField */ .rv,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  loop: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .loopField */ .rv,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
 };
 var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   src,
@@ -152240,7 +154297,6 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   height,
   onError,
   loopBehavior = "loop",
-  playbackRate = 1,
   fit = "fill",
   requestInit,
   effects,
@@ -152253,10 +154309,11 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   const [decodedImage, setDecodedImage] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
   const imageDecoder = decodedImage?.decoder ?? null;
   const activeDecoderRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
-  const { delayRender, continueRender, cancelRender } = useDelayRender();
+  const { delayRender, continueRender } = useDelayRender();
+  const reportRenderError = useReportRenderError();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const currentTime = getCurrentTime({ frame, playbackRate, fps });
+  const currentTime = getCurrentTime({ frame, playbackRate: 1, fps });
   const currentTimeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(currentTime);
   currentTimeRef.current = currentTime;
   const requestInitKey = serializeRequestInit(requestInit);
@@ -152316,7 +154373,7 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
         onError?.(err);
         continueRenderOnce();
       } else {
-        cancelRender(err);
+        reportRenderError(err);
       }
     });
     return () => {
@@ -152333,7 +154390,7 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
     initialLoopBehavior,
     continueRender,
     delayRender,
-    cancelRender
+    reportRenderError
   ]);
   (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (!imageDecoder || !decodedImage || activeDecoderRef.current !== imageDecoder) {
@@ -152363,7 +154420,7 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
         onError(err);
         continueRender(delay);
       } else {
-        cancelRender(err);
+        reportRenderError(err);
       }
     });
     return () => {
@@ -152383,7 +154440,7 @@ var AnimatedImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
     fit,
     width,
     height,
-    cancelRender,
+    reportRenderError,
     effectsOutputSize?.width,
     effectsOutputSize?.height
   ]);
@@ -152406,7 +154463,7 @@ var AnimatedImageInner = ({
   onError,
   fit,
   playbackRate,
-  loopBehavior,
+  loopBehavior: behavior,
   id,
   className,
   style,
@@ -152425,9 +154482,10 @@ var AnimatedImageInner = ({
   effectsOutputSize,
   controls,
   motionBlur,
-  ref,
   ...sequenceProps
 }) => {
+  const isCallbackBehavior = behavior === "repeat" || behavior === "extend";
+  const loopBehavior = isCallbackBehavior ? "loop" : behavior;
   const isMedia = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
     type: "image",
     src: resolveAnimatedImageSource(src),
@@ -152489,9 +154547,10 @@ var AnimatedImageInner = ({
       layout: "none",
       from: from ?? 0,
       playbackRate,
+      loopBehavior: isCallbackBehavior ? behavior : "repeat",
       durationInFrames,
       name: "<AnimatedImage>",
-      _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/animatedimage",
+      documentationLink: "https://www.remotion.dev/docs/animatedimage",
       controls,
       _remotionInternalEffects: memoizedEffectDefinitions,
       _remotionInternalPremountDisplay: effectivePremountFor || null,
@@ -152503,14 +154562,14 @@ var AnimatedImageInner = ({
       children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContent, {
         children: motionBlur.primary ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AnimatedImageContent, {
           ...animatedImageProps,
-          ref,
+          ref: motionBlur.canvasRef,
           effects,
           effectsOutputSize: effectsOutputSize ?? null,
           controls,
           onCanvasUpdated: motionBlur.onCanvasUpdated
         }) : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("canvas", {
           ...canvasProps,
-          ref,
+          ref: motionBlur.canvasRef,
           id,
           className,
           width,
@@ -152523,7 +154582,8 @@ var AnimatedImageInner = ({
 };
 var AnimatedImageWithIntrinsicDuration = (props) => {
   const { fps } = useVideoConfig();
-  const { delayRender, continueRender, cancelRender } = useDelayRender();
+  const { delayRender, continueRender } = useDelayRender();
+  const reportRenderError = useReportRenderError();
   const { src, requestInit, trimBefore } = props;
   const requestInitRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(requestInit);
   requestInitRef.current = requestInit;
@@ -152555,7 +154615,7 @@ var AnimatedImageWithIntrinsicDuration = (props) => {
         onErrorRef.current(error);
         setFailedHandle(handle);
       } else {
-        cancelRender(error);
+        reportRenderError(error);
       }
     });
     return () => {
@@ -152563,7 +154623,7 @@ var AnimatedImageWithIntrinsicDuration = (props) => {
       controller.abort();
       continueRender(handle);
     };
-  }, [cancelRender, continueRender, delayRender, fps, src, trimBefore]);
+  }, [reportRenderError, continueRender, delayRender, fps, src, trimBefore]);
   (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     if (duration !== null) {
       continueRender(duration.handle);
@@ -152580,7 +154640,7 @@ var AnimatedImageWithIntrinsicDuration = (props) => {
     durationInFrames: duration.durationInFrames
   });
 };
-var AnimatedImageComponent = (props) => {
+var AnimatedImageComponent = (props, ref) => {
   const videoEnabled = useVideoEnabled();
   const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
   const sourceStack = props.controls ? getStackForControls(props.controls) : null;
@@ -152618,7 +154678,7 @@ var AnimatedImageComponent = (props) => {
       resolveAnimatedImageSource(props.src),
       serializeRequestInit(props.requestInit)
     ]),
-    forwardedRef: props.ref ?? null,
+    forwardedRef: ref,
     onVideoFrame: null
   });
   if (videoEnabled === false) {
@@ -152627,7 +154687,6 @@ var AnimatedImageComponent = (props) => {
   if (!motionBlur.primary) {
     return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AnimatedImageInner, {
       ...props,
-      ref: motionBlur.canvasRef,
       motionBlur,
       loop: false,
       durationInFrames: props.loop ? undefined : props.durationInFrames
@@ -152639,18 +154698,16 @@ var AnimatedImageComponent = (props) => {
     return /* @__PURE__ */ (0,react__WEBPACK_IMPORTED_MODULE_1__.createElement)(AnimatedImageWithIntrinsicDuration, {
       ...props,
       key: `${resolvedSrc}-${requestInitKey}-${props.trimBefore ?? 0}`,
-      ref: motionBlur.canvasRef,
       motionBlur
     });
   }
   return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AnimatedImageInner, {
     ...props,
-    ref: motionBlur.canvasRef,
     motionBlur
   });
 };
 var AnimatedImage = withInteractivitySchema({
-  Component: AnimatedImageComponent,
+  Component: (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(AnimatedImageComponent),
   componentName: "<AnimatedImage>",
   componentIdentity: "dev.remotion.remotion.AnimatedImage",
   schema: animatedImageSchema,
@@ -152719,7 +154776,7 @@ var RenderAssetManagerProvider = ({ children, collectAssets }) => {
   const [renderAssets, setRenderAssets] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)([]);
   const renderAssetsRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)([]);
   const registerRenderAsset = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((renderAsset) => {
-    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateRenderAsset */ .bF)(renderAsset);
+    (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateRenderAsset */ .bF)(renderAsset);
     renderAssetsRef.current = [...renderAssetsRef.current, renderAsset];
     setRenderAssets(renderAssetsRef.current);
   }, []);
@@ -152865,7 +154922,6 @@ var getMediaTrimAfter = ({
 // src/loop/index.tsx
 
 
-var LoopTimelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(null);
 var useLoop = () => {
   return react__WEBPACK_IMPORTED_MODULE_1__.useContext(LoopContext);
 };
@@ -152875,21 +154931,11 @@ var Loop = ({
   children,
   name,
   showInTimeline,
-  playbackRate,
+  playbackRate = 1,
+  loopBehavior = "repeat",
   ...props
 }) => {
-  const currentFrame = useCurrentFrame();
-  const videoConfig = useVideoConfig();
-  const compositionDuration = useVideo()?.durationInFrames ?? videoConfig.durationInFrames;
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
-  const parentPlaybackRate = parentSequence?.playbackRate ?? 1;
-  const playbackRateValue = playbackRate ?? 1;
-  const iterationDurationInFrames = durationInFrames / playbackRateValue;
-  const loopStartFrame = parentSequence ? parentSequence.cumulatedFrom + parentSequence.relativeFrom : 0;
-  const compDuration = Math.max(0, (compositionDuration - loopStartFrame) * parentPlaybackRate);
-  const firstVisibleFrame = loopStartFrame - (parentSequence?.cumulatedNegativeFrom ?? 0) / parentPlaybackRate;
-  const endFrame = loopStartFrame + Math.min(compDuration, iterationDurationInFrames * times) / parentPlaybackRate;
-  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
+  _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI(durationInFrames, {
     component: "of the <Loop /> component",
     allowFloats: true
   });
@@ -152902,53 +154948,20 @@ var Loop = ({
   if (times < 0) {
     throw new TypeError(`The "times" prop of a loop must be at least 0, but got ${times}`);
   }
-  const maxTimes = Math.ceil(compDuration / iterationDurationInFrames);
-  const actualTimes = Math.min(maxTimes, times);
-  const maxFrame = iterationDurationInFrames * (actualTimes - 1);
-  const loopsElapsed = currentFrame / iterationDurationInFrames;
-  const nearestIteration = Math.round(loopsElapsed);
-  const isAtBoundary = Math.abs(loopsElapsed - nearestIteration) <= Number.EPSILON * Math.max(1, Math.abs(loopsElapsed)) * 4;
-  const iteration = Math.max(0, Math.min(actualTimes - 1, isAtBoundary ? nearestIteration : Math.floor(loopsElapsed)));
-  const start = isAtBoundary ? currentFrame : iteration * iterationDurationInFrames;
-  const from = Math.max(0, Math.min(start, maxFrame));
-  const loopDisplay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return {
-      numberOfTimes: Math.min(compDuration / iterationDurationInFrames, times),
-      startOffset: -from,
-      durationInFrames: iterationDurationInFrames
-    };
-  }, [compDuration, from, iterationDurationInFrames, times]);
-  const loopContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return {
-      iteration,
-      durationInFrames
-    };
-  }, [iteration, durationInFrames]);
-  const timelineContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
-    startFrame: loopStartFrame,
-    firstVisibleFrame,
-    endFrame,
-    playbackRate: parentPlaybackRate
-  }), [loopStartFrame, firstVisibleFrame, endFrame, parentPlaybackRate]);
-  if (actualTimes === 0) {
+  const loopDisplay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => times === Infinity ? undefined : { times }, [times]);
+  if (times === 0)
     return null;
-  }
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LoopTimelineContext.Provider, {
-    value: timelineContext,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LoopContext.Provider, {
-      value: loopContext,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
-        durationInFrames,
-        from,
-        name: name ?? "<Loop>",
-        _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/loop",
-        _remotionInternalLoopDisplay: loopDisplay,
-        ...props,
-        showInTimeline,
-        playbackRate,
-        children
-      })
-    })
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Sequence, {
+    ...props,
+    durationInFrames,
+    name: name ?? "<Loop>",
+    documentationLink: "https://www.remotion.dev/docs/loop",
+    _remotionInternalLoopDisplay: loopDisplay,
+    showInTimeline,
+    playbackRate,
+    loop: true,
+    loopBehavior,
+    children
   });
 };
 Loop.useLoop = useLoop;
@@ -153211,6 +155224,7 @@ var prefetch = (src, options) => {
 };
 
 // src/validate-media-props.ts
+
 var validateMediaProps = (props, component) => {
   if (typeof props.volume !== "number" && typeof props.volume !== "function" && typeof props.volume !== "undefined") {
     throw new TypeError(`You have passed a volume of type ${typeof props.volume} to your <${component} /> component. Volume must be a number or a function with the signature '(frame: number) => number' undefined.`);
@@ -153221,8 +155235,8 @@ var validateMediaProps = (props, component) => {
   if (typeof props.volume === "number" && props.volume < 0) {
     throw new TypeError(`You have passed a volume below 0 to your <${component} /> component. Volume must be between 0 and 1`);
   }
-  if (typeof props.playbackRate !== "number" && typeof props.playbackRate !== "undefined") {
-    throw new TypeError(`You have passed a playbackRate of type ${typeof props.playbackRate} to your <${component} /> component. Playback rate must a real number or undefined.`);
+  if (typeof props.playbackRate !== "number" && typeof props.playbackRate !== "undefined" && !((component === "Video" || component === "Audio") && typeof props.playbackRate === "function")) {
+    throw new TypeError(`You have passed a playbackRate of type ${typeof props.playbackRate} to your <${component} /> component. Playback rate must be a real number or undefined.`);
   }
   if (typeof props.playbackRate === "number" && (isNaN(props.playbackRate) || !Number.isFinite(props.playbackRate) || props.playbackRate <= 0)) {
     throw new TypeError(`You have passed a playbackRate of ${props.playbackRate} to your <${component} /> component. Playback rate must be a real number above 0.`);
@@ -153230,6 +155244,23 @@ var validateMediaProps = (props, component) => {
   if (typeof props.preservePitch !== "boolean" && typeof props.preservePitch !== "undefined") {
     throw new TypeError(`'preservePitch' must be a boolean or undefined but got '${typeof props.preservePitch}' instead`);
   }
+};
+var useValidateNativeMediaProps = (props, component) => {
+  const sequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const replacement = component === "Html5Audio" ? "Audio" : "Video";
+  if (sequence?.frameMapping) {
+    throw new TypeError(`<${component}> cannot play inside a speed ramp. Use <${replacement}> from @remotion/media instead.`);
+  }
+  for (const key of ["playbackRate", "toneFrequency"]) {
+    if (typeof props[key] === "function") {
+      throw new TypeError(`<${component}> does not support a ${key} callback. Use <${replacement}> from @remotion/media instead.`);
+    }
+  }
+  validateMediaProps({
+    playbackRate: props.playbackRate,
+    preservePitch: props.preservePitch,
+    volume: props.volume
+  }, component);
 };
 
 // src/validate-start-from-props.ts
@@ -153324,7 +155355,7 @@ var resolveTrimProps = ({
 var durationReducer = (state, action) => {
   switch (action.type) {
     case "got-duration": {
-      const absoluteSrc = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(action.src);
+      const absoluteSrc = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(action.src);
       if (state[absoluteSrc] === action.durationInSeconds) {
         return state;
       }
@@ -153536,7 +155567,9 @@ var useSingletonAudioContext = ({
     const gainNode = audioContext.createGain();
     gainNode.connect(audioContext.destination);
     Log.trace({ logLevel, tag: "audio" }, "Creating new audio context");
-    audioContext.suspend();
+    audioContext.suspend().catch((err) => {
+      Log.verbose({ logLevel, tag: "audio" }, "Initial AudioContext suspend() was rejected", err);
+    });
     let transitionTarget = null;
     let transitionId = 0;
     let pendingResume = null;
@@ -153584,7 +155617,9 @@ var useSingletonAudioContext = ({
       transitionId++;
       transitionTarget = null;
       gainNode.disconnect(audioContext.destination);
-      audioContext.close();
+      audioContext.close().catch((err) => {
+        Log.verbose({ logLevel, tag: "audio" }, "AudioContext close() was rejected", err);
+      });
     };
   }, [logLevel, latencyHint, env.isRendering, audioEnabled, sampleRate]);
   return context;
@@ -153686,7 +155721,7 @@ var SharedAudioContextProvider = ({
   audioLatencyHint,
   audioEnabled,
   previewSampleRate,
-  _experimentalKeepAudioContextAlive
+  audioContextMode
 }) => {
   const logLevel = useLogLevel();
   const env = useRemotionEnvironment();
@@ -153699,9 +155734,10 @@ var SharedAudioContextProvider = ({
   });
   const audioContextIsPlayingEventually = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const playbackRequested = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
-  const initialExperimentalKeepAudioContextAlive = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(_experimentalKeepAudioContextAlive);
-  if (initialExperimentalKeepAudioContextAlive.current !== _experimentalKeepAudioContextAlive) {
-    throw new Error("`_experimentalKeepAudioContextAlive` cannot be changed dynamically.");
+  (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateAudioContextMode */ .Zc)(audioContextMode);
+  const initialAudioContextMode = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(audioContextMode);
+  if (initialAudioContextMode.current !== audioContextMode) {
+    throw new Error("`audioContextMode` cannot be changed dynamically.");
   }
   const isResuming = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const nextResumeAttemptId = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(0);
@@ -153748,7 +155784,7 @@ var SharedAudioContextProvider = ({
           reason: "audio context is closed"
         };
       }
-      const saveForLater = shouldSaveForLater(currentState) || _experimentalKeepAudioContextAlive && audioContextIsPlayingEventually.current !== ctxAndGain.audioContext;
+      const saveForLater = shouldSaveForLater(currentState) || audioContextMode === "keep-alive" && audioContextIsPlayingEventually.current !== ctxAndGain.audioContext;
       if (duration > 0) {
         if (saveForLater) {
           nodesToResume.current.set(node, {
@@ -153757,7 +155793,8 @@ var SharedAudioContextProvider = ({
             duration
           });
         } else {
-          node.start(scheduledTime, offset, duration);
+          node.start(scheduledTime, offset);
+          node.stop(scheduledTime + duration / node.playbackRate.value);
         }
       }
       const scheduledEndTime = scheduledTime + duration / node.playbackRate.value;
@@ -153779,7 +155816,40 @@ var SharedAudioContextProvider = ({
         reason: "missed " + Math.abs(offset).toFixed(2) + "s"
       };
     };
-  }, [ctxAndGain, _experimentalKeepAudioContextAlive, logLevel]);
+  }, [ctxAndGain, audioContextMode, logLevel]);
+  const playbackEnd = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const playbackEndOnResume = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const fadeStartedAt = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const applyPlaybackGain = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
+    if (!ctxAndGain || fadeStartedAt.current === null) {
+      return;
+    }
+    const now = ctxAndGain.audioContext.currentTime;
+    const end = playbackEnd.current;
+    const fadeEnd = fadeStartedAt.current + 0.03;
+    const { gain } = ctxAndGain.gainNode;
+    gain.cancelScheduledValues(now);
+    if (!playbackRequested.current || end !== null && end <= now) {
+      gain.setValueAtTime(0, now);
+      return;
+    }
+    gain.setValueAtTime(Math.min(1, (now - fadeStartedAt.current) / 0.03), now);
+    if (now < fadeEnd) {
+      const rampEnd = end === null ? fadeEnd : Math.min(fadeEnd, end);
+      gain.linearRampToValueAtTime((rampEnd - fadeStartedAt.current) / 0.03, rampEnd);
+    }
+    if (end !== null) {
+      gain.setValueAtTime(0, end);
+    }
+  }, [ctxAndGain]);
+  const setPlaybackEnd = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((time, getEndOnResume) => {
+    playbackEndOnResume.current = getEndOnResume;
+    if (playbackEnd.current === time) {
+      return;
+    }
+    playbackEnd.current = time;
+    applyPlaybackGain();
+  }, [applyPlaybackGain]);
   const resume = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     playbackRequested.current = true;
     if (!ctxAndGain) {
@@ -153791,14 +155861,22 @@ var SharedAudioContextProvider = ({
       return Promise.resolve();
     }
     audioContextIsPlayingEventually.current = ctxAndGain.audioContext;
-    ctxAndGain.gainNode.gain.cancelScheduledValues(ctxAndGain.audioContext.currentTime);
-    ctxAndGain.gainNode.gain.setValueAtTime(0, ctxAndGain.audioContext.currentTime);
-    ctxAndGain.gainNode.gain.linearRampToValueAtTime(1, ctxAndGain.audioContext.currentTime + 0.03);
+    playbackEnd.current = playbackEndOnResume.current?.() ?? null;
+    fadeStartedAt.current = ctxAndGain.audioContext.currentTime;
+    applyPlaybackGain();
+    const now = ctxAndGain.audioContext.currentTime;
     nodesToResume.current.forEach((r, node) => {
-      node.start(r.scheduledTime, r.offset, r.duration);
+      const playbackRate = node.playbackRate.value;
+      const late = Math.max(0, now - r.scheduledTime);
+      const remaining = r.duration - late * playbackRate;
+      if (remaining <= 0) {
+        return;
+      }
+      node.start(r.scheduledTime + late, r.offset + late * playbackRate);
+      node.stop(r.scheduledTime + r.duration / playbackRate);
     });
     nodesToResume.current.clear();
-    if (_experimentalKeepAudioContextAlive && ctxAndGain.audioContext.state === "running") {
+    if (audioContextMode === "keep-alive" && ctxAndGain.audioContext.state === "running") {
       return Promise.resolve();
     }
     const resumePromise = ctxAndGain.resume();
@@ -153822,7 +155900,7 @@ var SharedAudioContextProvider = ({
       promise: waitPromise
     };
     return resumePromise.catch(() => {});
-  }, [ctxAndGain, _experimentalKeepAudioContextAlive, logLevel]);
+  }, [ctxAndGain, audioContextMode, logLevel, applyPlaybackGain]);
   const resumeAsAutoPlay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
     nextResumeIsAutoPlayAttempt.current = true;
     return resume();
@@ -153841,15 +155919,17 @@ var SharedAudioContextProvider = ({
       return Promise.resolve();
     }
     audioContextIsPlayingEventually.current = null;
-    if (_experimentalKeepAudioContextAlive) {
+    if (audioContextMode === "keep-alive") {
       ctxAndGain.gainNode.gain.cancelScheduledValues(ctxAndGain.audioContext.currentTime);
       ctxAndGain.gainNode.gain.setValueAtTime(0, ctxAndGain.audioContext.currentTime);
       return Promise.resolve();
     }
-    return ctxAndGain.suspend();
-  }, [ctxAndGain, _experimentalKeepAudioContextAlive]);
+    return ctxAndGain.suspend().catch((err) => {
+      Log.verbose({ logLevel, tag: "audio" }, "AudioContext suspend rejected", err);
+    });
+  }, [ctxAndGain, audioContextMode, logLevel]);
   useIsomorphicLayoutEffect6(() => {
-    if (!_experimentalKeepAudioContextAlive) {
+    if (audioContextMode !== "keep-alive") {
       return;
     }
     if (!ctxAndGain) {
@@ -153874,7 +155954,7 @@ var SharedAudioContextProvider = ({
       window.removeEventListener("pointerdown", wake, { capture: true });
       window.removeEventListener("keydown", wake, { capture: true });
     };
-  }, [ctxAndGain, _experimentalKeepAudioContextAlive]);
+  }, [ctxAndGain, audioContextMode]);
   const audioContextPending = audioEnabled && !env.isRendering && typeof AudioContext !== "undefined" && ctxAndGain === null;
   const audioContextValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return {
@@ -153888,10 +155968,11 @@ var SharedAudioContextProvider = ({
       scheduleAudioNode,
       resume,
       resumeAsAutoPlay,
+      setPlaybackEnd,
       suspend,
       getIsResumingAudioContext,
       unscheduleAudioNode,
-      _experimentalKeepAudioContextAlive
+      audioContextMode
     };
   }, [
     sampleRate,
@@ -153902,10 +155983,11 @@ var SharedAudioContextProvider = ({
     scheduleAudioNode,
     resume,
     resumeAsAutoPlay,
+    setPlaybackEnd,
     suspend,
     getIsResumingAudioContext,
     unscheduleAudioNode,
-    _experimentalKeepAudioContextAlive
+    audioContextMode
   ]);
   useIsomorphicLayoutEffect6(() => {
     const queuedNodes = nodesToResume.current;
@@ -154316,25 +156398,6 @@ var scheduleMediaSourceCleanup = (cleanup) => {
 // src/use-media-in-timeline.ts
 
 
-// src/audio/use-audio-frame.ts
-
-var Html5MediaTrimContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.createContext)(0);
-var useMediaStartsAt = () => {
-  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
-  return parentSequence?.cumulatedNegativeFrom ?? 0;
-};
-var useFrameForVolumeProp = (behavior) => {
-  const loop = Loop.useLoop();
-  const loopTimeline = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(LoopTimelineContext);
-  const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
-  const frame = useCurrentFrame();
-  const startsAt = useMediaStartsAt();
-  if (behavior === "repeat" || loop === null) {
-    return frame + startsAt;
-  }
-  return frame + startsAt + loop.durationInFrames * loop.iteration * (sequenceContext?.playbackRate ?? 1) / (loopTimeline?.playbackRate ?? 1);
-};
-
 // src/get-asset-file-name.ts
 var getAssetDisplayName = (filename) => {
   if (filename.startsWith("data:")) {
@@ -154395,12 +156458,12 @@ var useBasicMediaInTimeline = ({
     throw new Error("No src passed");
   }
   const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
-  const duration = getTimelineDuration({
+  const duration = typeof playbackRate === "function" ? sequenceDurationInFrames : getTimelineDuration({
     compositionDurationInFrames: sequenceDurationInFrames,
     playbackRate,
     trimBefore,
     trimAfter,
-    parentSequenceDurationInFrames: parentSequence === null ? null : parentSequence.durationInFrames + parentSequence.trimBefore,
+    parentSequenceDurationInFrames: parentSequence?.frameMapping ? null : parentSequence?.getLocalFrameEnd(Infinity) ?? null,
     loop
   });
   const startMediaFrom = 0 - mediaStartsAt + (trimBefore ?? 0);
@@ -154427,6 +156490,7 @@ var useMediaInTimelineRegistration = ({
   premountDisplay,
   postmountDisplay,
   loopDisplay,
+  loopVolumeCurveBehavior,
   documentationLink,
   muted
 }) => {
@@ -154447,7 +156511,7 @@ var useMediaInTimelineRegistration = ({
     trimAfter: undefined,
     trimBefore: undefined,
     playbackRate,
-    sequenceDurationInFrames: durationInFrames + (parentSequence?.trimBefore ?? 0),
+    sequenceDurationInFrames: parentSequence?.getLocalFrameEnd(Infinity) ?? durationInFrames,
     mediaStartsAt,
     loop: false,
     muted
@@ -154480,13 +156544,16 @@ var useMediaInTimelineRegistration = ({
       startMediaFrom: mediaTrimBefore,
       mediaFrameAtSequenceZero: mediaTrimBefore * (1 - playbackRate),
       loopDisplay,
+      loopVolumeCurveBehavior,
       playbackRate,
       sequencePlaybackRate: 1,
+      playbackRateCurve: null,
       getStack: getStackForRegistration,
       premountDisplay,
       postmountDisplay,
       controls: null,
       effects: EMPTY_EFFECTS2,
+      marker: null,
       refForOutline: automaticOutlineRef,
       isInsideSeries: false,
       frozenFrame: null,
@@ -154505,6 +156572,7 @@ var useMediaInTimelineRegistration = ({
     premountDisplay,
     postmountDisplay,
     loopDisplay,
+    loopVolumeCurveBehavior,
     documentationLink,
     finalDisplayName,
     automaticOutlineRef,
@@ -154753,7 +156821,7 @@ var useBufferManager = (logLevel, mountTime, setBuffering, isBuffering) => {
       }
     }, [blockCount]);
   }
-  ;(0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => () => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => () => {
     if (event.current) {
       bufferingDiagnostics.endEvent(event.current, "unmounted");
       event.current = null;
@@ -155317,7 +157385,7 @@ var useMediaPlayback = ({
     onVariableFpsVideoDetected
   });
   const mediaTagCurrentTime = useCurrentTimeOfMediaTag(mediaRef);
-  const desiredUnclampedTime = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getMediaTime */ .CE)({
+  const desiredUnclampedTime = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getMediaTime */ .CE)({
     frame,
     playbackRate: localPlaybackRate,
     startFrom: mediaTrimBefore,
@@ -155604,7 +157672,7 @@ var useResumeAudioOnUnmute = () => {
       update();
       return;
     }
-    ;(0,react_dom__WEBPACK_IMPORTED_MODULE_2__.flushSync)(update);
+    (0,react_dom__WEBPACK_IMPORTED_MODULE_2__.flushSync)(update);
     const after = current.current;
     if (after.volume.playerMuted || after.volume.mediaVolume === 0) {
       return;
@@ -155850,6 +157918,7 @@ var AudioForPreviewRefForwardingFunction = (props, ref) => {
     return _remotionInternalStack ?? null;
   }, [_remotionInternalStack]);
   const { registration } = useMediaInTimelineRegistration({
+    loopVolumeCurveBehavior: loopVolumeCurveBehavior ?? "repeat",
     src,
     mediaType: "audio",
     playbackRate: playbackRate ?? 1,
@@ -155918,7 +157987,7 @@ var AudioForRenderingRefForwardingFunction = (props, ref) => {
   const sequencePlaybackRate = sequenceContext?.playbackRate ?? 1;
   const audioStartFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(Html5MediaTrimContext);
   const { delayRender, continueRender } = useDelayRender();
-  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `audio-${(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(props.src ?? "")}-${sequenceContext?.relativeFrom}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.durationInFrames}`, [
+  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `audio-${(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(props.src ?? "")}-${sequenceContext?.relativeFrom}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.durationInFrames}`, [
     props.src,
     sequenceContext?.relativeFrom,
     sequenceContext?.cumulatedFrom,
@@ -155948,7 +158017,7 @@ var AudioForRenderingRefForwardingFunction = (props, ref) => {
     }
     registerRenderAsset({
       type: "audio",
-      src: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src),
+      src: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src),
       id,
       frame: absoluteFrame,
       volume,
@@ -156059,7 +158128,7 @@ var AudioRefForwardingFunction = (props, ref) => {
   const { loop, freeze: _freeze, ...propsOtherThanLoop } = propsWithFreeze;
   const { fps } = useVideoConfig();
   const environment = useRemotionEnvironment();
-  const shouldPauseWhenBuffering = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
+  const shouldPauseWhenBuffering = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
   if (environment.isClientSideRendering) {
     throw new Error("<Html5Audio> is not supported in @remotion/web-renderer. Use <Audio> from @remotion/media instead. See https://remotion.dev/docs/client-side-rendering/limitations");
   }
@@ -156086,10 +158155,11 @@ var AudioRefForwardingFunction = (props, ref) => {
     }
   }, [loop, onRemotionError, preloadedSrc]);
   const onDuration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => onMediaDuration.bind(null, setDurations), [setDurations]);
-  const durationFetched = durations[(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(preloadedSrc)] ?? durations[(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src)];
+  const durationFetched = durations[(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(preloadedSrc)] ?? durations[(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src)];
+  useValidateNativeMediaProps(props, "Html5Audio");
   validateMediaTrimProps({ startFrom, endAt, trimBefore, trimAfter });
   if (durationInFrames !== undefined) {
-    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
+    _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI(durationInFrames, {
       component: "of the <Html5Audio /> component",
       allowFloats: true
     });
@@ -156147,11 +158217,6 @@ var AudioRefForwardingFunction = (props, ref) => {
       })
     });
   }
-  validateMediaProps({
-    playbackRate: props.playbackRate,
-    preservePitch: props.preservePitch,
-    volume: props.volume
-  }, "Html5Audio");
   if (environment.isRendering) {
     return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(AudioForRendering, {
       onDuration,
@@ -156214,7 +158279,7 @@ var resolveSolidPixelDensity = (pixelDensity) => {
   return pixelDensity;
 };
 var solidSchema = {
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
   color: {
     type: "color",
     default: "transparent",
@@ -156245,11 +158310,11 @@ var solidSchema = {
     description: "Pixel density",
     hiddenFromList: false
   },
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
 };
 var SolidInner = ({
   color,
@@ -156267,6 +158332,7 @@ var SolidInner = ({
   canvasProps
 }) => {
   const { delayRender, continueRender, cancelRender } = useDelayRender();
+  const reportRenderError = useReportRenderError();
   const resolvedPixelDensity = resolveSolidPixelDensity(pixelDensity);
   const canvasWidth = Math.ceil(width * resolvedPixelDensity);
   const canvasHeight = Math.ceil(height * resolvedPixelDensity);
@@ -156307,31 +158373,38 @@ var SolidInner = ({
         continueRender(handle);
       };
     }
-    const ctx = sourceCanvas.getContext("2d", { colorSpace: "srgb" });
-    if (!ctx) {
-      cancelRender(new Error("Failed to acquire 2D context for <Solid> source"));
-      return;
-    }
-    ctx.clearRect(0, 0, 1, 1);
-    if (color !== undefined) {
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, 1, 1);
-    }
-    runEffectChain({
-      state: chainState.get(canvasWidth, canvasHeight),
-      source: sourceCanvas,
-      effects: memoizedEffects,
-      output: outputCanvas,
-      width: canvasWidth,
-      height: canvasHeight
-    }).then((completed) => {
-      if (completed) {
-        continueRender(handle);
+    let cancelled = false;
+    try {
+      const ctx = sourceCanvas.getContext("2d", { colorSpace: "srgb" });
+      if (!ctx) {
+        throw new Error("Failed to acquire 2D context for <Solid> source");
       }
-    }).catch((err) => {
-      cancelRender(err);
-    });
+      ctx.clearRect(0, 0, 1, 1);
+      if (color !== undefined) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      runEffectChain({
+        state: chainState.get(canvasWidth, canvasHeight),
+        source: sourceCanvas,
+        effects: memoizedEffects,
+        output: outputCanvas,
+        width: canvasWidth,
+        height: canvasHeight
+      }).then((completed) => {
+        if (completed && !cancelled) {
+          continueRender(handle);
+        }
+      }).catch((err) => {
+        if (!cancelled)
+          reportRenderError(err);
+      });
+    } catch (error) {
+      continueRender(handle);
+      cancelRender(error);
+    }
     return () => {
+      cancelled = true;
       continueRender(handle);
     };
   }, [
@@ -156344,6 +158417,7 @@ var SolidInner = ({
     delayRender,
     continueRender,
     cancelRender,
+    reportRenderError,
     memoizedEffects
   ]);
   const canvasStyle = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
@@ -156381,6 +158455,7 @@ var SolidOuter = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   trimBefore,
   playbackRate,
   loop,
+  loopBehavior,
   freeze,
   hidden,
   showInTimeline,
@@ -156440,6 +158515,7 @@ var SolidOuter = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       trimBefore,
       playbackRate,
       loop,
+      loopBehavior,
       freeze,
       hidden,
       showInTimeline,
@@ -156447,7 +158523,7 @@ var SolidOuter = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       _remotionInternalEffects: memoizedEffectDefinitions,
       durationInFrames,
       name: name ?? "<Solid>",
-      _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/solid",
+      documentationLink: "https://www.remotion.dev/docs/solid",
       ...props,
       _remotionInternalPremountDisplay: effectivePremountFor || null,
       _remotionInternalPostmountDisplay: effectivePostmountFor || null,
@@ -156503,6 +158579,9 @@ var canPremountInHtmlInCanvas = () => {
   }
   return true;
 };
+
+// src/effects/effect-canvas-geometries.ts
+var effectCanvasGeometries = new WeakMap;
 
 // src/HtmlInCanvasAncestorContext.ts
 
@@ -156683,6 +158762,7 @@ var useHtmlInCanvasUnsupportedMessage = () => {
 var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   width,
   height,
+  growBounds,
   effects,
   effectsOutputSize,
   children,
@@ -156697,7 +158777,6 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   const ancestorPaintState = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(HtmlInCanvasAncestorContext);
   const inheritedPremountInSeconds = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(DefaultPremountContext);
   const canPremount = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(canPremountInHtmlInCanvas, []);
-  assertHtmlInCanvasDimensions(width, height);
   if (ancestorPaintState && !isHtmlInCanvasNestingSupported()) {
     throw new Error(`Nested <HtmlInCanvas> components require Chrome ${MINIMUM_CHROME_VERSION_FOR_NESTED_HTML_IN_CANVAS} or newer with HTML-in-canvas enabled.`);
   }
@@ -156707,6 +158786,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   const canvasSizeKey = `${canvasWidth}x${canvasHeight}@${resolvedPixelDensity}`;
   const committedCanvasSizeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(canvasSizeKey);
   const { delayRender, continueRender, cancelRender } = useDelayRender();
+  const reportRenderError = useReportRenderError();
   const { isClientSideRendering, isRendering } = useRemotionEnvironment();
   const canRetryMissingPaintRecord = !isRendering || isClientSideRendering;
   const usesDirectLayoutCanvas = onPaint === undefined && onInit === undefined;
@@ -156761,7 +158841,46 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       ref.current = node;
     }
   }, [ref, paintTargetMode]);
-  const chainState = useEffectChainState(effectsOutputSize);
+  const effectWidth = effectsOutputSize?.width;
+  const effectHeight = effectsOutputSize?.height;
+  const effectGeometry = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    if (growBounds === 0 && (effectWidth ?? canvasWidth) * height === (effectHeight ?? canvasHeight) * width) {
+      return null;
+    }
+    const textureWidth = effectWidth === undefined ? canvasWidth : Math.ceil(effectWidth * width / (width - 2 * growBounds));
+    const textureHeight = effectHeight === undefined ? canvasHeight : Math.ceil(effectHeight * height / (height - 2 * growBounds));
+    const x = growBounds * textureWidth / width;
+    const y = growBounds * textureHeight / height;
+    return {
+      width: textureWidth,
+      height: textureHeight,
+      contentRect: {
+        x,
+        y,
+        width: textureWidth - 2 * x,
+        height: textureHeight - 2 * y
+      }
+    };
+  }, [
+    canvasWidth,
+    canvasHeight,
+    width,
+    height,
+    growBounds,
+    effectWidth,
+    effectHeight
+  ]);
+  const chainState = useEffectChainState(effectsOutputSize, effectGeometry);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+    const visibleCanvas = paintTargetMode === "copied" ? outputCanvasRef.current : canvas2dRef.current;
+    if (!visibleCanvas || effectGeometry === null) {
+      return;
+    }
+    effectCanvasGeometries.set(visibleCanvas, effectGeometry);
+    return () => {
+      effectCanvasGeometries.delete(visibleCanvas);
+    };
+  }, [effectGeometry, paintTargetMode]);
   const memoizedEffects = useMemoizedEffects({
     effects,
     overrideId: controls?.overrideId ?? null,
@@ -156777,10 +158896,36 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   const initializedSizeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const onInitCleanupRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const unmountedRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(false);
+  const pendingPaintReleases = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new Set);
+  const paintOwnerRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({ reportRenderError, retired: false });
+  const initializingOwnerRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const effectScratchCanvasesRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
   const resizeSnapshotRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const previousBitmapPaddingRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(0);
   const paintingTargets = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(new WeakMap);
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
+    const owner = { reportRenderError, retired: false };
+    paintOwnerRef.current = owner;
+    const paintReleases = pendingPaintReleases.current;
+    const paintTargets = paintingTargets.current;
+    return () => {
+      owner.retired = true;
+      if (initializingOwnerRef.current === owner) {
+        initializingOwnerRef.current = null;
+        initializedSizeRef.current = null;
+      }
+      for (const release of paintReleases)
+        release();
+      const target = paintTargetRef.current;
+      if (target && paintTargets.get(target)?.owner === owner)
+        paintTargets.delete(target);
+    };
+  }, [reportRenderError]);
   const onPaintCb = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(async () => {
+    const owner = paintOwnerRef.current;
+    if (owner.retired || owner.reportRenderError !== reportRenderError)
+      return;
+    const isCurrentOwner = () => paintOwnerRef.current === owner && !owner.retired;
     if (isRendering && paintState.pendingChildren > 0) {
       return;
     }
@@ -156799,7 +158944,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       inProgress.repaint = true;
       return;
     }
-    const painting = { repaint: false };
+    const painting = { repaint: false, owner };
     if (serializePaint) {
       paintingTargets.current.set(paintTarget, painting);
     }
@@ -156810,13 +158955,23 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
     });
     const releaseAncestor = isRendering ? ancestorPaintState?.blockPaint() : null;
     let canReleasePaint = false;
+    let handle = null;
+    const releasePaint = () => {
+      if (handle !== null) {
+        continueRender(handle);
+        handle = null;
+      }
+      releaseAncestor?.();
+      pendingPaintReleases.current.delete(releasePaint);
+    };
     try {
       const placeholderCanvas = canvas2dRef.current;
       if (!placeholderCanvas) {
         throw new Error("Canvas not found");
       }
       const outputCanvas = outputCanvasRef.current;
-      const handle = delayRender("onPaint");
+      handle = delayRender("onPaint");
+      pendingPaintReleases.current.add(releasePaint);
       if (initializedSizeRef.current !== canvasSizeKey) {
         onInitCleanupRef.current?.();
         onInitCleanupRef.current = null;
@@ -156831,7 +158986,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
           } catch (error) {
             if (isMissingPaintRecordError(error) && canRetryMissingPaintRecord) {
               canReleasePaint = true;
-              continueRender(handle);
+              releasePaint();
               return;
             }
             if (isMissingPaintRecordError(error)) {
@@ -156844,6 +158999,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
             if (paintTarget instanceof HTMLCanvasElement) {
               throw new Error("HtmlInCanvas: onInit requires an OffscreenCanvas paint target");
             }
+            initializingOwnerRef.current = owner;
             const cleanup = await currentOnInit({
               canvas: paintTarget,
               element,
@@ -156853,15 +159009,17 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
             if (typeof cleanup !== "function") {
               throw new Error("HtmlInCanvas: when `onInit` is provided, it must return a cleanup function, or a Promise that resolves to one.");
             }
-            if (unmountedRef.current || paintTargetRef.current !== paintTarget || committedCanvasSizeRef.current !== canvasSizeKey) {
+            if (!isCurrentOwner() || unmountedRef.current || paintTargetRef.current !== paintTarget || committedCanvasSizeRef.current !== canvasSizeKey) {
               cleanup();
-              if (paintTargetRef.current === paintTarget) {
+              if (initializingOwnerRef.current === owner && paintTargetRef.current === paintTarget) {
+                initializingOwnerRef.current = null;
                 initializedSizeRef.current = null;
               }
               painting.repaint = true;
-              continueRender(handle);
+              releasePaint();
               return;
             }
+            initializingOwnerRef.current = null;
             onInitCleanupRef.current = cleanup;
           } finally {
             initImage.close();
@@ -156874,7 +159032,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       } catch (error) {
         if (isMissingPaintRecordError(error) && canRetryMissingPaintRecord) {
           canReleasePaint = true;
-          continueRender(handle);
+          releasePaint();
           return;
         }
         if (isMissingPaintRecordError(error)) {
@@ -156898,9 +159056,9 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
           if (paintResult) {
             await paintResult;
           }
-          if (committedCanvasSizeRef.current !== canvasSizeKey) {
+          if (!isCurrentOwner() || committedCanvasSizeRef.current !== canvasSizeKey) {
             painting.repaint = true;
-            continueRender(handle);
+            releasePaint();
             return;
           }
         } else if (paintTarget instanceof HTMLCanvasElement && effectsRef.current.some((effect) => !effect.params.disabled)) {
@@ -156960,6 +159118,10 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       } finally {
         elImage.close();
       }
+      if (!isCurrentOwner()) {
+        releasePaint();
+        return;
+      }
       if (paintTargetMode === "copied" && paintTargetRef.current === paintTarget && outputCanvas) {
         const ctx = outputCanvas.getContext("2d");
         if (!ctx) {
@@ -156969,18 +159131,23 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
         ctx.drawImage(paintTarget, 0, 0);
       }
       canReleasePaint = true;
-      continueRender(handle);
+      releasePaint();
     } catch (error) {
-      cancelRender(error);
+      if (!isCurrentOwner() || unmountedRef.current || paintTargetRef.current !== paintTarget) {
+        releasePaint();
+      } else {
+        reportRenderError(error);
+      }
     } finally {
-      if (canReleasePaint && paintState.pendingChildren === 0 && paintState.generation === childrenGeneration) {
+      if (canReleasePaint && isCurrentOwner() && paintState.pendingChildren === 0 && paintState.generation === childrenGeneration) {
         const { release } = paintState;
         paintState.release = null;
         release?.();
       }
       releaseAncestor?.();
-      paintingTargets.current.delete(paintTarget);
-      if (painting.repaint && paintTargetRef.current === paintTarget) {
+      if (paintingTargets.current.get(paintTarget) === painting)
+        paintingTargets.current.delete(paintTarget);
+      if (isCurrentOwner() && painting.repaint && paintTargetRef.current === paintTarget) {
         canvas2dRef.current?.requestPaint?.();
       }
     }
@@ -156990,7 +159157,7 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
     canvasSizeKey,
     chainState,
     continueRender,
-    cancelRender,
+    reportRenderError,
     delayRender,
     resolvedPixelDensity,
     canRetryMissingPaintRecord,
@@ -157015,12 +159182,17 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
     divRef.current?.setAttribute("drawable", "");
     const paintTarget = paintTargetMode === "direct" ? placeholder : getTransferredOffscreenCanvas(placeholder);
     paintTargetRef.current = paintTarget;
+    previousBitmapPaddingRef.current = 0;
     initializedSizeRef.current = null;
     unmountedRef.current = false;
+    const paintReleases = pendingPaintReleases.current;
     return () => {
       paintTargetRef.current = null;
       initializedSizeRef.current = null;
       unmountedRef.current = true;
+      for (const release of paintReleases) {
+        release();
+      }
       onInitCleanupRef.current?.();
       onInitCleanupRef.current = null;
     };
@@ -157049,14 +159221,26 @@ var HtmlInCanvasContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       width: canvasWidth,
       height: canvasHeight
     });
+    const padding = growBounds * resolvedPixelDensity;
     if (snapshot) {
       const context = paintTarget.getContext("2d");
       if (!context) {
         throw new Error("Failed to acquire 2D context for canvas resize");
       }
-      context.drawImage(snapshot, 0, 0, canvasWidth, canvasHeight);
+      const previousPadding = previousBitmapPaddingRef.current;
+      const scaleX = (canvasWidth - 2 * padding) / (snapshot.width - 2 * previousPadding);
+      const scaleY = (canvasHeight - 2 * padding) / (snapshot.height - 2 * previousPadding);
+      context.drawImage(snapshot, padding - previousPadding * scaleX, padding - previousPadding * scaleY, snapshot.width * scaleX, snapshot.height * scaleY);
     }
-  }, [canvasWidth, canvasHeight, canvasSizeKey, paintTargetMode]);
+    previousBitmapPaddingRef.current = padding;
+  }, [
+    canvasWidth,
+    canvasHeight,
+    canvasSizeKey,
+    paintTargetMode,
+    growBounds,
+    resolvedPixelDensity
+  ]);
   (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
     const placeholder = canvas2dRef.current;
     placeholder.addEventListener("paint", onPaintCb);
@@ -157170,6 +159354,7 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   onPaint,
   onInit,
   pixelDensity,
+  growBounds,
   _remotionInternalCanvasSiblings,
   _remotionInternalFallbackLabel = "Effects are not visible",
   controls,
@@ -157189,10 +159374,14 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   const { isRendering } = useRemotionEnvironment();
   const videoEnabled = useVideoEnabled();
   const unsupportedMessage = useHtmlInCanvasUnsupportedMessage();
+  const showFallback = !isRendering && unsupportedMessage !== null;
   const ancestorPaintState = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(HtmlInCanvasAncestorContext);
   const isNestedUnsupported = Boolean(ancestorPaintState && !isHtmlInCanvasNestingSupported());
   assertHtmlInCanvasDimensions(width, height);
   resolveHtmlInCanvasPixelDensity(pixelDensity);
+  if (growBounds !== undefined && (!Number.isFinite(growBounds) || growBounds < 0)) {
+    throw new Error(`HtmlInCanvas: \`growBounds\` must be a non-negative finite number. Received: ${String(growBounds)}.`);
+  }
   const Content = isRendering ? HtmlInCanvasContentForRendering : HtmlInCanvasContent;
   const memoizedEffectDefinitions = useMemoizedEffectDefinitions(effects);
   const actualRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
@@ -157234,6 +159423,40 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
     style: premountingStyle,
     componentName: "<HtmlInCanvas />"
   });
+  const padding = growBounds ?? 0;
+  const paintWidth = width + padding * 2;
+  const paintHeight = height + padding * 2;
+  const content = /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Content, {
+    ref: setCanvasRef,
+    renderFrame: null,
+    width: paintWidth,
+    height: paintHeight,
+    growBounds: padding,
+    effects,
+    effectsOutputSize: effectsOutputSize ?? null,
+    onPaint,
+    onInit,
+    pixelDensity,
+    canvasSiblings: _remotionInternalCanvasSiblings ?? null,
+    controls,
+    style: growBounds === undefined ? croppedStyle ?? undefined : {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      transform: `translate(${-padding}px, ${-padding}px)`,
+      width: `calc(100% + ${padding * 2}px)`,
+      height: `calc(100% + ${padding * 2}px)`
+    },
+    children: growBounds === undefined ? children : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+      style: {
+        position: "relative",
+        transform: `translate(${padding}px, ${padding}px)`,
+        width,
+        height
+      },
+      children
+    })
+  });
   return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
     frame: freezeFrame,
     active: isPremountingOrPostmounting,
@@ -157242,10 +159465,11 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       layout: "none",
       durationInFrames,
       name: name ?? "<HtmlInCanvas>",
-      _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/remotion/html-in-canvas",
+      documentationLink: "https://www.remotion.dev/docs/remotion/html-in-canvas",
       controls,
       _remotionInternalEffects: memoizedEffectDefinitions,
       ...sequenceProps,
+      refForOutline: growBounds !== undefined && videoEnabled && !showFallback ? actualRef : null,
       _remotionInternalPremountDisplay: effectivePremountFor || null,
       _remotionInternalPostmountDisplay: effectivePostmountFor || null,
       _remotionInternalIsPremounting: premountingActive,
@@ -157253,7 +159477,7 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       children: !videoEnabled ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DefaultPremountContext.Provider, {
         value: 0,
         children
-      }) : !isRendering && unsupportedMessage !== null ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(HtmlInCanvasFallback, {
+      }) : showFallback ? /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(HtmlInCanvasFallback, {
         style: { width, height, ...croppedStyle },
         title: isNestedUnsupported ? "Nested HTML-in-canvas is unavailable" : "HTML-in-canvas is not available",
         label: _remotionInternalFallbackLabel,
@@ -157264,27 +159488,29 @@ var HtmlInCanvasInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
             children
           })
         })
-      }) : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Content, {
-        ref: setCanvasRef,
-        renderFrame: null,
-        width,
-        height,
-        effects,
-        effectsOutputSize: effectsOutputSize ?? null,
-        onPaint,
-        onInit,
-        pixelDensity,
-        canvasSiblings: _remotionInternalCanvasSiblings ?? null,
-        controls,
-        style: croppedStyle ?? undefined,
-        children
+      }) : growBounds === undefined ? content : /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+        style: {
+          width,
+          height,
+          ...croppedStyle,
+          display: !croppedStyle?.display || croppedStyle.display === "inline" ? "inline-block" : croppedStyle.display
+        },
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)("div", {
+          style: {
+            position: "relative",
+            width: "100%",
+            height: "100%",
+            aspectRatio: `${width} / ${height}`
+          },
+          children: content
+        })
       })
     })
   });
 });
 HtmlInCanvasInner.displayName = "HtmlInCanvas";
 var htmlInCanvasSchema = {
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
   pixelDensity: {
     type: "number",
     min: 1,
@@ -157294,11 +159520,20 @@ var htmlInCanvasSchema = {
     description: "Pixel density",
     hiddenFromList: false
   },
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
+  growBounds: {
+    type: "number",
+    min: 0,
+    step: 1,
+    default: 0,
+    description: "Grow bounds",
+    hiddenFromList: false,
+    keyframable: false
+  },
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
 };
 var HtmlInCanvasWrapped = withInteractivitySchema({
   Component: HtmlInCanvasInner,
@@ -157353,8 +159588,8 @@ var canvasImageSchema = {
     description: "Source",
     keyframable: false
   },
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchemaWithoutPlaybackRate */ .IO,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchemaWithoutPlaybackRate */ .IO,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
   fit: {
     type: "enum",
     default: "fill",
@@ -157365,10 +159600,10 @@ var canvasImageSchema = {
       cover: {}
     }
   },
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
 };
 var releaseLoadDelay = (pendingLoadHandleRef, continueRender) => {
   const handle = pendingLoadHandleRef.current;
@@ -157477,6 +159712,7 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   ...canvasProps
 }, ref) => {
   const { delayRender, continueRender, cancelRender } = useDelayRender();
+  const reportRenderError = useReportRenderError();
   const { delayPlayback } = useBufferState();
   const [outputCanvas, setOutputCanvas] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
   const [loadState, dispatchLoad] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useReducer)(canvasImageLoadReducer, {
@@ -157538,6 +159774,8 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
         }
         dispatchLoad({ type: "image-decoded", image });
       }).catch((err) => {
+        if (cancelled)
+          return;
         if (err.name === "AbortError") {
           return;
         }
@@ -157555,7 +159793,7 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
           dispatchLoad({ type: "load-failed" });
           releasePendingLoadDelay();
         } else {
-          cancelRender(err);
+          reportRenderError(err);
         }
       });
     };
@@ -157570,7 +159808,7 @@ var CanvasImageContent = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
     };
   }, [
     actualSrc,
-    cancelRender,
+    reportRenderError,
     releasePendingLoadDelay,
     crossOrigin,
     delayRender,
@@ -157720,7 +159958,7 @@ var CanvasImageInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
   cropTop,
   cropBottom,
   controls,
-  _remotionInternalDocumentationLink,
+  _remotionInternalDocumentationLink: documentationLink = "https://www.remotion.dev/docs/canvasimage",
   _remotionInternalCropComponentName,
   ...canvasProps
 }, ref) => {
@@ -157785,7 +160023,7 @@ var CanvasImageInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({
       hidden,
       showInTimeline: showInTimeline ?? true,
       name: name ?? "<CanvasImage>",
-      _remotionInternalDocumentationLink: _remotionInternalDocumentationLink ?? "https://www.remotion.dev/docs/canvasimage",
+      documentationLink,
       controls,
       _remotionInternalEffects: memoizedEffectDefinitions,
       _remotionInternalIsMedia: isMedia,
@@ -157939,7 +160177,8 @@ var captureEffectPreviewSnapshot = (element) => {
     }
     const directSource = ["CANVAS", "IMG", "VIDEO"].includes(element.tagName);
     const candidates = directSource ? [element] : Array.from(element.querySelectorAll("canvas, img, video")).filter((candidate) => {
-      if (candidate.parentElement?.closest("canvas")) {
+      const parentCanvas = candidate.parentElement?.closest("canvas");
+      if (parentCanvas && element.contains(parentCanvas)) {
         return false;
       }
       for (let ancestor = candidate;ancestor && ancestor !== element; ancestor = ancestor.parentElement) {
@@ -158015,6 +160254,10 @@ var captureEffectPreviewSnapshot = (element) => {
     });
     context.drawImage(source, offsets[0], offsets[1], drawWidth, drawHeight);
     context.getImageData(0, 0, 1, 1);
+    const effectGeometry = effectCanvasGeometries.get(source);
+    if (effectGeometry) {
+      effectCanvasGeometries.set(canvas, effectGeometry);
+    }
     return canvas;
   } catch {
     if (canvas) {
@@ -158090,7 +160333,7 @@ var loadImage2 = ({
   actualSrc,
   delayRenderRetries,
   delayRenderTimeoutInMilliseconds,
-  onImageFrame,
+  onImageFrameRef,
   delayRender,
   continueRender,
   setIsLoading
@@ -158121,7 +160364,7 @@ var loadImage2 = ({
       console.info(`Retry successful - ${truncateSrcForLabel(imageRef.current?.src)} is now loaded`);
     }
     if (current) {
-      onImageFrame?.(current);
+      onImageFrameRef.current?.(current);
     }
     setIsLoading(false);
     continueRender(newHandle);
@@ -158155,10 +160398,11 @@ var ImgContent = ({
   onImageFrame,
   crossOrigin,
   decoding,
-  ref,
+  elementRef,
   ...props
 }) => {
   const imageRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+  const onImageFrameRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(onImageFrame ?? null);
   const errors = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)({});
   const { delayPlayback } = useBufferState();
   const sequenceContext = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
@@ -158174,7 +160418,7 @@ var ImgContent = ({
   if (!_propsValid) {
     throw new Error("typecheck error");
   }
-  const imageCallbackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => setImageRef.bind(null, imageRef, ref ?? null), [ref]);
+  const imageCallbackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => setImageRef.bind(null, imageRef, elementRef), [elementRef]);
   const actualSrc = usePreload(src);
   const retryIn = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => retryImage.bind(null, imageRef), []);
   const { delayRender, continueRender, cancelRender } = useDelayRender();
@@ -158189,6 +160433,9 @@ var ImgContent = ({
     cancelRender,
     retryIn
   }), [cancelRender, maxRetries, onError, onImageError, retryIn]);
+  useIsomorphicLayoutEffect6(() => {
+    onImageFrameRef.current = onImageFrame ?? null;
+  }, [onImageFrame]);
   if (typeof window !== "undefined") {
     (0,react__WEBPACK_IMPORTED_MODULE_1__.useLayoutEffect)(() => {
       if (!pauseWhenLoading || !isLoading || isPremounting || isPostmounting) {
@@ -158208,7 +160455,7 @@ var ImgContent = ({
       actualSrc,
       delayRenderRetries: delayRenderRetries ?? null,
       delayRenderTimeoutInMilliseconds: delayRenderTimeoutInMilliseconds ?? null,
-      onImageFrame: onImageFrame ?? null,
+      onImageFrameRef,
       delayRender,
       continueRender,
       setIsLoading
@@ -158217,7 +160464,6 @@ var ImgContent = ({
       crossOriginValue,
       delayRenderRetries,
       delayRenderTimeoutInMilliseconds,
-      onImageFrame,
       continueRender,
       delayRender
     ]);
@@ -158301,7 +160547,7 @@ var NativeImgInner = ({
       loop,
       durationInFrames,
       freeze,
-      _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/img",
+      documentationLink: "https://www.remotion.dev/docs/img",
       _remotionInternalIsMedia: isMedia,
       _remotionInternalPremountDisplay: effectivePremountFor || null,
       _remotionInternalPostmountDisplay: effectivePostmountFor || null,
@@ -158330,12 +160576,12 @@ var imgSchema = {
     description: "Source",
     keyframable: false
   },
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchemaWithoutPlaybackRate */ .IO,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchemaWithoutPlaybackRate */ .IO,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
 };
 var imgCanvasFallbackIncompatibleProps = new Set([
   "alt",
@@ -158363,7 +160609,7 @@ var validateCanvasImageFallbackProps = ({
     throw new Error('The "width" and "height" props must be numbers on <Img> when effects are passed, because <Img> renders a <CanvasImage>. Use numeric props or CSS dimensions in "style".');
   }
   const conflictingProps = getIncompatiblePropNames(props);
-  if (ref !== null && ref !== undefined) {
+  if (ref !== null) {
     conflictingProps.unshift("ref");
   }
   if (conflictingProps.length === 0) {
@@ -158381,7 +160627,7 @@ var getFitFromObjectFit = (style) => {
 var ImgWithPreview = ({
   effects = [],
   effectsOutputSize,
-  ref,
+  elementRef,
   hidden,
   name,
   showInTimeline,
@@ -158411,16 +160657,9 @@ var ImgWithPreview = ({
   onImageError,
   ...props
 }) => {
-  const shouldPauseWhenLoading = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenLoading);
+  const shouldPauseWhenLoading = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenLoading);
   const nativeImageRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
-  const nativeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((image) => {
-    nativeImageRef.current = image;
-    if (typeof ref === "function") {
-      ref(image);
-    } else if (ref) {
-      ref.current = image;
-    }
-  }, [ref]);
+  const nativeRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => setImageRef.bind(null, nativeImageRef, elementRef), [elementRef]);
   const [nativePreview, setNativePreview] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
   const preview = useEffectPreview(controls?.runtimeValues ?? null);
   const previewStore = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(EffectPreviewContext);
@@ -158475,7 +160714,7 @@ var ImgWithPreview = ({
   if (effects.length === 0 && nativeSnapshot === null) {
     return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(NativeImgInner, {
       ...props,
-      ref: nativeRef,
+      elementRef: nativeRef,
       hidden,
       name,
       showInTimeline,
@@ -158509,7 +160748,7 @@ var ImgWithPreview = ({
     throw new Error('No "src" prop was passed to <Img>.');
   }
   if (effects.length > 0) {
-    validateCanvasImageFallbackProps({ props, ref, width, height });
+    validateCanvasImageFallbackProps({ props, ref: elementRef, width, height });
   }
   const canvasWidth = nativeSnapshot?.width ?? (typeof width === "number" ? width : undefined);
   const canvasHeight = nativeSnapshot?.height ?? (typeof height === "number" ? height : undefined);
@@ -158556,15 +160795,17 @@ var ImgWithPreview = ({
     ...canvasProps
   });
 };
-var ImgInner = (props) => {
+var ImgInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)((props, ref) => {
   const videoEnabled = useVideoEnabled();
   if (videoEnabled === false) {
     return null;
   }
   return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ImgWithPreview, {
-    ...props
+    ...props,
+    elementRef: ref
   });
-};
+});
+ImgInner.displayName = "ImgInner";
 var Img = withInteractivitySchema({
   Component: ImgInner,
   componentName: "<Img>",
@@ -158593,33 +160834,33 @@ var makeRemotionComponentIdentity = ({
   return `${sourcePathToIdentityPrefix(packageName)}.${componentName}`;
 };
 var interactiveElementSchema = {
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
 };
 var interactiveBackgroundElementSchema = {
   ...interactiveElementSchema,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu
 };
 var interactiveBorderElementSchema = {
   ...interactiveBackgroundElementSchema,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd
 };
 var interactiveTextElementSchema = {
   ...interactiveBorderElementSchema,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
 };
 var interactiveSvgTextElementSchema = {
   ...interactiveElementSchema,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT
 };
 var interactiveSvgElementSchema = {
   ...interactiveElementSchema,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0
 };
 var interactiveSvgPathElementSchema = {
   ...interactiveSvgElementSchema,
@@ -158632,13 +160873,13 @@ var interactiveSvgPathElementSchema = {
 };
 var interactiveSvgStrokeElementSchema = {
   ...interactiveElementSchema,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgStrokeSchema */ .ib
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgStrokeSchema */ .ib
 };
 var interactiveSvgRootElementSchema = {
   ...interactiveBorderElementSchema,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0
 };
-var setRef2 = (ref, value) => {
+var setRef = (ref, value) => {
   if (typeof ref === "function") {
     ref(value);
   } else if (ref) {
@@ -158657,6 +160898,7 @@ var withSchema = (untypedOptions) => {
     componentName,
     schema,
     wrapInSequence: _,
+    documentationLink,
     layout = "none",
     ...rest
   } = options;
@@ -158671,6 +160913,7 @@ var withSchema = (untypedOptions) => {
       trimBefore,
       playbackRate,
       loop,
+      loopBehavior,
       freeze,
       hidden,
       name,
@@ -158737,10 +160980,11 @@ var withSchema = (untypedOptions) => {
         trimBefore,
         playbackRate,
         loop,
+        loopBehavior,
         freeze,
         hidden,
         name: name ?? componentName,
-        _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/interactive-create",
+        documentationLink: documentationLink ?? "https://www.remotion.dev/docs/interactive-create",
         showInTimeline: isCurrentComposition ? false : showInTimeline,
         controls,
         _remotionInternalPremountDisplay: effectivePremountFor || null,
@@ -158760,9 +161004,9 @@ var withSchema = (untypedOptions) => {
     componentName,
     schema: {
       ...schema,
-      ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-      ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
-      ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
+      ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+      ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+      ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm
     },
     supportsEffects: false
   });
@@ -158790,6 +161034,7 @@ var makeInteractiveElement = (tag, displayName, schema) => {
       trimBefore,
       playbackRate,
       loop,
+      loopBehavior,
       freeze,
       hidden,
       name,
@@ -158833,7 +161078,7 @@ var makeInteractiveElement = (tag, displayName, schema) => {
       componentName: displayName
     });
     const callbackRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((element) => {
-      setRef2(ref, element);
+      setRef(ref, element);
     }, [ref]);
     return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(Freeze, {
       frame: freezeFrame,
@@ -158845,13 +161090,14 @@ var makeInteractiveElement = (tag, displayName, schema) => {
         trimBefore,
         playbackRate,
         loop,
+        loopBehavior,
         durationInFrames,
         freeze,
         hidden,
         name: name ?? displayName,
         showInTimeline: showInTimeline ?? true,
         controls,
-        _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/interactive",
+        documentationLink: "https://www.remotion.dev/docs/interactive",
         _remotionInternalPremountDisplay: effectivePremountFor || null,
         _remotionInternalPostmountDisplay: effectivePostmountFor || null,
         _remotionInternalIsPremounting: premountingActive,
@@ -158888,19 +161134,19 @@ var makeInteractiveSvgStrokeElement = (tag, displayName) => {
   return makeInteractiveElement(tag, displayName, interactiveSvgStrokeElementSchema);
 };
 var Interactive = {
-  baseSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
-  captionsSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .captionsSchema */ .FC,
-  childrenSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT,
-  transformSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  textSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
-  backgroundSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
-  borderSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
-  borderRadiusSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
-  cropSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
-  svgPaintSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0,
-  svgStrokeSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgStrokeSchema */ .ib,
-  premountSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .premountSchema */ .oN,
-  sequenceSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
+  baseSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  captionsSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .captionsSchema */ .FC,
+  childrenSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT,
+  transformSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  textSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  backgroundSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .backgroundSchema */ .Iu,
+  borderSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderSchema */ .Ex,
+  borderRadiusSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .borderRadiusSchema */ .qd,
+  cropSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .cropSchema */ .qm,
+  svgPaintSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgPaintSchema */ .W0,
+  svgStrokeSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .svgStrokeSchema */ .ib,
+  premountSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .premountSchema */ .oN,
+  sequenceSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
   withSchema,
   create,
   _internalMakeRemotionComponentIdentity: makeRemotionComponentIdentity,
@@ -159398,6 +161644,113 @@ var getPreviewDomElement = () => {
   return document.getElementById(REMOTION_STUDIO_CONTAINER_ELEMENT);
 };
 
+// src/Marker.tsx
+
+
+var DEFAULT_MARKER_COLOR = "#0b84f3";
+var markerSchema = {
+  from: { ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo.from, default: undefined },
+  durationInFrames: { ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo.durationInFrames, default: 1 },
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .childrenSchema */ .zT,
+  color: {
+    type: "color",
+    default: DEFAULT_MARKER_COLOR,
+    description: "Color",
+    keyframable: false
+  }
+};
+var EMPTY_EFFECTS3 = [];
+var MarkerWithoutSchema = ({ from, durationInFrames = 1, name, children, color, controls }) => {
+  if (typeof from !== "number" || !Number.isFinite(from)) {
+    throw new TypeError(`The "from" prop of <Marker /> must be a finite number, but got ${JSON.stringify(from)}.`);
+  }
+  _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI(durationInFrames, {
+    component: "of <Marker />",
+    allowFloats: false
+  });
+  if (name !== undefined && typeof name !== "string") {
+    throw new TypeError(`The "name" prop of <Marker /> must be a string, but got ${JSON.stringify(name)}.`);
+  }
+  if (children !== undefined && typeof children !== "string") {
+    throw new TypeError("The children of <Marker> must be a string.");
+  }
+  if (color !== undefined && typeof color !== "string") {
+    throw new TypeError(`The "color" prop of <Marker /> must be a string, but got ${JSON.stringify(color)}.`);
+  }
+  const [id] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
+  const env = useRemotionEnvironment();
+  const parentSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceContext);
+  const sequenceRegistrationEnabled = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SequenceRegistrationContext);
+  const parentId = parentSequence?.id ?? null;
+  const getSequence = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+    const stack = controls ? getStackForControls(controls) : null;
+    const sequence = {
+      type: "sequence",
+      marker: {
+        color: color ?? DEFAULT_MARKER_COLOR,
+        durationInFrames,
+        children: children || null
+      },
+      id,
+      from,
+      duration: durationInFrames,
+      sequencePlaybackRate: 1,
+      playbackRateCurve: null,
+      trimBefore: null,
+      displayName: name ?? "",
+      documentationLink: "https://www.remotion.dev/docs/marker",
+      parent: parentId,
+      showInTimeline: false,
+      timelineOrder: null,
+      loopDisplay: undefined,
+      getStack: () => stack,
+      premountDisplay: null,
+      postmountDisplay: null,
+      controls: controls ? {
+        schema: controls.schema,
+        runtimeValues: controls.runtimeValues,
+        overrideId: controls.overrideId,
+        supportsEffects: controls.supportsEffects,
+        componentIdentity: controls.componentIdentity,
+        componentName: controls.componentName,
+        videoConfigValues: controls.videoConfigValues
+      } : null,
+      refForOutline: null,
+      effects: EMPTY_EFFECTS3,
+      effectRuntimeValues: null,
+      isInsideSeries: false,
+      frozenFrame: null
+    };
+    return () => sequence;
+  }, [children, color, controls, durationInFrames, from, id, name, parentId]);
+  const registration = useSequenceRegistration({
+    getSequence: env.isStudio || sequenceRegistrationEnabled ? getSequence : null,
+    id
+  });
+  const metadata = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => env.isStudio || registration !== null ? {
+    type: "sequence",
+    id,
+    value: registration,
+    outlineChildrenRef: null
+  } : null, [env.isStudio, id, registration]);
+  if (metadata === null) {
+    return null;
+  }
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CommittedMetadataProvider, {
+    value: null,
+    _remotionCommitMetadata: metadata,
+    children: null
+  });
+};
+var Marker = withInteractivitySchema({
+  Component: MarkerWithoutSchema,
+  componentName: "<Marker>",
+  componentIdentity: "dev.remotion.remotion.Marker",
+  schema: markerSchema,
+  supportsEffects: false
+});
+addSequenceStackTraces(Marker);
+
 // src/max-video-cache-size.ts
 
 var MaxMediaCacheSizeContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
@@ -159564,7 +161917,7 @@ var RemotionRootContexts = ({
   videoEnabled,
   audioEnabled,
   frameState,
-  _experimentalKeepAudioContextAlive
+  audioContextMode
 }) => {
   const logging = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     return { logLevel, mountTime: Date.now() };
@@ -159585,7 +161938,7 @@ var RemotionRootContexts = ({
                     audioLatencyHint,
                     audioEnabled,
                     previewSampleRate,
-                    _experimentalKeepAudioContextAlive,
+                    audioContextMode,
                     children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SharedAudioTagsContextProvider, {
                       numberOfAudioTags,
                       children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoProvider, {
@@ -159605,10 +161958,11 @@ var RemotionRootContexts = ({
 
 // src/render-resource-manager.ts
 
-var makeRenderResourceManager = () => {
+var makeRenderResourceManager = (isSparseFrameRender) => {
   const resources = new Map;
   let disposed = false;
   return {
+    isSparseFrameRender,
     getOrCreateResource: ({
       key,
       create
@@ -159623,6 +161977,11 @@ var makeRenderResourceManager = () => {
       const created = create();
       resources.set(key, created);
       return created.resource;
+    },
+    onFrameCommit: () => {
+      for (const resource of resources.values()) {
+        resource.onFrameCommit?.();
+      }
     },
     dispose: () => {
       if (disposed) {
@@ -159645,7 +162004,7 @@ var makeRenderResourceManager = () => {
     }
   };
 };
-var RenderResourceManagerContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext(null);
+var RenderResourceManagerContext = react__WEBPACK_IMPORTED_MODULE_1__.createContext({ manager: null, frameRange: null });
 
 // src/resolve-video-config.ts
 var validateCalculated = ({
@@ -159659,18 +162018,18 @@ var validateCalculated = ({
   const calculateMetadataErrorLocation = `calculated by calculateMetadata() for the composition "${compositionId}"`;
   const defaultErrorLocation = `of the "<Composition />" component with the id "${compositionId}"`;
   const width = calculated?.width ?? compositionWidth ?? undefined;
-  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(width, "width", calculated?.width ? calculateMetadataErrorLocation : defaultErrorLocation);
+  _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ(width, "width", calculated?.width ? calculateMetadataErrorLocation : defaultErrorLocation);
   const height = calculated?.height ?? compositionHeight ?? undefined;
-  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ)(height, "height", calculated?.height ? calculateMetadataErrorLocation : defaultErrorLocation);
+  _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDimension */ .fJ(height, "height", calculated?.height ? calculateMetadataErrorLocation : defaultErrorLocation);
   const fps = calculated?.fps ?? compositionFps ?? null;
-  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateFps */ .wq)(fps, calculated?.fps ? calculateMetadataErrorLocation : defaultErrorLocation, false);
+  _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateFps */ .wq(fps, calculated?.fps ? calculateMetadataErrorLocation : defaultErrorLocation, false);
   const durationInFrames = calculated?.durationInFrames ?? compositionDurationInFrames ?? null;
-  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
+  _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI(durationInFrames, {
     allowFloats: false,
     component: `of the "<Composition />" component with the id "${compositionId}"`
   });
   const defaultCodec = calculated?.defaultCodec;
-  (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateCodec */ .Fp)(defaultCodec, calculateMetadataErrorLocation, "defaultCodec");
+  _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateCodec */ .Fp(defaultCodec, calculateMetadataErrorLocation, "defaultCodec");
   const defaultOutName = calculated?.defaultOutName;
   const defaultVideoImageFormat = calculated?.defaultVideoImageFormat;
   const defaultPixelFormat = calculated?.defaultPixelFormat;
@@ -159717,8 +162076,8 @@ var makeVideoConfigWithMetadata = ({
     videoConfig: {
       ...data,
       id: compositionId,
-      defaultProps: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(defaultProps ?? {}),
-      props: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(calculated?.props ?? originalProps),
+      defaultProps: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(defaultProps ?? {}),
+      props: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .serializeThenDeserializeInStudio */ .sz)(calculated?.props ?? originalProps),
       defaultCodec: data.defaultCodec ?? null,
       defaultOutName: data.defaultOutName ?? null,
       defaultVideoImageFormat: data.defaultVideoImageFormat ?? null,
@@ -159740,7 +162099,7 @@ var resolveVideoConfigWithMetadata = ({
   compositionWidth,
   schema
 }) => {
-  if (schema && (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering) {
+  if (schema && (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering) {
     const parseResult = schema.safeParse(originalProps);
     if (!parseResult.success) {
       const issues = parseResult.error.issues.map((issue) => {
@@ -159750,7 +162109,7 @@ var resolveVideoConfigWithMetadata = ({
 `);
       const message = `The props of the composition "${compositionId}" do not match its schema:
 ${issues}`;
-      if (_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .ENABLE_V5_BREAKING_CHANGES */ .Gu) {
+      if (_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .ENABLE_V5_BREAKING_CHANGES */ .Gu) {
         throw new Error(message);
       }
       Log.warn({ logLevel: window.remotion_logLevel ?? "info", tag: null }, `${message}
@@ -159762,7 +162121,7 @@ Rendering continues with these props. In Remotion 5.0, this will be an error.`);
     props: originalProps,
     abortSignal: signal,
     compositionId,
-    isRendering: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering
+    isRendering: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering
   }) : null;
   if (calculatedProm !== null && typeof calculatedProm === "object" && "then" in calculatedProm) {
     return calculatedProm.then((c) => {
@@ -159830,7 +162189,7 @@ var SequenceStackTracesUpdateContext = react__WEBPACK_IMPORTED_MODULE_1__.create
 
 // src/setup-env-variables.ts
 var getEnvVariables = () => {
-  if ((0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering) {
+  if ((0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isRendering) {
     const param = window.remotion_envVariables;
     if (!param) {
       return {};
@@ -159863,23 +162222,18 @@ var {
   freeze: _freeze,
   layout: _layout,
   ...trackSequenceSchema
-} = _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK;
+} = _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK;
 var trackSchema = {
   ...trackSequenceSchema,
-  ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo
+  ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo
 };
-var TrackWithoutSchema = ({
-  name = "Track",
-  children,
-  layout = "none",
-  ...props
-}) => {
+var TrackWithoutSchema = ({ name = "Track", children, layout = "none", ...props }) => {
   const [id] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => String(Math.random()));
   const value = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({ id, name }), [id, name]);
   return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineTrackContext.Provider, {
     value,
     children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceWithoutSchema, {
-      _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/track",
+      documentationLink: "https://www.remotion.dev/docs/track",
       ...props,
       name,
       layout,
@@ -159910,8 +162264,8 @@ var getBrowserPixelDensity = () => {
   return window.devicePixelRatio || 1;
 };
 var usePixelDensity = (options) => {
-  const pixelDensity = useContext53(PixelDensityContext);
-  const canUseRemotionHooks = useContext53(CanUseRemotionHooks);
+  const pixelDensity = useContext54(PixelDensityContext);
+  const canUseRemotionHooks = useContext54(CanUseRemotionHooks);
   if (pixelDensity !== null) {
     return pixelDensity;
   }
@@ -159999,7 +162353,7 @@ var OffthreadVideoForRendering = ({
   if (!src) {
     throw new TypeError("No `src` was passed to <OffthreadVideo>.");
   }
-  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `offthreadvideo-${(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(src)}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`, [
+  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `offthreadvideo-${(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(src)}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`, [
     src,
     sequenceContext?.cumulatedFrom,
     sequenceContext?.relativeFrom,
@@ -160021,7 +162375,7 @@ var OffthreadVideoForRendering = ({
   if (!videoConfig) {
     throw new Error("No video config found");
   }
-  ;(0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (!src) {
       throw new Error("No src passed");
     }
@@ -160030,7 +162384,7 @@ var OffthreadVideoForRendering = ({
     }
     registerRenderAsset({
       type: "video",
-      src: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(src),
+      src: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(src),
       id,
       frame: absoluteFrame,
       volume,
@@ -160059,14 +162413,14 @@ var OffthreadVideoForRendering = ({
     preservePitch
   ]);
   const currentTime = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getExpectedMediaFrameUncorrected */ .Cu)({
+    return (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getExpectedMediaFrameUncorrected */ .Cu)({
       frame,
       playbackRate: playbackRate || 1,
       startFrom: audioStartFrame
     }) / videoConfig.fps;
   }, [frame, audioStartFrame, playbackRate, videoConfig.fps]);
   const actualSrc = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getOffthreadVideoSource */ .Gj)({
+    return (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getOffthreadVideoSource */ .Gj)({
       src,
       currentTime,
       transparent,
@@ -160158,7 +162512,7 @@ var OffthreadVideoForRendering = ({
     }
   }, [imageSrc, onError, cancelRender]);
   const className = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
-    return [OBJECTFIT_CONTAIN_CLASS_NAME, props.className].filter(_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
+    return [OBJECTFIT_CONTAIN_CLASS_NAME, props.className].filter(_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN).join(" ");
   }, [props.className]);
   const onImageFrame = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((img) => {
     if (onVideoFrame) {
@@ -160194,7 +162548,7 @@ class MediaPlaybackError extends Error {
 }
 
 // src/video/VideoForPreview.tsx
-;
+
 var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
   const context = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(SharedAudioContext);
   if (!context) {
@@ -160289,7 +162643,7 @@ var VideoForDevelopmentRefForwardingFunction = (props, ref) => {
     shouldUseWebAudioApi: useWebAudioApi ?? false
   });
   const actualFrom = parentSequence ? parentSequence.relativeFrom : 0;
-  const duration = durationInFrames + (parentSequence?.trimBefore ?? 0);
+  const duration = parentSequence?.getLocalFrameEnd(Infinity) ?? durationInFrames;
   const preloadedSrc = usePreload(src);
   const actualSrc = useAppendVideoFragment({
     actualSrc: preloadedSrc,
@@ -160415,6 +162769,7 @@ var VideoForPreviewRefForwardingFunction = (props, ref) => {
     return _remotionInternalStack ?? null;
   }, [_remotionInternalStack]);
   const { automaticOutlineRef, registration } = useMediaInTimelineRegistration({
+    loopVolumeCurveBehavior: loopVolumeCurveBehavior ?? "repeat",
     mediaType: "video",
     src,
     playbackRate: playbackRate ?? 1,
@@ -160466,7 +162821,7 @@ var InnerOffthreadVideo = (props) => {
     ...otherProps
   } = props;
   const environment = useRemotionEnvironment();
-  const shouldPauseWhenBuffering = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
+  const shouldPauseWhenBuffering = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
   if (environment.isClientSideRendering) {
     throw new Error("<OffthreadVideo> is not supported in @remotion/web-renderer. Use <Video> from @remotion/media instead. See https://remotion.dev/docs/client-side-rendering/limitations");
   }
@@ -160476,9 +162831,10 @@ var InnerOffthreadVideo = (props) => {
   if (typeof props.src !== "string") {
     throw new TypeError(`The \`<OffthreadVideo>\` tag requires a string for \`src\`, but got ${JSON.stringify(props.src)} instead.`);
   }
+  useValidateNativeMediaProps(props, "OffthreadVideo");
   validateMediaTrimProps({ startFrom, endAt, trimBefore, trimAfter });
   if (durationInFrames !== undefined) {
-    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
+    _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI(durationInFrames, {
       component: "of the <OffthreadVideo /> component",
       allowFloats: true
     });
@@ -160518,7 +162874,6 @@ var InnerOffthreadVideo = (props) => {
       })
     });
   }
-  validateMediaProps(props, "Video");
   if (environment.isRendering) {
     return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(OffthreadVideoForRendering, {
       pauseWhenBuffering: shouldPauseWhenBuffering,
@@ -160606,7 +162961,7 @@ var OffthreadVideo = ({
     onAutoPlayError: onAutoPlayError ?? null,
     onError,
     onVideoFrame,
-    pauseWhenBuffering: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering),
+    pauseWhenBuffering: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering),
     playbackRate: playbackRate ?? 1,
     preservePitch,
     toneFrequency: toneFrequency ?? 1,
@@ -160632,10 +162987,10 @@ addSequenceStackTraces(OffthreadVideo);
 // src/watch-static-file.ts
 var WATCH_REMOTION_STATIC_FILES = "remotion_staticFilesChanged";
 var watchStaticFile = (fileName, callback) => {
-  if (_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .ENABLE_V5_BREAKING_CHANGES */ .Gu) {
+  if (_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .ENABLE_V5_BREAKING_CHANGES */ .Gu) {
     throw new Error("watchStaticFile() has moved into the `@remotion/studio` package. Update your imports.");
   }
-  if (!(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isStudio) {
+  if (!(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t)().isStudio) {
     console.warn("The watchStaticFile() API is only available while using the Remotion Studio.");
     return { cancel: () => {
       return;
@@ -160670,6 +163025,8 @@ var watchStaticFile = (fileName, callback) => {
 
 
 function useRemotionContexts() {
+  const cancelRenderContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(CancelRenderContext);
+  const delayRenderContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(DelayRenderContextType);
   const mediaEnabledContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(MediaEnabledContext);
   const compositionManagerCtx = react__WEBPACK_IMPORTED_MODULE_1__.useContext(CompositionManager);
   const videoContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(VideoContext);
@@ -160682,6 +163039,7 @@ function useRemotionContexts() {
   const preloadContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(PreloadContext);
   const resolveCompositionContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(ResolveCompositionContext);
   const renderAssetManagerContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(RenderAssetManager);
+  const renderResourceManagerContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(RenderResourceManagerContext);
   const sequenceManagerActionsContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceManagerActionsContext);
   const sequenceManagerRefContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceManagerRefContext);
   const sequenceRegistryContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceRegistryContext);
@@ -160694,6 +163052,8 @@ function useRemotionContexts() {
   const logLevelContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(LogLevelContext);
   const effectPreviewContext = react__WEBPACK_IMPORTED_MODULE_1__.useContext(EffectPreviewContext);
   return (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => ({
+    cancelRenderContext,
+    delayRenderContext,
     mediaEnabledContext,
     compositionManagerCtx,
     videoContext,
@@ -160706,6 +163066,7 @@ function useRemotionContexts() {
     preloadContext,
     resolveCompositionContext,
     renderAssetManagerContext,
+    renderResourceManagerContext,
     sequenceManagerActionsContext,
     sequenceManagerRefContext,
     sequenceRegistryContext,
@@ -160718,6 +163079,8 @@ function useRemotionContexts() {
     logLevelContext,
     effectPreviewContext
   }), [
+    cancelRenderContext,
+    delayRenderContext,
     mediaEnabledContext,
     compositionManagerCtx,
     videoContext,
@@ -160730,6 +163093,7 @@ function useRemotionContexts() {
     preloadContext,
     resolveCompositionContext,
     renderAssetManagerContext,
+    renderResourceManagerContext,
     sequenceManagerActionsContext,
     sequenceManagerRefContext,
     sequenceRegistryContext,
@@ -160826,51 +163190,60 @@ var ForwardedSequenceRegistry = ({
 };
 var RemotionContextProvider = (props) => {
   const { children, contexts } = props;
-  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LogLevelContext.Provider, {
-    value: contexts.logLevelContext,
-    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CanUseRemotionHooks.Provider, {
-      value: contexts.canUseRemotionHooksContext,
-      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PreloadContext.Provider, {
-        value: contexts.preloadContext,
-        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionManager.Provider, {
-          value: contexts.compositionManagerCtx,
-          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceManagerRefContext.Provider, {
-            value: contexts.sequenceManagerRefContext,
-            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RemotionEnvironmentContext.Provider, {
-              value: contexts.remotionEnvironmentContext,
-              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceRegistrationContext.Provider, {
-                value: contexts.sequenceRegistrationContext,
-                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DisableSequenceRegistrationContext.Provider, {
-                  value: contexts.disableSequenceRegistrationContext,
-                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ForwardedSequenceRegistry, {
-                    contexts,
-                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModePropStatusesRefContext.Provider, {
-                      value: contexts.visualModePropStatusesRefContext,
-                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RenderAssetManager.Provider, {
-                        value: contexts.renderAssetManagerContext,
-                        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ResolveCompositionContext.Provider, {
-                          value: contexts.resolveCompositionContext,
-                          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineContext.Provider, {
-                            value: contexts.timelineContext,
-                            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SetTimelineContext.Provider, {
-                              value: contexts.setTimelineContext,
-                              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContext.Provider, {
-                                value: contexts.sequenceContext,
-                                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(BufferingContextReact.Provider, {
-                                  value: contexts.bufferManagerContext,
-                                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineTrackContext.Provider, {
-                                    value: contexts.timelineTrackContext,
-                                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DefaultPremountContext.Provider, {
-                                      value: contexts.defaultPremountInSeconds,
-                                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoContext.Provider, {
-                                        value: contexts.videoContext,
-                                        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(MediaEnabledContext.Provider, {
-                                          value: contexts.mediaEnabledContext,
-                                          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(EffectPreviewContext.Provider, {
-                                            value: contexts.effectPreviewContext,
-                                            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityContext.Provider, {
-                                              value: false,
-                                              children
+  return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CancelRenderContext.Provider, {
+    value: contexts.cancelRenderContext,
+    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DelayRenderContextType.Provider, {
+      value: contexts.delayRenderContext,
+      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(LogLevelContext.Provider, {
+        value: contexts.logLevelContext,
+        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CanUseRemotionHooks.Provider, {
+          value: contexts.canUseRemotionHooksContext,
+          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(PreloadContext.Provider, {
+            value: contexts.preloadContext,
+            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(CompositionManager.Provider, {
+              value: contexts.compositionManagerCtx,
+              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceManagerRefContext.Provider, {
+                value: contexts.sequenceManagerRefContext,
+                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RemotionEnvironmentContext.Provider, {
+                  value: contexts.remotionEnvironmentContext,
+                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceRegistrationContext.Provider, {
+                    value: contexts.sequenceRegistrationContext,
+                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DisableSequenceRegistrationContext.Provider, {
+                      value: contexts.disableSequenceRegistrationContext,
+                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ForwardedSequenceRegistry, {
+                        contexts,
+                        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VisualModePropStatusesRefContext.Provider, {
+                          value: contexts.visualModePropStatusesRefContext,
+                          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RenderAssetManager.Provider, {
+                            value: contexts.renderAssetManagerContext,
+                            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(ResolveCompositionContext.Provider, {
+                              value: contexts.resolveCompositionContext,
+                              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineContext.Provider, {
+                                value: contexts.timelineContext,
+                                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SetTimelineContext.Provider, {
+                                  value: contexts.setTimelineContext,
+                                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceContext.Provider, {
+                                    value: contexts.sequenceContext,
+                                    children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(BufferingContextReact.Provider, {
+                                      value: contexts.bufferManagerContext,
+                                      children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TimelineTrackContext.Provider, {
+                                        value: contexts.timelineTrackContext,
+                                        children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(DefaultPremountContext.Provider, {
+                                          value: contexts.defaultPremountInSeconds,
+                                          children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoContext.Provider, {
+                                            value: contexts.videoContext,
+                                            children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(MediaEnabledContext.Provider, {
+                                              value: contexts.mediaEnabledContext,
+                                              children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(EffectPreviewContext.Provider, {
+                                                value: contexts.effectPreviewContext,
+                                                children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceActivityContext.Provider, {
+                                                  value: false,
+                                                  children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(RenderResourceManagerContext.Provider, {
+                                                    value: contexts.renderResourceManagerContext,
+                                                    children
+                                                  })
+                                                })
+                                              })
                                             })
                                           })
                                         })
@@ -160901,6 +163274,7 @@ var Internals = {
   MotionBlurContext,
   useMotionBlurCanvas,
   useReleaseCanvas,
+  disposeDelayRenderScope,
   getDelayRenderSuspendedTime,
   suspendDelayRenderTimeout,
   bufferingDiagnostics,
@@ -160917,8 +163291,9 @@ var Internals = {
   CommittedMetadataProvider,
   withCommittedMetadata,
   DefaultPremountContext,
-  evaluateSourceNumericValue: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourceNumericValue */ .DA,
-  evaluateSourcePropStatuses: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks,
+  evaluateSourceNumericValue: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourceNumericValue */ .DA,
+  evaluateSourcePropStatuses: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatuses */ .Ks,
+  evaluateSourcePropStatusesWithCallbacks: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .evaluateSourcePropStatusesWithCallbacks */ .eA,
   AbsoluteFillElement,
   MaxMediaCacheSizeContext,
   disposeMediabunnyInput,
@@ -160931,14 +163306,21 @@ var Internals = {
   createRuntimeValueStore,
   useUnsafeVideoConfig,
   useFrameForVolumeProp,
+  useLoopCallbackOffset,
   useTimelinePosition,
   useAbsoluteTimelinePosition,
   useIsInsideFreeze,
   useIsInsideNonPremountFreeze,
   useMediaAudioState,
   useEmitVideoFrame,
+  createFrameMapping: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .createFrameMapping */ .gh,
+  getPlaybackPosition: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackPosition */ .xG,
+  getPlaybackRateAtFrame: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackRateAtFrame */ .CH,
+  getPlaybackDuration: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackDuration */ .mD,
+  getPlaybackState: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackState */ .lp,
+  getPlaybackSegments: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackSegments */ .Q5,
   evaluateVolume,
-  getAbsoluteSrc: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6,
+  getAbsoluteSrc: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6,
   getAnimatedImageDurationInSeconds,
   getAssetDisplayName,
   Timeline: exports_timeline_position_state,
@@ -160968,20 +163350,21 @@ var Internals = {
   SequenceOutlineInternals,
   SequenceOutlineContext,
   SequenceStackTracesUpdateContext,
-  baseSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
-  sequenceSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
-  sequenceTimingSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo,
+  baseSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .baseSchema */ .t5,
+  sequenceSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchema */ .XK,
+  sequenceTimingSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo,
   SequenceContent,
-  DEFAULT_SEQUENCE_ACTIVITY_LIMIT: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF,
+  DEFAULT_SEQUENCE_ACTIVITY_LIMIT: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .DEFAULT_SEQUENCE_ACTIVITY_LIMIT */ .iF,
+  DEFAULT_MARKER_COLOR,
   SequenceActivitySettingsContext,
   SequenceWithoutSchema,
-  sequenceStyleSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceStyleSchema */ .UI,
-  sequenceVisualStyleSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceVisualStyleSchema */ .Sd,
-  sequencePremountSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequencePremountSchema */ .Z4,
-  sequenceCropSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceCropSchema */ .Tj,
-  textSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
-  transformSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
-  premountSchema: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .premountSchema */ .oN,
+  sequenceStyleSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceStyleSchema */ .UI,
+  sequenceVisualStyleSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceVisualStyleSchema */ .Sd,
+  sequencePremountSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequencePremountSchema */ .Z4,
+  sequenceCropSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceCropSchema */ .Tj,
+  textSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .textSchema */ .Zu,
+  transformSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .transformSchema */ .oP,
+  premountSchema: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .premountSchema */ .oN,
   flattenActiveSchema,
   getFlatSchemaWithAllKeys,
   RemotionRootContexts,
@@ -160994,7 +163377,8 @@ var Internals = {
   usePlayerMutedState,
   useMediaInTimeline: useMediaInTimelineRegistration,
   useLazyComponent,
-  truthy: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN,
+  useLazyComponentWithOwner,
+  truthy: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .truthy */ .vN,
   SequenceContext,
   TimelineTrackContext,
   TrackWithoutSchema,
@@ -161007,7 +163391,7 @@ var Internals = {
   setupEnvVariables,
   MediaVolumeContext,
   SetMediaVolumeContext,
-  getRemotionEnvironment: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t,
+  getRemotionEnvironment: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getRemotionEnvironment2 */ .$t,
   SharedAudioContext,
   SharedAudioContextProvider,
   SharedAudioTagsContext,
@@ -161066,7 +163450,7 @@ var Internals = {
   PixelDensityContext,
   PreviewSizeContext,
   calculateScale,
-  validateRenderAsset: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateRenderAsset */ .bF,
+  validateRenderAsset: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateRenderAsset */ .bF,
   Log,
   LogLevelContext,
   useLogLevel,
@@ -161087,6 +163471,8 @@ var Internals = {
   TimelinePosition: exports_timeline_position_state,
   useTimelineSeek,
   DelayRenderContextType,
+  CancelRenderContext,
+  useReportRenderError,
   TimelineContext,
   usePlaying,
   PlaybackPitchContext,
@@ -161105,15 +163491,17 @@ var Internals = {
   subscribeToEffectSource,
   useMemoizedEffectDefinitions,
   PreferredEffectBackendContext,
-  validatePreferredEffectBackend: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validatePreferredEffectBackend */ .Z1,
+  validatePreferredEffectBackend: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validatePreferredEffectBackend */ .Z1,
   createEffect,
   EffectPreviewContext,
+  effectCanvasGeometries,
   captureEffectPreviewSnapshot,
   createEffectImplementation,
   createCurveSampler,
   createWebGLContextError,
   createWebGL2ContextError,
   computeEffectiveSchemaValuesDotNotation,
+  easingToFn,
   interpolateKeyframedStatus,
   prepareNumericKeyframedStatus,
   setInterpolatePaths,
@@ -161123,15 +163511,15 @@ var Internals = {
   getStaticDragOverrideValue,
   OverrideIdsToNodePathsGettersContext,
   OverrideIdsToNodePathsSettersContext,
-  findPropsToDelete: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .findPropsToDelete */ .yJ,
+  findPropsToDelete: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .findPropsToDelete */ .yJ,
   makeSequencePropsSubscriptionKey,
   getPropStatusesCtx,
   getEffectPropStatusesCtx,
-  hiddenField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .hiddenField */ .lL,
-  durationInFramesField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .durationInFramesField */ .s1,
-  freezeField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .freezeField */ .oU,
-  fromField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .fromField */ .Jt,
-  trimAfterField: _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .trimAfterField */ .$0,
+  hiddenField: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .hiddenField */ .lL,
+  durationInFramesField: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .durationInFramesField */ .s1,
+  freezeField: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .freezeField */ .oU,
+  fromField: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .fromField */ .Jt,
+  trimAfterField: _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .trimAfterField */ .$0,
   resolveSequenceCrop,
   useCropStyle
 };
@@ -161166,8 +163554,9 @@ var seriesSequenceSchema = {
 };
 var SeriesSequenceInner = (0,react__WEBPACK_IMPORTED_MODULE_1__.forwardRef)(({ offset = 0, className = "", _remotionInternalRender = null, ...props }, ref) => {
   useRequireToBeInsideSeries();
+  const parent = react__WEBPACK_IMPORTED_MODULE_1__.useContext(SequenceContext);
   if (_remotionInternalRender) {
-    return _remotionInternalRender({ ...props, offset, className: className || undefined }, ref);
+    return _remotionInternalRender({ ...props, offset, className: className || undefined }, ref, parent);
   }
   return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IsNotInsideSeriesProvider, {
     children: props.children
@@ -161189,7 +163578,7 @@ var validateSeriesSequenceProps = ({
 }) => {
   const debugInfo = `index = ${index}, duration = ${durationInFrames}`;
   if (index !== childrenLength - 1 || durationInFrames !== Infinity) {
-    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
+    _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI(durationInFrames, {
       component: `of a <Series.Sequence /> component`,
       allowFloats: true
     });
@@ -161208,6 +163597,7 @@ var validateSeriesSequenceProps = ({
 };
 var SeriesInner = (props) => {
   const pendingDeletions = usePendingSequenceDeletions();
+  const parentDuration = useUnsafeVideoConfig()?.durationInFrames ?? 0;
   const childrenValue = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
     const flattenedChildren = flattenChildren(props.children).filter((child) => !OptimisticSequenceDeletion.isElementDeleted(child, pendingDeletions));
     const renderChildren = (i, startFrame) => {
@@ -161233,9 +163623,8 @@ var SeriesInner = (props) => {
         childrenLength: flattenedChildren.length
       });
       return react__WEBPACK_IMPORTED_MODULE_1__.cloneElement(castedElement, {
-        _remotionInternalRender: (resolvedProps, ref) => {
+        _remotionInternalRender: (resolvedProps, ref, parent) => {
           const durationInFramesProp = resolvedProps.durationInFrames;
-          const timelineDurationInFrames = durationInFramesProp / (resolvedProps.playbackRate ?? 1);
           if (resolvedProps.loop) {
             throw new Error("<Series.Sequence> does not accept `loop`. Put a looping <Sequence> inside the <Series.Sequence> instead.");
           }
@@ -161255,13 +163644,14 @@ var SeriesInner = (props) => {
             childrenLength: flattenedChildren.length
           });
           const currentStartFrame = startFrame + offset;
-          const nextStartFrame = startFrame + timelineDurationInFrames + offset;
+          const duration = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getPlaybackDuration */ .mD)(resolvedProps.playbackRate ?? 1, durationInFramesProp, () => Math.max(0, (parent?.getLocalFrameEnd(Infinity) ?? parentDuration) - currentStartFrame));
+          const nextStartFrame = Number.isFinite(duration) ? currentStartFrame + duration : (parent?.getLocalFrameEnd(Infinity) ?? parentDuration) + 1;
           return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.Fragment, {
             children: [
               /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(SequenceWithoutSchemaWithRef, {
                 ref,
                 name: name || "<Series.Sequence>",
-                _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/series",
+                documentationLink: "https://www.remotion.dev/docs/series",
                 controls: controls ?? undefined,
                 from: currentStartFrame,
                 durationInFrames: durationInFramesProp,
@@ -161281,10 +163671,10 @@ var SeriesInner = (props) => {
       });
     };
     return renderChildren(0, 0);
-  }, [props.children, pendingDeletions]);
+  }, [props.children, pendingDeletions, parentDuration]);
   return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(TrackWithoutSchema, {
     layout: "none",
-    _remotionInternalDocumentationLink: "https://www.remotion.dev/docs/series",
+    documentationLink: "https://www.remotion.dev/docs/series",
     ...props,
     name: props.name ?? "<Series>",
     children: /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(IsInsideSeriesContainer, {
@@ -161297,8 +163687,8 @@ var Series = Object.assign(withInteractivitySchema({
   componentName: "<Series>",
   componentIdentity: "dev.remotion.remotion.Series",
   schema: {
-    ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchemaDefaultLayoutNone */ ._Q,
-    ..._chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo
+    ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceSchemaDefaultLayoutNone */ ._Q,
+    ..._chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .sequenceTimingSchema */ .Jo
   },
   supportsEffects: false
 }), {
@@ -161377,7 +163767,7 @@ var staticFile = (path) => {
   if (path.startsWith("..") || path.startsWith("./")) {
     throw new TypeError(`staticFile() does not support relative paths - got "${path}". Instead, pass the name of a file that is inside the public/ folder. See: https://remotion.dev/docs/staticfile-relative-paths`);
   }
-  if (path.startsWith("/Users") || path.startsWith("/home") || path.startsWith("/tmp") || path.startsWith("/etc") || path.startsWith("/opt") || path.startsWith("/var") || path.startsWith("C:") || path.startsWith("D:") || path.startsWith("E:")) {
+  if (path.startsWith("/Users/") || path.startsWith("/home/") || path.startsWith("/tmp/") || path.startsWith("/etc/") || path.startsWith("/opt/") || path.startsWith("/var/") || path.startsWith("C:") || path.startsWith("D:") || path.startsWith("E:")) {
     throw new TypeError(`staticFile() does not support absolute paths - got "${path}". Instead, pass the name of a file that is inside the public/ folder. See: https://remotion.dev/docs/staticfile-relative-paths`);
   }
   if (path.startsWith("public/")) {
@@ -161575,7 +163965,7 @@ var VideoForRenderingForwardFunction = ({
   const mountTime = useMountTime();
   const { delayRender, continueRender } = useDelayRender();
   const { registerRenderAsset, unregisterRenderAsset } = (0,react__WEBPACK_IMPORTED_MODULE_1__.useContext)(RenderAssetManager);
-  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `video-${(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(props.src ?? "")}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`, [
+  const id = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => `video-${(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .random2 */ .Wy)(props.src ?? "")}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`, [
     props.src,
     sequenceContext?.cumulatedFrom,
     sequenceContext?.relativeFrom,
@@ -161597,7 +163987,7 @@ var VideoForRenderingForwardFunction = ({
   if (!videoConfig) {
     throw new Error("No video config found");
   }
-  ;(0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+  (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
     if (!props.src) {
       throw new Error("No src passed");
     }
@@ -161606,7 +163996,7 @@ var VideoForRenderingForwardFunction = ({
     }
     registerRenderAsset({
       type: "video",
-      src: (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src),
+      src: (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src),
       id,
       frame: absoluteFrame,
       volume,
@@ -161649,7 +164039,7 @@ var VideoForRenderingForwardFunction = ({
     if (!current) {
       return;
     }
-    const currentTime = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getMediaTime */ .CE)({
+    const currentTime = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getMediaTime */ .CE)({
       frame,
       playbackRate: playbackRate || 1,
       startFrom: audioStartFrame,
@@ -161801,7 +164191,7 @@ var VideoForwardingFunction = (props, ref) => {
   const { loop, ...propsOtherThanLoop } = props;
   const { fps } = useVideoConfig();
   const environment = useRemotionEnvironment();
-  const shouldPauseWhenBuffering = (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
+  const shouldPauseWhenBuffering = (0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .resolveV5Default */ .pp)(pauseWhenBuffering);
   if (environment.isClientSideRendering) {
     throw new Error("<Html5Video> is not supported in @remotion/web-renderer. Use <Video> from @remotion/media instead. See https://remotion.dev/docs/client-side-rendering/limitations");
   }
@@ -161814,10 +164204,11 @@ var VideoForwardingFunction = (props, ref) => {
   }
   const preloadedSrc = usePreload(props.src);
   const onDuration = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => onMediaDuration.bind(null, setDurations), [setDurations]);
-  const durationFetched = durations[(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(preloadedSrc)] ?? durations[(0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src)];
+  const durationFetched = durations[(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(preloadedSrc)] ?? durations[(0,_chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .getAbsoluteSrc */ .C6)(props.src)];
+  useValidateNativeMediaProps(props, "Html5Video");
   validateMediaTrimProps({ startFrom, endAt, trimBefore, trimAfter });
   if (durationInFrames !== undefined) {
-    (0,_chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI)(durationInFrames, {
+    _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__/* .validateDurationInFrames */ .wI(durationInFrames, {
       component: "of the <Html5Video /> component",
       allowFloats: true
     });
@@ -161881,11 +164272,6 @@ var VideoForwardingFunction = (props, ref) => {
       })
     });
   }
-  validateMediaProps({
-    playbackRate: props.playbackRate,
-    preservePitch: props.preservePitch,
-    volume: props.volume
-  }, "Html5Video");
   if (environment.isRendering) {
     return /* @__PURE__ */ (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_3__.jsx)(VideoForRendering, {
       onDuration,
@@ -161952,10 +164338,10 @@ addSequenceStackTraces(Folder);
 
 "use strict";
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   GW: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.cq),
-/* harmony export */   JC: () => (/* reexport safe */ _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__.Nc)
+/* harmony export */   GW: () => (/* reexport safe */ _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__.cq),
+/* harmony export */   JC: () => (/* reexport safe */ _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__.Nc)
 /* harmony export */ });
-/* harmony import */ var _chunk_rtrwjxm0_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9811);
+/* harmony import */ var _chunk_mz8jtp8z_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(9044);
 
 
 
@@ -161965,17 +164351,17 @@ addSequenceStackTraces(Folder);
 /******/ 	});
 /************************************************************************/
 /******/ 	// The module cache
-/******/ 	const __webpack_module_cache__ = {};
+/******/ 	var __webpack_module_cache__ = {};
 /******/ 	
 /******/ 	// The require function
 /******/ 	function __webpack_require__(moduleId) {
 /******/ 		// Check if module is in cache
-/******/ 		const cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
 /******/ 		if (cachedModule !== undefined) {
 /******/ 			return cachedModule.exports;
 /******/ 		}
 /******/ 		// Create a new module (and put it into the cache)
-/******/ 		const module = __webpack_module_cache__[moduleId] = {
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
 /******/ 			// no module.id needed
 /******/ 			// no module.loaded needed
 /******/ 			exports: {}
@@ -162014,8 +164400,8 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/create fake namespace object */
 /******/ 	(() => {
-/******/ 		const getProto = Object.getPrototypeOf;
-/******/ 		let leafPrototypes;
+/******/ 		var getProto = Object.getPrototypeOf;
+/******/ 		var leafPrototypes;
 /******/ 		// create a fake namespace object
 /******/ 		// mode & 1: value is a module id, require it
 /******/ 		// mode & 2: merge all properties of value into the ns
@@ -162029,9 +164415,9 @@ addSequenceStackTraces(Folder);
 /******/ 				if((mode & 4) && value.__esModule) return value;
 /******/ 				if((mode & 16) && typeof value.then === 'function') return value;
 /******/ 			}
-/******/ 			const ns = Object.create(null);
+/******/ 			var ns = Object.create(null);
 /******/ 			__webpack_require__.r(ns);
-/******/ 			const def = Object.create(null);
+/******/ 			var def = Object.create(null);
 /******/ 			leafPrototypes = leafPrototypes || [null, getProto({}), getProto([]), getProto(getProto)];
 /******/ 			for(var current = mode & 2 && value; (typeof current == 'object' || typeof current == 'function') && !~leafPrototypes.indexOf(current); current = getProto(current)) {
 /******/ 				Object.getOwnPropertyNames(current).forEach((key) => (def[key] = () => (value[key])));
@@ -162050,7 +164436,7 @@ addSequenceStackTraces(Folder);
 /******/ 			while(i < definition.length) {
 /******/ 				var key = definition[i++];
 /******/ 				var binding = definition[i++];
-/******/ 				var descriptor = binding ? { enumerable: true, get: binding } : { enumerable: true, value: definition[i++] };
+/******/ 				var descriptor = { enumerable: true, [binding ? "get" : "value"]: binding || definition[i++] };
 /******/ 				if(!__webpack_require__.o(exports, key)) Object.defineProperty(exports, key, descriptor);
 /******/ 			}
 /******/ 		} else {
@@ -162067,7 +164453,7 @@ addSequenceStackTraces(Folder);
 /******/ 	// This file contains only the entry chunk.
 /******/ 	// The chunk loading function for additional chunks
 /******/ 	__webpack_require__.e = (chunkId) => {
-/******/ 		const promises = [];
+/******/ 		var promises = [];
 /******/ 		__webpack_require__.f.j(chunkId, promises);
 /******/ 		return Promise.all(promises);
 /******/ 	};
@@ -162077,7 +164463,7 @@ addSequenceStackTraces(Folder);
 /******/ 	__webpack_require__.u = (chunkId) => (chunkId + ".bundle.js");
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
-/******/ 	__webpack_require__.h = () => ("f4e10ec1f8469a23");
+/******/ 	__webpack_require__.h = () => ("bc48f1e94fc71f2d");
 /******/ 	
 /******/ 	/* webpack/runtime/global */
 /******/ 	__webpack_require__.g = (function() {
@@ -162094,17 +164480,17 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/load script */
 /******/ 	(() => {
-/******/ 		const inProgress = {};
-/******/ 		const dataWebpackPrefix = "cinecaptions-pro-remotion:";
+/******/ 		var inProgress = {};
+/******/ 		var dataWebpackPrefix = "cinecaptions-pro-remotion:";
 /******/ 		// loadScript function to load a script via script tag
 /******/ 		__webpack_require__.l = (url, done, key, chunkId) => {
 /******/ 			if(inProgress[url]) { inProgress[url].push(done); return; }
-/******/ 			let script, needAttach;
+/******/ 			var script, needAttach;
 /******/ 			if(key !== undefined) {
-/******/ 				const scripts = document.getElementsByTagName("script");
+/******/ 				var scripts = document.getElementsByTagName("script");
 /******/ 				for(var i = 0; i < scripts.length; i++) {
-/******/ 					const s = scripts[i];
-/******/ 					if(s.getAttribute("src") == url || s.getAttribute("data-webpack") == dataWebpackPrefix + key) { script = s; break; }
+/******/ 					var s = scripts[i];
+/******/ 					if((s.getAttribute("src") == url || s.getAttribute("data-webpack") == dataWebpackPrefix + key) && /^(module|(text|application)\/(x-)?(java|ecma)script)?$/i.test(s.type)) { script = s; break; }
 /******/ 				}
 /******/ 			}
 /******/ 			if(!script) {
@@ -162120,17 +164506,17 @@ addSequenceStackTraces(Folder);
 /******/ 				script.src = url;
 /******/ 			}
 /******/ 			inProgress[url] = [done];
-/******/ 			const onScriptComplete = (prev, event) => {
+/******/ 			var onScriptComplete = (prev, event) => {
 /******/ 				// avoid mem leaks in IE.
 /******/ 				script.onerror = script.onload = null;
 /******/ 				clearTimeout(timeout);
-/******/ 				const doneFns = inProgress[url];
+/******/ 				var doneFns = inProgress[url];
 /******/ 				delete inProgress[url];
-/******/ 				script.parentNode?.removeChild(script);
 /******/ 				doneFns?.forEach((fn) => (fn(event)));
+/******/ 				script.parentNode?.removeChild(script);
 /******/ 				if(prev) return prev(event);
 /******/ 			}
-/******/ 			const timeout = setTimeout(onScriptComplete.bind(0, 0, { type: 'timeout', target: script }), 120000);
+/******/ 			var timeout = setTimeout(onScriptComplete.bind(0, 0, { type: 'timeout', target: script }), 120000);
 /******/ 			script.onerror = onScriptComplete.bind(0, script.onerror);
 /******/ 			script.onload = onScriptComplete.bind(0, script.onload);
 /******/ 			needAttach && document.head.appendChild(script);
@@ -162139,9 +164525,7 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/make namespace object */
 /******/ 	// define __esModule on exports
-/******/ 	__webpack_require__.r = (exports) => {
-/******/ 		Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } });
-/******/ 	};
+/******/ 	__webpack_require__.r = (exports) => (Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } }));
 /******/ 	
 /******/ 	/* webpack/runtime/set anonymous default export name */
 /******/ 	// set .name for anonymous default exports per ES spec
@@ -162154,17 +164538,10 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/publicPath */
 /******/ 	(() => {
-/******/ 		let scriptUrl;
+/******/ 		var scriptUrl;
 /******/ 		if (typeof document !== "undefined") {
-/******/ 			const currentScript = document.currentScript;
-/******/ 			if (!currentScript || /^script$/i.test(currentScript.tagName)) {
-/******/ 				scriptUrl = currentScript?.src;
-/******/ 				if (!scriptUrl) {
-/******/ 					const scripts = document.getElementsByTagName("script");
-/******/ 					let i = scripts.length;
-/******/ 					while (i && (!scriptUrl || !/^https?:/.test(scriptUrl))) scriptUrl = scripts[--i].src;
-/******/ 				}
-/******/ 			}
+/******/ 			var currentScript = document.currentScript;
+/******/ 			scriptUrl = currentScript && /^script$/i.test(currentScript.tagName) && currentScript.src || document.baseURI;
 /******/ 		} else if (typeof importScripts !== "undefined") scriptUrl = location + "";
 /******/ 		// When supporting browsers where an automatic publicPath is not supported you must specify an output.publicPath manually via configuration
 /******/ 		// or pass an empty string ("") and set the __webpack_public_path__ variable from your code to use your own logic.
@@ -162174,18 +164551,18 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/jsonp chunk loading */
 /******/ 	(() => {
-/******/ 		__webpack_require__.b = (typeof document !== 'undefined' && document.baseURI) || self.location.href;
+/******/ 		__webpack_require__.b = (typeof document !== 'undefined' && typeof document.baseURI === 'string' && document.baseURI) || self.location.href;
 /******/ 		
 /******/ 		// object to store loaded and loading chunks
 /******/ 		// undefined = chunk not loaded, null = chunk preloaded/prefetched
 /******/ 		// [resolve, reject, Promise] = chunk loading, 0 = chunk loaded
-/******/ 		const installedChunks = {
+/******/ 		var installedChunks = {
 /******/ 			8792: 0
 /******/ 		};
 /******/ 		
 /******/ 		__webpack_require__.f.j = (chunkId, promises) => {
 /******/ 				// JSONP chunk loading for javascript
-/******/ 				let installedChunkData = __webpack_require__.o(installedChunks, chunkId) ? installedChunks[chunkId] : undefined;
+/******/ 				var installedChunkData = __webpack_require__.o(installedChunks, chunkId) ? installedChunks[chunkId] : undefined;
 /******/ 				if(installedChunkData !== 0) { // 0 means "already installed".
 /******/ 		
 /******/ 					// a Promise means "currently loading".
@@ -162194,18 +164571,18 @@ addSequenceStackTraces(Folder);
 /******/ 					} else {
 /******/ 						if(true) { // all chunks have JS
 /******/ 							// setup Promise in chunk cache
-/******/ 							const promise = new Promise((resolve, reject) => (installedChunkData = installedChunks[chunkId] = [resolve, reject]));
+/******/ 							var promise = new Promise((resolve, reject) => (installedChunkData = installedChunks[chunkId] = [resolve, reject]));
 /******/ 							promises.push(installedChunkData[2] = promise);
 /******/ 		
 /******/ 							// create error before stack unwound to get useful stacktrace later
-/******/ 							const error = new Error();
-/******/ 							const loadingEnded = (event) => {
+/******/ 							var error = new Error();
+/******/ 							var loadingEnded = (event) => {
 /******/ 								if(__webpack_require__.o(installedChunks, chunkId)) {
 /******/ 									installedChunkData = installedChunks[chunkId];
 /******/ 									if(installedChunkData !== 0) installedChunks[chunkId] = undefined;
 /******/ 									if(installedChunkData) {
-/******/ 										const errorType = event && (event.type === 'load' ? 'missing' : event.type);
-/******/ 										const realSrc = event?.target?.src;
+/******/ 										var errorType = event && (event.type === 'load' ? 'missing' : event.type);
+/******/ 										var realSrc = event?.target?.src;
 /******/ 										error.message = 'Loading chunk ' + chunkId + ' failed.\n(' + errorType + ': ' + realSrc + ')';
 /******/ 										error.name = 'ChunkLoadError';
 /******/ 										error.type = errorType;
@@ -162232,11 +164609,11 @@ addSequenceStackTraces(Folder);
 /******/ 		// no on chunks loaded
 /******/ 		
 /******/ 		// install a JSONP callback for chunk loading
-/******/ 		const webpackJsonpCallback = (parentChunkLoadingFunction, data) => {
+/******/ 		var webpackJsonpCallback = (parentChunkLoadingFunction, data) => {
 /******/ 			let [chunkIds, moreModules, runtime] = data;
 /******/ 			// add "moreModules" to the modules object,
 /******/ 			// then flag all "chunkIds" as loaded and fire callback
-/******/ 			var moduleId, chunkId, i = 0;
+/******/ 			var moduleId, chunkId;
 /******/ 			if(chunkIds.some((id) => (installedChunks[id] !== 0))) {
 /******/ 				for(moduleId in moreModules) {
 /******/ 					if(__webpack_require__.o(moreModules, moduleId)) {
@@ -162246,8 +164623,7 @@ addSequenceStackTraces(Folder);
 /******/ 				if(runtime) var result = runtime(__webpack_require__);
 /******/ 			}
 /******/ 			if(parentChunkLoadingFunction) parentChunkLoadingFunction(data);
-/******/ 			for(;i < chunkIds.length; i++) {
-/******/ 				chunkId = chunkIds[i];
+/******/ 			for(chunkId of chunkIds) {
 /******/ 				if(__webpack_require__.o(installedChunks, chunkId) && installedChunks[chunkId]) {
 /******/ 					installedChunks[chunkId][0]();
 /******/ 				}
@@ -162256,9 +164632,10 @@ addSequenceStackTraces(Folder);
 /******/ 		
 /******/ 		}
 /******/ 		
-/******/ 		const chunkLoadingGlobal = Array.isArray(self["webpackChunkcinecaptions_pro_remotion"]) ? self["webpackChunkcinecaptions_pro_remotion"] : (self["webpackChunkcinecaptions_pro_remotion"] = []);
-/******/ 		chunkLoadingGlobal.forEach(webpackJsonpCallback.bind(null, 0));
-/******/ 		chunkLoadingGlobal.push = webpackJsonpCallback.bind(null, chunkLoadingGlobal.push.bind(chunkLoadingGlobal));
+/******/ 		var chunkLoadingGlobal = self["webpackChunkcinecaptions_pro_remotion"];
+/******/ 		if(!Array.isArray(chunkLoadingGlobal)) chunkLoadingGlobal = self["webpackChunkcinecaptions_pro_remotion"] = [];
+/******/ 		chunkLoadingGlobal.forEach(webpackJsonpCallback.bind(0, 0));
+/******/ 		chunkLoadingGlobal.push = webpackJsonpCallback.bind(0, chunkLoadingGlobal.push.bind(chunkLoadingGlobal));
 /******/ 	})();
 /******/ 	
 /************************************************************************/

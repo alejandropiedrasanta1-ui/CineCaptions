@@ -2144,7 +2144,8 @@ class SfxStudio(QWidget):
         try:
             ruta = self._ruta_mapa_marcadores()
             ruta.parent.mkdir(parents=True, exist_ok=True)
-            ruta.write_text(json.dumps({'mapa': mapa, 'reemplazar': bool(self._reemplazar_marcadores)}, ensure_ascii=False, indent=2), encoding='utf-8')
+            import archivos_seguros
+            archivos_seguros.escribir_json(ruta, {'mapa': mapa, 'reemplazar': bool(self._reemplazar_marcadores)}, indent=2)
         except OSError as e:
             self.estado_marcadores.configure(text=tr('No pude guardar el mapa: {e}', e=e), text_color='#E0A030')
             return None
@@ -2662,6 +2663,8 @@ class SfxStudio(QWidget):
         if self.reemplazo_destino.get() != self.DESTINO_CABEZAL:
             self._reemplazar_en_marcadores()
             return
+        if getattr(self, '_hablando_con_resolve', False):
+            return
         destino = self._ruta_para_enviar()
         if not destino:
             return
@@ -2676,13 +2679,21 @@ class SfxStudio(QWidget):
                 text=tr('No pude dejar la orden de reemplazo: {e}', e=e),
                 text_color='#E0A030')
             return
-        try:
+        # v6.12: en un hilo (como «en los marcadores»): con Resolve ocupado la ventana se quedaba en «No responde» hasta 2 minutos
+        self.status.configure(text=tr('Hablando con DaVinci Resolve…'), text_color='#C4B5FD')
+        self._hablando_con_resolve = True
+
+        def trabajo():
             import resolve_bridge
-            import ui_toast
-            exito, err = resolve_bridge.ejecutar('sfx_reemplazar',
-                                                 timeout=60)
-        except Exception as e:
-            exito, err = False, str(e)
+            return resolve_bridge.ejecutar('sfx_reemplazar', timeout=60)
+
+        def al_volver(r, error):
+            self._hablando_con_resolve = False
+            self._tras_reemplazo(destino, *(r if error is None and r else (False, str(error or ''))))
+        ui.correr_en_hilo(self, trabajo, al_volver)
+    def _tras_reemplazo(self, destino, exito, err):
+        """Lo que dice SFX Lab cuando Resolve contesta al reemplazo."""
+        import ui_toast
         if exito:
             retirar_orden(ARCHIVO_REEMPLAZO)
             self.status.configure(
@@ -2776,6 +2787,8 @@ class SfxStudio(QWidget):
         Con el modo REEMPLAZAR activo (v1.0.62) este mismo boton (y el
         atajo) sustituye el efecto bajo el cabezal en vez de añadir.
         """
+        if getattr(self, '_hablando_con_resolve', False):
+            return                                         # v6.12: el envío anterior aún no contesta: otro clic lo insertaba dos veces
         if self.modo_reemplazo.get():
             self._enviar_reemplazo()
             return
@@ -2795,10 +2808,21 @@ class SfxStudio(QWidget):
                 text=tr('Guardado, pero no pude dejar la orden para Resolve: {e}', e=e),
                 text_color='#E0A030')
             return
-        try:
+        self.status.configure(text=tr('Hablando con DaVinci Resolve…'), text_color='#C4B5FD')
+        self._hablando_con_resolve = True
+
+        def trabajo():
             import resolve_bridge
+            return resolve_bridge.ejecutar('sfx', timeout=60)
+
+        def al_volver(r, error):
+            self._hablando_con_resolve = False
+            self._tras_insertar(destino, error_instalacion, recien_copiado, *(r if error is None and r else (False, str(error or ''))))
+        ui.correr_en_hilo(self, trabajo, al_volver)              # v6.12: (como el reemplazo: la ventana no espera a Resolve)
+    def _tras_insertar(self, destino, error_instalacion, recien_copiado, exito, err):
+        """Lo que dice SFX Lab cuando Resolve contesta a la inserción."""
+        try:
             import ui_toast
-            exito, err = resolve_bridge.ejecutar('sfx', timeout=60)
             if exito:
                 retirar_orden(ARCHIVO_PENDIENTE)
                 self.status.configure(
@@ -2811,7 +2835,7 @@ class SfxStudio(QWidget):
                     duracion_ms=3500)
                 return
             self.status.configure(
-                text=tr('No se pudo insertar solo: {v}', v=err.splitlines()[0][:140]),
+                text=tr('No se pudo insertar solo: {v}', v=((err or '').splitlines() or [''])[0][:140]),
                 text_color='#E0A030')
         except Exception:
             pass
@@ -2935,7 +2959,8 @@ class SfxStudio(QWidget):
             return
         try:
             self.shortcut_path.parent.mkdir(parents=True, exist_ok=True)
-            self.shortcut_path.write_text(json.dumps({'hotkey': shortcut}, ensure_ascii=False), encoding='utf-8')
+            import archivos_seguros
+            archivos_seguros.escribir_json(self.shortcut_path, {'hotkey': shortcut})
             self._registrar_hotkey(shortcut)
             self.status.configure(text=tr('Atajo global registrado: {shortcut} (funciona minimizado)', shortcut=shortcut), text_color='#8FC7FF')
         except Exception as e:

@@ -12,6 +12,67 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-24 02:10  ·  v6.12  ·  (automático)
+    modificados (20):
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
+      … y 8 más
+
+2026-12-24 02:09  ·  v6.11  ·  cambio explicado
+    6.12: auditoría completa (dos pasadas, 5+2 informes): Cancelar GO, colocaciones repetidas, audios del usuario en la pista SFX, cifras y negaciones en los motions, marcas de videos con el mismo nombre, voz sin internet, video sin sonido, emojis y corrector; librerías al día (torch 2.16, transformers 5.27, Remotion 4.0.551); carga de la voz y composición del MP4 más rápidas.
+    nuevos (645):
+      + 1_codigo/numeros_hablados.py
+      + 1_codigo/procesos_hijos.py
+      + 1_codigo/remotion/node_modules/@mediabunny/aac-encoder/dist/bundles/mediabunny-aac-encoder.worker.js
+      + 1_codigo/remotion/node_modules/@mediabunny/flac-encoder/dist/bundles/mediabunny-flac-encoder.worker.js
+      + 1_codigo/remotion/node_modules/@mediabunny/mp3-encoder/dist/bundles/mediabunny-mp3-encoder.worker.js
+      + 1_codigo/remotion/node_modules/@remotion/captions/dist/serialize-helpers.d.ts
+      + 1_codigo/remotion/node_modules/@remotion/captions/dist/serialize-helpers.js
+      + 1_codigo/remotion/node_modules/@remotion/captions/dist/serialize-vtt.d.ts
+      + 1_codigo/remotion/node_modules/@remotion/captions/dist/serialize-vtt.js
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/command-flags.d.ts
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/command-flags.js
+      + 1_codigo/remotion/node_modules/@remotion/cli/dist/config/experimental-new-layout.d.ts
+      … y 633 más
+    modificados (4459):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/cache_voz.py
+      ~ 1_codigo/composicion.py
+      ~ 1_codigo/crea_estilo_ui.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_persona.py
+      ~ 1_codigo/edicion_pro_planificador.py
+      ~ 1_codigo/edicion_pro_remotion.py
+      ~ 1_codigo/edicion_pro_tema5_video.py
+      ~ 1_codigo/efectos_visuales.py
+      ~ 1_codigo/emojis.py
+      … y 4447 más
+    quitados (290):
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/api/get-zod-schema-from-primitive.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/api/get-zod-schema-from-primitive.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/CopyButton.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/CopyButton.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/DefaultPropsEditor.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/DefaultPropsEditor.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/FullscreenPanel.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/FullscreenPanel.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/InspectorSourceLocation.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/InspectorSourceLocation.js
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/NewComposition/render-aspect-ratio.d.ts
+      - 1_codigo/remotion/node_modules/@remotion/studio/dist/components/NewComposition/render-aspect-ratio.js
+      … y 278 más
+
 2026-12-21 18:30  ·  v6.11  ·  cambio explicado
     Ahorro de tokens (2026-12-21): medido que el 98 % del gasto era releer la conversacion en cada paso (sesion de 907k), no el proyecto. Compactacion automatica de 1M a 250k (settings del usuario), candados en .claude/settings.json (deny de lectura y de 6 servidores MCP que aqui no se usan, salida de comandos a 8000 caracteres, lista de skills mas corta), ganchos lectura_grande.py (bloquea un Read de mas de 60 KB de golpe) y aviso_contexto.py (avisa al pasar de 150k), reglas en CLAUDE.md y herramientas_dev/medir_tokens.py. Tema: ahorro-tokens.
     nuevos (1):

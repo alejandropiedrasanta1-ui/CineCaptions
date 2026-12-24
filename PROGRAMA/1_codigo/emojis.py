@@ -717,6 +717,24 @@ def _nucleo(palabra):
     return w
 
 
+_ELISION = re.compile(r"^(?:l|d|j|m|t|s|c|n|qu|un|dell|all|nell|dall|sull)['’](?=\w{2,})")
+_VACIAS = {
+    'es': frozenset('una uno unos unas los las les del por para con sin que qué como cómo más pero sus esta este esto esos esas eso ese esa ella ellos ellas son sea '
+                    'ser fue era hay has han muy nos cada otro otra ante entre desde hasta donde dónde cuando cuándo porque también solo sólo aquí ahí allí algo '
+                    'todo toda todos todas nada tan así pues sobre quien quién cual cuál tus mis'.split()),
+    'en': frozenset('the and for with you your are was were that this these those from have has had not but all any can will just how what when where which who '
+                    'its our their his her she him they them then than too very about into out over some one get got did does been being'.split()),
+    'pt': frozenset('uma uns umas dos das nos nas por para com sem que como mais mas seu sua seus suas este esta isso esse essa ele ela eles elas são foi era tem '
+                    'muito cada outro outra entre desde até onde quando porque também aqui ali tudo todo toda nada'.split()),
+    'fr': frozenset('les des une aux par pour avec sans que qui quoi dans sur sous mais plus moins son ses leur leurs mon mes ton tes notre votre nous vous ils elles '
+                    'est sont était été ont cette ces ceux tout tous toute très aussi comme quand où'.split()),
+    'it': frozenset('gli una uno del della dei delle dello con per senza che chi come più meno suo sua suoi loro mio tuo noi voi sono era sei siamo hanno questo questa '
+                    'quello quella ogni tutto tutti molto anche dove quando perché'.split()),
+    'de': frozenset('der die das den dem des ein eine einen einem einer und oder aber mit ohne für von vom zum zur bei aus auf nach über unter vor ist sind war waren hat '
+                    'haben wird nicht auch noch nur sehr wie was wer wenn dass sie ihr wir uns ich mich mir dich dir sein seine mein dein alle alles'.split()),
+}
+
+
 def sugerir(palabra, idioma, limite=6):
     """Ids de emoji para una palabra, del mas al menos claro.
 
@@ -730,6 +748,10 @@ def sugerir(palabra, idioma, limite=6):
     w = _nucleo(palabra)
     if len(w) < 3:
         return []
+    if str(idioma or '')[:2] in ('fr', 'it', 'ca'):
+        w = _ELISION.sub('', w) or w                     # v6.12: «l'argent», «dell'amore»: la palabra es lo que va detrás
+    if w in _VACIAS.get(str(idioma or '')[:2], ()):
+        return []                                        # v6.12: «una» daba 🕐 («la una»), «por» 🙏 («por favor»), «con» 💘, «das» 🥹…
     puntos = {}
     orden = {}
     for peso, cod in ((3, idioma), (1, 'en')):

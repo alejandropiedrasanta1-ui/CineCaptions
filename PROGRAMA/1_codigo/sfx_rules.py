@@ -418,6 +418,8 @@ def nivel_de_audio(audio, sr):
     potencia = (a[:k * n].reshape(k, n) ** 2).mean(axis=1)
     db = 10 * np.log10(np.maximum(potencia, 1e-12))
     sirve = db >= max(float(db.max()) - 30.0, -70.0)
+    if not sirve.any():
+        return -120.0, float(20 * np.log10(max(pico, 1e-9)))            # v6.12: silencio: la media de nada daba «nan» y la música salía inservible
     rms_db = float(10 * np.log10(max(float(potencia[sirve].mean()), 1e-12)))
     return rms_db, float(20 * np.log10(max(pico, 1e-9)))
 # v5.4.51: el objetivo fijo (-20 dB) dejaba los efectos casi tan fuertes como la voz: con «un toque por palabra» (Temas 2 y 4) abrumaba. Ahora,
@@ -426,17 +428,21 @@ def nivel_de_audio(audio, sr):
 # objetivo del usuario.
 BAJO_LA_VOZ_PALABRA, BAJO_LA_VOZ_EFECTO = 14.0, 9.0
 _VOZ = {'ruta': None, 'db': None}
+SIN_VOZ_DB = -50.0
 
 
 def fijar_voz(ruta_video):
     """Mide (una vez por archivo) lo fuerte que suena la voz del video con la misma medida que los efectos (nivel_de_audio) y la recuerda. dB o None."""
     try:
-        clave = str(Path(str(ruta_video)).resolve())
+        ruta = Path(str(ruta_video)).resolve()
+        clave = str(ruta)
+        st = ruta.stat()
+        marca = (clave, st.st_size, st.st_mtime_ns)            # v6.12: el video vuelto a exportar con el mismo nombre se mide otra vez
     except Exception:
         return None
-    if _VOZ['ruta'] == clave:
+    if _VOZ['ruta'] == marca:
         return _VOZ['db']
-    _VOZ.update(ruta=clave, db=None)
+    _VOZ.update(ruta=marca, db=None)
     try:
         import av
         import numpy as np
@@ -447,7 +453,9 @@ def fijar_voz(ruta_video):
                 for g in rs.resample(fr):
                     trozos.append(g.to_ndarray().ravel())
         if trozos:
-            _VOZ['db'] = round(nivel_de_audio(np.concatenate(trozos), 16000)[0], 2)
+            db = round(nivel_de_audio(np.concatenate(trozos), 16000)[0], 2)
+            # v6.12: por debajo de −50 dB no hay voz (video mudo con subtítulos importados): los efectos van a su nivel; antes, a −82 dB, no se oían
+            _VOZ['db'] = db if db > SIN_VOZ_DB else None
     except Exception:
         _VOZ['db'] = None
     return _VOZ['db']

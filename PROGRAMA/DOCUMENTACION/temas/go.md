@@ -210,6 +210,8 @@ El centro del Text+ = (x, y) del run con la línea de base (asc − desc)/2 em m
 
 **Horizontal con margen (v6.10):** GO sin Resolve planifica siempre el diseño vertical y `encaje` lo pone en el tercio inferior de un video horizontal; los estilos que su diseño pone bajo (7 al 75 %, 8 al 70 %) caían fuera y `_encajar` los metía con un 3 % de margen: el texto acababa a ~15 px del borde, bajo la barra y los controles del reproductor. En horizontal el margen de arriba y abajo es `HORIZONTAL_MARGEN_Y` (7 %, el de títulos de video); en vertical, el 3 % de siempre. Banco de los 9 estilos en MP4 (videos sintéticos 1080×1920 y 1920×1080): todos salen, duran lo que el video y ninguno toca el borde; el texto más bajo queda a ≥ 7 % del borde. `simular_equipos` (`mp4_horizontal_deja_margen_abajo`) lo vigila.
 
+**Menos trabajo por fotograma (v6.12):** `componer` calcula solo los píxeles de cada texto que pintan algo (`_pixeles`, ~12 %): 9,4 → 3,8 ms por fotograma en 1080×1920 y 25,5 → 9,1 en horizontal, con el MP4 idéntico byte a byte. La conversión a YUV va en los hilos de componer y los fotogramas se leen por adelantado (`adelantados`). En un equipo de 28 hilos el total casi no cambia (manda x264). La voz ya no se suelta al grabar el MP4 (`_soltar_ia_antes_de_colocar`): el siguiente GO la encuentra cargada.
+
 ## go-premiere — GO en Adobe Premiere Pro: el panel CineCaptions coloca video, captions, sonidos y música (v5.78)
 
 **Pedido:** «en Ajustes > General la opción para activar Premiere Pro; cuando se active debe funcionar tal cual como DaVinci Resolve, que coloca todo en el timeline» (2026-11-09).

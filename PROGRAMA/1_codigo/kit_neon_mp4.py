@@ -78,7 +78,7 @@ class _Clip:
         if self.c is None:
             self.c = av.open(str(self.ruta))
             st = self.c.streams.video[0]
-            st.thread_type = 'AUTO'
+            st.codec_context.thread_type = 'AUTO'
             self.it = self.c.decode(st)
         objetivo = int(round((t - self.ini) * self.fps))
         while self.k < objetivo:
@@ -151,7 +151,7 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
     if not piezas:
         raise RuntimeError('no hay captions neón que grabar')
     total = max(dur, max(p['fin'] for p in piezas))
-    carpeta = EP.OG.ruta_larga(EP.CARPETA / hashlib.sha1(f'{video}|{W}x{H}@{fps_f}'.encode('utf-8')).hexdigest()[:10])
+    carpeta = EP.OG.ruta_larga(EP.CARPETA / EP.clave_de_video(video, W, H, fps_f))
     carpeta.mkdir(parents=True, exist_ok=True)
 
     # 1) la placa (con la PRO) en otro hilo mientras Remotion anima los clips
@@ -232,7 +232,7 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
         # render_sin_resolve.fondo_solo_audio y encima los captions neón, como un video de solo voz
         vin = entrada.streams.video[0] if entrada.streams.video else None
         if vin is not None:
-            vin.thread_type = 'AUTO'
+            vin.codec_context.thread_type = 'AUTO'
         try:
             import rotacion_video as RV
             rot = RV.giro(str(base_ruta)) if base_ruta == video and vin is not None else 0
