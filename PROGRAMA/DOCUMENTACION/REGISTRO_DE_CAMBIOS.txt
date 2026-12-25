@@ -12,6 +12,22 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-25 11:42  ·  v6.14  ·  (automático)
+    modificados (16):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/edicion_pro/remotion/runtime/chrome/chrome-headless-shell-win64/debug.log
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/nl.json
+      ~ 2_recursos/locales/pl.json
+      ~ 2_recursos/locales/pt.json
+      … y 4 más
+
 2026-12-25 10:55  ·  v6.14  ·  (automático)
     nuevos (19):
       + 1_codigo/herramientas_dev/buscar_parpadeos.py

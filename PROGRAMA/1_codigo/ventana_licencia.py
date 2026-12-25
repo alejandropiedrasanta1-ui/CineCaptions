@@ -499,8 +499,14 @@ class VentanaLicencia(QDialog):
         self._etiqueta = etiqueta
         self.lbl_tit = etiqueta(tr('Activa tu licencia'), 30, C['texto'], 'extra')
         if vestido.PIEL is not None:                             # (v6.14, «Escenario»: el título, gigante; hasta donde quepa en una línea)
-            px = next((t for t in range(46, 30, -1) if QFontMetricsF(fuente(t, 'extra')).horizontalAdvance(self.lbl_tit.text()) <= 372), 30)
-            self.lbl_tit.setFont(fuente(px, 'extra'))
+            def titulo(texto):                                   # (y otra vez con cada texto: «Prueba CineCaptions gratis» se quedaba con la letra de «Activa tu licencia» y se cortaba)
+                px = next((n for n in range(46, 20, -1) if QFontMetricsF(fuente(n, 'extra')).horizontalAdvance(texto) <= 372), 20)
+                self.lbl_tit.setFont(fuente(px, 'extra'))
+                self.lbl_tit.setText(texto)
+            self._titulo = titulo
+            titulo(self.lbl_tit.text())
+        else:
+            self._titulo = self.lbl_tit.setText
         self.lbl_sub = etiqueta(tr('Pega la clave que llegó a tu correo.'), 14, C['suave'], envolver=True)
         v.addWidget(self.lbl_tit)
         v.addSpacing(6)
@@ -973,7 +979,7 @@ class VentanaLicencia(QDialog):
         self.boton.setEnabled(True)
         self.boton.poner_modo('ok', tr('¡Listo! A crear subtítulos'))
         nombre = (str((datos or {}).get('cliente') or '').strip().split() or [''])[0]
-        self.lbl_tit.setText(tr('¡Licencia activada!'))
+        self._titulo(tr('¡Licencia activada!'))
         self.lbl_sub.setText((tr('¡Bienvenido(a), {nombre}!', nombre=nombre) + ' ' if nombre else '')
                              + tr('Ya puedes crear tus subtítulos.'))
         self.mensaje('✓  ' + tr('CineCaptions quedó activado en esta computadora.'), 'ok')
@@ -985,7 +991,7 @@ class VentanaLicencia(QDialog):
         """La licencia YA está activa: la misma tarjeta con sus datos y «Desactivar este equipo»."""
         self.modo_activa = True
         self.estado, self._t_estado = 'ok', time.monotonic() - 0.2
-        self.lbl_tit.setText(tr('Tu licencia está activa'))
+        self._titulo(tr('Tu licencia está activa'))
         quien = str(datos.get('cliente') or datos.get('correo') or '').strip()
         tienda = licencia.tienda_de(datos)
         self.lbl_sub.setText(tr('A nombre de {quien} · {tienda}', quien=quien, tienda=tienda) if quien
@@ -1026,7 +1032,7 @@ class VentanaLicencia(QDialog):
         """Vuelve al modo «Activa tu licencia» (después de desactivar este equipo)."""
         self.modo_activa = False
         self.estado, self._t_estado = 'normal', time.monotonic()
-        self.lbl_tit.setText(tr('Activa tu licencia'))
+        self._titulo(tr('Activa tu licencia'))
         self.lbl_sub.setText(tr('Pega la clave que llegó a tu correo.'))
         self.txt.setEnabled(True)
         self.txt.clear()
@@ -1045,13 +1051,13 @@ class VentanaLicencia(QDialog):
     def poner_prueba(self):
         """v6.13: la cara de la ventana según la prueba de 3 días: por ofrecer, en marcha o terminada."""
         if prueba_gratis.disponible():
-            self.lbl_tit.setText(tr('Prueba CineCaptions gratis'))
+            self._titulo(tr('Prueba CineCaptions gratis'))
             self.lbl_sub.setText(tr('Úsalo completo durante {n} días, sin pagar nada. ¿Ya lo compraste? Pega aquí tu clave.', n=prueba_gratis.DIAS))
         elif prueba_gratis.vigente():
             self.mensaje(prueba_gratis.texto_quedan(), 'info')
             self.b_salir.setText(tr('Cerrar'))
         elif prueba_gratis.estado()['usada'] and not prueba_gratis.estado()['reloj']:
-            self.lbl_tit.setText(tr('Tu prueba terminó'))
+            self._titulo(tr('Tu prueba terminó'))
             self.lbl_sub.setText(tr('Compra tu licencia para seguir usando CineCaptions. Si ya la tienes, pega aquí tu clave.'))
             for b, _url in self.botones_tienda:                      # comprar, bien a la vista
                 b.setObjectName('btnPrueba')

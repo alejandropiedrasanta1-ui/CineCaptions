@@ -6583,7 +6583,7 @@ def animacion_rota_pasa_a_su_version_ligera():
     panel.conectar_escena(v.escena_go)
     dicho = []
     with parches((ajustes_ui, 'leer_prefs', lambda *a, **k: {'go_estilo': 'plano'}), (go_vivo_proceso, 'PRUEBA', 'rota'), (G, '_ROTAS', {}),
-                 (registro, 'info', lambda m, *a: dicho.append(m))):
+                 (registro, 'info', lambda m, *a: dicho.append(m)), (go_vivo_proceso, '_ARM', {'v': False})):          # (en Windows ARM no hay animación grande)
         esperar(G.elegida() == 'plano', 'no lee la apariencia guardada')
         fondo.show()
         G.montar(v)
@@ -6681,7 +6681,7 @@ def el_proceso_de_la_animacion_se_lanza_al_abrir():
 
         def con(**k):
             prefs.write_text(json.dumps(k), encoding='utf-8')
-            with parches((Path, 'home', classmethod(lambda cls: Path(casa)))):
+            with parches((Path, 'home', classmethod(lambda cls: Path(casa))), (P, '_ARM', {'v': False})):          # (en Windows ARM no hay animación grande)
                 return P._apariencia()
         esperar(con() == 'plano' and con(go_estilo='una-que-no-existe') == 'plano', 'no lanza la de fábrica')
         esperar(con(go_estilo='astrolabio_vivo') == 'astrolabio', 'no lanza la elegida')
