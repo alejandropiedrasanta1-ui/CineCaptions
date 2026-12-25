@@ -12,6 +12,10 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-25 12:40  ·  v6.14  ·  (automático)
+    modificados (1):
+      ~ 1_codigo/ventana_licencia.py
+
 2026-12-25 11:42  ·  v6.14  ·  (automático)
     modificados (16):
       ~ 1_codigo/herramientas_dev/simular_equipos.py
