@@ -51,3 +51,7 @@ CLAUDE.md
 # 2026-12-18 (pedido del usuario): copia en E: de lo que el programa usa del disco C: (modelos, DaVinciSubtitles con licencia y
 # preferencias, memoria de Claude) para que formatear Windows no lo borre. Datos personales y ~7 GB: NUNCA a Git.
 PROGRAMA/8_respaldo_pc/
+
+# La letra Clash Display (ITF Free Font License) puede ir dentro del programa, pero no en un repositorio publico
+PROGRAMA/3_compilar/instalador_piezas/letras.resources
+PROGRAMA/2_recursos/go_vivo/clash.ttf
