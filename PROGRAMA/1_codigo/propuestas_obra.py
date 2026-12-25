@@ -7,6 +7,7 @@ proceso, y así una grabación en segundo plano no toca el programa abierto, se 
     recortar(video, t0, t1, salida)     los segundos de la muestra, en pequeño (el lado corto a 360) y con su sonido. Una sola vez para las tres
     montar(video, palabras, …, d)       captions + Edición PRO + sonido con la decisión `d`, a un MP4 (los mismos motores que GO sin editores)
     capas(video, obra, …)               cada texto, cada motion y cada sonido, sueltos: con ellos ordenar_entrega.entregar arma la carpeta y el proyecto para retocar
+    de_go(archivo, mp4, …)              la elegida, si GO ya la grabó en un MP4: con la edición que dejó guardada (propuestas.guardar_obra) solo faltan sus capas
 
 Se entienden por archivos en el buzón (en el .exe sin consola Python no tiene ni entrada ni salida): `orden.json` es el trabajo, {'modo': 'muestra' | 'entera' | 'adios',
 'n', 'tanda': tanda.json, 'letra', 'salida', …}, y aquí se va añadiendo a `avisos.jsonl` una línea por novedad: {'n', 'p': 0–1, 't': texto} al avanzar, {'n', 'ruta'} en
@@ -181,10 +182,38 @@ def _sonidos(video, palabras, d, cues, plan, idioma, vertical):
     return cues
 
 
+def _manifiesto(trabajo, cues, tipo, idioma, pack):
+    """Los captions donde la PRO los busca: en la carpeta de este montaje, nunca en el manifiesto del GO del usuario."""
+    import archivos_seguros
+    import edicion_pro as EP
+    import edicion_pro_tema5 as T5
+    trabajo.mkdir(parents=True, exist_ok=True)
+    EP.MANIFIESTO = T5.MANIFIESTO = trabajo / 'manifiesto.json'
+    archivos_seguros.escribir_json(trabajo / 'cues.json', {'cues': cues})
+    archivos_seguros.escribir_json(EP.MANIFIESTO, {'tracks': [{'style': 'guion' if tipo == 'guion' else 'kinetic', 'language': idioma, 'data_path': str(trabajo / 'cues.json'), 'plantilla': {'pack': pack}}]})
+
+
+def de_go(archivo, mp4, d, idioma, trabajo):
+    """Lo que devuelve montar(), con el MP4 que ya grabó GO y su edición tal como quedó: las capas salen de ese video y no de otro parecido. None = no vale (se graba entero)."""
+    import pickle
+    try:
+        if not (Path(archivo).is_file() and Path(mp4).is_file()):
+            return None
+        with open(archivo, 'rb') as f:                                        # (lo escribió este mismo programa hace un momento, en su carpeta)
+            g = pickle.load(f)
+        app = types.SimpleNamespace(plantilla_sel=d['estilo'], _go_pack_forzado=None, _kitneon=g['kitneon'], _pro_plan=g['plan'], _efectos_plan=g['efectos'], _director_res=None, _go_sin_resolve=True,
+                                    _go_cues_render=g['cues'], _go_render_estilo=g['estilo'], _words_corregidas=g['palabras'])
+        _manifiesto(Path(trabajo), g['cues'], (g['estilo'] or {}).get('tipo'), idioma, d['estilo'])
+        return {'ok': True, 'ruta': str(mp4), 'obra': {'cues': g['cues'], 'estilo': g['estilo'], 'plan': g['plan'] or {}, 'pro': g['pro'], 'escena': (g['kitneon'] or {}).get('escena'), 'medidas': g['medidas'],
+                                                       'neon': g['neon'], 'app': app, 'd': d, 'emoji_arriba': g['emoji_arriba'], 'de_go': True}}
+    except Exception:
+        _registrar('leer la edición que dejó GO')
+        return None
+
+
 def montar(video, palabras, dur, d, mirada, idioma, salida, trabajo, progreso=None, cancelado=None, fijas=None):
     """Graba el video con la decisión `d`. `trabajo`: carpeta para lo de este montaje. `fijas`: motions ya elegidos (piezas_en). -> {'ok', 'ruta', 'obra', …}; `obra` es
     lo que necesita capas()."""
-    import archivos_seguros
     import edicion_pro as EP
     import edicion_pro_fuera as FUERA
     import edicion_pro_tema5 as T5
@@ -224,9 +253,7 @@ def montar(video, palabras, dur, d, mirada, idioma, salida, trabajo, progreso=No
     with TT.aplicada(d, app):
         avisar(0.02, 'Colocando las palabras…')
         cues = vista_tema.planificar(palabras, {}, pack, est, idioma, fin_video=dur, video=str(video))
-        archivos_seguros.escribir_json(trabajo / 'cues.json', {'cues': cues})
-        archivos_seguros.escribir_json(EP.MANIFIESTO, {'tracks': [{'style': 'guion' if est['tipo'] == 'guion' else 'kinetic', 'language': idioma, 'data_path': str(trabajo / 'cues.json'),
-                                                                   'plantilla': {'pack': pack}}]})
+        _manifiesto(trabajo, cues, est['tipo'], idioma, pack)
         escena = None
         if neon:
             import kit_neon
@@ -373,6 +400,35 @@ def _cortar_capa(mov, tramos, fps):
     return hechos
 
 
+def _sitio_del_caption(pro, t):
+    """Lo que la PRO hizo en el video con el caption que empieza en `t` (edicion_pro_fuera.ajustar): (¿se queda?, ¿pasa por detrás de la persona?, dx, dy en píxeles)."""
+    if pro is None:
+        return True, False, 0.0, 0.0
+    import edicion_pro_fuera as FUERA
+    t += 0.02
+    if any(a <= t < b for a, b in pro.quitar):                                # (ya lo dice un motion, o lo dibuja la propia PRO)
+        return False, False, 0.0, 0.0
+    sube, lado = next(((s, l) for a, b, s, l in pro.mover if a - 0.05 <= t < b), (0.0, 0.0))
+    return True, any(c['z'] == FUERA.PERSONA and c['t0'] - 0.05 <= t < c['t1'] for c in pro.clips), lado, -sube
+
+
+def _corrido(x, y):
+    return [{'t': 0, 'escala': 100, 'x': round(x, 1), 'y': round(y, 1)}] if abs(x) >= 0.5 or abs(y) >= 0.5 else None
+
+
+def _como_en_go(clips, pro, O):
+    """Los motions con alfa, dejando solo los que GO dejó tras su repaso (que puede haberlo hecho la IA que ve) y en el sitio al que los corrió."""
+    salen = []
+    for c in clips:
+        if c['z'] in (O['detras'], O['delante'], O['iconos']) and not c.get('sombra'):
+            suyo = next((x for x in pro.clips if x['z'] == c['z'] and abs(x['t0'] - c['t0']) < 0.05 and x.get('nombre') == c.get('nombre')), None)
+            if suyo is None:
+                continue
+            c = dict(c, dx=suyo.get('dx', 0.0), dy=suyo.get('dy', 0.0))
+        salen.append(c)
+    return salen
+
+
 def _pista(c, O):
     import edicion_pro_fuera as FUERA
     z = c['z']
@@ -389,7 +445,7 @@ def capas(video, obra, dur, trabajo, avisar=None, cancelado=None):
     W, H, fps = med['ancho'], med['alto'], float(med['fps'])
     imagenes, audio = [], []
 
-    def anotar(pista, ruta, nombre, ini, fin, alfa=True, entrada=0.0):
+    def anotar(pista, ruta, nombre, ini, fin, alfa=True, entrada=0.0, mov=None):
         if pista != 'V1' and trabajo not in Path(ruta).parents:               # (al entregar se MUEVE: lo de la caché, que usan las otras propuestas y GO, va con un enlace)
             suyo = trabajo / 'enlaces' / f'{len(imagenes):03d}{Path(ruta).suffix}'
             suyo.parent.mkdir(parents=True, exist_ok=True)
@@ -399,7 +455,7 @@ def capas(video, obra, dur, trabajo, avisar=None, cancelado=None):
             except OSError:
                 shutil.copyfile(ruta, suyo)
             ruta = suyo
-        imagenes.append({'pista': pista, 'archivo': str(ruta), 'nombre': limpio(nombre, 40), 'ini': round(ini, 3), 'fin': round(min(dur, fin), 3), 'entrada': round(entrada, 3), 'alfa': alfa})
+        imagenes.append({'pista': pista, 'archivo': str(ruta), 'nombre': limpio(nombre, 40), 'ini': round(ini, 3), 'fin': round(min(dur, fin), 3), 'entrada': round(entrada, 3), 'alfa': alfa, **({'mov': mov} if mov else {})})
 
     def paso(f, texto, hacer):
         if parar():
@@ -427,18 +483,24 @@ def capas(video, obra, dur, trabajo, avisar=None, cancelado=None):
                 if Path(clip).is_file():
                     anotar('V6' if p['pieza'] == 'neon' else 'V5', clip, str(p.get('motivo') or 'texto').split('«')[-1], p['ini'], p['fin'])
             return
+        sitios = [_sitio_del_caption(obra['pro'], float(c['start'])) for c in obra['cues'] or []]
+        if not any(s[0] for s in sitios):                                     # (los Estilos 5 y 6 dibujan sus captions con la PRO: van en motions())
+            return
         with _con_decision(d, obra['app']):
-            r = RSR.renderizar_capa(str(video), obra['cues'], salida=trabajo / 'textos.mov', estilo=obra['estilo'], cancelado=parar, progreso=lambda f, t='': avisar(0.1 + 0.35 * f, 'Los textos, sueltos'))
+            r = RSR.renderizar_capa(str(video), obra['cues'], salida=trabajo / 'textos.mov', estilo=obra['estilo'], emoji_arriba=obra.get('emoji_arriba', True), cancelado=parar, progreso=lambda f, t='': avisar(0.1 + 0.35 * f, 'Los textos, sueltos'))
         if r.get('cancelado'):
             raise Cortado()
         tramos, nombres = [], {}
         for k, c in enumerate(obra['cues'] or []):
+            if not sitios[k][0]:
+                continue
             ruta = trabajo / 'textos' / f'{k:03d}.mov'
-            nombres[ruta] = _texto(c) or 'texto'
+            nombres[ruta] = (_texto(c) or 'texto', *sitios[k][1:])
             sig = obra['cues'][k + 1]['start'] if k + 1 < len(obra['cues']) else dur
             tramos.append((ruta, max(0.0, c['start'] - 0.1), min(dur, max(c['end'] + 0.35, c['start'] + 0.4), max(sig - 0.1, c['end']))))
         for ruta, a, b in _cortar_capa(r['ruta'], tramos, float(r['fps'])):
-            anotar('V6', ruta, nombres[ruta], a, b)
+            nombre, detras, x, y = nombres[ruta]
+            anotar('V3' if detras else 'V6', ruta, nombre, a, b, mov=_corrido(x, y))      # (la letra que pasa por detrás de la persona, debajo de su recorte: V4)
         Path(r['ruta']).unlink(missing_ok=True)
     paso(0.08, 'Los textos, sueltos', textos)
 
@@ -446,14 +508,17 @@ def capas(video, obra, dur, trabajo, avisar=None, cancelado=None):
         with _con_decision(d, obra['app']):                                   # (con alfa de verdad: el camino de Premiere; lo animado ya está en la caché)
             pro = FUERA.de_go(obra['app'], str(video), med, 'Premiere Pro', None)
         dichos = [(float(p['ini']), str(p.get('motivo') or '').split(':')[0]) for p in obra['plan'].get('piezas') or [] if p.get('pieza') == 'tema']
-        for c in (pro.clips if pro else []):
+        clips = pro.clips if pro else []
+        if obra.get('de_go') and obra['pro'] is not None and not obra['neon']:
+            clips = _como_en_go(clips, obra['pro'], FUERA.ORDEN)
+        for c in clips:
             pista = _pista(c, FUERA.ORDEN)
             if c.get('nombre') == 'MotionTema':                               # («libro», no «MotionTema»: es lo que se busca en la línea de tiempo)
                 c = dict(c, texto=next((q for t, q in dichos if abs(t - c['t0']) < 0.12 and q), '') or c.get('texto'))
             elif c.get('luz') or c['z'] == FUERA.LUZ:
                 c = dict(c, texto='Luz del inicio')
-            if pista != 'V6' and Path(str(c['ruta'])).is_file():
-                anotar(pista, c['ruta'], c.get('texto') or c.get('nombre') or 'motion', c['t0'], c['t1'], entrada=float(c.get('desde') or 0.0))
+            if (pista != 'V6' or not obra['neon']) and Path(str(c['ruta'])).is_file():       # (los captions del Estilo 1 ya están, uno a uno)
+                anotar(pista, c['ruta'], c.get('texto') or c.get('nombre') or 'motion', c['t0'], c['t1'], entrada=float(c.get('desde') or 0.0), mov=_corrido(float(c.get('dx') or 0.0) * W, float(c.get('dy') or 0.0) * H))
     paso(0.5, 'Los motions, sueltos', motions)
 
     def sonido():
@@ -588,18 +653,24 @@ def _hacer(t):
         return {'clip': str(r['ruta']), 'portada': portada, 'segundos': round(time.time() - t0, 1)}
     import ordenar_entrega
     video, dur, faltan = tanda['video'], tanda['duracion'], []
+    r = de_go(t['obra'], t['mp4'], dict(d, mirada=tanda['mirada'] or {}), tanda['idioma'], trabajo) if t.get('obra') and t.get('mp4') else None
+    suya = r is not None                                                      # (el MP4 es el del usuario, al lado de su video: se enlaza, nunca se mueve)
 
-    def entregar(**k):
-        return ordenar_entrega.entregar(tanda['nombre'], letra=t['letra'], corto=d['nombre'], base=t.get('base'), mover=True,                                         credito=str(t.get('credito') or archivos_seguros.leer_json(Path(t['tanda']), {}).get('credito') or ''), **k)      # (leído ahora: puede haberlo escrito mientras se grababa)
-    t['parte'] = 0.75
-    r = montar(video, tanda['palabras'], dur, d, tanda['mirada'], tanda['idioma'], trabajo / 'final.mp4', trabajo, avisar, cortado)
+    def van(f):
+        return (f - 0.76) / 0.24 if suya else f                               # (sin nada que grabar, la barra es la de las capas)
+
+    def entregar(mover=True, **k):
+        return ordenar_entrega.entregar(tanda['nombre'], letra=t['letra'], corto=d['nombre'], base=t.get('base'), mover=mover,                                         credito=str(t.get('credito') or archivos_seguros.leer_json(Path(t['tanda']), {}).get('credito') or ''), **k)      # (leído ahora: puede haberlo escrito mientras se grababa)
+    if r is None:
+        t['parte'] = 0.75
+        r = montar(video, tanda['palabras'], dur, d, tanda['mirada'], tanda['idioma'], trabajo / 'final.mp4', trabajo, avisar, cortado)
     segundo = mejor_segundo(r['obra'], dur)
-    dado = entregar(video=r['ruta'], miniatura=imagen(r['ruta'], segundo, trabajo / 'miniatura.jpg'))
+    dado = entregar(mover=not suya, video=r['ruta'], miniatura=imagen(r['ruta'], segundo, trabajo / 'miniatura.jpg'))
     _decir(ruta=str(dado['video']))                                           # (el video ya está en su carpeta: lo que sigue es para llevarlo en el móvil y retocarlo)
     t['parte'], ultimo['p'] = 1.0, -1.0
     movil = None
     try:
-        avisar(0.77, 'La copia para el móvil')
+        avisar(van(0.77), 'La copia para el móvil')
         movil = para_movil(dado['video'], trabajo / 'movil.mp4')
     except Exception:
         _registrar('la copia para el móvil')
@@ -609,14 +680,14 @@ def _hacer(t):
         if r['obra'].get('montaje'):
             import montaje_obra
             try:
-                ficha = montaje_obra.capas(video, r['obra']['plan'], r['obra'], trabajo, lambda f, x='': avisar(0.8 + 0.14 * f, x), cortado)
+                ficha = montaje_obra.capas(video, r['obra']['plan'], r['obra'], trabajo, lambda f, x='': avisar(van(0.8 + 0.14 * f), x), cortado)
             except Exception:
                 _registrar('las capas del montaje')
                 faltan.append('Las capas para retocar')
         else:
-            ficha, mas = capas(video, r['obra'], dur, trabajo, lambda f, x='': avisar(0.8 + 0.14 * f, x), cortado)
+            ficha, mas = capas(video, r['obra'], dur, trabajo, lambda f, x='': avisar(van(0.8 + 0.14 * f), x), cortado)
             faltan += mas
-    dado = entregar(video=dado['video'], movil=movil, ficha=ficha, avisar=lambda f, x='': avisar(0.94 + 0.06 * f, x))
+    dado = entregar(video=dado['video'], movil=movil, ficha=ficha, avisar=lambda f, x='': avisar(van(0.94 + 0.06 * f), x))
     faltan += [str(x) for x in dado['avisos']]
     shutil.rmtree(trabajo, ignore_errors=True)
     return {'ruta': str(dado['video']), 'carpeta': str(dado['carpeta']), 'faltan': faltan, 'sin': no_cumple(r['obra']), 'segundos': round(time.time() - t0, 1)}

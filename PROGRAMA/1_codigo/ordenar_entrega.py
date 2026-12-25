@@ -298,7 +298,9 @@ def _con_capas(carpeta, lib, ficha, base_nombre, corto, final, mover, avisar, av
                     except Exception as e:
                         avisos.append(f'el video original va tal cual ({e}): {convierte[0]}')
                 if k not in yendo:
-                    yendo[k] = org if carpeta in org.parents else lib.copiar(org, carpeta / (rel + org.suffix.lower()), mover and clave != 'V1')
+                    yendo[k] = org if carpeta in org.parents else lib.copiar(org, carpeta / (rel + org.suffix.lower()))
+                    if mover and clave != 'V1' and carpeta not in org.parents:
+                        gastados.append(org)              # (se quita al final: el mismo archivo puede salir en otro clip)
                 hechos.append(yendo[k])
             c['archivo'] = yendo[k].relative_to(carpeta).as_posix()
             c['nombre'] = _numerado(cuenta[clave], nom) if grupo == 'video' or clave not in SUELTOS else SUELTOS[clave]
@@ -394,10 +396,10 @@ def indice(padre):
         r = []
         if fin:
             r.append(f'mira «1 Video final/{fin[0].name}»')
-        if ed.is_dir() and any(ed.glob('*.drp')):
-            r.append('para retocar: el .drp (DaVinci) o el .xml (Premiere)')
-        elif ed.is_dir() and any(ed.glob('*.xml')):
-            r.append('para retocar en Premiere: el .xml')
+        pre, dav = (next(iter(sorted(ed.glob(q))), None) if ed.is_dir() else None for q in ('*(Premiere).xml', 'Otros formatos/*(DaVinci).xml'))
+        dav = next(iter(sorted(ed.glob('*.drp'))), None) if ed.is_dir() and any(ed.glob('*.drp')) else dav
+        if dav or pre:
+            r.append('para retocar, en «2 Proyecto editable»: ' + ' o '.join(f'«{x.relative_to(ed).as_posix()}» ({n})' for x, n in ((dav, 'DaVinci'), (pre, 'Premiere')) if x))
         return '; '.join(r) or 'en preparación'
     if props:
         t += [f'{len(props)} propuestas terminadas: escoge la que más te guste.' if len(props) > 1 else 'Una propuesta terminada.', '']

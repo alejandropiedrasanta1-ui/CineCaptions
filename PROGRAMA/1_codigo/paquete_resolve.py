@@ -126,12 +126,14 @@ def montar(resolve, P, proyecto, pr=None, exportar=True, avisar=None):
         if not tl:
             dice.append(f"no se importó {L['nombre']}")
             return None
-        for c in raiz.GetClipList():                     # lo que ha traído la base, a su bandeja
+        van, de = {}, {llana(a): p['bandeja'] for p in L['video'] + L['audio'] for a in p['archivos']}
+        for c in raiz.GetClipList():                     # lo que ha traído la base, a su bandeja (de una vez por bandeja: de uno en uno eran 100 s con 38 archivos)
             r = llana(c.GetClipProperty('File Path'))
-            p = next((p for p in L['video'] + L['audio'] if r and r in map(llana, p['archivos'])), None)
-            if p:
-                mp.MoveClips([c], caja(p['bandeja']))
+            if r in de:
+                van.setdefault(de[r], []).append(c)
                 medios[r] = c
+        for b in sorted(van):
+            mp.MoveClips(van[b], caja(b))
         pr.SetCurrentTimeline(tl)
         for i in range(1, len(L['audio']) + 1):
             if i > tl.GetTrackCount('audio'):

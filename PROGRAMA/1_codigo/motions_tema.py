@@ -460,6 +460,7 @@ def planear(voz, idioma='es', perfil=None, mirada=None, duracion=None, densidad=
                 cands.append(dict(e, tema=suyo, peso=4.6 + 1.5 * temas.get(suyo, 0.0), k=1.0, ia=True, comun=False))
     orac = _oraciones(voz)
     cands += _comparan(voz, pl, sorted(cands, key=lambda m: m['t']), orac, _lengua(idioma)) + _pasos(voz, pl, idioma, _lengua(idioma)) + _ruta(voz, pl, idioma) + _presenta(voz, pl, idioma)
+    cands = [m for m in cands if m['objeto'] not in (d.get('evita') or ())]      # (v6.15: lo que ya dibuja otra propuesta: todo_por_ti._completar lo trae si esta se queda corta)
     for m in cands:
         m['p'] = m['peso'] + (1.4 if m['t'] < 4.5 else 0.0) + (0.9 if m['t'] > 0.78 * dur else 0.0) + _de_la_mirada(m, mirada)
     van = []

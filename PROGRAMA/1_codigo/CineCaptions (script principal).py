@@ -10539,9 +10539,13 @@ class SubtitleApp(QWidget):
                     except Exception:
                         registro.excepcion(origen='GO sin Resolve · Tema 1 neón')
                         est['r'] = None
+                van, en_neon = cues, est['r'] is not None
                 if est['r'] is None:
-                    est['r'] = render_sin_resolve.renderizar(video, self._cues_con_sonido_de_biblioteca(cues), progreso=lambda f, t: est.update(f=f, texto=t),
+                    van = self._cues_con_sonido_de_biblioteca(cues)
+                    est['r'] = render_sin_resolve.renderizar(video, van, progreso=lambda f, t: est.update(f=f, texto=t),
                                                              cancelado=parar, emoji_arriba=emoji_arriba, estilo=estilo, pro=pro)
+                if est['r'].get('ok') and 'propuestas' in sys.modules:         # v6.15: «Todo por ti»: de esta edición salen las capas de la elegida
+                    sys.modules['propuestas'].guardar_obra(self, video, van, estilo, plan_pro, pro, med, en_neon, emoji_arriba)
                 if pro and pro.motions and est['r'].get('ok'):         # «Motions completo» tapa todo el video: aquí, su propio MP4 al lado
                     try:
                         otro = edicion_pro_fuera.grabar_motions(pro, video, med['duracion'], est['r']['ruta'])

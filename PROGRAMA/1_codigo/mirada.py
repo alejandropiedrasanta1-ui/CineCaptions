@@ -82,6 +82,29 @@ def en(mirada, t):
     return next((m for m in (mirada or {}).get('momentos') or [] if m['ini'] - 1e-6 <= float(t) < m['fin'] + 1e-6), None)
 
 
+def letreros(mirada, margen=0.1):
+    """[(ini, fin)] de los momentos en que la imagen ya trae texto (un cartel, una captura): ahí la palabra que pasa por detrás se leería encima de otra."""
+    return [(float(m['ini']) - margen, float(m['fin']) + margen) for m in (mirada or {}).get('momentos') or [] if m.get('texto')]
+
+
+def pisa_letrero(mirada, caja, tope=0.15):
+    """¿Esa caja (x0, y0, x1, y1 en fracciones del cuadro) cae sobre algo escrito en la imagen? `mirada['letreros']`: las cajas de textos_imagen, que las ve sin IA ni tarjeta."""
+    area = lambda c: max(0.0, c[2] - c[0]) * max(0.0, c[3] - c[1])
+    for c in (mirada or {}).get('letreros') or []:
+        comun = area((max(c[0], caja[0]), max(c[1], caja[1]), min(c[2], caja[2]), min(c[3], caja[3])))
+        if comun > tope * max(1e-6, min(area(c), area(caja))):
+            return True
+    return False
+
+
+def letrero_detras(mirada, a, z):
+    """¿La palabra que pasara por detrás de la persona entre esos segundos se leería encima de un cartel? Va a la altura de su coronilla."""
+    if any(a < y and x < z for x, y in letreros(mirada)):
+        return True
+    p = (en(mirada, a) or {}).get('persona') if (mirada or {}).get('momentos') else None
+    return pisa_letrero(mirada, (0.1, p[1] - 0.16, 0.9, p[1] + 0.06) if p else (0.1, 0.14, 0.9, 0.40))
+
+
 def silencio(mirada, a, b):
     """¿El tramo [a, b] cae (en su mayor parte) donde la imagen ya lo cuenta todo?"""
     a, b = float(a), max(float(b), float(a) + 1e-3)

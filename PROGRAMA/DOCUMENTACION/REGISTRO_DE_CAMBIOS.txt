@@ -12,6 +12,23 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-25 14:39  ·  v6.14  ·  cambio explicado
+    6.15 · «Todo por ti»: la propuesta elegida se entrega igual que las otras (video, capas, sonidos y proyecto para DaVinci y Premiere, con «Retocar»). Con el MP4 de GO se guardan su edición y salen de ahí las capas; con Resolve o Premiere la graba el taller. B ya no dibuja lo mismo que A; con un cartel en la imagen la palabra no pasa por detrás; «El texto pasa detrás de ti» solo se dice si pasa; el LEEME dice qué abrir en DaVinci, y su proyecto sale siempre (las pistas llenas, juntas).
+    modificados (13):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_tema5.py
+      ~ 1_codigo/herramientas_dev/casos_todo.py
+      ~ 1_codigo/mirada.py
+      ~ 1_codigo/motions_tema.py
+      ~ 1_codigo/ordenar_entrega.py
+      ~ 1_codigo/paquete_editable.py
+      ~ 1_codigo/paquete_resolve.py
+      ~ 1_codigo/propuestas.py
+      ~ 1_codigo/propuestas_obra.py
+      ~ 1_codigo/todo_por_ti.py
+      … y 1 más
+
 2026-12-25 12:40  ·  v6.14  ·  (automático)
     modificados (1):
       ~ 1_codigo/ventana_licencia.py

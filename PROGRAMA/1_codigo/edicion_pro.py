@@ -1687,6 +1687,7 @@ DETRAS_ALTO_MIN = 0.3                 # la persona ocupa al menos esto del alto
 DETRAS_QUIETA = {False: (0.05, 0.08), True: (0.10, 0.12)}       # lo que puede moverse su cabeza (alto, ancho) en el caption; True = marcado
 RADIO_MARCA_DETRAS_S = 2.5            # una marca que no puede va al caption más cercano que sí, hasta esto
 MOTIVOS_DETRAS = {
+    'letrero': 'la imagen ya trae texto ahí (un cartel)',
     'sin_captions': 'ahí no hay captions (no se habla)',
     'corte': 'cambia de toma a mitad del caption',
     'sin_persona': 'no se ve a ninguna persona',
@@ -1979,7 +1980,7 @@ def _detras_bloque(b, info, video, W, H, cfg, a_cuadro, cortes, forzado, posicio
 
 
 def _captions_detras(info, video, fps, ocupado, densidad, decir, preferidos=(), W=1080, H=1920, intensidad=None, bloques=None, a_cuadro=None,
-                     marcas=None, cortes=None, motivos=None, vetado=None):
+                     marcas=None, cortes=None, motivos=None, vetado=None, mirada=None):
     """Qué bloques de captions van DETRÁS de la persona y cuánto suben. Un bloque vale si la persona es grande, su cabeza no se sale por arriba,
     está quieta en todo el bloque (misma toma), la pila le cae encima en horizontal y no hay otro gráfico ni B-roll en ese momento. La pila sube (o
     baja) hasta que su borde de abajo queda un poco por debajo de la coronilla: la cabeza tapa la parte de abajo de la palabra grande y el resto se lee.
@@ -2015,7 +2016,15 @@ def _captions_detras(info, video, fps, ocupado, densidad, decir, preferidos=(), 
         # recuadro con su cabeza encima del destello (Tema 3, una marca llevada al caption de 0,0 s «lo más cerca donde queda bien»)
         if any(bloques[k]['ini'] < v1 and v0 < bloques[k]['fin'] for v0, v1 in vetado or []):
             return None, MOTIVOS_DETRAS['intro']
-        return _detras_bloque(bloques[k], info, video, W, H, cfg, a_cuadro, cortes_t, forzado, posicion=posicion)
+        e, motivo = _detras_bloque(bloques[k], info, video, W, H, cfg, a_cuadro, cortes_t, forzado, posicion=posicion)
+        if e is not None and mirada and not forzado:                      # v6.15: con un cartel ahí, dos textos uno encima de otro (lo marcado a mano, donde se marcó)
+            import mirada as MI
+            izq, der = e.get('letras') or (min(e['xs']) - 0.1, max(e['xs']) + 0.1)      # (`xs`: el centro de cada palabra)
+            dx = float(e.get('mover') or 0.0)
+            caja = (izq + dx, e['arriba'] - e['subir'], der + dx, e['abajo'] - e['subir'])
+            if any(e['ini'] < z and a < e['fin'] for a, z in MI.letreros(mirada)) or MI.pisa_letrero(mirada, caja):
+                return None, MOTIVOS_DETRAS['letrero']
+        return e, motivo
 
     # v5.27: las marcas del usuario primero. Si su caption no puede ir detrás, el más cercano que sí (a ±RADIO_MARCA_DETRAS_S de la marca):
     # «lo más cerca donde queda bien»; y el Registro dice el motivo CONCRETO (antes, uno genérico para todo)
@@ -3120,7 +3129,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                                           preferidos=[tuple(x) for x in plan.get('detras_pref') or []], W=W, H=H,
                                           intensidad=intensidad_detras(op), bloques=bloques_tema, a_cuadro=a_cuadro,
                                           marcas=_marca(plan, 'detras'), cortes=plan.get('_cortes'), motivos=motivos_detras,
-                                          vetado=vetado)
+                                          vetado=vetado, mirada=op.get('_mirada'))
         except Exception:
             try:                                 # (v5.27: antes se callaba y las marcas «no hacían nada» sin decir por qué)
                 import registro
@@ -3506,6 +3515,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                         mover.append(m)
             except Exception:
                 pass
+    plan['_detras_van'] = len(encima)                                  # (v6.15: propuestas: «El texto pasa detrás de ti» solo se dice si pasa)
     if motivos_detras is not None and not encima:
         _avisar_sin_detras(motivos_detras, quitados=bool(tramos))
     if 'mc' in hilos_fondo:                                        # v5.5.8: «Motions completo», encima de todo (v5.5.9: se hacía en paralelo)

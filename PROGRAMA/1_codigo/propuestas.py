@@ -12,7 +12,8 @@ PARA LA PANTALLA (nada de esto espera ni toca Qt: se puede llamar desde la inter
                      'muestra': {'estado', 'progreso', 'texto', 'portada', 'clip', 'error'},        portada y clip: rutas, en cuanto existen
                      'video':   {'estado', 'progreso', 'texto', 'ruta', 'carpeta', 'faltan', 'error'}}]}
                  fase: 'analizando' → 'muestras' → 'grabando' → 'listas' | 'cancelada' | 'error'
-                 estado de una muestra o un video: 'espera' | 'grabando' | 'lista' | 'fallo' | 'cancelada' | 'editor' (la puso GO en Resolve o Premiere) | 'no' (no se pide)
+                 estado de una muestra o un video: 'espera' | 'grabando' | 'lista' | 'fallo' | 'cancelada' | 'editor' (la está poniendo GO, o la puso en Resolve con el timeline abierto: no hay archivo que
+                 grabar) | 'no' (no se pide)
     s.al_cambiar = f        se llama (desde un HILO) con cada cambio: la pantalla lo pasa a su cola y lee estado()
     s.elegir('B')           esa va primero en la cola y es la que usa el GO; las otras quedan guardadas. Se puede cambiar de idea cuando se quiera
     s.otras()               otras tres distintas, sin volver a analizar (los videos ya grabados de la tanda de antes no se borran)
@@ -23,7 +24,8 @@ PARA LA PANTALLA (nada de esto espera ni toca Qt: se puede llamar desde la inter
 
 CON GO (todo_por_ti.en_go → para_go): con las palabras recién oídas se deciden las tres; si hay pantalla (`PANTALLA`, una función que recibe la Sesion y devuelve True
 si va a preguntar) GO espera a que se elija; sin ella sigue con la A. El GO hace la elegida con su camino de siempre (Resolve, Premiere o MP4) y la cola calla mientras
-tanto; al acabar (al_acabar_go) graba las que falten. Un GO cancelado deja la cola en pausa: seguir() la despierta.
+tanto; al acabar (al_acabar_go) la elegida pasa la primera por el mismo taller que las otras, para que en su carpeta estén las mismas piezas: con el MP4 de GO solo se sacan
+sus capas (guardar_obra); si GO la puso en Resolve o Premiere, se graba entera. Un GO cancelado deja la cola en pausa: seguir() la despierta.
 
 UNA grabación a la vez, con prioridad baja; las muestras, de dos en dos si el equipo puede. Todo lo que se sabe está en disco (~/DaVinciSubtitles/propuestas/
 <firma>/tanda.json): si el programa se cierra a mitad, al_abrir() sigue por el video que tocaba, con lo ya animado en la caché (solo se repite grabar el MP4).
@@ -434,7 +436,7 @@ class Sesion:
         se_ve, entero = bool(MI._fuentes(t['video'])), MI._con_imagen(t['video'])       # (el audio del timeline abierto: muestras sí; el video entero lo monta GO en Resolve)
         t['carpeta'] = str(ordenar_entrega.raiz(_base()) / ordenar_entrega.nombre_limpio(t['nombre']))
         t['propuestas'] = [dict({k: v for k, v in d.items() if k != 'mirada'}, muestra=dict(VACIO, estado='espera' if se_ve else 'no', portada='', clip=''),
-                                video=dict(VACIO, estado='espera' if entero else 'no', ruta='', carpeta='', faltan=[])) for d in ds]
+                                video=dict(VACIO, estado='espera' if entero else 'no', graba=entero, ruta='', carpeta='', faltan=[])) for d in ds]
         t.update(fase='muestras', texto='')
         self._guardar()
         self._avisar()
@@ -736,7 +738,7 @@ def _grabar(e):
             e.obrero = obrero
             if e.cortado:                                                     # (la cortaron mientras se abría el taller)
                 _matar_aparte(obrero)
-        return obrero.hacer({'modo': 'entera', 'tanda': str(s.casa / 'tanda.json'), 'letra': e.p['letra'], 'base': _base(), 'capas': _pref(PREF_CAPAS, True) is not False},
+        return obrero.hacer({'modo': 'entera', 'tanda': str(s.casa / 'tanda.json'), 'letra': e.p['letra'], 'base': _base(), 'capas': _pref(PREF_CAPAS, True) is not False, **(v.get('de_go') or {})},
                             lambda x: s._avance(v, x) if e.mio() else None)
     finally:
         obrero.despedir()
@@ -747,9 +749,15 @@ def _anotar(e, r):
     p, v = e.p, e.p['video']
     _quitar_turno(v)
     if r.get('ok'):
-        v.update(estado='lista', progreso=1.0, texto='', ruta=r['ruta'], carpeta=r['carpeta'], faltan=r.get('faltan') or [], segundos=r.get('segundos'))
-        p['motivos'] = [m for m in p.get('motivos') or [] if m[0] not in (r.get('sin') or [])]               # (lo que al final no cupo no se promete)
+        v.update(estado='lista', progreso=1.0, texto='', ruta=r['ruta'], carpeta=r['carpeta'], faltan=r.get('faltan') or [], segundos=r.get('segundos'), entregada=True)
+        de_go = v.pop('de_go', None)
+        if de_go:
+            Path(de_go['obra']).unlink(missing_ok=True)
+        _no_prometer(p, r.get('sin'))
         _contar(f"Propuesta {p['letra']} ({p['nombre']}) lista: {r['ruta']}" + (f". Sin esto: {'; '.join(r['faltan'])}" if r.get('faltan') else ''))
+    elif v.get('de_go') and not e.cortado and not r.get('sin_memoria'):       # (las capas del video de GO no salieron: se graba entera, como las otras)
+        v.pop('de_go')
+        v.update(VACIO, intentos=0)
     elif e.cortado:                                                           # (la cortó elegir() o GO: vuelve a la cola)
         v.update(VACIO)
     elif r.get('sin_memoria') and v.get('cortes', 0) < 5:
@@ -759,6 +767,12 @@ def _anotar(e, r):
         v.update(VACIO, intentos=v.get('intentos', 0) + 1)
     else:
         v.update(estado='fallo', error=r.get('error') or '')
+
+
+def _no_prometer(p, claves):
+    """(con el cerrojo) Lo que al final no cupo en ese video no se le promete al usuario."""
+    if claves:
+        p['motivos'] = [m for m in p.get('motivos') or [] if m[0] not in claves]
 
 
 def _orden(buzon):
@@ -893,6 +907,8 @@ def para_go(app, video, palabras, idioma, decir, destino):
         s.datos['usada'] = True
         v = s._de(d['letra'])['video']
         _quitar_turno(v)
+        v.setdefault('graba', v['estado'] != 'no' and Path(s.datos['video']).suffix.lower() != '.wav')      # (una tanda guardada por la 6.14 no lo trae)
+        v.pop('de_go', None)
         v.update(estado='editor' if destino != 'mp4' else 'grabando', texto='')
         s._guardar()
     app._propuestas_go = (s, d['letra'], destino)
@@ -913,48 +929,59 @@ def ceder():
             _COLA['tarea'].cortar()
 
 
+def guardar_obra(app, video, cues, estilo, plan, pro, medidas, neon=False, emoji_arriba=True):
+    """(hilo que graba el MP4 de GO, con el video ya hecho) Su edición tal como quedó, en la carpeta de la tanda: de ella salen las capas de la elegida, sin grabarla otra
+    vez ni que se diferencien de lo que el usuario ya tiene. Sin «Todo por ti», nada. Si no se puede guardar, el taller la graba entera."""
+    s, letra, _destino = getattr(app, '_propuestas_go', None) or (None, '', '')
+    app._obra_go = None
+    if s is None or getattr(app, '_recorte', None):
+        return
+    try:
+        import pickle
+        import propuestas_obra as OBRA
+        d = s.decision(letra)
+        efectos = getattr(app, '_efectos_plan', None)
+        if hasattr(app, '_con_efectos_a_mano'):
+            efectos = app._con_efectos_a_mano(efectos, str(video))
+        datos = pickle.dumps({'cues': cues, 'estilo': estilo, 'plan': plan, 'pro': pro, 'medidas': medidas, 'neon': bool(neon), 'emoji_arriba': emoji_arriba, 'efectos': efectos,
+                              'kitneon': getattr(app, '_kitneon', None), 'palabras': getattr(app, '_words_corregidas', None)})
+        ruta = _carpeta(s.casa) / f'obra_{letra}.bin'
+        ruta.write_bytes(datos)
+        app._obra_go = {'obra': str(ruta), 'sin': OBRA.no_cumple({'pro': pro, 'd': d, 'neon': bool(neon)})}
+    except Exception:
+        _registrar('guardar la edición de GO')
+
+
 def al_acabar_go(app, ok, cancelado=False, mp4=''):
-    """GO terminó (todo_por_ti.terminar). La elegida ya está hecha; las otras dos, a la cola. Con un MP4, el suyo va también a su carpeta."""
-    s, letra, destino = getattr(app, '_propuestas_go', None) or (None, '', '')
-    app._propuestas_go = None
+    """GO terminó (todo_por_ti.terminar). A la cola: primero la elegida, para que su carpeta quede como las otras (video, capas, sonidos y proyecto), y luego las que falten."""
+    s, letra, _destino = getattr(app, '_propuestas_go', None) or (None, '', '')
+    obra, app._propuestas_go, app._obra_go = getattr(app, '_obra_go', None) or {}, None, None
     if s is None:
         with _CERROJO:
             _COLA['cedida'] = False
         _despertar()
         return
     corregidas = getattr(app, '_words_corregidas', None)
-    recoge = bool(ok and mp4 and Path(mp4).is_file())
+    hecho = str(mp4) if ok and mp4 and Path(mp4).is_file() else ''
     with _CERROJO:
-        v = s._de(letra)['video']
-        if corregidas and not getattr(app, '_recorte', None) and all('start' in p and 'end' in p for p in corregidas):       # (la ortografía que arregló la IA, también en las otras dos)
-            s.datos['palabras'] = [{k: p[k] for k in ('word', 'start', 'end') if k in p} for p in corregidas]
-        if not ok or (v['estado'] == 'grabando' and not recoge):              # (con su MP4 hecho sigue siendo de GO hasta que _recoger lo guarde: la cola no lo repite)
-            v.update(VACIO)
+        p = s._de(letra)
+        v = p['video']
+        if corregidas and not getattr(app, '_recorte', None) and all('start' in w and 'end' in w for w in corregidas):       # (la ortografía que arregló la IA, también en las que se graban ahora)
+            s.datos['palabras'] = [{k: w[k] for k in ('word', 'start', 'end') if k in w} for w in corregidas]
+        if ok:
+            _no_prometer(p, obra.get('sin') or (['detras'] if (getattr(app, '_pro_plan', None) or {}).get('_detras_van') == 0 else []))
+        if v.get('entregada') and Path(v.get('ruta') or '').is_file():        # (otro GO de una que ya estaba en su carpeta, entera)
+            v.update(VACIO, estado='lista', progreso=1.0)
+        elif v.get('graba', True):
+            v.update(VACIO, intentos=0, cortes=0)
+            if hecho and obra.get('obra'):
+                v['de_go'] = {'obra': obra['obra'], 'mp4': hecho}
+        elif not ok:
+            v.update(VACIO, estado='no')
         s.datos['parada'] = bool(cancelado)
         s.datos['fase'] = 'grabando'
         _COLA['cedida'] = False
         s._guardar()
-    if recoge:
-        threading.Thread(target=_recoger, args=(s, letra, mp4), daemon=True, name='propuesta-de-go').start()
-    elif not cancelado:
-        _despertar()
-
-
-def _recoger(s, letra, mp4):
-    """El MP4 que hizo GO es el video de esa propuesta: se enlaza en su carpeta, con el que ya tiene el usuario al lado del original."""
-    try:
-        import ordenar_entrega
-        import propuestas_obra as OBRA
-        t, p = s.datos, s._de(letra)
-        _carpeta(s.casa)
-        r = ordenar_entrega.entregar(t['nombre'], mp4, letra=letra, corto=p['nombre'], base=_base(), credito=t.get('credito') or '', miniatura=OBRA.imagen(mp4, t['tramo'][0] + 2.0, s.casa / 'miniatura.jpg'),
-                                     movil=OBRA.para_movil(mp4, s.casa / 'movil.mp4'))
-        with _CERROJO:
-            p['video'].update(estado='lista', progreso=1.0, ruta=str(r['video']), carpeta=str(r['carpeta']), faltan=['Las capas para retocar: esta la grabó GO'])
-            s._guardar()
-    except Exception:
-        _registrar('guardar el video de GO en su carpeta')
-        with _CERROJO:
-            s._de(letra)['video'].update(VACIO)
     s._avisar()
-    _despertar()
+    if not cancelado:
+        _despertar()

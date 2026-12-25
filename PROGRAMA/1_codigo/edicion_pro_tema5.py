@@ -568,6 +568,8 @@ def planificar(plan, vertical=True, densidad='media', video='', det_de=None, fot
 
     # --- 3) los captions: uno por bloque; sobre una escena cambian de sitio (y de tinta en el papel); de vez en cuando la clave va DETRÁS
     ultimo_detras = -99.0
+    import mirada
+    vista = (plan.get('opciones') or {}).get('_mirada') or {}         # v6.15: (con un cartel detrás de la cabeza, la clave no pasa por detrás)
     for nb, b in enumerate(bl):
         a, z = b['ini'], b['fin']
         esc = next((e for e in escenas if e['ini'] < z - 0.25 and a + 0.25 < e['fin']), None)
@@ -584,7 +586,7 @@ def planificar(plan, vertical=True, densidad='media', video='', det_de=None, fot
             ps = [dict(w, clave=False) for w in ps]                        # la cifra ya está en la escena: el caption no la repite en grande
             claves = []
         fuerte = any(_plegar(w['texto']) in ENFASIS or re.search(r'\d', w['texto']) for w in claves) or nb == 0
-        if (esc is None and not enc and fuerte and claves and sum(len(w['texto']) for w in claves) >= 5 and libre(a, z)
+        if (esc is None and not enc and fuerte and claves and sum(len(w['texto']) for w in claves) >= 5 and libre(a, z) and not mirada.letrero_detras(vista, a, z)
                 and (nb == 0 or a - ultimo_detras >= CADA_DETRAS) and z - a >= 0.9):
             ultimo_detras = a
             piezas.append({'pieza': 'subtitulo', 'remotion': 'Subtitulo', 'capa': 'detras', 'persona': True, 'ajustar': True, 'ini': a, 'fin': z,

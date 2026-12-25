@@ -4,7 +4,8 @@
   · `Estilo N (Premiere).xml`    Final Cut Pro 7 XML (xmeml 5), como lo escribe Premiere
   · `Estilo N (DaVinci).drp`     el proyecto de DaVinci: lo hace `paquete_resolve.py` dentro del programa
   · `Subtitulos.srt` y `LEEME.txt` (cinco líneas)
-  · `Otros formatos/`            el .drt y, si el estilo no pasa de CAPAS_XML clips de imagen, el XML para DaVinci (cada sonido en UNA pista estéreo:
+  · `Otros formatos/`            el .drt y el XML para DaVinci: con más de CAPAS_XML clips de imagen, las pistas más llenas van juntas en un clip cada una
+                                 (`3 Capas/Juntas/`), que si no lo cuelga (cada sonido en UNA pista estéreo:
                                  el de Premiere le sale en dos mono) y el de los textos como títulos
 `comprobar(carpeta)` mira que no falte nada y que las capas, sumadas, den el vídeo final. No abre ningún programa ni toca los vídeos.
 
@@ -232,7 +233,10 @@ def planear(carpeta, datos=None):
     def med(rel):
         if rel not in medidas:
             r = carpeta / rel
-            medidas[rel] = medir(r) if r.is_file() else None
+            try:
+                medidas[rel] = medir(r) if r.is_file() else None
+            except Exception:                             # (un archivo roto: se dice y el resto del proyecto sale)
+                medidas[rel] = None
         return medidas[rel]
 
     def clips(lista, clave, color, audio):
@@ -242,7 +246,7 @@ def planear(carpeta, datos=None):
                 continue
             m = med(c['archivo'])
             if m is None:
-                avisos.append(f"falta el archivo {c['archivo']}")
+                avisos.append(f"falta el archivo o no se puede leer: {c['archivo']}")
                 continue
             i, f = cuadro(c['ini'], fps), cuadro(c['fin'], fps)
             f = ultimo if ultimo and 0 < f - ultimo <= 3 else f
@@ -540,6 +544,75 @@ def _con_textos(plan):
     return nuevo
 
 
+JUNTAS = '3 Capas/Juntas'
+
+
+def _juntar(clips, salida, fps, dur):
+    """Los clips de una pista (ProRes con transparencia, a tamaño completo) en uno solo de `dur` cuadros, SIN recomprimir: sus cuadros tal cual y, entre medias, uno transparente."""
+    import av
+    import render_sin_resolve as RSR
+    import numpy as np
+    huecos, forma = [], None
+    with av.open(str(salida), 'w', format='mov') as s:
+        o = None
+
+        def poner(datos, k):
+            p = av.Packet(datos)
+            p.stream, p.time_base, p.pts, p.dts, p.duration, p.is_keyframe = o, o.time_base, k * paso, k * paso, paso, True
+            s.mux(p)
+        k = 0
+        for c in sorted(clips, key=lambda c: c.ini):
+            with av.open(str(c.ruta)) as e:
+                v = e.streams.video[0]
+                esta = (v.codec_context.name, v.codec_context.codec_tag, v.codec_context.width, v.codec_context.height, v.codec_context.pix_fmt)
+                if forma is None:
+                    if esta[0] != 'prores' or v.codec_context.pix_fmt not in ('yuva444p10le', 'yuva444p12le'):
+                        raise ValueError(f'{Path(c.ruta).name}: no es ProRes con transparencia')
+                    forma = esta
+                    o = s.add_stream_from_template(v)
+                    o.time_base = v.time_base
+                    paso = int(round(1 / (v.average_rate * v.time_base)))
+                    with av.open(str(salida) + '.hueco.mov', 'w', format='mov') as h:      # (un cuadro transparente, hecho una vez)
+                        vs, _n, pix = RSR._abrir_codificador_alfa(h, v.average_rate, v.codec_context.width, v.codec_context.height)
+                        nada = np.zeros((v.codec_context.height, v.codec_context.width, 4), np.uint8)
+                        huecos = [bytes(p) for p in vs.encode(RSR._cuadro_yuva10(RSR.planos_yuva10(nada), v.codec_context.width, v.codec_context.height)) + vs.encode(None)]
+                elif esta != forma:
+                    raise ValueError(f'{Path(c.ruta).name}: no es como los demás de su pista')
+                suyos = [bytes(p) for p in e.demux(v) if p.dts is not None][c.ent:c.ent + c.fin - c.ini]
+            if c.ini < k:
+                raise ValueError('dos clips a la vez en la misma pista')
+            for k in range(k, c.ini):
+                poner(huecos[0], k)
+            for j, datos in enumerate(suyos):
+                poner(datos, c.ini + j)
+            k = c.ini + len(suyos)
+        for k in range(k, dur):
+            poner(huecos[0], k)
+    Path(str(salida) + '.hueco.mov').unlink(missing_ok=True)
+
+
+def _con_juntas(plan, carpeta, lib):
+    """El plan para el XML de DaVinci cuando hay demasiados clips: las pistas más llenas (los textos, antes que nada), cada una en un clip; sus piezas siguen sueltas en 3 Capas. None si
+    ni así cabe. → (plan, archivos nuevos)"""
+    nuevo, hechos = dict(plan, video=list(plan['video'])), []
+    cuantos = lambda: sum(len(cs) for _, _, cs, clave, _ in nuevo['video'] if clave != 'REF')
+    orden = sorted((i for i, (_, _, cs, clave, _) in enumerate(plan['video']) if clave not in ('REF', 'V1') and len(cs) > 1), key=lambda i: (plan['video'][i][3] != 'V6', -len(plan['video'][i][2])))
+    for i in orden:
+        if cuantos() <= CAPAS_XML:
+            break
+        nom, color, cs, clave, ref = plan['video'][i]
+        if any(c.mov and any((p['escala'], p['x'], p['y']) != (100, 0, 0) for p in c.mov) or c.modo != 'normal' or c.opaco < 100 or not c.activo for c in cs):
+            continue                                        # (lo que lleva su propio sitio o su mezcla se queda suelto)
+        try:
+            r = lib.guardar_con(carpeta / JUNTAS / f'{nom}.mov', lambda t: _juntar(cs, t, plan['fps'], plan['dur']))
+        except Exception as e:
+            plan['avisos'].append(f'la pista {nom} no se pudo juntar: {e}')
+            continue
+        hechos.append(r)
+        nuevo['video'][i] = (nom, color, [Clip(nombre=f'{nom} (todos)', ruta=Path(r), med=medir(r), ini=0, fin=plan['dur'], ent=0, alfa=True, mov=[], db=0, modo='normal', opaco=100, color=color, activo=True)], clave, ref)
+    return (nuevo, hechos) if cuantos() <= CAPAS_XML else (None, hechos)
+
+
 def srt(textos):
     def s(t):
         ms = int(round(float(t) * 1000))
@@ -566,15 +639,23 @@ def crear(carpeta, datos=None, notas=None, credito=None):
     hechos = [lib.escribir(d / f'{nombre} (Premiere).xml', _Xml(plan).todo(nombre))]
     suyos = [d / OTROS / f'{nombre} (DaVinci).xml', d / OTROS / f'{nombre} (DaVinci, textos editables).xml']
     con = _con_textos(plan)
-    if sum(len(cs) for _, _, cs, clave, _ in plan['video'] if clave != 'REF') <= CAPAS_XML:
-        hechos.append(lib.escribir(suyos[0], _Xml(plan, True).todo(nombre)))
-        if con:
+    entero, juntas, hay_drp = plan, [], (d / f'{nombre} (DaVinci).drp').is_file()
+    if sum(len(cs) for _, _, cs, clave, _ in plan['video'] if clave != 'REF') > CAPAS_XML:
+        entero, juntas = (None, []) if hay_drp else _con_juntas(plan, carpeta, lib)      # (con su .drp ya hecho, no hace falta)
+        hechos += juntas
+    if entero is not None:
+        hechos.append(lib.escribir(suyos[0], _Xml(entero, True).todo(nombre)))
+        if juntas:
+            lib.quitar(suyos[1])
+        elif con:
             hechos.append(lib.escribir(suyos[1], _Xml(con, True).todo(f'{nombre} (textos editables)')))
     else:
         for f in suyos:                                 # (demasiadas capas: que nadie abra uno que puede colgar DaVinci)
             lib.quitar(f)
     if con:
         hechos.append(lib.escribir(d / 'Subtitulos.srt', '\ufeff' + srt(datos['textos'])))
+    if juntas:
+        notas = [*notas, 'En DaVinci, cada pista con muchas piezas entra como un solo clip (con más de 30 se cuelga). Para tocar una: corta ahí el clip y pon encima la suelta, de «3 Capas».']
     hechos.append(lib.escribir(d / 'LEEME.txt', leeme(nombre, d, notas, credito)))
     lib.guardar()
     return {'archivos': hechos, 'avisos': plan['avisos'], 'plan': plan}
@@ -611,7 +692,7 @@ def leeme(nombre, d, notas=(), credito=''):
     elif otro.is_file():
         dav = f'Archivo > Importar > Línea de tiempo > «{OTROS}/{otro.name}».'
     else:
-        dav = 'su proyecto (.drp) todavía no está hecho.'
+        dav = 'lleva demasiadas piezas para entrar de una vez. Arrastra a la línea de tiempo el video original y, encima, lo que quieras cambiar (3 Capas y 4 Sonido).'
     t = [f'DaVinci Resolve: {dav}', f'Premiere Pro: Archivo > Importar > «{nombre} (Premiere).xml».',
          'Cambiar algo: cada plano y cada sonido es un clip con su nombre, en su pista. Bórralo, apágalo o pon el tuyo encima.',
          'Cambiar un texto: apaga su clip en la pista Textos y arrastra «Subtitulos.srt» a la línea de tiempo; ahí se escribe encima.',

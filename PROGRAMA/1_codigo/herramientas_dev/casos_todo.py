@@ -583,7 +583,7 @@ def go_usa_la_elegida_y_las_otras_dos_se_graban_al_acabar():
             return types.SimpleNamespace(plantilla_sel='VIRAL', _go_pack_forzado=None, _go_sin_resolve=False, _punto_control_go=lambda: None, _sfx_ninguno=False, _vig_nombre=None, _recorte=None,
                                          _words_corregidas=[dict(p, word=p['word'].upper()) for p in ps], msg_queue=types.SimpleNamespace(put=lambda x: None))
         with parches((MI, 'mirar', lambda *a, **k: {}), (MI, '_con_imagen', lambda v: True), (MI, '_fuentes', lambda v: [(0.0, 1e9, str(v), 0.0)]), (TT, '_medidas', lambda v: (1080, 1920, 20.0)),
-                     (P, '_a_la_vez', lambda n: 1), (P, '_recoger', lambda s, letra, mp4: s._de(letra)['video'].update(estado='lista', ruta=mp4) or P._despertar())):
+                     (P, '_a_la_vez', lambda n: 1)):
             T.pedidos, T.espera = [], None
             a = app()
             esperar(TT.en_go(a, video, ps, 'es') is True and TT.en_marcha()['letra'] == 'A' and a.plantilla_sel == TT.en_marcha()['estilo'], f'{TT.en_marcha()}')
@@ -592,8 +592,8 @@ def go_usa_la_elegida_y_las_otras_dos_se_graban_al_acabar():
             TT.fin_de_go(a, True, False)
             s = P.abierta(video)
             esperar(a.plantilla_sel == 'VIRAL' and _hasta_que(lambda: s.estado()['fase'] == 'listas'), f'{s.estado()}')
-            esperar([x[:2] for x in T.pedidos] == [('entera', 'B'), ('entera', 'C')] and s.estado()['propuestas'][0]['video']['estado'] == 'editor', f'{T.pedidos}')
-            esperar(s.datos['palabras'][0]['word'] == ps[0]['word'].upper(), 'las otras dos llevan la ortografía ya corregida')
+            esperar([x[:2] for x in T.pedidos] == [('entera', 'A'), ('entera', 'B'), ('entera', 'C')] and s.estado()['propuestas'][0]['video']['estado'] == 'lista', f'la elegida, la primera y también con su carpeta: {T.pedidos}')
+            esperar(s.datos['palabras'][0]['word'] == ps[0]['word'].upper(), 'las tres llevan la ortografía ya corregida')
             # el usuario prefiere la B: el siguiente GO la pone, sin volver a pensar
             s.elegir('B')
             with parches((TT, 'proponer', lambda *a, **k: esperar(False, 'volvió a analizar'))):
@@ -602,7 +602,7 @@ def go_usa_la_elegida_y_las_otras_dos_se_graban_al_acabar():
             esperar(TT.en_marcha()['letra'] == 'B', f"{TT.en_marcha()['letra']}")
             TT.fin_de_go(a, True, False)
             esperar(_hasta_que(lambda: s.estado()['fase'] == 'listas' and P._COLA['hilo'] is None), f'{s.estado()}')
-            # con pantalla: espera; y con MP4, el video de GO es el de esa propuesta
+            # con pantalla: espera; y con MP4, la elegida también pasa la primera por el taller
             T.pedidos, T.espera, a = [], threading.Event(), app()
             a._go_sin_resolve = True
             corte = (OBRA, 'recortar', lambda v, a_, b_, sal, corto=360: pathlib.Path(sal).write_bytes(b'x'))
@@ -615,7 +615,7 @@ def go_usa_la_elegida_y_las_otras_dos_se_graban_al_acabar():
             hechos = len(T.pedidos)
             TT.fin_de_go(a, True, False)
             s = P.abierta(video)
-            esperar(_hasta_que(lambda: s.estado()['fase'] == 'listas') and [x[1] for x in T.pedidos[hechos:]] == ['A', 'B'] and not any(x[:2] == ('entera', 'C') for x in T.pedidos) and s._de('C')['video']['ruta'] == str(video), f'{T.pedidos} {s.estado()}')
+            esperar(_hasta_que(lambda: s.estado()['fase'] == 'listas') and [x[1] for x in T.pedidos[hechos:]] == ['C', 'A', 'B'] and s._de('C')['video']['estado'] == 'lista', f'{T.pedidos} {s.estado()}')
             esperar(_hasta_que(lambda: P._COLA['hilo'] is None), 'la cola no acaba')
             # otro GO del mismo video no tira lo hecho; y uno cancelado antes de elegir no deja la cola muda
             with parches((TT, 'proponer', lambda *a, **k: esperar(False, 'volvió a analizar'))):
@@ -764,7 +764,7 @@ def una_grabacion_que_llega_tarde_no_pisa_a_go():
             esperar(lentos and escriben and pide[0] not in lentos + escriben and threading.current_thread() not in lentos, 'cortar o escribir en el disco, en el hilo de quien elige (la pantalla)')
             T.espera.set()
             TT.fin_de_go(a, True, False)
-            esperar(_hasta_que(lambda: s.estado()['fase'] == 'listas') and [x[1] for x in T.pedidos if x[0] == 'entera'] == ['A', 'B', 'C'], f'{T.pedidos}')
+            esperar(_hasta_que(lambda: s.estado()['fase'] == 'listas') and [x[1] for x in T.pedidos if x[0] == 'entera'] == ['A', 'A', 'B', 'C'], f'la cortada y, al acabar GO, las tres: {T.pedidos}')
             # GO cancelado mientras se mira: nada en marcha, en pausa, y seguir() lo reanuda
             otro_video(1)
             T.pedidos, T.espera = [], threading.Event()
@@ -876,3 +876,218 @@ def la_muestra_y_la_carpeta_de_una_propuesta():
         esperar(O.no_cumple(dict(obra, pro=falso, d={'detras': True, 'kit': True})) == ['detras'] and O.no_cumple(dict(obra, pro=None, d={'detras': False, 'kit': True})) == ['kit'], 'lo que no cupo')
         pathlib.Path(libro['archivo']).unlink()
         esperar(libro['pista'] == 'V5' and cache.is_file(), 'lo de la caché se entrega con un enlace: moverlo no la vacía')
+
+
+def _video_pequeno(mp4, seg=3, lado=270):
+    """Un vertical gris con un tono: lo justo para grabar encima y sacarle la voz."""
+    import av
+    import numpy as np
+    with av.open(str(mp4), 'w') as o:
+        s = o.add_stream('libx264', rate=30)
+        s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = lado, lado * 16 // 9, 'yuv420p'
+        au = o.add_stream('aac', rate=48000, layout='stereo')
+        for _k in range(30 * seg):
+            for q in s.encode(av.VideoFrame.from_ndarray(np.full((lado * 16 // 9, lado, 3), 60, np.uint8), format='rgb24')):
+                o.mux(q)
+        for q in s.encode():
+            o.mux(q)
+        for k in range(0, 48000 * seg, 1024):
+            f = av.AudioFrame.from_ndarray((0.2 * np.sin(np.arange(k, k + 1024) / 20.0)).astype(np.float32)[None].repeat(2, 0), format='fltp', layout='stereo')
+            f.sample_rate, f.pts = 48000, k
+            for q in au.encode(f):
+                o.mux(q)
+        for q in au.encode():
+            o.mux(q)
+    return mp4
+
+
+def _palabra(texto, ini, fin):
+    return {'start': ini, 'end': fin, 'caja': [0.4, 0.6], 'runs': [{'rol': 'main', 'texto': texto, 'x': 0.5, 'y': 0.55, 't': ini}]}
+
+
+@caso('Todo por ti')
+def la_elegida_se_entrega_igual_que_las_otras():
+    """6.15: la elegida la hacía GO y salía sin capas ni «Retocar». Ahora, elija A, B o C, y acabe GO en Resolve (de mentira) o en un MP4, su carpeta tiene las mismas piezas que
+    las otras dos; con el MP4 de GO no se graba otra vez y ese archivo no se mueve de su sitio; y lo que al final no cupo no se promete."""
+    import mirada as MI
+    import propuestas as P
+    import propuestas_obra as O
+    import render_sin_resolve as RSR
+    estilo, grabados = {'tipo': 'guion', 'pack': 'Referencia'}, []
+
+    def montar(video, palabras, dur, d, mirada, idioma, salida, trabajo, progreso=None, cancelado=None, fijas=None):
+        """El montaje de verdad necesita el motor de animaciones: aquí, dos palabras grabadas sobre el video. Lo demás (capas, entrega y proyecto) es lo real."""
+        grabados.append(d['letra'])
+        cues = [_palabra('CASA', 0.3, 1.0), _palabra('GRANDE', 1.1, 1.8)]
+        pathlib.Path(trabajo).mkdir(parents=True, exist_ok=True)
+        med = RSR.medir_video(str(video))
+        r = RSR.renderizar(str(video), cues, salida=salida, estilo=estilo)
+        app = types.SimpleNamespace(plantilla_sel=d['estilo'], _go_pack_forzado=None, _pro_plan=None, _efectos_plan=None, _kitneon=None, _go_cues_render=cues, _go_render_estilo=estilo)
+        return dict(r, obra={'cues': cues, 'estilo': estilo, 'plan': {'ligero': True, 'piezas': []}, 'pro': None, 'escena': None, 'medidas': med, 'neon': False, 'app': app, 'd': dict(d, mirada=mirada or {})})
+
+    class DeVerdad(_TallerDeMentira):
+        def hacer(self, t, decir):
+            if t['modo'] == 'muestra':
+                return super().hacer(t, decir)
+            _TallerDeMentira.pedidos.append((t['modo'], t['letra'], bool(t.get('obra'))))
+            return dict(O._hacer(dict(t, n=1)), ok=True)
+    import edicion_pro as EP
+    import edicion_pro_tema5 as T5
+    with _todo_de_mentira() as (TT, _prefs, casa):
+        T, ps = _TallerDeMentira, _dichas(GUIONES['negocio'])
+        with parches((P, '_Obrero', DeVerdad), (O, 'montar', montar), (MI, 'mirar', lambda *a, **k: {}), (P, '_a_la_vez', lambda n: 1), (EP, 'MANIFIESTO', EP.MANIFIESTO), (T5, 'MANIFIESTO', T5.MANIFIESTO)):
+            for destino, letra in (('resolve', 'A'), ('mp4', 'B'), ('resolve', 'C')):
+                quien = f'{destino}, elige {letra}'
+                video = _video_pequeno(casa / f'cliente {letra}.mp4', 2)     # (cada uno el suyo: otra tanda, otra carpeta)
+                T.pedidos, T.espera = [], None
+                grabados.clear()
+                a = types.SimpleNamespace(plantilla_sel='VIRAL', _go_pack_forzado=None, _go_sin_resolve=destino == 'mp4', _punto_control_go=lambda: None, _sfx_ninguno=False, _vig_nombre=None, _recorte=None,
+                                          _words_corregidas=None, _pro_plan={'_detras_van': 0}, _efectos_plan=None, _kitneon=None, msg_queue=types.SimpleNamespace(put=lambda x: None))
+                # (GO espera; el usuario elige cuando la primera muestra ya está)
+                with parches((P, 'PANTALLA', lambda s: threading.Timer(0.3, s.elegir, (letra,)).start() or True)):
+                    TT.en_go(a, str(video), ps, 'es')
+                s = P.abierta(str(video))
+                antes = len(grabados)
+                s._de(letra)['motivos'] += [('detras', 'El texto pasa detrás de ti')]
+                de_go = casa / f'cliente {letra} (subtitulado).mp4'
+                if destino == 'mp4':                                          # (lo que hace GO «Video sin editores»)
+                    cues = [_palabra('CASA', 0.3, 1.0), _palabra('GRANDE', 1.1, 1.8)]
+                    RSR.renderizar(str(video), cues, salida=de_go, estilo=estilo)
+                    with parches((O, 'no_cumple', lambda obra: ['detras'])):
+                        P.guardar_obra(a, str(video), cues, estilo, {'ligero': True, 'piezas': []}, None, RSR.medir_video(str(video)))
+                    esperar(a._obra_go and pathlib.Path(a._obra_go['obra']).is_file(), f'{quien}: GO no guardó su edición')
+                    a._go_mp4 = str(de_go)
+                hechos = len(T.pedidos)
+                TT.fin_de_go(a, True, False)
+                esperar('detras' not in [m[0] for m in s._de(letra)['motivos']], f'{quien}: promete que el texto pasa detrás y no pasa')
+                esperar(_hasta_que(lambda: s.estado()['fase'] == 'listas' and P._COLA['hilo'] is None, 90.0), f"{quien}: {[p['video'] for p in s.estado()['propuestas']]}")
+                e = s.estado()
+                esperar([p['video']['estado'] for p in e['propuestas']] == ['lista'] * 3 and not any(p['video']['faltan'] for p in e['propuestas']), f"{quien}: {[p['video'] for p in e['propuestas']]}")
+                esperar(T.pedidos[hechos][1] == letra and T.pedidos[hechos][2] is (destino == 'mp4'), f'{quien}: la elegida no va la primera: {T.pedidos}')
+                piezas = {}
+                for p in e['propuestas']:
+                    c = pathlib.Path(p['video']['carpeta'])
+                    piezas[p['letra']] = sorted(x.relative_to(c).as_posix().replace(f"Propuesta {p['letra']}", 'Propuesta') for x in c.rglob('*') if x.is_file())
+                esperar(all(piezas.values()), f"{quien}: {[(p['video']['carpeta'], p['video']['ruta']) for p in e['propuestas']]}")
+                esperar(piezas['A'] == piezas['B'] == piezas['C'], f'{quien}: no llevan lo mismo: { {k: sorted(set(v) ^ set(piezas[letra])) for k, v in piezas.items()} }')
+                for hace_falta in ('1 Video final/Propuesta.mp4', '1 Video final/Propuesta (para el movil).mp4', '2 Proyecto editable/Propuesta (Premiere).xml', '2 Proyecto editable/Otros formatos/Propuesta (DaVinci).xml',
+                                   '3 Capas/V6 Textos/01 CASA.mov', '3 Capas/V6 Textos/02 GRANDE.mov', '4 Sonido/Voz.wav', 'capas.json'):
+                    esperar(hace_falta in piezas[letra], f'{quien}: falta {hace_falta}: {piezas[letra]}')
+                import propuestas_ui
+                suya = next(p for p in e['propuestas'] if p['letra'] == letra)
+                esperar(propuestas_ui.EscenaPropuestas._proyecto(propuestas_ui.EscenaPropuestas, suya).endswith('2 Proyecto editable'), f'{quien}: sin «Retocar»')
+                leeme = (pathlib.Path(suya['video']['carpeta']).parent / 'LEEME.txt').read_text(encoding='utf-8-sig')
+                esperar(leeme.count('(DaVinci)') >= 3 and leeme.count('(Premiere)') >= 3, f'{quien}: el LEEME no dice cómo abrirlo en los dos: {leeme[:600]}')
+                if destino == 'mp4':
+                    esperar(letra not in grabados[antes:] and de_go.is_file() and pathlib.Path(suya['video']['ruta']).read_bytes() == de_go.read_bytes(), f'{quien}: el video final no es el que hizo GO, o se lo llevó')
+                    esperar(not list(s.casa.glob('obra_*.bin')), 'la edición guardada se queda ahí para siempre')
+                else:
+                    esperar(grabados.count(letra) >= 1, f'{quien}: {grabados}')
+                # otro GO de la misma: ya está entera, no se graba otra vez
+                hechos = len(T.pedidos)
+                s.elegir(letra)
+                TT.en_go(a, str(video), ps, 'es')
+                TT.fin_de_go(a, True, False)
+                esperar(_hasta_que(lambda: s.estado()['fase'] == 'listas' and P._COLA['hilo'] is None) and len(T.pedidos) == hechos and s._de(letra)['video']['estado'] == 'lista', f'{quien}: la repite: {T.pedidos[hechos:]}')
+            # lo que GO dejó no se puede leer: se graba entera, no se queda sin carpeta
+            v = s._de('C')['video']
+            v.update(P.VACIO, entregada=False, de_go={'obra': str(casa / 'roto.bin'), 'mp4': str(video)})
+            (casa / 'roto.bin').write_bytes(b'nada')
+            grabados.clear()
+            s.datos['fase'] = 'grabando'
+            P._despertar()
+            esperar(_hasta_que(lambda: s.estado()['fase'] == 'listas' and P._COLA['hilo'] is None, 60.0) and grabados == ['C'] and v['estado'] == 'lista', f'{grabados} {v}')
+    fuente = open(os.path.join(CODIGO, 'CineCaptions (script principal).py'), encoding='utf-8').read()
+    esperar("sys.modules['propuestas'].guardar_obra(self, video, van, estilo, plan_pro, pro, med, en_neon, emoji_arriba)" in fuente, 'el GO sin editores no guarda su edición')
+
+
+@caso('Todo por ti')
+def las_capas_son_lo_que_se_ve_en_el_video():
+    """La letra que pasa por detrás va debajo de la persona y donde se ve; el caption que ya dice un motion no sale dos veces; con más clips de los que DaVinci aguanta, su proyecto
+    lleva los textos juntos en uno, cuadro a cuadro igual."""
+    import av
+    import numpy as np
+    import edicion_pro_fuera as FU
+    import ordenar_entrega
+    import paquete_editable as PE
+    import propuestas_obra as O
+    estilo = {'tipo': 'guion', 'pack': 'Referencia'}
+    with _todo_de_mentira() as (TT, _p, casa):
+        mp4 = _video_pequeno(casa / 'v.mp4', 8, 90)
+        d = TT.proponer('', _dichas(GUIONES['negocio']), None, 'es', n=1, mirada={})[0]
+        cues = [_palabra(f'P{k}', round(0.2 * k + 0.1, 2), round(0.2 * k + 0.28, 2)) for k in range(38)]
+        pro = FU.Pro()
+        pro.quitar = [(cues[2]['start'] - 0.02, cues[2]['end'])]
+        pro.mover = [(cues[5]['start'], cues[5]['end'], 30.0, -8.0)]
+        pro.clips = [{'ruta': str(casa / 'no.mov'), 't0': cues[5]['start'], 't1': cues[5]['end'], 'desde': 0.0, 'encima': True, 'z': FU.PERSONA, 'persona': True}]
+        app = types.SimpleNamespace(plantilla_sel='Referencia', _go_pack_forzado=None, _pro_plan=None, _efectos_plan=None, _kitneon=None, _go_cues_render=cues, _go_render_estilo=estilo)
+        (casa / 'trabajo').mkdir()
+        obra = {'cues': cues, 'estilo': estilo, 'plan': {'ligero': True, 'piezas': []}, 'pro': pro, 'escena': None, 'medidas': {'ancho': 90, 'alto': 160, 'fps': 30.0, 'duracion': 8.0}, 'neon': False, 'app': app, 'd': d}
+        with parches((FU, 'de_go', lambda *a, **k: pro)):
+            ficha, faltan = O.capas(mp4, obra, 8.0, casa / 'trabajo')
+        por = {x['nombre']: x for x in ficha['video']}
+        esperar(not faltan and 'P2' not in por and por['P4']['pista'] == 'V6' and 'mov' not in por['P4'], f"{faltan} {por.get('P2')} {por.get('P4')}")
+        esperar(por['P5']['pista'] == 'V3' and por['P5']['mov'] == [{'t': 0, 'escala': 100, 'x': -8.0, 'y': -30.0}], f"la que pasa por detrás: {por['P5']}")
+        # el mismo reparto con el repaso que hizo GO: lo que quitó no vuelve, y lo que corrió va corrido
+        O_, clip = FU.ORDEN, {'ruta': 'x', 't0': 1.0, 't1': 2.0, 'z': FU.ORDEN['delante'], 'nombre': 'a'}
+        suyo = FU.Pro()
+        suyo.clips = [dict(clip, dx=0.1, dy=-0.2)]
+        quedan = O._como_en_go([clip, dict(clip, nombre='b', t0=3.0), dict(clip, z=FU.LUZ, nombre='luz')], suyo, O_)
+        esperar([(c['nombre'], c.get('dx')) for c in quedan] == [('a', 0.1), ('luz', None)], f'{quedan}')
+        r = ordenar_entrega.entregar('Mi vídeo', mp4, letra='A', corto='Limpia', base=str(casa / 'Entregas'), ficha=ficha, mover=False)
+        c, dav = r['carpeta'], r['carpeta'] / '2 Proyecto editable/Otros formatos/Propuesta A (DaVinci).xml'
+        esperar(r['avisos'] == [] and dav.is_file() and (c / '3 Capas/Juntas/Textos.mov').is_file(), f"{r['avisos']} {[x.name for x in dav.parent.glob('*')]}")
+        esperar(sum(len(p['clips']) for p in PE.leer_xml(dav)['video']) <= PE.CAPAS_XML, 'DaVinci se cuelga con tantos clips')
+        esperar(sum(len(p['clips']) for p in PE.leer_xml(c / '2 Proyecto editable/Propuesta A (Premiere).xml')['video']) > PE.CAPAS_XML, 'en Premiere, cada uno suelto')
+        leeme = (c / '2 Proyecto editable/LEEME.txt').read_text(encoding='utf-8-sig')
+        esperar('Propuesta A (DaVinci).xml' in leeme and 'un solo clip' in leeme, leeme)
+        with av.open(str(c / '3 Capas/Juntas/Textos.mov')) as j:
+            junto = [f.to_ndarray(format='rgba') for f in j.decode(video=0)]
+        esperar(len(junto) == 240, f'{len(junto)} cuadros')
+        for x in (por['P4'], por['P20'], por['P37']):
+            suelto = next((c / '3 Capas/V6 Textos').glob(f"* {x['nombre']}.mov"))
+            with av.open(str(suelto)) as j:
+                f0 = [f.to_ndarray(format='rgba') for f in j.decode(video=0)]
+            k = int(round(x['ini'] * 30))
+            j = max(range(len(f0)), key=lambda q: int(f0[q][..., 3].sum()))      # (su cuadro con más letra)
+            esperar(np.array_equal(junto[k + j], f0[j]) and f0[j][..., 3].max() > 100, f"{x['nombre']}: no es su cuadro: {k + j} {f0[j][..., 3].max()}")
+        esperar(junto[-1][..., 3].max() == 0 or por['P37']['fin'] > 7.95, 'el hueco no es transparente')
+
+
+@caso('Todo por ti')
+def b_no_es_a_con_otra_letra_y_un_cartel_no_lleva_letra_detras():
+    """B dibujaba los mismos objetos en los mismos segundos que A (2 de 2, 3 de 3, 8 de 9). Y donde la imagen ya trae un letrero, la palabra no pasa por detrás."""
+    import mirada as MI
+    import motions_tema as MT
+    largo = f"{GUIONES['casa']} {GUIONES['tutorial']} {GUIONES['negocio']}"
+    with _todo_de_mentira() as (TT, _p, _casa):
+        ps = _dichas(largo)
+        vistos = {}
+        for hay in (False, True):
+            with parches((TT, '_da_para_pieza', lambda *a: hay)):
+                a, b = TT.proponer('', ps, None, 'es', mirada={}, destino='mp4')[:2]
+            esperar(a['montaje'] == 'objetos' and b['rumbo'] == 'viva' and b['montaje'] == ('pieza' if hay else 'todo') and b['variacion'] != a['variacion'], f"{a['montaje']} {b['rumbo']} {b['montaje']}")
+            vistos[hay] = [{p['valores']['objeto'] for p in MT.planear(ps, 'es', None, {}, ps[-1]['end'], d['densidad'], d['tema'], TT.direccion(d)) if p['valores'].get('objeto')} if d['motions_tema'] else set() for d in (a, b)]
+        de_a, de_b = vistos[False]
+        esperar(len(de_a) >= 4 and len(de_b) >= 2 and not de_a & de_b, f'A {de_a} · B {de_b}')
+        # si con lo suyo se queda corta, trae también lo de la otra: antes repetir que quedarse vacía
+        plan = {'piezas': [], 'duracion': ps[-1]['end'], '_voz': ps, 'idioma': 'es'}
+        with parches((TT, '_da_para_pieza', lambda *a: False)):
+            b = TT.proponer('', ps, None, 'es', mirada={}, destino='mp4')[1]
+        TT._completar(plan, b, {})
+        n = len({p['valores'].get('objeto') for p in plan['piezas']} - de_b)
+        esperar(len(plan['piezas']) > len(de_b) - 1 and n >= 1, f"{[p['valores'].get('objeto') for p in plan['piezas']]}")
+    m = {'momentos': [{'ini': 0.0, 'fin': 4.0, 'texto': False}, {'ini': 4.0, 'fin': 6.0, 'texto': True}]}
+    esperar(MI.letreros(m, 0.0) == [(4.0, 6.0)] and MI.letreros(None) == [], f'{MI.letreros(m, 0.0)}')
+    import edicion_pro as EP
+    bloques = [{'ini': 1.0, 'fin': 2.0, 'arriba': 0.6, 'abajo': 0.7}, {'ini': 4.4, 'fin': 5.4, 'arriba': 0.6, 'abajo': 0.7}]
+    with parches((EP, '_detras_bloque', lambda b, *a, **k: ({'ini': b['ini'], 'fin': b['fin'], 'det': None, 't_det': b['ini'], 'arriba': 0.6, 'abajo': 0.7, 'subir': 0.2, 'xs': [0.3, 0.7], 'caras': [], 'clip': None}, None)), (EP, '_avisar_marcas', lambda avisos: None)):
+        van = EP._captions_detras({}, 'v.mp4', 30, [], 'espectaculo', lambda t: None, bloques=bloques, preferidos=[(0.0, 9.0)], mirada=m)
+        a_mano = EP._captions_detras({}, 'v.mp4', 30, [], 'espectaculo', lambda t: None, bloques=bloques, marcas={'modo': 'solo', 'ts': [4.6]}, mirada=m)
+        # el letrero que ve textos_imagen, sin IA: solo estorba si cae donde iría la palabra (aquí, del 40 al 50 % del alto)
+        con = [sum(len(x['cues']) for x in EP._captions_detras({}, 'v.mp4', 30, [], 'espectaculo', lambda t: None, bloques=bloques, preferidos=[(0.0, 9.0)], mirada={'letreros': [caja]})) for caja in ([0.2, 0.42, 0.7, 0.55], [0.2, 0.05, 0.7, 0.2])]
+    esperar([x['ini'] for x in van] == [1.0] and [x['ini'] for x in a_mano] == [4.4] and con == [0, 2], f'{van} {a_mano} {con}')
+    # el cartel de la facultad, justo detrás de su cabeza (el vídeo donde se vio): no se promete; más abajo, sí
+    una = {'momentos': [{'ini': 0.0, 'fin': 60.0, 'persona': [0.3, 0.27, 0.8, 1.0], 'caras': [[0.45, 0.28, 0.58, 0.38, 0.9]], 'plano': 'entero', 'texto': ''}]}
+    esperar(TT._cabe_detras(una) and not TT._cabe_detras(dict(una, letreros=[[0.21, 0.13, 0.67, 0.27]])) and TT._cabe_detras(dict(una, letreros=[[0.0, 0.8, 0.2, 0.9]])), 'el cartel tras la cabeza')
+    esperar(MI.letrero_detras(dict(una, letreros=[[0.21, 0.13, 0.67, 0.27]]), 1.0, 2.0) and not MI.letrero_detras(una, 1.0, 2.0) and 'mirada.letrero_detras(vista' in open(os.path.join(CODIGO, 'edicion_pro_tema5.py'), encoding='utf-8').read(), 'los Estilos 5 y 6')

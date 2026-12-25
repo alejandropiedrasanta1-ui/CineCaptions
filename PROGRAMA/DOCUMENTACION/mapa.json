@@ -5843,7 +5843,11 @@
     "elegir",
     "_hay_sitio",
     "citar",
-    "cuantas"
+    "cuantas",
+    "guardar_obra",
+    "de_go",
+    "_con_juntas",
+    "letreros"
    ],
    "resumen": "decide después de transcribir con palabras + IA de texto + mirada (Gemma ve y oye; sin ella, YuNet/NanoDet/colores); capa sobre las preferencias solo para ese GO (la quita _fin_tarea); op['_mirada'] y op['_direccion']; repaso de los fotogramas editados antes de entregar"
   },

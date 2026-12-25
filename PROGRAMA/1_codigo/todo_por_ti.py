@@ -335,12 +335,14 @@ def _con_tarjeta():
 
 def _cabe_detras(mirada):
     """¿Se puede pasar el texto por detrás de la persona? Una sola, ni pegada a la cámara ni con la cabeza en el borde, en al menos un tercio del video."""
+    import mirada as MI
     bien = total = 0.0
     for m in (mirada or {}).get('momentos') or []:
         d = m['fin'] - m['ini']
         total += d
         caras = [c for c in m.get('caras') or [] if (c[2] - c[0]) * (c[3] - c[1]) > 0.003]
-        if m.get('persona') and len(caras) == 1 and m['plano'] in ('medio', 'entero', 'cerca') and 0.14 <= m['persona'][1] <= 0.5 and not m.get('texto') and (caras[0][3] - caras[0][1]) < 0.3:
+        if m.get('persona') and len(caras) == 1 and m['plano'] in ('medio', 'entero', 'cerca') and 0.14 <= m['persona'][1] <= 0.5 and not m.get('texto') and (caras[0][3] - caras[0][1]) < 0.3 \
+                and not MI.letrero_detras(mirada, float(m['ini']), float(m['fin'])):         # (v6.15: con un cartel detrás de su cabeza, no)
             bien += d
     return total > 0 and bien >= 0.34 * total
 
@@ -396,6 +398,17 @@ def decidir(video, palabras, duracion=None, idioma='es', al_estado=None, con_ia=
     return proponer(video, palabras, duracion, idioma, al_estado, 1, con_ia, mirada, destino)[0]
 
 
+def _letreros(video):
+    """Las cajas de lo que la imagen ya trae escrito (un cartel, un rótulo, sus subtítulos). GO lo mira igual para sus motions: aquí queda en la caché."""
+    try:
+        import textos_imagen
+        t = textos_imagen.del_video(str(video)) or {}
+        return [[round(float(x), 4) for x in c] for c in [*(t.get('fijos') or []), *(t.get('escena') or []), *([t['captions']] if t.get('captions') else [])]]
+    except Exception:
+        _registrar('buscar carteles en la imagen')
+        return []
+
+
 def _analizar(video, palabras, duracion, idioma, al_estado, con_ia, mirada, destino):
     """Lo caro, una sola vez para todas las propuestas: (duración, perfil, mirada, ¿apaisado?)."""
     w, h, dur = _medidas(video)
@@ -412,6 +425,9 @@ def _analizar(video, palabras, duracion, idioma, al_estado, con_ia, mirada, dest
         if al_estado:
             al_estado('Mirando y escuchando tu video…')
         mirada = MI.mirar(video, palabras, dur, idioma, al_estado, con_ia=con_ia)
+        escrito = _letreros(video)
+        if escrito:
+            mirada = dict(mirada or {}, letreros=escrito)
     if al_estado:
         al_estado('Eligiendo la edición de tu video…')
     return dur, perfil(palabras, mirada, dur, idioma, al_estado, con_ia), mirada, bool(w and h and w > 1.2 * h)
@@ -448,7 +464,7 @@ def _rumbos(p, base, puede_detras, da_pieza):
     k = ESCALA.index(base['densidad'])
     viva = k == 0 or (k == 1 and p['energia'] < 0.72 and p['seriedad'] < 0.62)                    # (lo que falta: a una media tranquila, ritmo; a una fuerte, aire)
     letra = ESTILOS[base['numero']]['e']
-    b = ('viva', {'densidad': ESCALA[min(2, k + 1)], 'e': 0.24, 's': -0.16, 'letras': (0.6, 1.0), 'montaje': 'todo'}) if viva else \
+    b = ('viva', {'densidad': ESCALA[min(2, k + 1)], 'e': 0.24, 's': -0.16, 'letras': (0.6, 1.0), 'montaje': 'pieza' if da_pieza else 'todo'}) if viva else \
         ('contenida', {'densidad': ESCALA[max(0, k - 1)], 'e': -0.30, 's': 0.14, 'letras': (0.0, max(0.5, letra - 0.05)), 'montaje': 'cine'})
     grande = {'solo': CON_PALABRA_GRANDE} if puede_detras else {}
     if not viva:
@@ -459,6 +475,18 @@ def _rumbos(p, base, puede_detras, da_pieza):
     if viva:
         c.update(grande)
     return [b, ('apuesta', c)]
+
+
+def _lo_que_dibuja(d, palabras, idioma, dur):
+    """Los objetos que esa propuesta va a dibujar: la siguiente que dibuje busca otros (`evita`), que con los mismos dibujos en los mismos segundos parecían la misma con otra letra."""
+    if not d['motions_tema']:
+        return []
+    try:
+        import motions_tema
+        return sorted({p['valores']['objeto'] for p in motions_tema.planear(palabras, idioma, None, d['mirada'], dur, d['densidad'], d['tema'], direccion(d)) or [] if p['valores'].get('objeto')})
+    except Exception:
+        _registrar('lo que dibuja la primera propuesta')
+        return []
 
 
 def proponer(video, palabras, duracion=None, idioma='es', al_estado=None, n=3, con_ia=True, mirada=None, destino=None, vistas=(), vuelta=0):
@@ -485,6 +513,7 @@ def proponer(video, palabras, duracion=None, idioma='es', al_estado=None, n=3, c
     a.update(letra=letras[0], nombre=tr(NOMBRES[a['numero']]), rumbo='')
     salen = [a]
     if n > 1:
+        suyos = _lo_que_dibuja(a, palabras or [], idioma, dur)
         for letra, (rumbo, cambios) in zip(letras[1:n], _rumbos(p, a, _cabe_detras(mirada) and _con_tarjeta(), _da_para_pieza(palabras or [], idioma, dur))):
             try:
                 usados = {d['numero'] for d in salen}
@@ -497,7 +526,9 @@ def proponer(video, palabras, duracion=None, idioma='es', al_estado=None, n=3, c
                 d = una(q, cambios, sobran)
                 if d['numero'] in usados:                                        # (el usuario escondió casi todos los estilos: mejor dos distintas que tres iguales)
                     continue
-                d.update(letra=letra, nombre=tr(NOMBRES[d['numero']]), rumbo=rumbo)
+                d.update(letra=letra, nombre=tr(NOMBRES[d['numero']]), rumbo=rumbo, variacion=int(vuelta) + 3 * len(salen))      # (ni los mismos gráficos de catálogo)
+                if d['motions_tema'] and suyos:
+                    d['evita'] = suyos
                 d['motivos'].insert(0, ('rumbo_' + rumbo, tr(FRASE_RUMBO['igual' if cambios.get('igual') and rumbo == 'contenida' else rumbo])))
                 salen.append(d)
             except Exception:
@@ -930,7 +961,7 @@ def direccion(d=None):
     m, oido = d.get('mirada') or {}, (d.get('mirada') or {}).get('oido') or {}
     # (sonido_frases solo entiende suave | normal | fuerte, y con «triste» en el tono deja casi nada: así, aunque alguien ponga sonido, un duelo no lleva golpes)
     tono = d['tono'] + (', triste' if d['sonido'] == 'nada' else ', emotivo' if d['intencion'] == 'emocionar' else '')
-    return {'v': 1, 'estilo': d['estilo'], 'genero': d['genero'], 'tema': d['tema'], 'tono': tono, 'intencion': d['intencion'], 'seriedad': d['seriedad'], 'energia': d['energia'], 'densidad': d['densidad'],
+    return {'v': 1, 'evita': list(d.get('evita') or []), 'estilo': d['estilo'], 'genero': d['genero'], 'tema': d['tema'], 'tono': tono, 'intencion': d['intencion'], 'seriedad': d['seriedad'], 'energia': d['energia'], 'densidad': d['densidad'],
             'sonido': 'suave' if d['sonido'] == 'nada' else d['sonido'], 'callado': d['sonido'] == 'nada', 'emocion': oido.get('emocion') or '', 'musica': oido.get('musica'), 'risas': list(oido.get('risas') or []), 'silencios': [list(x) for x in m.get('silencios') or []]}
 
 
@@ -1010,12 +1041,14 @@ def _completar(plan, d, mirada):
     try:
         import motions_tema as MT
         voz = plan.get('_voz') or plan.get('_palabras') or []
-        extra = MT.planear(voz, plan.get('idioma') or 'es', plan.get('perfil'), mirada, dur, 'espectaculo', d['tema'], direccion(d), [(p['ini'] - 0.6, p['fin'] + 0.6) for p in puestas])
-        for p in extra or []:
-            if faltan > 0 and not any(p['ini'] < q['fin'] + 0.6 and q['ini'] - 0.6 < p['fin'] for q in puestas) and not silencio_en(mirada, p):
-                plan['piezas'].append(p)
-                puestas.append(p)
-                faltan -= 1
+        rumbos = [direccion(d)] + ([dict(direccion(d), evita=[])] if d.get('evita') else [])      # (y, si aun así se queda corta, lo que también dibuja la otra propuesta)
+        for rumbo in rumbos:
+            extra = MT.planear(voz, plan.get('idioma') or 'es', plan.get('perfil'), mirada, dur, 'espectaculo', d['tema'], rumbo, [(p['ini'] - 0.6, p['fin'] + 0.6) for p in puestas]) if faltan > 0 else []
+            for p in extra or []:
+                if faltan > 0 and not any(p['ini'] < q['fin'] + 0.6 and q['ini'] - 0.6 < p['fin'] for q in puestas) and not silencio_en(mirada, p):
+                    plan['piezas'].append(p)
+                    puestas.append(p)
+                    faltan -= 1
         plan['piezas'].sort(key=lambda p: p['ini'])
     except Exception:
         _registrar('completar los motions')
