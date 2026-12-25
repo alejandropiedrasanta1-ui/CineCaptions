@@ -12,6 +12,35 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-24 18:12  ·  v6.13  ·  (automático)
+    nuevos (7):
+      + 1_codigo/go_motions.py
+      + 1_codigo/motion_ui.py
+      + 3_compilar/Instalador_ventana.cs
+      + 3_compilar/instalador_piezas/icono.png
+      + 3_compilar/instalador_piezas/letras.resources
+      + 3_compilar/instalador_piezas/retrato.jpg
+      + 4_diseno/banner/crear_piezas_instalador.py
+    modificados (24):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/editor_ui.py
+      ~ 1_codigo/escena_go.py
+      ~ 1_codigo/estilos_inicio.py
+      ~ 1_codigo/herramientas_dev/probar_instalador_carpeta.py
+      ~ 1_codigo/registro_ui.py
+      ~ 1_codigo/un_clic_ui.py
+      ~ 2_recursos/fonts/LICENCIAS.txt
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      … y 12 más
+    quitados (4):
+      - 3_compilar/Instalador_animado.cs
+      - 3_compilar/fondo_inicio.jpg
+      - 3_compilar/fondo_instalador.jpg
+      - 4_diseno/banner/crear_fondo_instalador.py
+
 2026-12-24 17:38  ·  v6.13  ·  cambio explicado
     6.13: el instalador deja elegir una sola carpeta o disco para todo (programa, motores, modelos, datos, vídeos y temporales) y lo muda sin perder nada; la primera pantalla es como la de CineSlide (referencia del usuario). Las actualizaciones se instalan donde está el programa: antes ponían otra copia en C:.
     nuevos (4):

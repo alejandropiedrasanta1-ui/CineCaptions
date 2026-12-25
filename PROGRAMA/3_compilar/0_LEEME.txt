@@ -18,6 +18,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         astro_nucleo.png
         astro_runas.png
         desktop.ini
+    instalador_piezas\   (3 archivos)
+        icono.png
+        letras.resources
+        retrato.jpg
     aplicar_traducciones.py
         mete los textos nuevos de traducciones_extra.json en los catálogos de 2_recursos/locales (los 12 idiomas).
     app.manifest
@@ -41,12 +45,12 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         pone (o actualiza) el encabezado de autor y la descripción en cada archivo de código.
     firmar_manifiesto.py
         firma el version.json (Ed25519) antes de publicarlo: los programas desde la 5.52 rechazan uno sin firma.
-    fondo_inicio.jpg
-    fondo_instalador.jpg
     huellas.json
         huellas de cada archivo: con ellas documentar.py anota qué cambió
     Instalador.cs
         el instalador y desinstalador (C#, .NET Framework 4): pasos, banner, registro.
+    Instalador_ventana.cs
+        la ventana del instalador y del desinstalador (WPF sobre el .NET Framework 4 que ya trae Windows, C# 5).
     notas_de_version.py
         imprime las mejoras de una versión (las de ajustes_ui.NOTAS_VERSION), una por línea con viñeta: Publicar_Version.ps1 las manda al manifiesto.
     preparar_remotion.py

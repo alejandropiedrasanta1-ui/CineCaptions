@@ -219,6 +219,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     fuentes_web.py
         v5.5.3: FOTOS de internet con licencia para el B-roll de la Edición PRO (escena FotoE y fotos de tablero/polaroid).
     fusion_v1.py
+    go_motions.py
+        una animación por paso de GO, en lugar de la lista de textos.
     guion_captions.py
         estilo «guion»: la frase se arma palabra a palabra (cada palabra, su pista, su estilo, su sitio y su momento).
     guion_editor.py
@@ -305,6 +307,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         Motion Graphics de la interfaz: entrada de tarjetas con marcas, título cinético, traza de luz, formas ambiente y HUD de Inicio.
     monedas.py
         qué moneda se NOMBRA al hablar de dinero (₦ naira, € euros, Q quetzales…): el precio de las escenas ya no es siempre «$».
+    motion_ui.py
+        las animaciones de go_motions dentro de cualquier ventana (en lugar de una explicación escrita).
     motions_catalogo.py
         TODOS los motions de la Edición PRO y cuáles puede usar (v5.5.7)
     motions_completo.py
