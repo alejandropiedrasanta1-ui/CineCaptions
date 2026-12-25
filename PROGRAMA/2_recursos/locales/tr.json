@@ -5871,6 +5871,7 @@
     "Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.": "Videonda zaten altyazı varsa captions onları kapatmayacağı yere yerleşir ve «Her şey senin için» seni uyarır.",
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Captions her arka planda daha iyi okunuyor; renk, zamanlama ve tekrarlanan ses hataları düzeltildi.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Windows ve Mac için yeni yükleyici: bilgisayarına göre Hafif, Önerilen veya Tümü'nü seçersin; indirmeler bekler ve kendiliğinden devam eder.",
-    "Tamaño": "Boyut"
+    "Tamaño": "Boyut",
+    "la imagen ya trae texto ahí (un cartel)": "görüntüde orada zaten yazı var (bir tabela)"
   }
 }

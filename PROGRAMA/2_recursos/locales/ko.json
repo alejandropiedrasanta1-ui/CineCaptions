@@ -5714,6 +5714,7 @@
     "Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.": "영상에 이미 자막이 있으면 캡션이 자막을 가리지 않는 곳에 배치되고, ‘전부 맡기기’가 알려 줍니다.",
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "어떤 배경에서도 캡션이 더 잘 읽히며, 색상, 타이밍, 반복되던 사운드 오류를 수정했습니다.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Windows와 Mac용 새 설치 프로그램: 내 컴퓨터에 맞춰 ‘라이트’, ‘권장’, ‘전체’ 중에서 고르면 되고, 다운로드는 끊겨도 기다렸다가 알아서 이어집니다.",
-    "Tamaño": "크기"
+    "Tamaño": "크기",
+    "la imagen ya trae texto ahí (un cartel)": "그 자리에는 영상에 이미 글자가 있습니다(간판)"
   }
 }

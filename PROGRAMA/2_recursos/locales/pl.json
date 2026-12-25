@@ -5871,6 +5871,7 @@
     "Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.": "Jeśli twój film ma już napisy, captions pojawiają się tam, gdzie ich nie zasłaniają, a «Wszystko za ciebie» cię o tym informuje.",
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Captions są czytelniejsze na każdym tle, a błędy kolorów, czasu i powtarzających się dźwięków zostały naprawione.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Nowy instalator na Windows i Mac: wybierasz Lekki, Zalecane lub Wszystko, zależnie od komputera, a pobieranie czeka i samo się wznawia.",
-    "Tamaño": "Rozmiar"
+    "Tamaño": "Rozmiar",
+    "la imagen ya trae texto ahí (un cartel)": "na obrazie jest tam już tekst (szyld)"
   }
 }

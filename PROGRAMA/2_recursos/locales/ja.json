@@ -5714,6 +5714,7 @@
     "Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.": "動画にすでに字幕がある場合、キャプションはそれを隠さない位置に配置され、「すべておまかせ」がお知らせします。",
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "どんな背景でもキャプションが読みやすくなり、色、タイミング、サウンドの重複に関する不具合を修正しました。",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "WindowsとMacのインストーラーを刷新：お使いの機器に合わせて「ライト」「おすすめ」「すべて」から選べます。ダウンロードは中断しても待機し、自動で再開します。",
-    "Tamaño": "サイズ"
+    "Tamaño": "サイズ",
+    "la imagen ya trae texto ahí (un cartel)": "そこには映像の中にすでに文字があります（看板など）"
   }
 }

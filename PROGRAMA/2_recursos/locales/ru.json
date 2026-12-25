@@ -5714,6 +5714,7 @@
     "Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.": "Если в видео уже есть субтитры, титры встают так, чтобы их не закрывать, а «Всё за тебя» вас предупредит.",
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Титры лучше читаются на любом фоне; исправлены ошибки с цветом, таймингом и повторяющимися звуками.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Новый установщик для Windows и Mac: выберите «Лёгкий», «Рекомендуется» или «Всё» под свой компьютер, а загрузки сами подождут и продолжатся.",
-    "Tamaño": "Размер"
+    "Tamaño": "Размер",
+    "la imagen ya trae texto ahí (un cartel)": "в кадре там уже есть текст (вывеска)"
   }
 }

@@ -26955,5 +26955,19 @@
   "nl": "Grootte",
   "tr": "Boyut",
   "pl": "Rozmiar"
+ },
+ "la imagen ya trae texto ahí (un cartel)": {
+  "en": "the image already has text there (a sign)",
+  "pt": "a imagem já traz texto ali (um letreiro)",
+  "fr": "l’image a déjà du texte à cet endroit (un panneau)",
+  "de": "im Bild steht dort schon Text (ein Schild)",
+  "it": "l'immagine ha già del testo lì (un cartello)",
+  "ja": "そこには映像の中にすでに文字があります（看板など）",
+  "ko": "그 자리에는 영상에 이미 글자가 있습니다(간판)",
+  "zh": "画面中那里已经有文字（招牌）",
+  "ru": "в кадре там уже есть текст (вывеска)",
+  "nl": "in beeld staat daar al tekst (een bord)",
+  "tr": "görüntüde orada zaten yazı var (bir tabela)",
+  "pl": "na obrazie jest tam już tekst (szyld)"
  }
 }

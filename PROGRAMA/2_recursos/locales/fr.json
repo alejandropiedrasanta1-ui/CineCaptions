@@ -5732,6 +5732,7 @@
     "Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.": "Si ta vidéo a déjà des sous-titres, les nouveaux sont placés là où ils ne les cachent pas, et « Tout pour toi » te prévient.",
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Les sous-titres se lisent mieux sur n’importe quel fond, et des bugs de couleur, de timing et de sons répétés ont été corrigés.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Nouvel installateur sur Windows et Mac : tu choisis Léger, Recommandé ou Tout selon ton ordinateur, et les téléchargements attendent et reprennent tout seuls.",
-    "Tamaño": "Taille"
+    "Tamaño": "Taille",
+    "la imagen ya trae texto ahí (un cartel)": "l’image a déjà du texte à cet endroit (un panneau)"
   }
 }

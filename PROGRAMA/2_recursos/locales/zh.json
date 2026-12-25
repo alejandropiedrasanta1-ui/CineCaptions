@@ -5714,6 +5714,7 @@
     "Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.": "如果你的视频本身带有字幕，花字会放在不遮挡它们的位置，“全部交给我”也会提醒你。",
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "花字在任何背景上都更清晰易读，并修复了颜色、时间和音效重复方面的问题。",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Windows 和 Mac 全新安装程序：根据你的设备选择“轻量”“推荐”或“全部”，下载中断时会自动等待并继续。",
-    "Tamaño": "大小"
+    "Tamaño": "大小",
+    "la imagen ya trae texto ahí (un cartel)": "画面中那里已经有文字（招牌）"
   }
 }
