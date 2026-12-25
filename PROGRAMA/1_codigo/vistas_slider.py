@@ -170,6 +170,9 @@ class Reproductor:
                 flujo = contenedor.streams.video[0]
                 flujo.codec_context.thread_type = 'NONE'
                 flujo.codec_context.thread_count = 1
+                if self.tam and self.tam[0] * 1.5 <= flujo.codec_context.width:
+                    # v6.14: el vídeo se encoge al menos a dos tercios: el suavizado de bloques no llega a verse y era un tercio del gasto de Estilo en reposo
+                    flujo.codec_context.options = {'skip_loop_filter': 'all'}
                 try:
                     if flujo.duration is not None:
                         self.duracion = float(flujo.duration * flujo.time_base)

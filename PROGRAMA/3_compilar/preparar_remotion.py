@@ -10,6 +10,7 @@
 # v5.53: el Node es, por orden, CINECAPTIONS_NODE, 6_compilacion/node26 (herramienta de compilación, fuera de Git) o el del sistema; npm, el
 # de esa misma carpeta.
 # Lo que ya está y no cambió no se rehace (versiones en runtime/version.json). Uso: python 3_compilar/preparar_remotion.py [--forzar]
+import hashlib
 import json
 import os
 import platform
@@ -132,15 +133,34 @@ def _version_chrome(carpeta):
     return next((w for w in salida.split() if w[:1].isdigit() and w.count('.') == 3), '')
 
 
+def _huella_fuentes():
+    """v6.14: la huella de todo lo que entra en el bundle (src/ y las versiones de sus librerías), igual en Windows y en el Mac."""
+    h = hashlib.sha256()
+    for f in sorted([*(SRC / 'src').rglob('*'), SRC / 'package.json', SRC / 'empaquetar.mjs'], key=lambda f: f.relative_to(SRC).as_posix()):
+        if f.is_file() and f.name not in ('desktop.ini', '.DS_Store'):
+            h.update(f.relative_to(SRC).as_posix().encode('utf-8') + b'\0' + f.read_bytes().replace(b'\r\n', b'\n') + b'\0')
+    return h.hexdigest()
+
+
 def main(forzar=False):
-    # 1) el bundle
-    if not (SRC / 'node_modules' / '@remotion' / 'bundler').exists() and (DEST / 'bundle' / 'index.html').exists():
-        print('  bundle: uso el ya empaquetado (aquí no están las dependencias de desarrollo)')
+    # 1) el bundle. v6.14: se guarda de qué fuentes salió (bundle/fuentes.txt). Si las de ahora son otras, se rehace aunque aquí no estén las dependencias de
+    # desarrollo (se instalan): el Mac, que se compila en GitHub, salía con las animaciones de la última vez que se empaquetó en Windows
+    marca, ahora = DEST / 'bundle' / 'fuentes.txt', _huella_fuentes()
+    al_dia = marca.is_file() and marca.read_text(encoding='utf-8').strip() == ahora and (DEST / 'bundle' / 'index.html').exists()
+    con_dev = (SRC / 'node_modules' / '@remotion' / 'bundler').exists()
+    if al_dia and not forzar:
+        print('  bundle: al día')
     else:
+        if not con_dev:
+            print('  bundle: cambiaron las animaciones; instalo lo que hace falta para empaquetarlas')
+            r = subprocess.run(_npm() + ['ci', '--no-audit', '--no-fund'], cwd=SRC, capture_output=True, text=True, encoding='utf-8', errors='replace', env=_entorno())
+            if r.returncode != 0:
+                raise SystemExit('npm ci de las animaciones falló:\n' + (r.stderr or r.stdout)[-1500:])
         r = subprocess.run([_node(), 'empaquetar.mjs'], cwd=SRC, capture_output=True, text=True, encoding='utf-8', errors='replace',
                            env=_entorno())
         if r.returncode != 0 or not (DEST / 'bundle' / 'index.html').exists():
             raise SystemExit('No pude empaquetar las animaciones de Remotion:\n' + (r.stderr or r.stdout)[-1500:])
+        marca.write_text(ahora + '\n', encoding='utf-8')
         print('  bundle listo')
     # 2) el runtime
     RT.mkdir(parents=True, exist_ok=True)
@@ -148,7 +168,7 @@ def main(forzar=False):
     quiero = {'deps': _versiones(), 'node': subprocess.run([nodo, '--version'], capture_output=True, text=True).stdout.strip()}
     vf = RT / 'version.json'
     tengo = json.loads(vf.read_text(encoding='utf-8')) if vf.exists() else {}
-    for f in ('render.mjs', 'galeria.mjs'):
+    for f in ('render.mjs', 'galeria.mjs', 'montaje.mjs'):
         shutil.copy2(SRC / f, RT / f)
     if forzar or tengo.get('deps') != quiero['deps'] or not (RT / 'node_modules' / '@remotion' / 'renderer').exists():
         (RT / 'package.json').write_text(json.dumps({'name': 'cinecaptions-remotion-runtime', 'private': True, 'type': 'module',

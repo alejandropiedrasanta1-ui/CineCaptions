@@ -145,6 +145,87 @@ Antes solo la intro, las transiciones y los packs de iconos enseñaban cómo que
 
 **La ficha final no borra lo que no puede sustituir (v6.13):** `PL.planificar(permitido=…)` recibe lo que el menú deja. Decir «mensaje», «compra» o «entre» pasado el 55 % del video creaba una ficha (`ograf:cta`) que quitaba todos los motions hasta el final y luego ella misma se filtraba, porque «Gráficos» está fuera del menú; lo mismo con `nombres` en bodas. «entre» solo pide algo en portugués. **Detrás de ti en 4K:** el recorte de la persona usa `PE.lado_recorte(W, H)`; con 1920 fijo salía la mitad y tapaba el caption siguiente.
 
+**La PRO, también en Premiere Pro y en el MP4 (v6.14):** GO la planificaba con esos destinos y la tiraba sin decirlo (en el MP4 los botones decían «Sí»).
+`edicion_pro.aplicar` ya hacía todo menos hablar con Resolve, así que con `info={'via': 'fuera'}` se para justo antes y deja en `plan['_datos']` lo que
+iba a colocar; `edicion_pro_fuera.py` lo lleva a los dos (ver `go-premiere` y `go-sin-resolve`). Todo lo del menú son clips de Remotion con alfa: valen en
+cualquier pista. Por eso `detras_disponible()` es siempre True (la persona la recorta la IA local); Magic Mask sigue siendo solo de Studio.
+
+**Nada se pierde callado (v6.14):** `Pro.faltan` junta lo que ese destino no lleva y va al Registro. Si Remotion no saca clips, lo dice («N de M animaciones no
+salieron»; antes GO acababa «con Edición PRO» sin ninguna) y su tiempo agotado tiene su propia explicación en `registro_ayuda`, no la de Resolve.
+
+**El motor de personas que se cae pasa a la CPU (v6.14):** si la tarjeta gráfica lo tumba (DirectML: el proceso muere sin mensaje), cada consulta lo reabría
+y lo volvía a perder (45 s cada una), la PRO tapaba caras y el Registro decía «no se ve a ninguna persona». `motor_compat._MotorCaido` lo detecta por la tubería
+cerrada (Windows tarda en darlo por muerto) y `mate` repite con `CINECAPTIONS_MATE_CPU=1`, que lee `worker._sesion_mate`.
+
+**Blanco y negro solo con «Kit de motions» (v6.14):** el «modo error» salía con cualquier opción encendida (solo la píldora, solo «detrás de ti») y nada en el menú
+lo nombra ni lo apaga. Decidido: es del kit.
+
+**Detrás de ti, pero que se lea (v6.14; «El 96%» detrás de una melena: se veía el 29 %):** `tapa_detras` cuenta con una cabeza estrecha. Ahora `_detras_bloque` MIDE lo que
+asoma: dibuja las letras (`_tinta_de_bloque`), les pone delante la silueta de la persona (la guarda `edicion_pro_persona._silueta` en cada detección; sin ella, la caja de la
+cara) al principio, a la mitad y al final del caption, y pide el 65 % del conjunto (`VISIBLE_DETRAS`) y el 45 % de CADA letra grande (`LETRA_DETRAS`: con la media sola,
+«Celular» cumplía sin su «Ce»). Si falta, `dejar_legible` lo sube lo justo sin salir de la zona segura; si no cabe, va delante (motivo «tapado»). Si la cabeza ni lo
+roza, lo baja: detrás es detrás (v5.61). Como decide `subir`, vale igual en Resolve, Premiere y el MP4. Una línea pequeña sola («web») ya no va detrás.
+
+**Los emojis, ni en la cara ni en otro gráfico (v6.14):** en los estilos centrados (`CENTRADOS`) no se miraban las caras y el emoji caía en la boca: ahora sí, sin mover sus
+captions (salen menos emojis: donde no hay sitio, no va). Y `_estorbos_emoji` le da las cajas de los gráficos de delante: rozaba el calendario en horizontal.
+
+**El Estilo 1 en 4K y en HDR (v6.14):** `kit_neon_mp4` llegaba a 13,8 GB en 4K (un fotograma por hilo en cada clip y 20 en espera): 3,8 GB. La placa y el MP4 leen con
+`render_sin_resolve.LectorRGB` (color normal y derecho); el zoom del gancho va solo en la placa (en el MP4 iba dos veces).
+
+**Una cosa a la vez junto al caption (v6.14):** el emoji se coloca con lo que ocupan de verdad las letras (`_letras`, dibujándolas como el MP4; se suponía media
+palabra = 0,1 del ancho y tapaba la «I» de «Instagram»). La píldora no sale a la vez que un emoji animado (era su mismo dibujo: 24 de 52), no repite la palabra
+GRANDE («LUGAR · Editar» por «en | Editar»), toma la unidad del caption siguiente («6 | horas») y se quita donde se posa el avión de papel.
+
+**Caption y motion, UNA pieza (v6.14):** el usuario: «que lo edite con motion graphics que acompañen a los captions». Antes el motion entraba al empezar la frase, con otra letra
+y otro color, y la píldora repetía la cifra que ya decía el caption («96%» y «# 96%»). `edicion_pro_unisono.py` busca lo que se DICE y se puede dibujar (`momentos`: porcentaje,
+dinero, tiempo o antes→ahora, días, fecha, pasos, redes, lugar, icono, A/B, llamada a la acción, pregunta, tachado, corte, énfasis) y redibuja ese caption con los píxeles de su
+estilo (capas de `render_sin_resolve`) dentro del MISMO clip que su gráfico (`Unisono.tsx`): la cifra del caption es la que cuenta, la palabra se tacha o se parte. El caption
+normal de ese tramo se apaga (`sin_captions`, en los tres destinos; en Resolve sigue en su pista, apagado).
+
+**El golpe, en su palabra (v6.14):** cada pieza aterriza en el segundo en que empieza a decirse su palabra clave, no la frase. Ese instante va en `golpe` (y `golpes`, uno por
+palabra) de TODAS las piezas del plan (`poner_golpes`); de ahí lo toma el sonido.
+
+**Cuántos y dónde (v6.14):** `elegir` reparte por `RITMO`: sobria deja aire y solo lo fuerte, media rellena los huecos muertos, espectáculo encadena. Algo fuerte en los primeros
+4 s, no repite tipo seguido y guarda la llamada para el final. `op['_mirada']` pesa: en un silencio de la imagen no pone nada, y no tapa caras ni lo que se enseña.
+
+**La piel del estilo (v6.14):** `piel` toma letra, colores, degradado y grosor de la palabra grande del estilo, y `PIELES` su curva y su forma. Un color que la palabra no tiene
+(es blanca) se busca en las demás del estilo y, solo si no hay, en el video. Letra pequeña (Estilo 8): caption y gráfico comparten tarjeta (`abraza`). Los colores del usuario mandan.
+
+**El Estilo 1 (v6.14):** sus captions son clips del kit neón, que ya dan su golpe: `piezas_neon` pone solo el gráfico, con su lima y su rosa. Del kit se quitó lo que no se decía:
+la órbita sin marca (una «C» entre iconos que nadie nombró), «Todo incluido» si no se dice y las redes con un trofeo. Un motion ya no se lleva entero el caption que solo pisa.
+
+**Si el clip no sale, el caption vuelve (v6.14):** `_devolver_captions`: con el caption dentro del motion, un clip que no se grababa dejaba el video sin esas palabras.
+
+**Remotion mudo (v6.14):** con el equipo cargado Chrome a veces se abre y no contesta, y el GO esperaba 15 minutos. `edicion_pro_tiras.vigia` lo corta tras `SILENCIO_S` (150 s sin
+una señal) y los clips que faltan se hacen de uno en uno; queda en el Registro. Pasó de verdad dos veces en las pruebas.
+
+**Con la tarjeta gráfica ocupada (v6.14):** con Resolve, la voz u otros programas al 100 %, Chrome no contestaba ni a la segunda: iba con GPU y con prioridad baja. Si se queda mudo una vez,
+lo que falta y lo siguiente se hacen sin GPU y con prioridad normal (`edicion_pro_remotion.SIN_GPU`); medido: de no salir nunca a 1 min 45 s la tanda. El Registro nombra cada pieza que no sale.
+
+**Los motions de siempre, con el material de cada estilo (v6.14):** el dueño: «mejora todos los motion graphics». La píldora, el título, la lista, la ruta, el concepto, las cajas
+misterio y el avión eran iguales en los nueve estilos, y los gráficos de datos, tarjetas negras con barras grises. Ahora se dibujan en `remotion/src/estilo` con el taller del tema
+(`tema/base.tsx`: neón, volumen, pegatina o línea) y hacen lo que se dice: la gente se enciende, las monedas se apilan, el antes se tacha y se queda atrás, el botón se pulsa.
+`motions_estilo.vestir` les pone `pielE` y `golpe`; el componente de siempre, al verla, saca su versión nueva. Con una variante elegida por el usuario en Efectos, la de antes.
+
+**Ocho más, SIN ACTIVAR (v6.14):** el recorte, la selección, el calendario, la rueda, el abanico, la red, el visor y el aro tienen su versión con el material del estilo en
+`estilo/Kit8.tsx`, con los mismos instantes que las de siempre. Nadie las ha visto dibujadas: están en `motions_estilo.POR_VER`; al darlas por buenas, a `CON_PIEL`.
+
+**Sus sonidos (v6.14):** al rehacerlos cambiaron los tiempos. `motions_estilo.gestos(pieza)` dice qué hace la versión nueva y en qué segundo; si se tocan los tiempos en
+`estilo/Pildora.tsx` o `estilo/Kit.tsx`, ahí también.
+
+**Los que ya no se eligen solos (v6.14):** tachado, persianas y texto mixto (`motions_estilo.VIEJOS`) y «pregunta» (`edicion_pro_unisono.RETIRADOS`): la palabra del caption se tacha,
+se parte o se subraya ella misma. Puestos a mano siguen saliendo.
+
+**Cada uno en su trozo del cuadro, APAGADO (v6.14):** Chrome tarda según lo grande que es el lienzo, así que `motions_estilo.caja` dice qué trozo pinta cada pieza y `_vista`
+(estilo/comun.tsx: `Vista`, `useCuadro`) dibuja solo eso; `motions_tema.grabar` lo pega. Sale idéntico, pero medido con 3 clips de tamaños distintos fue MÁS lento (120-167 s contra
+62-113): cada tamaño es otra tira, y hay que pegarlos. Se midió con otra grabación en marcha en el mismo equipo: hay que repetirlo. `chicos` ya los agrupa en un solo tamaño; con muchos clips iguales (los captions del Estilo 1) falta medirlo: `A_TROZOS`.
+Un componente nuevo de estilo/ que se coloque según el cuadro usa `useCuadro`, no `useVideoConfig`.
+
+**La silueta, una para todo el video (v6.14):** `edicion_pro_persona.siluetas`: por segundos enteros, a 720 px, un fotograma sí y otro no (el de en medio, la media), guardada con la
+huella del archivo en `mascaras_persona/siluetas`. La usan los motions que pasan por detrás; antes cada clip recortaba a la persona a calidad de entrega.
+
+**Sitio para el tema (v6.14):** `de_tema(p)` (pieza 'tema' o campo 'tema', de `motions_tema`): en sus tramos ceden los motions sueltos del kit, los unísonos, los emojis y la píldora.
+
 ## kit8 — Motions del Kit8: recorte de revista, texto seleccionado, calendario y red de neón (v5.5.3)
 
 **Qué:** 4 motions nuevos (referencias del autor) en el mismo sistema que el Kit7: la IA los elige del MENÚ (`edicion_pro_kit7.MOTIONS`: `recorte`, `seleccion`, `calendario`, `red`) y `desde_ia` los valida (el icono existe, las palabras y el número de días se DICEN); sin IA, `_kit8` (reglas): `RECORTES` (palabra → icono; hasta 2 por video y ≥6 s entre sí, `CUANTOS_POR_VIDEO`), `GATILLOS_SELECCION` («la clave es…», «recuerda…», «lo importante…»), «N días» (cuenta atrás si se dice «faltan/quedan»), `REDES` o consumir + crear.
@@ -223,6 +304,10 @@ tarjeta «Edición PRO activa…» (botón «Ver efectos clásicos»; v5.22: esa
 El reloj de las vistas previas (40 ms) solo corre con la página a la vista (`showEvent`/`hideEvent`); antes corría siempre.
 
 **Tiras (v6.13):** `edicion_pro_tiras.py` + `remotion/src/Tira.tsx`: los clips del mismo tamaño se pintan juntos en una tira y se reparten SIN recomprimir (ProRes 4444, con alfa): 25,7 → 18,4 s y sin el temblor de los bordes. Un trozo que falla deja sus clips para hacerse sueltos; `CC_REMOTION_TIRAS=no` lo apaga. `Hueco.tsx`: la tarjeta cabe bajo el titular.
+
+**Colores y paciencia (v6.14):** Remotion pasaba los clips a BT.601 sin etiquetarlos y un clip HD se lee en BT.709: magenta y lima salían lavados (error medio 12-15
+de 255; ahora 0,2-0,9). `render.mjs` pide `colorSpace: 'bt709'`. Chrome tiene 120 s para arrancar (`ESPERA`; con el equipo cargado los 30 de fábrica no bastaban). La
+huella de la caché incluye `render.mjs`: si no, seguirían saliendo los clips viejos. Tras tocarlo, `3_compilar/preparar_remotion.py` lo copia a `runtime`.
 
 ## pro-lateral — Proyecto con la PRO: motions a la derecha del slider y su ejemplo real a la izquierda (v5.5.10)
 
@@ -418,6 +503,16 @@ fotogramas, 49 sonidos) y con el reel (sale casi la secuencia del original y aca
 
 **Nada inventado ni en otro idioma (v6.13):** la cuenta atrás solo sale con un plazo dicho (`_plazo`: días, horas, minutos o semanas en los 6 idiomas; «Nos vemos pronto» sacaba 03 días 12 h 45 min); `_despista` descarta palabras que ahí significan otra cosa («en lugar de», «you may», «I live in»); «47 clips · 3 h 12 min» solo si se habla de material. `_vacias(idioma)` suma las palabras vacías de cada idioma (en francés salía la lista «Vous / Avez / Cette»), y «Opción», «días» y «años» van en el idioma del video.
 
+**Fuera de Resolve (v6.14):** tapa todo el video, así que en Premiere va en su propia pista, la de más arriba (como `PRO-MOTIONS`: se recorta donde se quiera), y con
+«Video sin editores», donde no hay pistas, en un segundo archivo «<video> (CineCaptions motions).mp4» con la voz y sus sonidos (`grabar_motions`, sin volver a
+comprimir la imagen).
+
+**Listas de cosas, no de verbos (v6.14):** «Nos dijeron que era imposible» sacaba la lista «Dijeron / Era / Imposible»: esas palabras van en `VACIAS`. El billete ya
+no se rotula con el plazo («Días · $3000» por «tres mil dólares en siete días»; `_RATO`).
+
+**Los datos, dibujados (v6.14):** con «tres mil dólares en siete días» salía un despertador a las 03:14, y «buscar» valía para casi todo. `_con_lo_que_se_dice` cambia la tarjeta de
+un tramo que dice un dato por su gráfico (los de `Unisono.tsx`, `GraficoSolo`, con la cifra enorme contando); una negación se tacha y una tarjeta de relleno no sale dos veces.
+
 ## vigilante-pro — El vigilante de la Edición PRO: reglas + IA local + PyAV (v5.5.8)
 
 **Qué:** `vigilante_pro.py`, para que no lleguen gráficos rotos o incoherentes al timeline. `revisar_plan` (antes de renderizar): las cifras del
@@ -425,6 +520,104 @@ gráfico tienen que haberse dicho, la moneda es la DICHA (`monedas.signo`), dos 
 quitan. `revisar_ia`: la IA de texto (`ia_texto.revisar` → `motor_texto` modo `revisar`) marca los que no encajan con lo que se dice; se quita uno
 SOLO si la IA lo marca Y menos del 40 % de sus palabras se dijeron. `revisar_clips` (después de renderizar, PyAV): duración, que se pueda decodificar,
 alfa presente en los .mov y que un clip opaco no sea todo negro. Todo va al Registro; si la IA no está o tarda, siguen las reglas.
+
+## recorte-fino — «Recorte fino» de la persona: SAM 2.1 + el fondo limpio (opcional, v6.14)
+
+**Qué es:** otra forma de recortar a la persona para «Captions detrás de ti», los motions detrás y los planos sobre fondo. De fábrica va SIEMPRE el recorte de MODNet (`pro_mascara` = 'auto'); este se elige en el panel de la Edición PRO (`'fino'`), solo en equipos con tarjeta NVIDIA o de Apple, y baja su modelo (156 MB) la primera vez que se usa.
+
+**Qué mejora (medido en un vídeo de 25 s):** el BORDE, no la silueta: quita el halo del color del fondo, un trozo de poste pegado a la cadera y la pared entre los dedos. MODNet ya acierta la silueta (le sobra un 0,2 % de la persona).
+
+**Cómo:** `recorte_sam.py` lee el vídeo dos veces y habla con `motor_qwen/motor_recorte.py` (torch). 1.ª vuelta: SAM sigue a cada persona y, con lo que no es ella, sale el movimiento de la cámara y el fondo limpio («placa»). 2.ª: SAM otra vez sobre la parte de arriba y el borde por color contra la placa. Donde el fondo se parece a la persona decide SAM, no el color.
+
+**Trampas:** solo con la caja, SAM entiende «la ropa» en un primer plano (sin cabeza ni manos): se le dan puntos de la cara y de la silueta de MODNet, y si no cubre esa silueta se tira y va MODNet. La sesión necesita `len(processed_frames)` > 1 o todo sale NaN. Los cantos rectos del fondo (la línea de una pared) dejan rayas: `_cantos`.
+
+**Estado:** encendido como opción (`recorte_sam.VALIDADO`; en False no se enseña y nadie lo usa). Medido con manos, primer y primerísimo plano, dos personas, nadie, cámara en marcha, horizontal con bandas y 4K: sobra o falta menos del 0,1 % de la persona. Todo sale del mismo vídeo: falta verlo con otros. En 4K muy ampliado queda un resto tenue donde un canto oscuro del fondo toca el pelo. Sin probar en Mac.
+
+**Coste:** unos 3 GB de tarjeta. Con el equipo saturado, 138 s frente a 257 s de MODNet para 3 s de vídeo, más el arranque del motor (de 10 s a 2 min).
+
+## profundidad — A qué distancia está cada cosa (Depth Anything V2 Small, v6.14)
+
+**Qué:** `profundidad.mapas(video, t0, t1, alfa)` da mapas estables (0 lejos … 1 cerca), guardados por huella en `~/DaVinciSubtitles/profundidad`. Corre en el motor 3.14 (`motor_compat/profundidad_ia.py`): DirectML o CoreML si hay tarjeta y, si no, el procesador; sin internet.
+
+**Usos (cuadro a cuadro, numpy y Pillow):** `desenfoque`, `poner_entre`, `camara25d`, `luz`; `exportar` saca los PNG para Remotion. El borde de la persona lo da siempre el recorte, no el mapa.
+
+**En vídeo, siempre `Mapas.fondo(t)`** (el mapa sin la persona: detrás de ella, la distancia que tenía ese sitio cuando se vio). Con `en(t)` el desenfoque saltaba hasta 17 px en los huecos que tapan y destapan los brazos; con `fondo`, 3 px en el peor punto de 5 s con manos.
+
+**Equipos flojos:** 'auto' mide el primer cuadro y elige el tamaño del mapa y cada cuántos cuadros se calcula uno (2 a 8; los de en medio, interpolados). Por mapa: 22 ms con tarjeta (alta), 266 ms con procesador (ligera). Descodificar y el resto, unos 2 s de procesador por segundo de vídeo.
+
+**Mac:** siempre el procesador. CoreML tarda 24 s en crear la sesión (Apple Silicon de GitHub) para un mapa que el procesador hace en 0,8 s. Crear una sesión puede además parar la interfaz (con MODNet: 1,7-3 s en Intel, 58 ms en Apple Silicon); con este modelo no se ha medido en ningún Mac.
+
+**Montaje por planos:** `montaje_prof.poner` saca los PNG de los planos con `prof` y `remotion/src/montaje/profundidad.ts` (`FondoProf`, `tapaPorProf`) los dibuja sin pasadas de más; sin mapa, la imagen es idéntica.
+
+**Trampa:** el modelo de 16 bits no carga con todas las optimizaciones de onnxruntime: `disabled_optimizers=['SimplifiedLayerNormFusion']`.
+
+## todo-por-ti — «Todo por ti»: la IA mira, escucha y elige toda la edición de un GO (v6.14)
+
+**Qué (v6.14):** el usuario (2026-12-24): «agrega un botón en la barra lateral que diga todo por ti, que lo edite por completo con motion graphics que acompañen a los captions; que escoja». Con el botón puesto (`todo_ui.py`, preferencia `go_todo_por_ti`) GO decide solo, después de transcribir y antes de nada más: el estilo de letra (los nueve), la intensidad, qué motions y cuántos, «detrás de ti», emojis, píldora, gancho con su luz y su zoom, ritmo, «Motions completo» y la fuerza del sonido, con `motivos` cortos para enseñarlos (`todo_por_ti.ultima()`).
+
+**Quién decide (v6.14):** `todo_por_ti.decidir` junta tres opiniones en un PERFIL (género, tono, intención, seriedad 0–1, energía 0–1): las palabras (`perfil_reglas`, listas en es/en/pt), la IA de texto (`motor_texto` modo `director`, Gemma o la ligera) y la mirada (`mirada.py`). Cada estilo tiene su ficha en `ESTILOS` y se puntúa contra el perfil (`puntuar`); la IA vota, no manda: con dos palabras de duelo, ni una IA que diga «humor» pone emojis, luces o sonidos. Empates: baja un poco el estilo de los últimos videos (`historial`), y las letras finas o ámbar en un video muy claro. Probado con 15 guiones y los tres cerebros (Gemma, 1.7B y solo reglas): coinciden en casi todos.
+
+**Solo ese GO (v6.14):** la decisión es una CAPA por encima de las preferencias (`aplicar` / `terminar`): sustituye `ajustes_ui.leer_prefs` mientras dura. La ven los hilos de GO; el hilo de la ventana sigue viendo lo del usuario, así un interruptor que toque a mitad se guarda bien. Nada llega al disco (`_guardar_con_capa` tira lo prestado si un hilo de GO guarda algo). La quita `_fin_tarea`, por donde pasan terminar, fallar y cancelar en Resolve, Premiere y MP4. El estilo va en `_go_pack_forzado` y `plantilla_sel`, que se devuelven. Quien lea preferencias tiene que hacerlo con `ajustes_ui.leer_prefs()` (no `from ajustes_ui import leer_prefs`).
+
+**Lo marcado a mano manda (v6.14):** las secciones con marcas de Efectos › «Posición» para ese video se encienden siempre, y ni `ajustar_plan` ni el repaso las quitan (el repaso puede correrlas). `pro_lateral_ui.QUITADAS` no vuelve.
+
+**Enganches (v6.14):** `_run_pipeline`: `adelantar` (el video se lee y se mide mientras la voz transcribe) y `en_go` (decide; cancelar mientras mira no deja nada puesto). `_planificar_pro`: `opciones()` mete `op['_mirada']` (forma en la cabecera de `mirada.py`; la usa `edicion_pro_unisono`) y `op['_direccion']` (la lee `sonido_frases`; «nada» viaja como suave + «triste» + `callado`), y `ajustar_plan` quita gráficos donde la imagen ya lo cuenta y los que sobran. `edicion_pro_fuera.de_go` (MP4 y Premiere) → `repasar`; `_colocar_pro` (Resolve) → `repasar_resolve`: arma la edición fuera (los clips quedan en caché), la mira y quita del plan lo que estorba.
+
+**La mirada (v6.14):** `mirada.py`: 8–16 fotogramas por los cortes (`instantes`). MEDIDO siempre (2–5 s, en paralelo con la voz): caras (YuNet), personas y otras 24 clases de cosas (NanoDet, operación nueva `objetos` del motor 3.14), colores, luz y cuánto hueco hay en cada banda. Con Gemma, además, qué se ve y qué se enseña con su caja, de qué va el video, qué momentos piden motion y cuáles silencio. El sonido (`escuchar`): ritmo y vaivén de la voz, si hay algo debajo y dónde suena algo sin que nadie hable; con Gemma, emoción, música, risas y fondo. Guardado por huella en `ia_cache`: repetir GO no vuelve a mirar.
+
+**El repaso (v6.14):** `repaso.py`: compone hasta 10 fotogramas YA editados (`edicion_pro_fuera._Clip` + `render_sin_resolve.componer`) y mide qué parte de la cara, del producto y de las letras queda debajo de cada gráfico; la IA que ve opina y baja el listón de lo medido, pero sola no quita nada (salvo un gráfico con texto que no se dijo). Lo que estorba se corre al hueco limpio más cercano (`dx`, `dy` del clip: los respetan el MP4 y Premiere) o, si no cabe, se quita con su sonido y vuelve el caption que escondía. Una vuelta. En Resolve los clips no se corren: se quitan. Con el Estilo 1 en el MP4 solo ve los emojis (el kit lo dibuja `kit_neon_mp4`).
+
+**El tema del video (v6.14):** la decisión lleva `tema` (`TEMA_DE_GENERO`: inmobiliaria, comida, negocios, boda, fiesta…) y `motions_tema`; en las opciones de la PRO llegan como `op['_tema']` y `op['pro_motions_tema']` (encendidos con el kit; apagados en un duelo), y en `op['_direccion']['tema']`. `ajustar_plan` no recorta las piezas de tema (`edicion_pro.de_tema`): llevan su propia medida.
+
+**Que se lea (v6.14):** `lectura.py` mide el contraste WCAG de cada palabra contra lo que tiene detrás (tres instantes por bloque; 4,5:1 en lo pequeño, 3:1 desde un em del 6,1 % del ancho) y a lo que no llega le pone una sombra con la forma de la letra y la fuerza justa (`arreglar`), en un clip con alfa de la capa «velo». Va en el MP4 y Premiere con o sin «Todo por ti» (no cambia el estilo; se apaga con `temas_mejoras`), en el Estilo 1 del MP4 (`sombras_neon`) y en Resolve con «Todo por ti» (`plan['_clips']`). Si ni la más fuerte llega, el director puede correr el bloque. Y al elegir estilo, los tres que van ganando se dibujan sobre fotogramas del video (`lectura.nota`): cada uno baja hasta 0,30 según lo que costaría leerlo. Se busca un 25 % más de lo que se pide (`MARGEN`): medido en el MP4 ya grabado, la letra fina pierde contraste al comprimir.
+
+**Tres propuestas (v6.14, el dueño: «siempre entregas 3 propuestas, ya uno escoge, pero ya dejas 3»):** `todo_por_ti.proponer` da tres decisiones con UN análisis. A es la de siempre; B, más viva o más contenida según lo que falte; C, una apuesta. Tres estilos de tres familias (`FAMILIA`) y tres montajes (`MONTAJES`): `objetos` (lo que se dice, dibujado al lado), `todo` (eso, más seguido, con emojis y la palabra grande detrás), `pieza` (caption y motion son uno: unísono y kit; solo si se dicen bastantes cifras, listas o fechas, `_da_para_pieza`: si no, quedaba vacía), `cine` (la palabra pasa detrás de la persona, sin dibujos; solo letras con palabra grande, `CON_PALABRA_GRANDE`) o `limpio` (lo mismo si no se la puede recortar). En algo triste, las tres sobrias. `planos` va vacío: ahí irá el plan de `montaje_pro` cuando se arme solo.
+
+**Quién las graba (v6.14):** `propuestas.py` (sesión, cola, lo guardado y la interfaz para la pantalla: su cabecera es el contrato) lanza `propuestas_obra.py` en otro proceso (`--propuesta <buzón>`; en el .exe, el propio ejecutable). Se entienden por archivos en el buzón, no por tuberías: sin consola Python no las tiene. Es otro proceso porque la capa de «Todo por ti» es de todo el proceso. Primero las muestras (5,8 s, 360 px, el mismo trozo para las tres: `tramo`), luego los tres videos enteros, de uno en uno y con prioridad baja: la elegida antes.
+
+**Con GO (v6.14):** `para_go` decide las tres y GO hace la elegida por su camino (Resolve, Premiere o MP4); sin pantalla (`PANTALLA`), la A. Con pantalla, mientras el usuario mira ya se graban los videos enteros. La cola calla mientras GO trabaja (`ceder`, también desde `adelantar`) y `fin_de_go` la despierta para las otras dos. Otro GO del mismo video usa las que ya hay. Un GO cancelado la deja en pausa. `al_abrir` sigue lo que quedó a medias: lo animado está en la caché; solo se repite grabar el MP4. Con el timeline abierto no hay video que grabar: hay decisiones y muestras, y el montaje lo hace GO. **Memoria:** con menos de 11 GB de RAM sale una sola propuesta y el Registro lo dice (salvo que el usuario pida tres); un video entero no empieza sin 3 GB de RAM y 4 GB comprometibles libres (la cola espera, `_hay_sitio`), y si grabando quedan menos de 600 MB tres veces seguidas se corta y vuelve a la cola. `go_todo_cuantas` = 1 para quien quiera una sola; `go_todo_capas` = False quita las capas sueltas.
+
+**La cita (v6.14):** `Sesion.citar(texto)` guarda a quién hay que citar, por video; el taller la lee de la tanda al entregar y llega también a lo ya entregado.
+
+**La entrega (v6.14):** `propuestas_obra.capas` saca cada texto, motion y sonido sueltos (los de la caché, con un enlace: la entrega mueve) y `ordenar_entrega.entregar` arma `Vídeos/CineCaptions PRO/<video>/Propuesta A - <nombre>/` con el proyecto para Premiere y DaVinci. «Otras tres» son D, E y F.
+
+**Cuántos motions pone (v6.14):** salvo en lo sobrio o triste, al menos uno cada 5 s (`_completar`, `MINIMO_S`): los que faltan salen de `motions_tema` en los huecos libres; si no se dice nada que dibujar, no se inventa.
+
+**El Corrector tras el GO (v6.14):** la decisión de cada video se guarda (`todo_por_ti.json`, los últimos 12). `_on_update` llama a `retomar`: el Corrector se abre y regenera con el estilo y las opciones de la IA, y ahí también los ve la ventana. Lo que se cambie a mano en ese rato vale para ese video (`toques`) y no llega a las preferencias. `_gen_fin` o cancelar lo devuelven todo.
+
+**Con el timeline abierto también ve (v6.14):** GO sin soltar un video solo trae el audio; `mirada._fuentes` busca la imagen en los clips de V1 que ahora escribe Detectar Video (`v1`: `ruta` y `desde`, en los dos gemelos, hasta 12 clips) o, con los scripts de antes, en el más largo.
+
+**Manos y sonidos sin tarjeta (v6.14):** `worker.py` tiene dos operaciones nuevas: `manos` (MediaPipe: palmas y 21 puntos, buscadas en el torso de cada persona) y `sonidos` (YAMNet cada 0,48 s, por grupos). Las manos van en cada momento de la mirada (`manos`: caja, `punta` del índice, `senala`): `tapa` las cuenta y el repaso no deja un gráfico encima. Risas, aplausos, música y público salen de YAMNet cuando Gemma no está.
+
+**Lo que no hace (v6.14):** las pausas solo se quitan en Resolve. El repaso y la lectura se saltan en Resolve si se quitaron pausas. Sin tarjeta NVIDIA no propone «detrás de ti» (el recorte va por el procesador), salvo que esté marcado a mano.
+
+**De quién es cada video (v6.14):** la cola y GO se quitaban el mismo video: al elegir, la cola cogía la elegida un instante antes de que GO la reclamara y al cortarla la devolvía a la cola (se grababa dos veces, 9 de cada 15). Ahora un video entero se reclama con `_CERROJO` puesto y lleva un `turno` (`_Encargo`): lo que diga una grabación que ya no lo tiene no cuenta. Con GO esperando, `elegir` calla la cola en el mismo paso. `elegir`, `cancelar` y `otras` no cortan procesos ni escriben en el disco en su hilo (el de la pantalla): `_matar_aparte`, `_guardar`; el taller lee la tanda, así que antes de encargarle algo va `_guardar_ya`.
+
+**Casos fijos (v6.14):** en `herramientas_dev/casos_todo.py`, que corre solo (`casos_todo.py [parte del nombre] [--veces 20]`: una carrera solo se ve repitiendo) o con `simular_equipos.py "todo por ti"` (19): decide sin IA ni tarjeta, la IA vota sin romper, no cambia las preferencias, cancelar y fallar devuelven, respeta lo marcado, el repaso corrige lo que tapa la cara, la mirada ligera y el modelo sin ojos.
+
+## motions-tema — «Motions del tema»: el objeto que actúa lo que se dice (v6.14)
+
+**Qué (v6.14):** el usuario (2026-12-24): «mejora el armado Todo por ti con más motion graphics relacionados al tema que se habla». Mientras se dice «se vende esta casa», el cartel gira a «Vendido»; con «puentes», el puente se arma tramo a tramo. 182 objetos en 23 temas (mascotas, espiritualidad, música, política y noticias, fútbol, campo, inmobiliaria, comida, negocios, finanzas, marketing, tecnología, salud, belleza, fitness, bodas, viajes, coches, educación, legal, familia, construcción, medio ambiente), todos vectoriales y dibujados aquí. Ninguno puede recordar al logo de una marca.
+
+**Quién elige (v6.14):** `motions_tema.planear`: `momentos` busca en `motions_tema_lexico.FICHAS` las palabras dichas (es/en/pt/fr/it/de, con raíces `palabra*` y frases `dos_palabras`), descarta frases hechas (`HECHAS`), lo negado (`NIEGA`, salvo «sin deudas», que rompe la cadena) y las palabras con otro sentido (`SI_CERCA`), y se queda con la combinación de más peso que respete el aire de `RITMO` (sobria 6 s, media 2,5, espectáculo 2,4), sin dos seguidos iguales. Una palabra corriente (`COMUN`) no basta: tiene que ir con su tema. Con IA, `ia_texto.preguntar('motions', …)` elige de un menú corto; lo que se invente no entra. Un tono triste o un «silencio» de la mirada = nada.
+
+**Las formas (v6.14):** palabra, cifra, cuenta, antes_despues, comparacion («¿casa o departamento?»), pasos («uno…, dos…»), recorrido («de Lisboa a Roma»), crecimiento y remate (con la llamada: «Agenda tu visita»). `golpe` = el segundo en que se dice su palabra (de ahí lo toma el sonido) y la cifra del dibujo es la de la voz, solo si está en SU oración (`_oraciones`).
+
+**El dibujo (v6.14):** `remotion/src/tema/`: `base.tsx` (materiales, luz, tiempo), un archivo por grupo de temas, `MotionTema.tsx` (las formas) y `ObjetoTema.tsx` / `Concepto.tsx` (los mismos objetos sueltos y en 3D, para guiones a medida). El acabado sale del estilo (`ACABADOS`: neón, volumen, contorno o línea); lo que se reconoce por su color (comida, fuego, plantas) lo conserva siempre.
+
+**Dónde va (v6.14):** `en_el_cuadro`, dentro de `edicion_pro.aplicar`, con los captions, las caras y la silueta ya en su sitio y con el zoom de la cámara (`_caja_fuente`): `_busca_hueco` toma el sitio más grande que no toca pelo, hombros ni manos. El objeto ancho (el puente), o el que delante solo cabría pequeño, va por DETRÁS de la persona (`_detras`, dos por video como mucho): el clip lleva un agujero con su silueta (`_tapadera`), así sale igual en Resolve, Premiere y MP4 sin tocar pistas.
+
+**Más formas (v6.14):** `formas.tsx`, para cualquier objeto y sacadas de los guiones hechos a mano: sombra, manos, gesto, letrero, palabra_objeto, arco, muro, delante y repite. Las reparte `_variar` (pocas por video según `VARIAS`, cada una una vez) y las que dependen de la persona se confirman en `colocar` (`_sobre_la_cabeza`, `_entre_las_manos`). Las que llevan texto solo escriben palabras que se están diciendo. «más» no es «mas»: los contrastes van por idioma (`SINO`).
+
+**Rápido (v6.14):** Chrome tarda según el tamaño del lienzo: `grabar` pide a Remotion el motion a su medida y `_al_cuadro` lo pone en el cuadro entero copiando los planos (1,2–1,8 veces más rápido, según la carga del equipo). El ProRes, con calidad fija (48 ms de CPU por fotograma; dejando que ffmpeg la busque eran 270).
+
+**Ya grabados (v6.14):** `motions_tema_grabados.py`: el objeto solo, sin letras ni datos, se guarda como .webm con transparencia (~0,4 MB) la primera vez que un equipo lo dibuja; el siguiente video lo coloca sin abrir Chrome. Con el programa viajan solo los 15 que más se repiten en los estilos de color fijo (1, 3, 4, 7, 8 y 9), con un tope de 30 MB: `herramientas_dev/grabar_motions_tema.py`. Al cambiar un dibujo se sube `DIBUJO`. Dos trampas: los fotogramas de un ProRes llegan marcados como clave (`pict_type`) y el .webm pesaba ×8; y hay que leerlo con el decodificador de libvpx o pierde la transparencia.
+
+**Lo que se perdía (v6.14):** no se dibujaba ninguno y nadie lo decía: `motions_catalogo.filtrar` (modo «elegidos») quita lo que no está en su lista → `'tema'` en `_SIN_MOTION`; los Estilos 5 y 6 rehacen el plan → `de_tema(p)` se queda; en el MP4 del Estilo 1, `de_go` quitaba los de encima de un motion del kit. `comprobar` lo dice ahora en el Registro con su nombre.
+
+**Encender (v6.14):** opción `pro_motions_tema`, apagada de fábrica; «Todo por ti» la enciende. Donde hay uno, lo genérico le cede el sitio (`_sitio_al_tema`, `_cede_el_kit`).
+
+**Añadir un objeto (v6.14):** el dibujo en su `.tsx` (Record exportado + `objetos.tsx`), su ficha con los seis idiomas en `motions_tema_lexico.FICHAS` y `node empaquetar.mjs` (si escribe letras, también en `motions_tema_grabados.CON_LETRA`). El caso `el_motion_es_del_tema_que_se_habla_y_en_su_idioma` avisa si falta una de las dos partes.
 
 ## motions-editables — Gráficos de datos editables en el Inspector (OGraf «dato», v5.5.8)
 
@@ -623,3 +816,57 @@ Probado (2026-10-20, sin Resolve; `herramientas_dev/probar_detras_posiciones.py`
 **Trampas:** una hoja de estilo `background: transparent` SIN selector en un contenedor se hereda a TODOS sus hijos: el botón verde «Usar …» se quedaba sin fondo (y «Posición» sin el suyo); los contenedores ya son transparentes sin hoja. `QStackedLayout.heightForWidth` toma la página MÁS alta aunque no se vea (por eso cada columna es su propio `Desplazable` dentro de un `QStackedWidget`). La rejilla no fija su mínimo (`SetNoConstraint`): reparte las columnas justas para dos filas (5 para 9 opciones, 6 para 11-12) y menos si no caben (tarjetas de 168 a 250 px). En la columna estrecha: el título salta de línea, la pista de las opciones también, y «Dónde» / «Intensidad» (Emojis) van en píldoras que saltan de línea (un Segmentado de 4 opciones la desbordaba). Anchos de los lados según la página: 540/470, 460/420, 400/360 o 330/300.
 
 **Probado (2026-11-17, sin pantalla, ventana real a escala 1,5, escrituras interceptadas):** a 2293×960 cabe todo sin desplazar, como la propuesta A (5 columnas de tarjetas; Emojis, 6); a 1500 y 1150 px de ancho, 3 y 2 columnas, cada columna con su barra si no cabe y nada recortado de lado. Pestañas ↔ secciones, escenario, «Usar» y su confirmación, «En uso», el punto de la pestaña con el interruptor, Ritmo a todo el ancho y `refrescar`, sin excepciones; abrir la página, ~0,17 s. El tutorial `g_efectos` busca las tarjetas en `sec.opciones` y el interruptor en `sec.info` (su frase «Más abajo…» hay que regrabarla).
+
+## montaje-planos — «Todo por ti» por PLANOS: el vídeo editado de verdad (plan como datos + motor 3D propio; v6.14, APAGADO hasta verlo en vídeo)
+
+**Qué (el dueño, 2026-12-25):** «con edición pro crea un mejor vídeo… no solo con captions, sino que ahora ya edites para que cuadre mejor». El vídeo se corta (silencios fuera) y se rehace plano a plano: ella recortada delante, palabras gigantes detrás, objetos 3D, estudios claros y oscuros, y un momento grande sin voz. Pilotos aprobados: los nueve estilos en `Videos/CineCaptions PRO/`.
+
+**Dónde:** `montaje_pro.py` (el plan: catálogo de planos `TIPOS`, transiciones `PASOS`, sonido, `cortar`, `frases`, `planear`, `conviene`, `comprobar`), `montaje_medios.py` (cuadros, máscara y coronilla), `montaje_obra.py` (`montar`, `capas`, `sonido`, `tarjeta`, `calidad`) y `remotion/montaje.mjs` (graba; sirve los cuadros por un servidor local solo de esa carpeta). Dibujo en `remotion/src/montaje/`: `motor.ts`, `persona.ts`, `recorte_gpu.ts`, `letras.ts`, `modelos.ts`, `estilos.ts`, `planos/*.ts`, `pro2…9.ts` y `MontajePro.tsx` (composición «Montaje», en `Root.tsx`).
+
+**El motor:** un lienzo WebGL en 3D (1 unidad = 1000 px; ella en z = 0). Cada cuadro es la media de N tomas en las que se mueven un poco el tiempo, la lente, el píxel y las luces: de ahí salen solos el desenfoque de movimiento, la profundidad de campo y las sombras suaves. Las luces altas van a blanco sin cambiar de tono (`curva`): por canales, una camisa roja muy expuesta se volvía naranja.
+
+**El recorte:** Python solo saca los cuadros y la máscara (MODNet, o SAM si está elegido); el borde fino, el color sin el del fondo y el fondo sin ella los hace la tarjeta en `recorte_gpu.ts` (en numpy costaba 1-6 s por cuadro). El fondo siempre va desenfocado: lo que hay detrás de ella es relleno.
+
+**El fondo de verdad (`montaje_placa.py`):** si la cámara está quieta o deriva poco, alinea los cuadros (correlación de fase por casillas, solo con el fondo) y junta lo que se ve cuando ella no tapa: `placa.png` y, por cuadro, cómo se coloca. La tarjeta pone ese fondo detrás de ella en vez de un relleno y quita de la máscara lo que es igual que el fondo (los trozos que MODNet deja junto a las manos). En el piloto: 3 de 255 de error y 72 % del fondo visto. Si la cámara se mueve, si el fondo cambia o en calidad «ligera», no hay placa y todo sale como antes; el Registro dice por qué.
+
+**Cómo se graba (`montaje_directo.py`):** la página entrega los píxeles a Python por la conexión local (127.0.0.1 y una clave de un solo uso) y cada vídeo se codifica en su hilo y en orden; las capas, todas a la vez. Si falla, vuelve solo al camino de antes (la foto del navegador). Los trozos son de ~7 s, cortados donde cambia el plano (`partir`), y cada uno arma solo sus planos: abrir la página y armar cuesta más que dibujar. Los cuadros, la máscara y la placa se sacan una vez para las tres propuestas (`_medios`, carpeta común).
+
+**Reglas de cada montaje (el dueño y su coordinador, 2026-12-25; prueba `nada_se_queda_quieto_ni_se_parece_al_plano_de_al_lado`):** nada pasa de ~2,5 s sin un cambio que se note (`cambios`, `_trocear`); dos planos seguidos nunca repiten fondo y tamaño (`firma`, `_vistas`: «cerca», «noche», «dia», que pintan `aCabeza` y `escenaReal`); la palabra grande nunca es floja (`FLOJAS`, `_filas`); y siempre hay cierre, con el nombre o con una frase dicha en el vídeo (`_lema`), nunca inventada.
+
+**La profundidad (`montaje_prof.py` y `profundidad.ts`):** conectada pero sin usar: ningún plan pone `prof` ({uso: 'desenfoque' | 'luz' | 'camara' | 'entre', fuerza, distancia}) hasta verla en movimiento.
+
+**Planos propios de cada estilo:** `pro2.ts … pro9.ts`; el mismo nombre de tipo y los mismos datos que el genérico, al que sustituyen. Reciben `plan.voz` = [[palabra, segundo], …].
+
+**Quién decide:** `planear` parte la voz en frases, busca lo que se puede dibujar (`motions_tema`), las cifras y el nombre, y puntúa cada plano posible; `PROPUESTAS` A/B/C cambian cuánto se atreve. Nunca dos planos claros seguidos ni el mismo tipo dos veces. `_talla` mide la cara: `aCabeza` acerca lo que falte y `bajo` pone los textos por debajo de la barbilla.
+
+**Qué vídeos:** `conviene` dice que no a los horizontales (`HORIZONTAL = False` hasta verlo en vídeo; `RELATIVOS` son los planos que ya saben), a los de menos de 4 s o más de 95, a varias personas y a los que casi no se habla: esos siguen con la Edición PRO de siempre (`NoVale`).
+
+**Velocidad (medido 2026-12-25, 1080×1920, 44 tomas):** con una RTX 5070 Ti, 0,38 s por cuadro; con el procesador (i7-14700F), 4,7. `calidad()` pregunta a Chrome con qué dibuja: tarjeta propia = alta, integrada = media, ninguna = ligera (720 de ancho, 12 tomas).
+
+**Para los editores:** `capas()` separa cada plano (`capas.ts`): cada capa es lo que cambia la imagen al añadirla, así que apiladas dan el vídeo (0,5-0,8 de diferencia sobre 255 sin el grano). Sale la ficha que lee `ordenar_entrega`. El encuadre del original (V1) va como claves: `x`, `y` en px del proyecto y `escala` en % de los píxeles del ARCHIVO (así la cuentan Premiere y `paquete_editable`): un original en 4K dentro de un proyecto a 1080 empieza en 50, no en 100.
+
+**Trampas:** en three.js r188 `scene.environment` ignora `envMapIntensity` (de ahí `vestir`) · los objetos con alfa se ordenan por `renderOrder` · un recorte plano que proyecta sombra deja rayas en la pared: mejor una mancha blanda · la imagen y el sonido de un .webm van sin desfase aunque el contenedor declare otra cosa: el audio se decodifica entero y se corta por muestras.
+
+**Interruptor:** `pro_montaje` (preferencia, falsa de fábrica; `CC_MONTAJE=si` en las pruebas). Lo mira `propuestas_obra.montar`: si está puesto prueba `montar_propuesta` y, con `NoVale` o un fallo, sigue lo de siempre.
+
+**Pruebas sin tarjeta:** el planificador se prueba con voces simuladas y los planos se arman y se mueven en Node con el lienzo de mentira (caza errores, posiciones sin valor y textos fuera del cuadro o encima de la cara). Están en `herramientas_dev/casos_montaje.py` (grupo «Montaje» de `simular_equipos.py`) y `herramientas_dev/montaje_seco.mjs`.
+
+**Planos propios de los Estilos 2 y 3:** `remotion/src/montaje/pro2.ts` («un día de luz sobre papel») y `pro3.ts` («el vídeo se edita delante de ti») pintan los 15 tipos con las piezas de sus pilotos (`papel2.ts`, `objetos2.ts`, `interfaz3.ts`, `estilo2.tsx`, `estilo3.tsx`) y los MISMOS datos que el genérico. Nada va escrito a mano: lo que se imprime en hojas y tarjetas sale de lo que se dice en ese vídeo (`plan.voz`, que manda `montaje_obra._props`; si falta, de los textos de los propios planos).
+
+**Qué necesita cada uno:** `con(estilo, {persona, manos, dibujo, sin}, plano, alternativa)` (en `pro23.ts`) lo declara y pasa a la alternativa si no lo hay: sin persona, la palabra sola en la pared o en el lienzo; sin dibujo, `limpio`. En cuadrado y horizontal se queda el genérico: los propios solo están medidos en vertical.
+
+**Textos de cualquier largo:** `larga` estira a lo alto las palabras largas, `titular`/`recortada` las encajan en un ancho y un alto máximos, `reparte` parte los renglones de más de 26 letras y `alza` sube la coronilla si la cara está muy cerca. Sobre fondo claro, los captions llevan su tira (papel azul en el 2, barra negra en el 3): en blanco sueltos no se leían fuera del cuerpo.
+
+**Que dos planos seguidos no se confundan:** cada tipo tiene su fondo (en el 2, cinco papeles de `PAREDES` y tres luces de fachada en `LUZ`; en el 3, los colores de `MUNDOS`) y además lee `VISTA.luz` al armarse: «noche» lo cierra y «dia» lo pone claro, con las letras oscuras. `cierre` va claro u oscuro según `luz`. Al añadir un plano, darle un fondo que no tenga su vecino habitual.
+
+**Palabras en grupos:** `enGrupos` junta las que no pesan con la que viene («y lo mejor», no «y», «y lo»).
+
+**Trampas de estos dos:** un corte de cámara DENTRO de un plano se decide con el segundo del cuadro (`cuadro: t => { tf = t; }`), no con el de cada toma (saldría doble exposición) · los planos heredados del piloto traen capas de three.js puestas a mano: `suelta` las quita, o salen vacíos · `empaquetar.mjs` rehace `public/` entero: una letra nueva se añade ahí, no a mano.
+
+**Mirarlos sin montar un vídeo:** `herramientas_dev/laminas_montaje.py` (cuadros sueltos de un plan en un JPG, con el código recién empaquetado) y `herramientas_dev/casos_planos.py` (un plan forzado con los 15 tipos y palabras larguísimas, cortísimas, en alemán, ruso o japonés; también es una prueba del grupo «Montaje»). Una entrega por capas se revisa con `herramientas_dev/revisar_capas.py` (clips, transparencia, sonidos y que las capas sumen el vídeo).
+
+**Planos propios de los Estilos 6 y 7:** `pro6.ts` («revista de lujo»: papel, tinta y verde, Instrument Serif, fotos que son páginas, bodegones) y `pro7.ts` («cartel de cine»: plata y solo el rojo, Anton hasta el borde, luz dura, golpes secos). Traducen los datos del plan a los planos de sus pilotos (`estilo6.tsx`/`TIPOS6`, `estilo7.tsx`/`TIPOS7`), que siguen sirviendo para el piloto: lo que el montaje automático decide va en `camf` (la cámara según su cabeza) y en los campos de `Auto6`. Lo común está en `pro67.ts`.
+
+**Lo que hay en `pro67.ts`:** `con67` (qué necesita un plano y su alternativa) · `congela` (el cuadro de ella, quieto, también con el recorte de la tarjeta) · `enSerie` (varios planos en uno con cortes secos: el gancho del 7 son tres carteles) · `rostro` y `delante` (dónde quedan coronilla y barbilla, para que un rótulo no tape la cara) · `colorDe` (el color de cada pared mirando a sus vecinos) · `aFondo` y `aMotions` (a qué pista va un plano de una pieza).
+
+**Al tocar el 6 o el 7:** un cambio en `TIPOS6`/`TIPOS7` afecta al piloto y al automático. Letra roja nunca sobre ropa roja (en el 7 el rojo es lo único que queda en color). «Wikipedia» no es una esfera con letras: es su logo. `material.shadowSide = DoubleSide` en la persona o no da sombra. Anton no tiene cirílico ni japonés: `FUENTE7` lleva reservas y `palabra3D` cambia a losas con el signo pintado. Sus sonidos se fabrican con `herramientas_dev/sonidos_estilos67.py` (el motor aún no los usa).

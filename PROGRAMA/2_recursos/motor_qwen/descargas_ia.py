@@ -118,6 +118,30 @@ def bajar(url, parcial, destino, tamano, sha, cabeceras=None, espera=time.sleep)
     os.replace(parcial, destino)
 
 
+def _fuera(nombre, saltar):
+    from fnmatch import fnmatch
+    return any(fnmatch(nombre, p) for p in saltar)
+
+
+def _con_calma(pide, avisar=lambda texto: None, espera=time.sleep):
+    """v6.14 (visto en un Mac de GitHub): Hugging Face contesta 429 («Retry after 148 seconds») cuando muchos salen por la misma dirección —una oficina, un
+    proveedor con CGNAT—. Se espera lo que pide y se vuelve a intentar, hasta cuatro veces; antes la descarga se daba por perdida."""
+    for vez in range(5):
+        try:
+            return pide()
+        except Exception as e:
+            r = getattr(e, 'response', None)
+            if vez == 4 or getattr(r, 'status_code', None) != 429:
+                raise
+            try:
+                s = float(r.headers.get('Retry-After') or 0)
+            except (TypeError, ValueError):
+                s = 0.0
+            s = min(320.0, max(20.0, s + 3.0) if s else 60.0 * (vez + 1))
+            avisar(f'Hugging Face pide esperar {s:.0f} s; sigo solo')
+            espera(s)
+
+
 def _grandes(repo):
     """(versión, [(nombre, sha256, tamaño)]) de los archivos grandes de ese repo."""
     from huggingface_hub import HfApi
@@ -125,17 +149,19 @@ def _grandes(repo):
     return info.sha, [(s.rfilename, s.lfs.sha256, int(s.lfs.size)) for s in info.siblings or [] if s.lfs and int(s.lfs.size or 0) >= GRANDE]
 
 
-def descargar_repo(repo, avisar=lambda texto: None):
-    """El repo entero en la caché de Hugging Face. Lanza si no se pudo; lo bajado queda para la próxima."""
+def descargar_repo(repo, avisar=lambda texto: None, saltar=()):
+    """El repo entero en la caché de Hugging Face. Lanza si no se pudo; lo bajado queda para la próxima. v6.14: `saltar`, patrones de archivos que no
+    hacen falta (los mismos pesos en otro formato)."""
     from huggingface_hub import constants, hf_hub_url, snapshot_download
     from huggingface_hub.utils import WeakFileLock, build_hf_headers
     base = os.path.join(constants.HF_HUB_CACHE, 'models--' + repo.replace('/', '--'))
     blobs = os.path.join(base, 'blobs')
-    version, archivos = _grandes(repo)
+    version, archivos = _con_calma(lambda: _grandes(repo), avisar)
+    archivos = [x for x in archivos if not _fuera(x[0], saltar)]
     os.makedirs(blobs, exist_ok=True)
     # lo pequeño ANTES que los pesos: con los pesos primero, un corte entre medias dejaba config.json y los pesos pero no el tokenizador, y como el
     # modelo se da por entero con esos dos, ya no se completaba nunca (ni con «Reparar»)
-    snapshot_download(repo_id=repo, revision=version, ignore_patterns=[n for n, _s, _t in archivos])
+    _con_calma(lambda: snapshot_download(repo_id=repo, revision=version, ignore_patterns=[n for n, _s, _t in archivos] + list(saltar)), avisar)
     for nombre, sha, tamano in archivos:
         destino = os.path.join(base, 'snapshots', version, *nombre.split('/'))
         if os.path.exists(destino) or os.path.exists(os.path.join(blobs, sha)):
@@ -155,4 +181,4 @@ def descargar_repo(repo, avisar=lambda texto: None):
                     if vez:
                         raise
                     avisar('El trozo que había estaba dañado: lo bajo de nuevo')
-    return snapshot_download(repo_id=repo)
+    return _con_calma(lambda: snapshot_download(repo_id=repo, ignore_patterns=list(saltar) or None), avisar)

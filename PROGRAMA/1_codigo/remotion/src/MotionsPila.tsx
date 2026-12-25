@@ -3,9 +3,12 @@
 // cuadro en la referencia y aprobados en su previa: el avión de papel que se posa junto a la línea de abajo, el visor REC, el tachado rojo de la
 // palabra grande, el aro de luz en la cara con su mini píldora y las persianas en un corte.
 // Todos a pantalla completa con fondo transparente; x / y en % del cuadro (los pone edicion_pro_pila.py con los captions, las caras y los cortes).
+import { AroE, VisorE } from './estilo/Kit8';
 import React from 'react';
+import { Vista } from './estilo/comun';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FAMILIA, clamp, useFuentes } from './comun';
+import { AvionE } from './estilo/Kit';
 
 const ease = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
 const suave = (x: number) => { const v = clamp(x); return v * v * (3 - 2 * v); };
@@ -61,7 +64,7 @@ const puntosAvion = (cx: number, cy: number, th: number, s: number, k: number, p
 
 type AvionProps = { x?: number; y?: number; esc?: number; color?: string; entra?: number };
 
-export const AvionPapel: React.FC<AvionProps> = ({ x = 30, y = 62, esc = 1, color = '#E0FB58', entra = 0 }) => {
+const AvionPapelV: React.FC<AvionProps> = ({ x = 30, y = 62, esc = 1, color = '#E0FB58', entra = 0 }) => {
   const frame = useCurrentFrame();
   const { fps, width: W, height: H } = useVideoConfig();
   const F = (unidad(W, H) * 1080) / 720;                         // px del cuadro por px de la referencia (720 de ancho)
@@ -109,7 +112,7 @@ export const AvionPapel: React.FC<AvionProps> = ({ x = 30, y = 62, esc = 1, colo
 type VisorProps = { x0?: number; y0?: number; x1?: number; y1?: number; texto?: string; _dur?: number };
 
 /** Esquinas de cámara y «● REC» que parpadea (la referencia: en el borde del cuadro; en vertical, la PRO lo pone en la zona segura). */
-export const VisorRec: React.FC<VisorProps> = ({ x0 = 5.5, y0 = 4.5, x1 = 94.5, y1 = 95.5, texto = 'REC', _dur }) => {
+const VisorRecV: React.FC<VisorProps> = ({ x0 = 5.5, y0 = 4.5, x1 = 94.5, y1 = 95.5, texto = 'REC', _dur }) => {
   useFuentes();
   const frame = useCurrentFrame();
   const { fps, width: W, height: H, durationInFrames } = useVideoConfig();
@@ -178,7 +181,7 @@ type AroProps = { cx?: number; cy?: number; r?: number; texto?: string; lado?: '
 
 /** Un aro de luz cálida que se dibuja alrededor de la cara en 0,45 s y, a los 0,35 s, una mini píldora salmón arriba que se escribe palabra a
  *  palabra (cada palabra cae, pequeña, a su sitio). cx / cy en % del cuadro, r en % del ANCHO; lado: hacia dónde sale la píldora. */
-export const AroCara: React.FC<AroProps> = ({ cx = 50, cy = 32, r = 22, texto = '', lado = 'der', aro = '#FFE4BA', pildora = '#CD6860' }) => {
+const AroCaraV: React.FC<AroProps> = ({ cx = 50, cy = 32, r = 22, texto = '', lado = 'der', aro = '#FFE4BA', pildora = '#CD6860' }) => {
   useFuentes();
   const frame = useCurrentFrame();
   const { fps, width: W, height: H } = useVideoConfig();
@@ -248,3 +251,9 @@ export const Persianas: React.FC<PersianasProps> = ({ corte, periodo = 36, _dur 
     </AbsoluteFill>
   );
 };
+
+// v6.14: con `pielE` (la piel del estilo de captions; la pone motions_estilo.py) sale la versión de estilo/Kit.tsx; sin ella, la de siempre: la variante que el
+// usuario eligió en Efectos
+export const AvionPapel: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><AvionE {...p} /></Vista> : <AvionPapelV {...p} />);
+export const VisorRec: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><VisorE {...p} /></Vista> : <VisorRecV {...p} />);
+export const AroCara: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><AroE {...p} /></Vista> : <AroCaraV {...p} />);

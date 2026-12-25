@@ -264,6 +264,11 @@ def transcribe(media_path: str, source_lang: str, model_size: str, progress_call
     medir este idioma; si no esta o falla, Whisper como siempre.
     """
     olvidar_idioma()                       # v6.10: el de un video anterior no vale para este
+    try:                                   # v6.14: la IA que al instalar quedó para después empieza a bajarse ahora que se usa (en segundo plano)
+        import modelos_ia
+        modelos_ia.al_usar()
+    except Exception:
+        pass
     _PROVISIONAL['v'] = False
     ya_aviso = {'modelo': False}
 

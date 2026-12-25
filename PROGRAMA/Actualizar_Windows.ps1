@@ -37,8 +37,10 @@ function HuellaFuentes {
     $archivos = @()
     # herramientas de desarrollo que el programa no usa al correr (consulta de documentacion y MCP de pruebas): cambiarlas NO pide un instalador nuevo
     $archivos += Get-ChildItem -LiteralPath (Join-Path $raiz '1_codigo') -Filter '*.py' -File | Where-Object { @('mapa_codigo.py', 'mcp_cinecaptions.py') -notcontains $_.Name }
+    $archivos += Get-ChildItem -LiteralPath (Join-Path $raiz '1_codigo') -Directory | Where-Object { Test-Path (Join-Path $_.FullName '__init__.py') } |
+        ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.py' -File }          # v6.14: los paquetes (go_vivo, pieles y los que vengan)
     $archivos += Get-ChildItem -LiteralPath (Join-Path $raiz '2_recursos') -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and $_.Name -ne '0_LEEME.txt' }
-    foreach ($n in 'Instalador.cs', 'cinecaptions.spec', 'requirements.txt', 'rthook_stanza_stub.py', 'app.manifest', 'Instalador_ventana.cs', 'instalador_piezas\icono.png', 'instalador_piezas\retrato.jpg', 'instalador_piezas\letras.resources') {
+    foreach ($n in 'Instalador.cs', 'cinecaptions.spec', 'requirements.txt', 'rthook_stanza_stub.py', 'app.manifest', 'Instalador_ventana.cs', 'Instalador_ia.cs', 'contenido.py', 'instalador_piezas\icono.png', 'instalador_piezas\retrato.jpg', 'instalador_piezas\poppins-medium.ttf', 'preparar_letras.py') {
         $archivos += Get-Item -LiteralPath (Join-Path $raiz "3_compilar\$n")
     }
     $lineas = New-Object System.Collections.Generic.List[string]

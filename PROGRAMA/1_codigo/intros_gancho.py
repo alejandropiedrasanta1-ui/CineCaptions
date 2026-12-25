@@ -35,9 +35,10 @@ FPS_LUZ = 30
 SONIDO_LARGO_S = 2.2                 # el golpe suena en 0 y su cola (boom y sala) se funde desde SONIDO_FUNDE_S
 SONIDO_FUNDE_S = 1.2
 NOMBRE_COMP = 'CineCaptions Intro'   # (≠ «CineCaptions FX»: colocar_pro no recorta a la persona sobre un clip con el movimiento de Efectos)
-REVISION = 'i2'                      # súbela si cambia el coloreado: se rehacen los clips
-SOBRE_LA_VOZ_DB = -3.0               # lo más fuerte del golpe (100 ms), respecto a lo más fuerte de la voz (los efectos normales van 9 dB por
+REVISION = 'i3'                      # súbela si cambia el coloreado: se rehacen los clips
+SOBRE_LA_VOZ_DB = -6.0               # lo más fuerte del golpe (100 ms), respecto a lo más fuerte de la voz (los efectos normales van 9 dB por
                                      # debajo; en las referencias, el golpe de la intro queda 2-3 dB bajo los picos de la voz)
+PICO_DB = -4.0                       # v6.14: su pico (era -1 dBFS: con la voz encima la mezcla llegaba a +2,3 dBTP)
 LADO_INTERNO = 960                   # la luz se colorea a este lado mayor como mucho y se amplía (es difusa: no se nota y va 4 veces más rápido)
 CLIPS = Path.home() / 'DaVinciSubtitles' / 'efectos_clips' / 'gancho'
 
@@ -227,6 +228,11 @@ def colorear(intro, colores, ancho, alto, fps):
         F = pico * math.exp(-t / tau)
         if F > 0.004:
             rgb = 1.0 - (1.0 - rgb) * (1.0 - F * fog)
+        # v6.14: el primer cuadro es la miniatura en una red social: la luz nace en 0,12 s y nunca tapa del todo a la persona (era una mancha lisa)
+        tope = 0.08 + 0.54 * min(1.0, t / 0.12)
+        claro = float(np.percentile(rgb.max(axis=2), 60))
+        if claro > tope:
+            rgb = rgb * (tope / claro)
         c8 = (np.clip(rgb, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
         if (ancho, alto) != final:
             c8 = np.asarray(Image.fromarray(c8).resize(final, Image.BILINEAR))
@@ -331,7 +337,7 @@ def _alinear_propio(ruta, rate):
 
 def preparar_sonido(intro, video=None, eleccion=''):
     """(wav, duración_s): el sonido de la intro (o el elegido en la fila «Sonido») con lo más fuerte del golpe (100 ms) SOBRE_LA_VOZ_DB respecto a
-    la voz de ESE video (pico ≤ -1 dBFS); (None, 0) = sin sonido. Sin voz medida, tal cual (ya viene a -1 dBFS de pico). En la carpeta del
+    la voz de ESE video (pico ≤ PICO_DB); (None, 0) = sin sonido. Sin voz medida, con ese mismo pico. En la carpeta del
     usuario: Resolve lo deja abierto."""
     import wave
     import numpy as np
@@ -347,7 +353,7 @@ def preparar_sonido(intro, video=None, eleccion=''):
             voz = sfx_rules.fijar_voz(video)
         except Exception:
             voz = None
-    clave = hashlib.md5(f'{origen.resolve()}|{origen.stat().st_mtime_ns}|{voz}|{SOBRE_LA_VOZ_DB}|{SONIDO_LARGO_S}'.encode('utf-8')).hexdigest()[:10]
+    clave = hashlib.md5(f'{origen.resolve()}|{origen.stat().st_mtime_ns}|{voz}|{SOBRE_LA_VOZ_DB}|{PICO_DB}|{SONIDO_LARGO_S}'.encode('utf-8')).hexdigest()[:10]
     destino = CLIPS / f"sonido_{intro['id']}_{clave}.wav"
     if destino.is_file() and destino.stat().st_size > 1000:
         with wave.open(str(destino), 'rb') as w:
@@ -369,7 +375,9 @@ def preparar_sonido(intro, video=None, eleccion=''):
         nv = len(m) // v
         fuerte = float(np.sqrt((m[:nv * v].reshape(nv, v) ** 2).mean(axis=1)).max()) if nv else float(np.sqrt((m ** 2).mean()))
         g = 10.0 ** ((float(voz) + SOBRE_LA_VOZ_DB - 20.0 * math.log10(max(fuerte, 1e-6))) / 20.0)
-        a = a * min(g, (10.0 ** (-1.0 / 20.0)) / max(float(np.abs(a).max()), 1e-6))
+        a = a * min(g, (10.0 ** (PICO_DB / 20.0)) / max(float(np.abs(a).max()), 1e-6))
+    else:
+        a = a * min(1.0, (10.0 ** (PICO_DB / 20.0)) / max(float(np.abs(a).max()), 1e-6))
     CLIPS.mkdir(parents=True, exist_ok=True)
     with wave.open(str(destino), 'wb') as w:
         w.setnchannels(canales)

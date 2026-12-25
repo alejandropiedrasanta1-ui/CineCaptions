@@ -13,6 +13,7 @@
 # ============================================================================
 import importlib.util
 import os
+import sys
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules, copy_metadata
 
 FUENTES = os.environ['CINECAPTIONS_FUENTES']
@@ -23,19 +24,12 @@ FIRMA = os.environ.get('CINECAPTIONS_FIRMA') or None
 ARQUITECTURA = os.environ.get('CINECAPTIONS_ARQ', 'arm64')        # arm64 (Apple Silicon) o x86_64 (Intel)
 AQUI = os.path.dirname(os.path.abspath(SPEC))
 RAIZ = os.path.dirname(AQUI)
+sys.path.insert(0, os.path.join(RAIZ, '3_compilar'))
+import contenido                                      # v6.14: qué viaja, en un solo sitio para Windows y Mac (3_compilar/contenido.py)
 
-datas = []
-for carpeta in ('resolve_scripts', 'locales', 'plantillas_incluidas', 'fonts',
-                'sfx_library', 'sfx_emoji', 'emojis', 'motor_qwen', 'motor_compat', 'guia_estilo', 'generador_packs', 'fondos_estilos', 'vistas_slider', 'efectos', 'edicion_pro',          # v5.4.49: Edición PRO (plantillas OGraf, modelo de recorte, colocador)
-                'motions_resolve', 'creativo',          # v5.5.10: 'creativo' = el móvil de «Así se verá este bloque»; v5.5.9: los motions editables de Resolve (Efectos › Títulos › CineCaptions; generador_packs/drfx_motions.py)
-                'biblioteca_sonido',                    # v5.56: los SFX curados del sonido de GO (3_compilar/empaquetar_sonidos.py)
-                'tutoriales',                           # v5.76: los videos de la guía y de Ajustes › Tutoriales (herramientas_dev/hacer_videos_tutorial.py)
-                'premiere',                             # v5.78: el panel CineCaptions de Premiere Pro (premiere.py lo instala)
-                'iconos_programas'):                    # v5.78: los iconos de DaVinci Resolve y Premiere Pro (Ajustes › General)
-    origen = os.path.join(RECURSOS, carpeta)
-    if not os.path.isdir(origen):
-        raise SystemExit(f'Falta {origen}: sin eso el programa queda cojo')
-    datas.append((origen, carpeta))
+# v6.14: TODAS las carpetas de 2_recursos (menos las de contenido.NO_VIAJAN): una nueva entra sola; si falta una de las de siempre, no se compila
+datas = contenido.recursos(RECURSOS)
+datas.append((contenido.licencias(os.path.dirname(FUENTES)), '.'))              # v6.14: LICENCIAS_DE_TERCEROS.txt
 datas.append((os.path.join(RECURSOS, 'logo_cinecaptions.png'), '.'))
 datas.append((os.path.join(RECURSOS, 'logo_cinema_productions.png'), '.'))
 # (v5.82: fondo_esfera.jpg ya no va: la escena de Inicio no la usa)
@@ -61,8 +55,8 @@ for _dist in ('anyio', 'av', 'certifi', 'click', 'cloudpickle', 'colorama', 'ctr
               'sentencepiece', 'six', 'tokenizers', 'truststore', 'tqdm', 'typing-extensions', 'argostranslate'):
     datas += copy_metadata(_dist)
 
-propios = sorted(os.path.splitext(n)[0] for n in os.listdir(FUENTES)
-                 if n.endswith('.py') and n != 'CineCaptions (script principal).py')
+# v6.14: y los paquetes (go_vivo, pieles y los que vengan)
+propios = contenido.propios(FUENTES)
 
 hiddenimports = propios + [
     'argostranslate.translate', 'argostranslate.package', 'argostranslate.settings',
@@ -84,6 +78,8 @@ hiddenimports += [
     'argostranslate.tokenizer', 'argostranslate.models', 'argostranslate.utils', 'argostranslate.networking',
     'sacremoses.normalize', 'sacremoses.tokenize', 'regex', 'packaging.version',
 ]
+# v6.14: lo que importen los otros .py del motor (ia_extra, profundidad_ia…): son datos, PyInstaller no los mira
+hiddenimports += contenido.imports_de(os.path.join(RECURSOS, 'motor_compat'))
 hiddenimports += collect_submodules('faster_whisper')
 hiddenimports += collect_submodules('huggingface_hub')
 hiddenimports += collect_submodules('anyio')
@@ -101,7 +97,7 @@ excludes = [
     'sympy', 'onnx', 'onnxruntime.transformers', 'onnxruntime.quantization', 'onnxruntime.tools',        # v5.58: el motor no los usa
     'ctranslate2.converters', 'ctranslate2.specs', 'tensorflow',
     'tkinter', '_tkinter', 'customtkinter', 'darkdetect',
-    'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtNetwork', 'PySide6.QtOpenGL',
+    'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtNetwork',
     'PySide6.QtSql', 'PySide6.QtTest', 'PySide6.QtXml', 'PySide6.QtDBus',
     'PySide6.QtConcurrent', 'PySide6.QtPrintSupport',
 ]
@@ -122,6 +118,8 @@ a = Analysis(
 # las traducciones de Qt sobran (los textos van por i18n.tr)
 def _sobra(nombre):
     n = nombre.replace('\\', '/').lower()
+    if contenido.sobra(n):                                           # (v6.14: ni los __pycache__ ni los iconos de carpeta)
+        return True
     if n.startswith('edicion_pro/remotion/runtime/'):
         # v5.4.52: el runtime de Remotion (node, su compositor y el Chrome sin ventana) NO pasa por PyInstaller: sus binarios ya vienen firmados y
         # no admiten el cambio de rutas (install_name_tool fallaba con libEGL.dylib de Chrome y la compilación de Mac se cortaba).

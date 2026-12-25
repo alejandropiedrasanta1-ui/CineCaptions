@@ -62,6 +62,17 @@ def giro(ruta):
     return k
 
 
+def sin_matriz(fr):
+    """v6.14: lo que hay que decirle a reformat/to_ndarray de un video HD que no trae etiqueta de color: los reproductores y los editores lo leen como BT.709;
+    PyAV, como BT.601 (el MP4 y la silueta de la persona cambiaban de tono). Con etiqueta, o en SD, no se toca nada."""
+    try:
+        if int(getattr(fr, 'colorspace', 2) or 0) in (0, 2) and max(fr.width, fr.height) >= 1280 and 'yuv' in fr.format.name:
+            return {'src_colorspace': 1}
+    except (TypeError, ValueError, AttributeError):
+        pass
+    return {}
+
+
 def derecho_nd(arr, k):
     if not k:
         return arr

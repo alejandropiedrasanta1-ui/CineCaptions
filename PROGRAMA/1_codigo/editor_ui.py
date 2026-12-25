@@ -10,9 +10,12 @@ import math
 import time
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QConicalGradient, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
+from PySide6.QtGui import QBrush, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QAbstractButton, QFrame, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
+import go_motions
+import motions_opciones
+import movimiento as mov
 import qt_kit as ui
 from i18n import tr
 from qt_kit import Etiqueta, FlujoCapa, QColor, fuente
@@ -257,6 +260,15 @@ class _Paso(QAbstractButton):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         act = self.isEnabled()
         r = QRectF(self.rect()).adjusted(2, 2, -2, -2)
+        if ui._vest.PIEL is not None:
+            t = ui._piel.superficie(p, self.rect(), self, encima=self._hover, activo=act, pieza='chip')
+            p.setPen(QPen(ui.QColorReal(t.color), 1.9, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            c = r.center()
+            p.drawLine(QPointF(c.x() - 4.5, c.y()), QPointF(c.x() + 4.5, c.y()))
+            if getattr(self, '_mas', getattr(self, '_signo', '+')) not in (False, '-', '−'):
+                p.drawLine(QPointF(c.x(), c.y() - 4.5), QPointF(c.x(), c.y() + 4.5))
+            p.end()
+            return
         p.setPen(QPen(QColor(255, 255, 255, (70 if self._hover else 40) if act else 18), 1.0))
         p.setBrush(QColor(255, 255, 255, (22 if self._hover else 8) if act else 0))
         p.drawEllipse(r)
@@ -333,7 +345,7 @@ class PanelTamanos(QWidget):
             cuadros.poner(self._valores[k])
             h.addWidget(cuadros, 1)
             menos, mas = _Paso(False), _Paso(True)
-            numero = Etiqueta(str(self._valores[k]), 15, peso='negrita', color='#FFFFFF', alineacion=Qt.AlignmentFlag.AlignCenter)
+            numero = ui.Cifra(str(self._valores[k]), 15, peso='negrita', color='#FFFFFF', alineacion=Qt.AlignmentFlag.AlignCenter)
             numero.setFixedWidth(22)
             menos.clicked.connect(lambda _=False, i=k: self._mover(i, -1))
             mas.clicked.connect(lambda _=False, i=k: self._mover(i, 1))
@@ -375,6 +387,7 @@ class MarcoPapel(QFrame):
     def __init__(self, padre=None):
         super().__init__(padre)
         self.setObjectName('marcoPapel')
+        self.setProperty('panel', True)
 
     def paintEvent(self, _e):
         p = QPainter(self)
@@ -382,7 +395,10 @@ class MarcoPapel(QFrame):
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         p.setPen(QPen(QColor(255, 255, 255, 20), 1.0))
         p.setBrush(QColor(ui.CARD_COLOR))
-        p.drawRoundedRect(r, self.RADIO, self.RADIO)
+        if ui._vest.PIEL is not None:                         # (v6.14: es una tarjeta de la piel de la apariencia)
+            ui._piel.superficie(p, self.rect(), self, n=1)
+        else:
+            p.drawRoundedRect(r, self.RADIO, self.RADIO)
         p.end()
 
 
@@ -394,225 +410,6 @@ def _suave(x):
 def _tramo(u, a, b):
     """0 antes de a, 1 después de b y suave entre medias."""
     return _suave((u - a) / (b - a)) if b > a else float(u >= a)
-
-
-class MuestraPalabras(QWidget):
-    """v5.66 (el usuario: «si no hay sesión o audio, pulir mejor el aviso»): la cabecera del aviso del Corrector sin sesión: una frase de
-    ejemplo como se ve aquí, cada palabra en su píldora con el color de su rol (Arriba / Principal / Abajo / sin marcar) y, debajo, qué
-    significa cada color.
-    v5.66 (el usuario: «púlelo más, que se corta el sombreado, y métele más animaciones»): el halo de la principal cabe en el widget (antes
-    se cortaba arriba y abajo) y la frase ENSEÑA lo que hace el Corrector en un bucle de 8 s: las palabras entran una a una; «ganamoz»
-    sale subrayada en rojo, el puntero va, la corrige («ganamos», con su ✓) y luego pinta «10.000» como Principal (el color entra de
-    izquierda a derecha, el halo respira y un brillo la cruza); al final vuelve a empezar. Solo se repinta ella, a 30/s mientras se ve;
-    quieta (corregida y pintada) con «Reducir animaciones»."""
-    FRASE = (('Así', 'context'), ('ganamos', 'context'), ('10.000', 'main'), ('euros', 'complement'), ('en', None), ('un', None), ('mes', 'complement'))
-    ERRATA, PRINCIPAL = (1, 'ganamoz'), 2
-    ALTO, Y, H, HUECO = 124.0, 34.0, 36.0, 8.0               # (el halo de la principal llega a Y + H/2 ± H: cabe entre 0 y la leyenda)
-    ENTRADA, CICLO, FPS = 1.0, 8.0, 30
-
-    def __init__(self, padre=None):
-        super().__init__(padre)
-        self.setFixedHeight(int(self.ALTO))
-        self.setMinimumWidth(460)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self._t0 = time.perf_counter()
-        self._reloj = QTimer(self)
-        self._reloj.timeout.connect(self._tic)
-
-    # -- reloj --------------------------------------------------------------------------------------------------------------------------
-    def showEvent(self, e):
-        super().showEvent(e)
-        self._t0 = time.perf_counter()                              # (cada vez que se ve, entra de nuevo)
-        if not self._quieto():
-            self._reloj.start(int(1000 / self.FPS))
-        self.update()
-
-    def hideEvent(self, e):
-        super().hideEvent(e)
-        self._reloj.stop()
-
-    @staticmethod
-    def _quieto():
-        try:
-            import mograf_ui
-            return bool(mograf_ui.quieto())
-        except Exception:
-            return False
-
-    def _tic(self):
-        v = self.window()
-        if v is not None and v.isMinimized():
-            return
-        if self._quieto():
-            self._reloj.stop()
-        self.update()
-
-    def _estado(self):
-        """Lo que se ve en este instante: entrada por palabra, errata, ✓, pintado de la principal, puntero, brillo y halo."""
-        if self._quieto():
-            return {'entrada': 1.0, 'errata': 0.0, 'visto': 0.0, 'pintado': 1.0, 'puntero': None, 'brillo': None, 'halo': 0.85}
-        t = time.perf_counter() - self._t0
-        u = max(0.0, t - self.ENTRADA) % self.CICLO if t > self.ENTRADA else 0.0
-        vuelta = 1.0 - _tramo(u, 7.0, 7.6)
-        errata = 1.0 - _tramo(u, 2.1, 2.35) * vuelta
-        pintado = _tramo(u, 3.3, 3.9) * vuelta
-        visto = math.sin(math.pi * _tramo(u, 2.1, 2.9)) if 2.1 <= u <= 2.9 else 0.0
-        puntero = None
-        alfa = _tramo(u, 1.0, 1.3) * (1.0 - _tramo(u, 3.9, 4.3))
-        if alfa > 0.0:                                       # (de antes de la 1.ª palabra a la errata y de ahí a la principal)
-            puntero = (_tramo(u, 1.4, 2.1), _tramo(u, 2.6, 3.3), alfa)
-        brillo = None
-        for a in (4.4, 6.0):
-            if a <= u <= a + 0.6:
-                brillo = (u - a) / 0.6
-        halo = pintado * (0.78 + 0.22 * math.sin(2.0 * math.pi * t / 2.4))
-        return {'entrada': t, 'errata': errata, 'visto': visto, 'pintado': pintado, 'puntero': puntero, 'brillo': brillo, 'halo': halo}
-
-    # -- dibujo -------------------------------------------------------------------------------------------------------------------------
-    @staticmethod
-    def _color(rol):
-        return QColor({'context': ui.ROL_CONTEXTO, 'main': ui.ROL_PRINCIPAL, 'complement': ui.ROL_COMPLEMENTO}.get(rol, ui.ROL_BASE))
-
-    def _cajas(self, fm):
-        """[(QRectF, palabra, rol)] con el ancho de la palabra MÁS LARGA entre la errata y la buena (no salta al corregir)."""
-        x, cajas = 1.0, []
-        for i, (palabra, rol) in enumerate(self.FRASE):
-            texto = max((palabra, self.ERRATA[1]) if i == self.ERRATA[0] else (palabra,), key=fm.horizontalAdvance)
-            ancho = fm.horizontalAdvance(texto) + 26.0
-            cajas.append((QRectF(x, self.Y, ancho, self.H), palabra, rol))
-            x += ancho + self.HUECO
-        return cajas
-
-    def _pildora(self, p, r, c, lleno, alfa):
-        if alfa <= 0.0:
-            return
-        p.save()
-        p.setOpacity(p.opacity() * alfa)
-        if lleno:
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(c)
-            p.drawRoundedRect(r, self.H / 2, self.H / 2)
-        else:
-            rol = c != QColor(ui.ROL_BASE)
-            p.setBrush(QColor(c.red(), c.green(), c.blue(), 30 if rol else 14))
-            p.setPen(QPen(QColor(c.red(), c.green(), c.blue(), 150 if rol else 70), 1.2))
-            p.drawRoundedRect(r.adjusted(0.6, 0.6, -0.6, -0.6), self.H / 2, self.H / 2)
-        p.restore()
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        f = fuente(15, peso='negrita')
-        fm = QFontMetricsF(f)
-        p.setFont(f)
-        st = self._estado()
-        cajas = self._cajas(fm)
-        principal = self._color('main')
-        for i, (r, palabra, rol) in enumerate(cajas):
-            a = _suave((st['entrada'] - i * 0.09) / 0.38)            # entrada: sube y aparece, una tras otra
-            if a <= 0.0:
-                continue
-            p.save()
-            p.setOpacity(a)
-            p.translate(0.0, (1.0 - a) * 9.0)
-            if i == self.PRINCIPAL:
-                if st['halo'] > 0.0:                              # el halo que respira (dentro del widget: Y + H/2 ± H)
-                    c = principal
-                    halo = QRadialGradient(r.center(), r.width() * 0.8)
-                    halo.setColorAt(0.0, QColor(c.red(), c.green(), c.blue(), int(95 * st['halo'])))
-                    halo.setColorAt(1.0, QColor(c.red(), c.green(), c.blue(), 0))
-                    p.setPen(Qt.PenStyle.NoPen)
-                    p.setBrush(halo)
-                    p.drawEllipse(r.center(), r.width() * 0.8, self.H * 0.95)
-                self._pildora(p, r, self._color(None), False, 1.0 - st['pintado'])
-                if st['pintado'] > 0.0:                           # el color entra de izquierda a derecha
-                    p.save()
-                    p.setClipRect(QRectF(r.left() - 1.0, r.top() - 1.0, (r.width() + 2.0) * st['pintado'], r.height() + 2.0))
-                    self._pildora(p, r, principal, True, 1.0)
-                    p.restore()
-                if st['brillo'] is not None and st['pintado'] > 0.99:
-                    camino = QPainterPath()
-                    camino.addRoundedRect(r, self.H / 2, self.H / 2)
-                    p.save()
-                    p.setClipPath(camino)
-                    x = r.left() - 30.0 + (r.width() + 60.0) * st['brillo']
-                    lg = QLinearGradient(QPointF(x - 22.0, r.top()), QPointF(x + 22.0, r.bottom()))
-                    lg.setColorAt(0.0, QColor(255, 255, 255, 0))
-                    lg.setColorAt(0.5, QColor(255, 255, 255, 120))
-                    lg.setColorAt(1.0, QColor(255, 255, 255, 0))
-                    p.fillRect(r, lg)
-                    p.restore()
-                fondo = principal if st['pintado'] > 0.5 else None
-                p.setPen(QColor(ui._texto_sobre(principal.name())) if fondo is not None else QColor('#8A97AE'))
-                p.drawText(r, Qt.AlignmentFlag.AlignCenter, palabra)
-            else:
-                self._pildora(p, r, self._color(rol), False, 1.0)
-                if i == self.ERRATA[0]:
-                    e = st['errata']
-                    for texto, alfa in ((self.ERRATA[1], e), (palabra, 1.0 - e)):
-                        if alfa > 0.0:
-                            p.save()
-                            p.setOpacity(p.opacity() * alfa)
-                            p.setPen(QColor('#E8EEF8'))
-                            p.drawText(r, Qt.AlignmentFlag.AlignCenter, texto)
-                            p.restore()
-                    if e > 0.0:                                   # la ola roja de «mal oída»
-                        ancho = fm.horizontalAdvance(self.ERRATA[1])
-                        x0, y0 = r.center().x() - ancho / 2, r.bottom() - 7.0
-                        ola = QPainterPath(QPointF(x0, y0))
-                        k = 0.0
-                        while k < ancho:
-                            k += 3.0
-                            ola.lineTo(QPointF(x0 + k, y0 + (1.6 if int(k / 3) % 2 else -1.6)))
-                        p.setPen(QPen(QColor(255, 107, 107, int(220 * e)), 1.3))
-                        p.setBrush(Qt.BrushStyle.NoBrush)
-                        p.drawPath(ola)
-                    if st['visto'] > 0.0:                         # el ✓ verde que salta encima
-                        v = st['visto']
-                        centro = QPointF(r.center().x(), r.top() - 13.0 + (1.0 - v) * 4.0)
-                        p.setPen(Qt.PenStyle.NoPen)
-                        p.setBrush(QColor(36, 209, 143, int(235 * v)))
-                        p.drawEllipse(centro, 9.0 * (0.7 + 0.3 * v), 9.0 * (0.7 + 0.3 * v))
-                        lapiz = QPen(QColor(11, 18, 34, int(255 * v)), 2.0)
-                        lapiz.setCapStyle(Qt.PenCapStyle.RoundCap)
-                        p.setPen(lapiz)
-                        p.drawPolyline([centro + QPointF(-4.0, 0.2), centro + QPointF(-1.0, 3.2), centro + QPointF(4.2, -2.8)])
-                else:
-                    p.setPen(QColor('#E8EEF8') if rol else QColor('#8A97AE'))
-                    p.drawText(r, Qt.AlignmentFlag.AlignCenter, palabra)
-            p.restore()
-        if st['puntero'] is not None:                             # el puntero: entra, va a la errata y luego a la principal
-            ida, vuelta, alfa = st['puntero']
-            def punta(r):
-                return QPointF(r.center().x() + r.width() * 0.18, r.top() + self.H * 0.62)
-            a0 = QPointF(cajas[0][0].left() - 6.0, self.Y + self.H + 6.0)
-            a1, a2 = punta(cajas[self.ERRATA[0]][0]), punta(cajas[self.PRINCIPAL][0])
-            pos = a0 + (a1 - a0) * ida + (a2 - a1) * vuelta
-            flecha = [QPointF(0, 0), QPointF(0, 17), QPointF(4.2, 13.2), QPointF(7.2, 19.4), QPointF(9.8, 18.2), QPointF(6.9, 12.2), QPointF(12.2, 12.2)]
-            p.save()
-            p.setOpacity(alfa)
-            p.translate(pos)
-            p.setPen(QPen(QColor(8, 12, 22, 200), 1.4))
-            p.setBrush(QColor('#FFFFFF'))
-            p.drawPolygon(flecha)
-            p.restore()
-        f2 = fuente(11.5, peso='medio')                             # la leyenda
-        p.setFont(f2)
-        fm2 = QFontMetricsF(f2)
-        x, y = 3.0, self.Y + self.H + 32.0
-        p.setOpacity(_suave((st['entrada'] - 0.6) / 0.5))
-        for rol, nombre in (('context', tr('Arriba')), ('main', tr('Principal')), ('complement', tr('Abajo')), (None, tr('Sin marcar'))):
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(self._color(rol))
-            p.drawEllipse(QPointF(x + 4.0, y - 4.0), 4.0, 4.0)
-            p.setPen(QColor('#9AA8C0'))
-            p.drawText(QPointF(x + 13.0, y), nombre)
-            x += 13.0 + fm2.horizontalAdvance(nombre) + 18.0
-        p.end()
-
-    def sizeHint(self):
-        fm = QFontMetricsF(fuente(15, peso='negrita'))
-        return QSize(int(sum(r.width() + self.HUECO for r, _p, _r in self._cajas(fm)) + 4), int(self.ALTO))
 
 
 class _MovilDemo(ui.MarcoVista):
@@ -642,14 +439,16 @@ class DemoCorrector(QWidget):
         Colores y letra  el círculo elegido y el nombre de la letra (de fábrica → amarillo · Montserrat → violeta · serif → verde · Antagon; Estilo 1)
     Los videos los decodifica vistas_slider.Reproductor (un hilo cada uno, solo mientras se ve); con «Reducir animaciones», los .jpg quietos y
     lo de encima en su último paso."""
-    DEMOS = (('principal', 'ph.sparkle', 'Principal'), ('ortografia', 'ph.pencil-simple', 'Ortografía'), ('colores', 'ph.palette', 'Colores y letra'))
+    DEMOS = (('principal', 'pincel_principal', 'Principal'), ('ortografia', 'ortografia', 'Ortografía'), ('colores', 'colores_letra', 'Colores y letra'))      # (v6.14: su dibujo, quieto: ya se mueve el móvil)
     TRAMOS = {'principal': [0.0, 2.233], 'ortografia': [0.0, 3.533], 'colores': [0.0, 3.167, 6.333, 9.5]}
     COLORES = (('#FFFFFF', ''), ('#FFD23F', 'Montserrat|Black'), ('#B388FF', 'Instrument Serif|Regular'), ('#24D18F', 'Antagon|Regular'))
-    TITULO, TIRA, PIE = 24, 52, 4                   # (v6.13: sin la frase de debajo: el video ya lo enseña)
+    TITULO, TIRA, PIE = 32, 52, 4                   # (v6.13: sin la frase de debajo: el video ya lo enseña)
 
     def __init__(self, padre=None):
         super().__init__(padre)
         self.moviles = {ident: _MovilDemo(self, alto_min=120, movil=True) for ident, _i, _t in self.DEMOS}
+        for m in self.moviles.values():
+            m.poner_marco_piel()                     # (v6.14: con una apariencia, en el marco de su piel; con las tres de siempre, el móvil)
         self._tramos = dict(self.TRAMOS)
         try:
             import json
@@ -663,7 +462,7 @@ class DemoCorrector(QWidget):
             ruta = _ruta_creativo(f'demo_{ident}.jpg')
             if ruta is not None:
                 marco.poner_cuadro(QImage(str(ruta)))
-        self._rep, self._ultimo, self._iconos = {}, {}, {}
+        self._rep, self._ultimo = {}, {}
         self.quieto = False
         self._reloj = QTimer(self)
         self._reloj.timeout.connect(self._tic)
@@ -671,6 +470,9 @@ class DemoCorrector(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
     def sizeHint(self):
+        if ui._vest.PIEL is not None:                       # v6.14 («Escenario»): tan grande como deje la ventana
+            v = self.window()
+            return QSize(min(1500, max(700, v.width() - 170)), max(300, min(1000, v.height() - 215)))
         return QSize(1040, 640)          # v5.82: los móviles ~20 % más grandes (la página tenía sitio de sobra arriba y abajo)
 
     def minimumSizeHint(self):
@@ -679,7 +481,7 @@ class DemoCorrector(QWidget):
     # -- videos -------------------------------------------------------------------------------------------------------------------------
     def showEvent(self, e):
         super().showEvent(e)
-        self.quieto = MuestraPalabras._quieto()
+        self.quieto = mov.quieto()
         if not self.quieto:
             try:
                 import vistas_slider
@@ -704,7 +506,7 @@ class DemoCorrector(QWidget):
         v = self.window()
         if v is not None and v.isMinimized():
             return
-        if MuestraPalabras._quieto():
+        if mov.quieto():
             self._reloj.stop()
             self.quieto = True
         for ident, marco in self.moviles.items():
@@ -730,6 +532,10 @@ class DemoCorrector(QWidget):
         return i, _suave((t - tr_[i]) / 0.35) if i > 0 else 1.0, t
 
     # -- sitio --------------------------------------------------------------------------------------------------------------------------
+    def zonas_ocupadas(self):
+        """v6.14: (fondos_apariencia) los títulos y las tiras los pinta él mismo: detrás no va nada."""
+        return [self.rect()]
+
     def _columna(self, i):
         w = self.width() / float(len(self.DEMOS))
         return QRectF(i * w, 0, w, self.height())
@@ -741,26 +547,27 @@ class DemoCorrector(QWidget):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         arriba = self.TITULO + 6 + self.TIRA + 6
-        alto_m = max(140, self.height() - arriba - self.PIE + 46)        # (MarcoVista deja 46 abajo: ahí va el pie)
+        alto_m = max(140, self.height() - arriba - self.PIE + (46 if ui._vest.PIEL is None else -6))        # (MarcoVista deja 46 abajo: ahí va el pie)
         for i, (ident, _ic, _t) in enumerate(self.DEMOS):
             c = self._columna(i)
-            ancho_m = int(min(c.width() - 8, (alto_m - 54) * 0.499 + 36))
+            ancho_m = int(min(c.width() - 8, (alto_m - 54) * 0.499 + 36 if ui._vest.PIEL is None else alto_m * 0.62))
             self.moviles[ident].setGeometry(int(c.center().x() - ancho_m / 2.0), arriba, ancho_m, alto_m)
 
     # -- dibujo -------------------------------------------------------------------------------------------------------------------------
-    def _icono(self, nombre, color):
-        clave = (nombre, color, round(self.devicePixelRatioF(), 2))
-        if clave not in self._iconos:
-            ic = ui.icono_linea(nombre, color)
-            self._iconos[clave] = ic.pixmap(QSize(17, 17), self.devicePixelRatioF()) if ic is not None else None
-        return self._iconos[clave]
-
     def _chip(self, p, r, texto, f, borde=None, fondo=None, color='#D2DCEB', alfa=1.0):
         p.save()
         p.setOpacity(p.opacity() * alfa)
         p.setPen(QPen(QColor(borde or '#26324A'), 1.6 if borde else 1.0))
         p.setBrush(QColor(fondo or '#111A2C'))
-        p.drawRoundedRect(r, 10.0, 10.0)
+        if ui._vest.PIEL is not None and not fondo:
+            t = ui._piel.superficie(p, r.adjusted(0, 0, 0, 3), None, n=0, elegido=bool(borde), s=int(r.x()), pieza='chip')
+            p.setFont(f)
+            p.setPen(ui.QColorReal(t.color))
+            p.drawText(r, int(Qt.AlignmentFlag.AlignCenter), texto)
+            p.restore()
+            return
+        else:
+            p.drawRoundedRect(r, 10.0, 10.0)
         p.setFont(f)
         p.setPen(QColor(color))
         p.drawText(r, int(Qt.AlignmentFlag.AlignCenter), texto)
@@ -897,7 +704,7 @@ class DemoCorrector(QWidget):
         for j, (c, _l) in enumerate(self.COLORES):
             centro = QPointF(x + j * paso + lado / 2.0, cy)
             p.setPen(QPen(QColor(255, 255, 255, 46), 1.0))
-            p.setBrush(QColor(c))
+            p.setBrush(ui.QColorReal(c))
             p.drawEllipse(centro, lado / 2.0, lado / 2.0)
             if j == i:
                 p.setPen(QPen(QColor('#FFFFFF'), 2.0))
@@ -917,13 +724,11 @@ class DemoCorrector(QWidget):
             f = fuente(15, peso='negrita')
             texto = tr(titulo)
             an = QFontMetricsF(f).horizontalAdvance(texto)
-            x = c.center().x() - (an + 24.0) / 2.0
-            pm = self._icono(icono, verde)
-            if pm is not None and not pm.isNull():
-                p.drawPixmap(QPointF(x, (self.TITULO - 17) / 2.0), pm)
+            x = c.center().x() - (an + 38.0) / 2.0
+            motions_opciones.dibujar_quieto(p, icono, QRectF(x, (self.TITULO - 30) / 2.0, 30, 30), motions_opciones.paleta(self))
             p.setFont(f)
-            p.setPen(QColor('#FFFFFF'))
-            p.drawText(QRectF(x + 24.0, 0, an + 4.0, self.TITULO), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), texto)
+            p.setPen(QColor('#FFFFFF') if ui._vest.PIEL is None else ui._vest.tinta(self, '#FFFFFF'))
+            p.drawText(QRectF(x + 38.0, 0, an + 4.0, self.TITULO), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), texto)
             r = self._tira(i)
             if ident == 'principal':
                 self._tira_principal(p, r)
@@ -966,7 +771,10 @@ class _BotonLetra(QAbstractButton):
         r = QRectF(0.5, 0.5, self.width() - 1.0, self.height() - 1.0)
         p.setPen(QPen(QColor('#3A4D72' if self._h else '#2A3854'), 1.0))
         p.setBrush(QColor(255, 255, 255, 14 if self._h else 8))
-        p.drawRoundedRect(r, 9.0, 9.0)
+        if ui._vest.PIEL is not None:
+            ui._piel.superficie(p, self.rect(), self, encima=self._h, pieza='campo')
+        else:
+            p.drawRoundedRect(r, 9.0, 9.0)
         partes = self.valor.split('|')
         if partes[0]:
             f = ui.QFont(partes[0])
@@ -1020,7 +828,10 @@ class _PopupLetras(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setPen(QPen(QColor(ui.BORDER_COLOR), 1.0))
         p.setBrush(QColor(ui.CARD_COLOR))
-        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 14.0, 14.0)
+        if ui._vest.PIEL is not None:
+            ui._piel.superficie(p, self.rect(), self, n=1)
+        else:
+            p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 14.0, 14.0)
         p.end()
 
 
@@ -1050,13 +861,9 @@ class TarjetaColores(QFrame):
         capa.setSpacing(6)
         cab = QHBoxLayout()
         cab.setSpacing(8)
-        ic = ui.icono_linea('ph.palette', QColor(ui.ACCENT_CLARO).name())
-        if ic is not None:
-            from PySide6.QtWidgets import QLabel
-            lbl = QLabel()
-            lbl.setStyleSheet('background: transparent; border: none;')
-            lbl.setPixmap(ic.pixmap(QSize(16, 16), self.devicePixelRatioF()))
-            cab.addWidget(lbl)
+        import opciones_ui
+        self._dibujo = opciones_ui.MotionOpcion('colores_letra', 30).vigila(self)        # v6.14: la pintura sube por la letra (y otra vuelta con cada cambio)
+        cab.addWidget(self._dibujo)
         cab.addWidget(Etiqueta(tr('Colores y letra'), 14, peso='negrita', color='#FFFFFF'))
         self._etq_estilo = Etiqueta('', 12, color=ui.TEXT_MUTED)
         cab.addWidget(self._etq_estilo)
@@ -1109,6 +916,7 @@ class TarjetaColores(QFrame):
             return
         self._aj[clave] = valor or ''
         self._marcar()
+        self._dibujo.vuelta()
         self._al_cambiar(dict(self._aj))
 
     def _color_propio(self, clave):
@@ -1147,19 +955,34 @@ class PistaPincel(QWidget):
         self._color = QColor('#8D9BB5')
         self._nombre = ''
         self._texto = ''
-        self.setFixedHeight(30)
+        self._dibujo = None
+        self.setFixedHeight(40)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
-    def poner(self, nombre, color, texto):
+    def poner(self, nombre, color, texto, dibujo=None):
+        """`dibujo` (v6.14): qué línea del bloque pinta; dice más que su nombre, que ya está arriba."""
+        import opciones_ui
         self._nombre, self._color, self._texto = nombre, QColor(color), texto
+        self._dibujo = dibujo
+        if dibujo and self.isVisible():
+            opciones_ui.latido_de(self, dibujo).vuelta()
         self.update()
 
     def paintEvent(self, _e):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         h = self.height()
-        f_n, f_t = fuente(13, True), fuente(12)
+        f_n, f_t = fuente(13, True), fuente(13 if self._dibujo else 12)
         x = 16.0
+        if self._dibujo:
+            import motions_opciones as mo
+            import opciones_ui
+            opciones_ui.pintar_en(p, self, self._dibujo, QRectF(x, 0, h, h), mo.con_color(mo.paleta(), self._color.name()))
+            p.setFont(f_t)
+            p.setPen(QColor('#A9B7CF'))
+            p.drawText(QRectF(x + h + 10, 0, self.width() - x - h - 16, h), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self._texto)
+            p.end()
+            return
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(self._color.red(), self._color.green(), self._color.blue(), 60))
         pil = QRectF(x, 3, QFontMetricsF(f_n).horizontalAdvance(self._nombre) + 30, h - 6)
@@ -1193,7 +1016,7 @@ class ControlTamano(QWidget):
         self.deslizador = ui.Deslizador(minimo, maximo, maximo - minimo, comando=self._cambio, inicial=valor)
         if not grande:
             self.deslizador.setFixedWidth(132)
-        self.porcentaje = Etiqueta('', 15 if grande else 12, peso='medio' if grande else None, color='#C9D6EC', alineacion=Qt.AlignmentFlag.AlignCenter)
+        self.porcentaje = ui.Cifra('', 15 if grande else 12, peso='medio' if grande else None, color='#C9D6EC', alineacion=Qt.AlignmentFlag.AlignCenter)
         self.porcentaje.setFixedWidth(58 if grande else 44)
         for w in (chica, self.deslizador, grande_a, self.porcentaje):
             h.addWidget(w, 1 if (grande and w is self.deslizador) else 0, Qt.AlignmentFlag.AlignVCenter)
@@ -1215,31 +1038,25 @@ class ControlTamano(QWidget):
 
 
 class PanelAsistencia(QWidget):
-    """El panel de «Asistencia» mientras trabaja: un orbe que gira, los pasos reales (leer, corregir, palabras clave, emojis) con su
-    estado, una barra de avance y la versión. poner_fase(k) marca los pasos hechos; terminar() lo cierra en «Listo»."""
+    """La ventana de «Asistencia» mientras trabaja. v6.13 (el usuario: «menos texto, motion graphics»; antes: un orbe, título, línea de estado, cuatro
+    pasos escritos, barra y pie): la animación de lo que está haciendo, la barra partida en sus pasos y un punto por versión.
+    poner_fase(k) pasa de una a otra; terminar() deja la palomita."""
+    FASES = ('voz', 'corregir', 'ia', 'diseno')              # leer · corregir · elegir las palabras clave · signos y emojis
 
-    def __init__(self, titulo, listo, inicial, pasos, version, pie, padre=None):
+    def __init__(self, variante=0, variantes=1, padre=None):
         super().__init__(padre)
-        self._titulo, self._listo, self._detalle0 = titulo, listo, inicial
-        self._pasos = list(pasos)
-        self._version, self._pie = version, pie
-        self._detalle = inicial
-        self._detalle_fin = ''
+        self._variante, self._variantes = int(variante), max(1, int(variantes))
         self._fase = 0
         self._fin = False
-        self._t = 0.0
-        self._t_fase = 0.0
+        self._t = self._t_fase = 0.0
         self._prog = 0.0
-        self._hecho = [None] * len(self._pasos)
         self._t_fin = None
         self._ult = time.perf_counter()
-        self._f_titulo, self._f_texto, self._f_chico = ui.fuente(18, True), ui.fuente(13), ui.fuente(12)
-        self._f_paso, self._f_paso_a = ui.fuente(14), ui.fuente(14, True)
         self._reloj = ui.QTimer(self)
         self._reloj.setInterval(16)
         self._reloj.setTimerType(Qt.TimerType.PreciseTimer)
         self._reloj.timeout.connect(self._tic)
-        self.setMinimumSize(480, 340)
+        self.setMinimumSize(420, 210)
 
     def showEvent(self, e):
         self._ult = time.perf_counter()
@@ -1251,199 +1068,71 @@ class PanelAsistencia(QWidget):
         super().hideEvent(e)
 
     def poner_fase(self, k):
-        k = max(0, min(len(self._pasos), int(k)))
+        k = max(0, min(len(self.FASES), int(k)))
         if k > self._fase:
-            for j in range(self._fase, k):
-                if self._hecho[j] is None:
-                    self._hecho[j] = self._t
             self._fase = k
             self._t_fase = self._t
 
-    def poner_detalle(self, texto):
-        if texto and texto != self._detalle:
-            self._detalle = str(texto)
-
-    def terminar(self, detalle=''):
-        self.poner_fase(len(self._pasos))
+    def terminar(self):
+        self.poner_fase(len(self.FASES))
         self._fin = True
         self._t_fin = self._t
-        self._detalle_fin = str(detalle or '')
 
     def _meta(self):
-        n = max(1, len(self._pasos))
         if self._fin:
             return 1.0
         crece = 0.88 * (1.0 - math.exp(-(self._t - self._t_fase) / 5.0))          # dentro de un paso la barra sigue avanzando despacio
-        return min(0.98, (self._fase + crece) / n)
+        return min(0.98, (self._fase + crece) / len(self.FASES))
 
     def _tic(self):
         ahora = time.perf_counter()
         dt = min(0.05, ahora - self._ult)
         self._ult = ahora
         self._t += dt
-        self._prog += (self._meta() - self._prog) * min(1.0, dt * 4.0)
+        self._prog += (self._meta() - self._prog) * min(1.0, dt * (9.0 if self._fin else 4.0))
         self.update()
-
-    def _orbe(self, p, cx, cy, r):
-        acento = QColor(ui.ACCENT_CLARO)
-        halo = QRadialGradient(cx, cy, r * 1.9)
-        halo.setColorAt(0.0, QColor(acento.red(), acento.green(), acento.blue(), 95 if not self._fin else 130))
-        halo.setColorAt(1.0, QColor(acento.red(), acento.green(), acento.blue(), 0))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(halo)
-        p.drawEllipse(QPointF(cx, cy), r * 1.9, r * 1.9)
-        p.setBrush(QColor(255, 255, 255, 10))
-        p.setPen(QPen(QColor(255, 255, 255, 30), 3.0))
-        p.drawEllipse(QPointF(cx, cy), r, r)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        if self._fin:
-            p.setPen(QPen(acento, 3.5))
-            p.drawEllipse(QPointF(cx, cy), r, r)
-            k = min(1.0, (self._t - (self._t_fin or 0.0)) / 0.3)
-            camino = QPainterPath()
-            camino.moveTo(cx - r * 0.36 * k, cy + r * 0.02)
-            camino.lineTo(cx - r * 0.1, cy + r * 0.3 * k + r * 0.02 * (1 - k))
-            camino.lineTo(cx + r * 0.42 * k, cy - r * 0.28 * k)
-            p.setPen(QPen(QColor('#FFFFFF'), 4.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            p.drawPath(camino)
-            return
-        cg = QConicalGradient(cx, cy, -(self._t * 230.0) % 360.0)
-        cg.setColorAt(0.0, QColor(acento.red(), acento.green(), acento.blue(), 255))
-        cg.setColorAt(0.55, QColor(acento.red(), acento.green(), acento.blue(), 0))
-        cg.setColorAt(1.0, QColor(acento.red(), acento.green(), acento.blue(), 0))
-        p.setPen(QPen(QBrush(cg), 3.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        p.drawEllipse(QPointF(cx, cy), r, r)
-        p.setPen(Qt.PenStyle.NoPen)
-        for k, (radio, vel, tam) in enumerate(((r * 1.32, -1.3, 2.6), (r * 1.18, 0.9, 2.0))):
-            a = self._t * vel + k * 2.4
-            p.setBrush(QColor(255, 255, 255, 190))
-            p.drawEllipse(QPointF(cx + math.cos(a) * radio, cy + math.sin(a) * radio), tam, tam)
-        pulso = 0.88 + 0.12 * math.sin(self._t * 3.2)
-        e = r * 0.52 * pulso
-        estrella = QPainterPath()
-        for i in range(8):
-            ang = -math.pi / 2 + i * math.pi / 4
-            rr = e if i % 2 == 0 else e * 0.3
-            pt = QPointF(cx + math.cos(ang) * rr, cy + math.sin(ang) * rr)
-            if i == 0:
-                estrella.moveTo(pt)
-            else:
-                estrella.lineTo(pt)
-        estrella.closeSubpath()
-        p.setBrush(QColor(255, 255, 255, 240))
-        p.drawPath(estrella)
-
-    def _en_dos_lineas(self, texto, ancho):
-        """El texto recortado con «…» para que quepa en dos líneas del ancho dado (se calcula una vez por texto y ancho)."""
-        clave = (texto, int(ancho))
-        if getattr(self, '_cache_dos', (None, ''))[0] == clave:
-            return self._cache_dos[1]
-        fm = QFontMetricsF(self._f_texto)
-        limite = fm.lineSpacing() * 2 + 1
-        corte = texto
-        while corte and fm.boundingRect(QRectF(0, 0, ancho, 10000), int(Qt.TextFlag.TextWordWrap), corte).height() > limite:
-            corte = corte[:max(0, len(corte) - 8)].rstrip()
-            texto_final = corte + '…'
-            if fm.boundingRect(QRectF(0, 0, ancho, 10000), int(Qt.TextFlag.TextWordWrap), texto_final).height() <= limite:
-                corte = texto_final
-                break
-        self._cache_dos = (clave, corte)
-        return corte
-
-    def _icono_paso(self, p, cx, cy, j):
-        acento = QColor(ui.ACCENT_CLARO)
-        if self._hecho[j] is not None:
-            k = min(1.0, (self._t - self._hecho[j]) / 0.25)
-            esc = 0.6 + 0.4 * (1 - (1 - k) ** 3)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(acento.red(), acento.green(), acento.blue(), 46))
-            p.drawEllipse(QPointF(cx, cy), 11 * esc, 11 * esc)
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(acento, 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            c = QPainterPath()
-            c.moveTo(cx - 4.5 * esc, cy + 0.2)
-            c.lineTo(cx - 1.2 * esc, cy + 3.4 * esc)
-            c.lineTo(cx + 4.8 * esc, cy - 3.2 * esc)
-            p.drawPath(c)
-        elif j == self._fase:
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(QColor(255, 255, 255, 30), 2.0))
-            p.drawEllipse(QPointF(cx, cy), 9, 9)
-            p.setPen(QPen(acento, 2.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawArc(QRectF(cx - 9, cy - 9, 18, 18), int(-self._t * 300 * 16) % (360 * 16), 100 * 16)
-        else:
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(QColor(255, 255, 255, 38), 1.6))
-            p.drawEllipse(QPointF(cx, cy), 8, 8)
 
     def paintEvent(self, _e):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        w, h = self.width(), self.height()
-        m = 28
-        acento = QColor(ui.ACCENT_CLARO)
-        # un resplandor suave arriba, detrás del orbe
-        fondo = QRadialGradient(m + 38, 62, 260)
-        fondo.setColorAt(0.0, QColor(acento.red(), acento.green(), acento.blue(), 26))
-        fondo.setColorAt(1.0, QColor(acento.red(), acento.green(), acento.blue(), 0))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(fondo)
-        p.drawRect(self.rect())
-        self._orbe(p, m + 34, 66, 28)
-        # título + línea de estado
-        x_t = m + 90
-        p.setFont(self._f_titulo)
-        p.setPen(QColor('#FFFFFF'))
-        p.drawText(QRectF(x_t, 36, w - x_t - m, 28), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self._listo if self._fin else self._titulo)
-        p.setFont(self._f_texto)
-        p.setPen(QColor('#8D9BB5'))
-        p.drawText(QRectF(x_t, 66, w - x_t - m, 40), int(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap),
-                   self._en_dos_lineas(self._detalle_fin if self._fin else self._detalle, w - x_t - m))
-        # la versión (si la hay)
-        p.setFont(self._f_chico)
-        if self._version:
-            ancho_v = QFontMetricsF(self._f_chico).horizontalAdvance(self._version) + 24
-            pil = QRectF(w - m - ancho_v, 12, ancho_v, 24)
-            p.setPen(QPen(QColor(acento.red(), acento.green(), acento.blue(), 120), 1.0))
-            p.setBrush(QColor(acento.red(), acento.green(), acento.blue(), 30))
-            p.drawRoundedRect(pil, 12, 12)
-            p.setPen(QColor('#DCE8FF'))
-            p.drawText(pil, int(Qt.AlignmentFlag.AlignCenter), self._version)
-        # los pasos
-        y0 = 124
-        alto = 38
-        for j, texto in enumerate(self._pasos):
-            y = y0 + j * (alto + 4)
-            if j == self._fase and not self._fin:
-                p.setPen(QPen(QColor(255, 255, 255, 14), 1.0))
-                p.setBrush(QColor(255, 255, 255, 12))
-                p.drawRoundedRect(QRectF(m - 8, y, w - 2 * m + 16, alto), 14, 14)
-            self._icono_paso(p, m + 14, y + alto / 2, j)
-            hecho = self._hecho[j] is not None
-            activo = j == self._fase and not self._fin
-            p.setFont(self._f_paso_a if activo else self._f_paso)
-            p.setPen(QColor('#FFFFFF' if activo else ('#C9D6EC' if hecho else '#5F6F8A')))
-            p.drawText(QRectF(m + 42, y, w - 2 * m - 42, alto), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), texto)
-        # barra de avance
-        yb = h - 66
-        pista = QRectF(m, yb, w - 2 * m - 52, 8)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(255, 255, 255, 18))
-        p.drawRoundedRect(pista, 4, 4)
-        ancho = max(8.0, pista.width() * self._prog)
-        relleno = QRectF(pista.left(), pista.top(), ancho, pista.height())
-        degradado = QLinearGradient(relleno.left(), 0, relleno.right(), 0)
-        degradado.setColorAt(0.0, QColor(ui.ACCENT))
-        degradado.setColorAt(1.0, acento)
-        p.setBrush(QColor(acento.red(), acento.green(), acento.blue(), 50))
-        p.drawRoundedRect(relleno.adjusted(-2, -3, 2, 3), 7, 7)
-        p.setBrush(degradado)
-        p.drawRoundedRect(relleno, 4, 4)
-        p.setFont(self._f_chico)
-        p.setPen(QColor('#C9D6EC'))
-        p.drawText(QRectF(pista.right() + 8, yb - 8, 44, 24), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight), f'{round(self._prog * 100)} %')
-        p.setPen(QColor('#5F6F8A'))
-        p.drawText(QRectF(m, h - 34, w - 2 * m, 22), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignHCenter), self._pie)
+        w, h = float(self.width()), float(self.height())
+        quieto = mov.quieto()
+        caja = QRectF(24, 14, w - 48, h - 78)
+        u = 1.0 if quieto else mov.sale((self._t - self._t_fase) / go_motions.CAMBIO)
+        if self._fase > 0 and u < 1:                                              # la de antes se va hacia arriba y entra la nueva
+            go_motions.pictograma(p, self.FASES[self._fase - 1], caja.translated(0, -22 * u), self._t, None, 1 - u)
+        if not self._fin and self._fase < len(self.FASES):
+            t = 1.62 if quieto else self._t - self._t_fase + 0.02
+            go_motions.pictograma(p, self.FASES[self._fase], caja.translated(0, 22 * (1 - u)), t, None, u if self._fase else mov.lim(self._t / 0.2))
+        elif self._fin:
+            c, s = caja.center(), 1.0 if quieto else mov.bota((self._t - self._t_fin) / 0.45)
+            for i in range(2):
+                k = mov.lim((self._t - self._t_fin - 0.1 * i) / 0.6)
+                if 0 < k < 1:
+                    p.setBrush(Qt.BrushStyle.NoBrush)
+                    p.setPen(QPen(go_motions._c('#5CF2A8', (1 - k) ** 1.5), 1 + 5 * (1 - k)))
+                    p.drawEllipse(c, 34 + 40 * mov.sale(k), 34 + 40 * mov.sale(k))
+            p.save()
+            p.translate(c)
+            p.scale(s, s)
+            go_motions._pas(p, -34, -34, 68, 68, '#5CF2A8')
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(go_motions._c('#04110F'), 7.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            p.drawPolyline([QPointF(-14, 1), QPointF(-4, 11), QPointF(15, -10)])
+            p.restore()
+        # la barra, partida en sus pasos
+        n, m, hueco = len(self.FASES), 36.0, 5.0
+        ancho = (w - 2 * m - hueco * (n - 1)) / n
+        for j in range(n):
+            x = m + j * (ancho + hueco)
+            go_motions._pas(p, x, h - 46, ancho, 6, '#FFFFFF', 0.10)
+            lleno = mov.lim(self._prog * n - j)
+            go_motions._pas(p, x, h - 46, ancho * lleno, 6, '#5CF2A8', 1.0)
+        # un punto por versión (cada pulsación de «Asistencia» trae otra)
+        for j in range(self._variantes if self._variantes > 1 else 0):
+            esta = j == self._variante % self._variantes
+            x = w / 2 + (j - (self._variantes - 1) / 2) * 16
+            go_motions._pas(p, x - (6 if esta else 3), h - 25, 12 if esta else 6, 6, '#5CF2A8' if esta else '#FFFFFF', 1.0 if esta else 0.22)
         p.end()
 
 

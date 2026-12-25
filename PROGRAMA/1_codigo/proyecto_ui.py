@@ -22,7 +22,12 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, QSizeF
 from PySide6.QtGui import QFont, QFontMetricsF, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient, QRegion
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QSizePolicy, QWidget
 
+import opciones_ui
 import qt_kit as ui
+import vestido
+if vestido.AP is not None:
+    import piel_ui
+PIEL = vestido.PIEL                    # v6.14: quien dibuja las piezas de la apariencia (None con las tres de siempre)
 from qt_kit import Boton, QColor, QColorReal, fuente
 
 ORO, ORO_CLARO = '#FFC93C', '#FFE08A'
@@ -531,6 +536,16 @@ class BotonEstado(_Latente, QAbstractButton):
 # El usuario eligió la propuesta C («Tarjeta más grande»): el nombre grande, los dos botones grandes y su halo con arcos (TituloGo, BotonEstado,
 # FondoTema) ocupaban ~170 px debajo del slider. Ahora van en UNA barra de cristal compacta, con unos puntos que dicen en qué tarjeta va. El
 # slider gana ese alto (la tarjeta crece donde manda el alto, como en su monitor de 2293×960).
+_ISLA = {}
+
+
+def _tinta_isla(w=None, p=None):
+    """La letra que pide la pieza `isla` de la piel; con un pintor, además la dibuja en `w`."""
+    if p is not None:
+        _ISLA['t'] = PIEL.isla(p, piel_ui.hueco(QRectF(w.rect()), 'isla'), piel_ui.estado(w, nivel=0)) or piel_ui.Tinta(PIEL.texto)
+    return QColorReal(_ISLA['t'].color if 't' in _ISLA else PIEL.texto)
+
+
 class BarraTema(QWidget):
     """La barra de cristal: [nombre del tema] [En uso / Usar este tema] | [Edición PRO y las acciones de la tarjeta]. `poner(usar, acciones)`
     mete los botones que maneja la página; `nombre(texto)` cambia el nombre; la raya del medio solo se ve si hay algo a la derecha."""
@@ -538,6 +553,9 @@ class BarraTema(QWidget):
 
     def __init__(self, padre=None):
         super().__init__(padre)
+        if PIEL is not None:
+            self.setProperty('panel', True)
+            self.setProperty('pieza', 'isla')
         self.setFixedHeight(self.ALTO)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self._capa = QHBoxLayout(self)
@@ -569,6 +587,10 @@ class BarraTema(QWidget):
     def paintEvent(self, _e):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if PIEL is not None:                                                  # (v6.14: es otra isla: la misma pieza que el menú de arriba)
+            _tinta_isla(self, p)
+            p.end()
+            return
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         rad = r.height() / 2.0
         g = QLinearGradient(0, 0, 0, self.height())
@@ -611,7 +633,7 @@ class NombreTema(QWidget):
         g.setColorAt(0.0, QColorReal(255, 255, 255))
         g.setColorAt(0.55, QColorReal(191, 227, 255))
         g.setColorAt(1.0, QColorReal(201, 181, 255))
-        p.setPen(QPen(g, 1))
+        p.setPen(QPen(g, 1) if vestido.AP is None else _tinta_isla())
         p.drawText(QRectF(self.rect()), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), self._texto)
         p.end()
 
@@ -659,8 +681,8 @@ class BotonCompacto(QAbstractButton):
         if self.tipo == 'uso' and self._activo:
             return QSize(int(math.ceil(20 + 7 + w + 4)), 36)
         if self.tipo == 'pro':                    # v5.97: corona + texto + el interruptor (34 px) que dice si está encendido
-            return QSize(int(math.ceil(12 + 16 + 8 + w + 12 + 34 + 12)), 40)
-        return QSize(int(math.ceil(14 + 18 + 8 + w + 20)), 40)
+            return QSize(int(math.ceil(12 + 26 + 8 + w + 12 + 34 + 12)), 40)
+        return QSize(int(math.ceil(12 + 26 + 7 + w + 20)), 40)
 
     def minimumSizeHint(self):
         return self.sizeHint()
@@ -675,6 +697,12 @@ class BotonCompacto(QAbstractButton):
         self.update()
         super().leaveEvent(e)
 
+    def _pintar_dibujo(self, p, caja, tinta, cara=None):
+        """v6.14: «Usar» (el check que se dibuja) o «Crear mi estilo» (la letra a la que se le tira de los puntos), en la tinta del botón."""
+        import motions_opciones
+        clave = 'crea_estilo' if self._icono_n == 'sparkle' else 'usar'
+        opciones_ui.pintar_en(p, self, clave, QRectF(12.0, caja.center().y() - 13.0, 26.0, 26.0), motions_opciones.de_un_color(tinta.name(), cara.name() if cara is not None else None))
+
     def _glifo(self, color, lado):
         ic = _icono(self._icono_n, color)
         return ic.pixmap(QSize(lado, lado), self.devicePixelRatioF()) if ic is not None else None
@@ -686,6 +714,8 @@ class BotonCompacto(QAbstractButton):
         alin = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         p.setFont(self._fuente())
         w_txt = QFontMetricsF(self._fuente()).horizontalAdvance(self.text())
+        if PIEL is not None:
+            return self._pintar_piel(p, r, alin, w_txt)
         verde = _real(ui.ACCENT_CLARO)
         if self.tipo == 'uso' and self._activo:                              # «✓ En uso»
             c = QColorReal(verde)
@@ -715,11 +745,9 @@ class BotonCompacto(QAbstractButton):
             p.setBrush(fondo)
             p.drawRoundedRect(r, rad, rad)
             tinta = QColorReal(oro if self._activo else QColorReal(225, 232, 244))
-            pm = self._glifo(base.name(), 16)
-            if pm is not None:
-                p.drawPixmap(QPointF(12.0, r.center().y() - 8.0), pm)
+            opciones_ui.pintar_en(p, self, 'pro', QRectF(11.0, r.center().y() - 14.0, 28.0, 28.0), None, 1.0 if self._activo or self._h else 0.6)      # v6.14: lo que pone la PRO
             p.setPen(tinta)
-            p.drawText(QRectF(36.0, 0, w_txt + 4, self.height()), alin, self.text())
+            p.drawText(QRectF(46.0, 0, w_txt + 4, self.height()), alin, self.text())
             pista = QRectF(r.right() - 12.0 - 34.0, r.center().y() - 9.0, 34.0, 18.0)
             p.setPen(Qt.PenStyle.NoPen)
             c_pista = QColorReal(oro if self._activo else gris)
@@ -748,11 +776,34 @@ class BotonCompacto(QAbstractButton):
         p.setBrush(g)
         p.drawRoundedRect(r.adjusted(2.0, 2.0, -2.0, -2.0), rad - 2.0, rad - 2.0)
         oscuro = QColorReal(6, 32, 22)
-        pm = self._glifo(oscuro.name(), 18)
-        if pm is not None:
-            p.drawPixmap(QPointF(14.0, r.center().y() - 9.0), pm)
+        self._pintar_dibujo(p, r, oscuro, verde)
         p.setPen(oscuro)
-        p.drawText(QRectF(39.0, 0, w_txt + 4, self.height()), alin, self.text())
+        p.drawText(QRectF(45.0, 0, w_txt + 4, self.height()), alin, self.text())
+        p.end()
+
+
+    def _pintar_piel(self, p, r, alin, w_txt):
+        """v6.14: con las piezas de la apariencia: «En uso» = su casilla marcada; el modo PRO = su interruptor; «Usar» = su botón principal."""
+        tinta = _tinta_isla()
+        e = piel_ui.estado(self, nivel=1, encima=self._h > 0.5, pulsado=self.isDown(), elegido=self._activo)
+        cy = r.center().y()
+        if self.tipo == 'uso' and self._activo:
+            PIEL.casilla(p, QRectF(1.0, cy - 9.0, 18.0, 18.0), e)
+            p.setPen(tinta)
+            p.drawText(QRectF(27.0, 0, w_txt + 4, self.height()), alin, self.text())
+        elif self.tipo == 'pro':
+            import motions_opciones
+            opciones_ui.pintar_en(p, self, 'pro', QRectF(11.0, cy - 14.0, 28.0, 28.0), motions_opciones.segun_tinta(tinta), 0.65 + 0.35 * e.elegido)
+            p.setPen(tinta)
+            p.drawText(QRectF(46.0, 0, w_txt + 4, self.height()), alin, self.text())
+            PIEL.interruptor(p, QRectF(r.right() - 12.0 - 36.0, cy - 10.0, 38.0, 20.0), e)
+        else:
+            caja = piel_ui.hueco(QRectF(self.rect()), 'boton')
+            e.tipo, e.elegido = 'primario', 0.0
+            t = PIEL.boton(p, caja, e) or piel_ui.Tinta(PIEL.texto)
+            self._pintar_dibujo(p, caja.translated(t.dx, t.dy), QColorReal(t.color))
+            p.setPen(QColorReal(t.color))
+            p.drawText(QRectF(45.0 + t.dx, caja.y() + t.dy, w_txt + 4, caja.height()), alin, self.text())
         p.end()
 
 
@@ -803,13 +854,15 @@ class PuntosSlider(QWidget):
         anchos = [self.LADO + self.LARGO * max(0.0, 1.0 - abs(pos - i)) for i in range(n)]
         x = (self.width() - (sum(anchos) + self.HUECO * (n - 1))) / 2.0
         y = (self.height() - self.LADO) / 2.0
-        verde = _real(ui.ACCENT_CLARO)
+        verde = _real(ui.ACCENT_CLARO) if vestido.AP is None else QColorReal(vestido.AP.sobre_fondo)
         self._xs = []
         p.setPen(Qt.PenStyle.NoPen)
         for i, w in enumerate(anchos):
             q = max(0.0, 1.0 - abs(pos - i))
             carta = self._car._cartas[i]
             base = _mezcla(verde, QColorReal(9, 17, 31), 0.55) if getattr(carta, 'tipo', '') == 'anadir' else QColorReal(57, 64, 82)
+            if vestido.AP is not None:                                       # (sobre el fondo de la página: la tinta de la página, a medias)
+                base = _mezcla(QColorReal(vestido._fondos()[-1]), QColorReal(vestido.AP.sobre_fondo), 0.38)
             p.setBrush(_mezcla(base, verde, q))
             p.drawRoundedRect(QRectF(x, y, w, self.LADO), self.LADO / 2.0, self.LADO / 2.0)
             self._xs.append(x + w / 2.0)
@@ -890,6 +943,8 @@ def _componer_fijo(w, h, dpr, sin_marco, radio, pal):
 
 def pedir_fijo(w, h, dpr, sin_marco=True, radio=0.0):
     """Que el taller vaya haciendo lo fijo del cielo de ese tamaño (no espera): SubtitleApp lo pide al abrir para el tamaño de la ventana."""
+    if vestido.AP is not None:
+        return
     pal = _paleta_cielo()
     clave = _clave_fijo(w, h, dpr, sin_marco, radio, pal)
     if clave not in _FIJOS and w >= 4 and h >= 4:
@@ -931,6 +986,7 @@ class TarjetaCielo(ui.Tarjeta):
     FPS, FPS_FUGAZ = 5, 24
     RADIO = 18.0
     PERIODO_FUGAZ, DURA_FUGAZ = 11.0, 1.4
+    TRANSPARENTE = vestido.AP is not None                  # v6.14: con una apariencia que viste, el fondo de la ventana (fondos_apariencia) se ve a través
     BRILLOS = 8                                            # (niveles de brillo para los lotes: el titilar va por niveles)
 
     def __init__(self, sin_marco=False, **kw):
@@ -959,6 +1015,8 @@ class TarjetaCielo(ui.Tarjeta):
     # -- reloj ------------------------------------------------------------------------------------------------------------------------------
     def showEvent(self, e):
         super().showEvent(e)
+        if self.TRANSPARENTE:
+            return
         self._cuadro = None
         if not self._quieto():
             self._reloj.start(int(1000 / self.FPS))
@@ -1132,6 +1190,8 @@ class TarjetaCielo(ui.Tarjeta):
         self._cuadro = None
 
     def paintEvent(self, _e):
+        if self.TRANSPARENTE:
+            return
         if self._cuadro is None or self._fijo is None or self._fijo[0][:2] != (self.width(), self.height()):
             self._componer(self._t())
         if self._cuadro is None:

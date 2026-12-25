@@ -12,22 +12,58 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
 ------------------------------------------------------------------------------
     .cf\   (1 archivos)
         icono.ico
-    herramientas_dev\   (52 archivos)
-    remotion\   (17368 archivos)
+    go_vivo\   (13 archivos)
+        __init__.py
+            v6.14: las diez animaciones grandes del GO (Ajustes › Apariencia). Las dibuja motor.py; las enseña go_vivo_ui.py.
+        agujero.py
+            v6.14: «Agujero negro». Cada rayo de luz se traza curvándose; los vídeos caen en espiral y encienden el disco.
+        astrolabio.py
+            v6.14: «Astrolabio vivo»: el GO de bronce de siempre, trazado por rayos, con un corazón de plasma dentro del cristal.
+        autopista.py
+            v6.14: «Autopista», la animación del GO en la que la línea de tiempo es una ciudad al atardecer.
+        cristal.py
+            v6.14: «Cristal», la animación del GO en la que la voz entra en una gema como luz blanca y sale en seis colores que son palabras.
+        enjambre.py
+            v6.14, «Enjambre»: 42 000 brasas que forman GO, las cifras del %, la figura de cada paso y al final el fotograma del vídeo.
+        fabrica.py
+            v6.14: animación del GO «Fábrica de palabras»: letras de globo en 3D que bostezan, se tragan el clic y montan una palabra a saltos.
+        garganta.py
+            v6.14: «Garganta»: la voz como espacio, un túnel de láminas de papel cuyo contorno es la onda, a contraluz.
+        helice.py
+            v6.14: animación del GO «Hélice de cine»: el vídeo del usuario en dos tiras de película alrededor de la lámpara de un proyector.
+        mallas.py
+            v6.14: 3D con mallas para «helice» y «fabrica»: cámara, sombras, acumulación de pasadas y letras infladas.
+        metal.py
+            v6.14, «Metal líquido»: una gota de cromo en un estudio naranja, con GO tallado, que salpica, se eriza con la voz y se derrama en el marco del vídeo.
+        motor.py
+            v6.14: dibuja las animaciones grandes del GO (Ajustes › Apariencia) con la tarjeta gráfica, fuera de la ventana.
+        plano.py
+            v6.14: «Plano». El botón rojo se vuelve una máquina con ojos que se come el vídeo y lo devuelve subtitulado.
+    herramientas_dev\   (73 archivos)
+    pieles\   (51 archivos)
+    remotion\   (17473 archivos)
     actualizaciones.py
         actualizaciones automáticas: lee un version.json publicado, descarga el instalador, comprueba su huella SHA-256 y lo lanza.
     actualizar_fondo.py
         actualizaciones con el programa CERRADO: avisa, descarga, comprueba e instala sola (Windows y Mac).
     actualizar_ui.py
-        la ventana «Actualizando CineCaptions» (v5.49, propuesta A + B elegida por el usuario; pulida: «más profesional,
+        la ventana de la actualización: el programa nuevo se arma pieza a pieza junto al viejo y, al instalar, lo quita de su sitio.
+    ajustes_escena.py
+        v6.14: Ajustes con la composición «Escenario»: una página más, con sus tres cartas grandes y las pestañas en el muelle.
     ajustes_ui.py
         Ajustes: panel rápido y ventana completa (General, Interfaz, Atajos, Acerca de, Ayuda) + notas de la versión.
     ambar_planificador.py
         el Estilo 8 (v5.80): una línea pequeña y elegante en Montserrat ámbar, la clave en ExtraBold, palabra a palabra.
+    apariencia_ui.py
+        v6.14: la galería de Ajustes › Apariencia: cada tarjeta es una muestra de cómo queda el programa con ella.
+    apariencias.py
+        v6.14: cada apariencia viste el programa ENTERO: colores, letra, formas y el fondo de todas las páginas.
     archivos_seguros.py
         escritura atómica de JSON/texto (preferencias, marcas, proyectos): un corte o dos hilos ya no dejan archivos a medias.
     arranque_seguro.py
         que nada deje el programa sin abrir: hijos de librerías que no reabren la app y copias atascadas que se quitan.
+    arrastre_ui.py
+        al arrastrar un archivo sobre la ventana: el botón se abre, tira de él y, al soltarlo, la ficha entra volando.
     asistente_resolve.py
         v6.13 (plan K6): el asistente de conexión con DaVinci Resolve, sin interfaz (la ventana: asistente_resolve_ui.py).
     asistente_resolve_ui.py
@@ -47,6 +83,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         B-roll de bancos de stock (Pexels) en las palabras que nombran cosas concretas (v5.4.8).
     cache_voz.py
         caché de transcripciones: el mismo video con el mismo motor e idioma no se vuelve a transcribir.
+    camara_lenta.py
+        v6.14: el instante fuerte, a cámara lenta y sin tirones (RIFE inventa los cuadros que faltan).
+    carteles.py
+        los dibujos animados GRANDES: cada opción contada como un cartel, con letra enorme, capas de profundidad y un golpe en cada vuelta.
     catalogo_ia.py
         v5.5.2: EL CATÁLOGO ÚNICO de todo lo que la edición puede poner en un video — motion graphics (antiguos y nuevos),
     CineCaptions (script principal).py
@@ -61,6 +101,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         Composición de los bloques dinámicos: layouts (alineación de contexto/complemento) y desplazamientos.
     copias.py
         copias de seguridad de ~/DaVinciSubtitles (crear y restaurar un .zip).
+    corrector_escena.py
+        v6.14: el Corrector con la composición «Escenario»: la hoja de palabras, el móvil en su pedestal, el muelle y la cúpula de Generar.
     cortes_cache.py
         los cortes entre tomas de cada video, guardados: buscarlos es leer el video ENTERO.
     crea_estilo_ui.py
@@ -122,6 +164,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         las 100 plantillas Remotion reutilizables de la Edición PRO, por ramas (bodas, XV y eventos sociales,
     edicion_pro_escenas.py
         v5.5.3: el director de las ESCENAS A PANTALLA COMPLETA (B-roll de motion graphics, remotion/src/Escenas9.tsx)
+    edicion_pro_fuera.py
+        v6.14: la Edición PRO FUERA de DaVinci Resolve: los mismos clips y sonidos que van a su timeline, en Premiere Pro y en el MP4 de «Video sin editores».
     edicion_pro_kit7.py
         v5.5.2: el kit de motion graphics de la skill (1_codigo/remotion/src/Kit7.tsx), EDITABLE para cualquier video:
     edicion_pro_ograf.py
@@ -152,12 +196,16 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         el «pase ligero» de los Temas 1–4 (pedido del usuario, v5.4.51): sus captions (los Text+ de su pack, que se
     edicion_pro_tiras.py
         v6.13: los clips de Remotion de una tanda, en una sola «tira» pintada en pocos trozos y cortada después (el Estilo 1, −38 %).
+    edicion_pro_unisono.py
+        v6.14: el caption y su motion son UNA pieza («Kit de motions» de la Edición PRO, Estilos 2 a 9).
     editor_ui.py
         piezas del editor Creativo: barra de herramientas, tarjeta del párrafo, palabras por línea, play y el panel de avance de Asistencia/Generar.
     editorial_planificador.py
         el Estilo 9 (v5.80): bloque editorial centrado y abajo, palo seco fino y la clave GRANDE en serif cursiva.
     efectos_a_mano.py
         v6.13 (plan C16): «Poner efecto aquí»: los efectos que el usuario pone en una palabra del Editor Creativo.
+    efectos_escena.py
+        v6.14: la página Efectos con la composición «Escenario»: el efecto en su pedestal, sus opciones flotando y las secciones en el muelle.
     efectos_extra.py
         más efectos para la página «Efectos» (v5.4.8): números 1-2-3, pegatinas, subrayados, overlays continuos, efectos propios y cierre (outro).
     efectos_extra_ui.py
@@ -196,10 +244,16 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         pone el equipo al día para CineCaptions (lo llama la tarea «equipo» del instalador).
     escena_go.py
         la escena de Inicio: esfera de partículas 3D, absorción, cometas de pasos y explosión final.
+    escena_lienzo.py
+        v6.14: el lienzo del «Escenario»: un solo widget con piezas que vuelan, giran, crecen y flotan; cada una la dibuja la piel.
+    escenario_ui.py
+        v6.14: el «Escenario» (propuesta C): la composición de página entera y las piezas sueltas (título, cúpula, teclas, muelle, globo, cartas grandes).
     estilo_desde_imagen.py
         «Estilo desde una imagen»: lee un fotograma de un video viral y arma un pack con sus colores, su peso y su posición.
     estilos_bloque.py
         qué estilo (variante del pack) lleva CADA bloque: lo decide la app y lo enseña Creativo, ya no el azar de Resolve.
+    estilos_escena.py
+        v6.14: la página Estilo con la composición «Escenario»: el estilo en su pedestal, los vecinos a los lados y sus modos en el muelle.
     estilos_inicio.py
         los 3 estilos de la pantalla de Inicio (Nebulosa, Astrolabio, Proceso): el astrolabio de bronce con su escena y su proceso de GO.
     estilos_pro.py
@@ -212,6 +266,12 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         firma Ed25519 (RFC 8032) en Python puro: el programa comprueba que el version.json lo publicó Cinema Productions.
     fluidez_resolve.py
         reproducción fluida al terminar GO: caché de render de Fusion en nuestros clips y espera a que Resolve la llene.
+    fondo_fisica.py
+        v6.14: las piezas del fondo son cuerpos: se apartan del ratón, chocan, se cogen y se lanzan; y cada rato pasa algo pequeño.
+    fondos_apariencia.py
+        v6.14: el fondo de todas las páginas con la apariencia elegida: un lienzo quieto (cacheado) y unas pocas piezas que se mueven.
+    formato_cuadro.py
+        los estilos que solo tienen pack vertical (1, 2, 5 y 6) en un timeline de Resolve cuadrado, 4:5 u horizontal.
     fuente_usuario.py
         v5.5.12: la tipografía que el usuario elige en «Crea tu estilo» para los Temas (texto principal y, aparte, el de
     fuentes_sistema.py
@@ -219,8 +279,14 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     fuentes_web.py
         v5.5.3: FOTOS de internet con licencia para el B-roll de la Edición PRO (escena FotoE y fotos de tablero/polaroid).
     fusion_v1.py
+    go_ligero.py
+        v6.14: el GO de cada apariencia sin tarjeta gráfica: su fondo y las piezas de su piel, movidos con QPainter.
     go_motions.py
         una animación por paso de GO, en lugar de la lista de textos.
+    go_vivo_proceso.py
+        v6.14: el motor de las animaciones del GO, en un proceso aparte: ni frena la ventana ni la puede colgar.
+    go_vivo_ui.py
+        v6.14: las animaciones grandes del GO dentro de la ventana: el proceso que las dibuja, el widget que las enseña y lo que las alimenta.
     guion_captions.py
         estilo «guion»: la frase se arma palabra a palabra (cada palabra, su pista, su estilo, su sitio y su momento).
     guion_editor.py
@@ -281,6 +347,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v5.5.16: el Tema 1 neón SIN DaVinci Resolve (GO «Video MP4»): los MISMOS clips que la Edición PRO pone en Resolve
     kit_neon_placa.py
         v5.5.13: la PLACA de video del Tema 1 neón: el motor/plate.py del kit «TEMA 1» del usuario, portado a Pillow + numpy +
+    lectura.py
+        v6.14: que los captions se LEAN: mide el contraste de cada palabra contra lo que tiene detrás y, si no llega, le pone la sombra justa.
+    letra_al_video.py
+        v6.14: el mismo estilo, a la altura, con la sombra y con el color que ESTE video deja leer. En Resolve, en Premiere y en el MP4.
     licencia.py
         la licencia (claves CC- de cinecaptions.shop): activar, verificar, desactivar, estado firmado, 7 días sin internet.
     linea_planificador.py
@@ -295,6 +365,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         mide, sobre un render de probar_barrido.py, si el barrido de luz recorre TODA la palabra y cuánto dura.
     medir_texto.py
         mide cuánto ocupa cada palabra en pantalla (look «pintado»).
+    mejoras_ui.py
+        v6.14: «Mejoras» en Efectos: voz sin ruido, canción del video, cámara lenta y color por persona. Sus dibujos, lo que vale cada una y sus selectores.
     menu_estilo_ui.py
         el panel del chip «Estilo» de Inicio: los estilos en una tira de pósters.
     menu_pro_ui.py
@@ -303,29 +375,60 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         «Crea tu estilo»: los Temas 1 a 6 ENTEROS mezclados por frases (y los looks sueltos de los packs de antes) y el estilo del usuario en el disco (pack.json).
     mezcla_vista.py
         las vistas aproximadas (Pillow) de los looks de los TRES temas para «Crea tu estilo»: cada look se ve sobre una foto de muestra, dibujado con el plan REAL de su tema.
+    mirada.py
+        v6.14: la IA local MIRA y ESCUCHA el video (no solo lee lo que se dice): qué se ve, dónde está la persona, dónde hay hueco,
+    modelos_ia.py
+        v6.14: todas las IA locales en una tabla (qué son, qué pesan, de dónde salen, dónde corren) y cuáles bajar al instalar.
     mograf_ui.py
         Motion Graphics de la interfaz: entrada de tarjetas con marcas, título cinético, traza de luz, formas ambiente y HUD de Inicio.
+    momentos.py
+        v6.14: los momentos grandes de cada apariencia: el cambio de página, el estallido al elegir y la celebración al terminar.
     monedas.py
         qué moneda se NOMBRA al hablar de dinero (₦ naira, € euros, Q quetzales…): el precio de las escenas ya no es siempre «$».
+    montaje_directo.py
+        los cuadros del montaje, de la tarjeta al vídeo sin pasar por fotos del navegador.
+    montaje_medios.py
+    montaje_obra.py
+    montaje_placa.py
+        el fondo REAL sin la persona, sacado del propio vídeo (para el montaje por planos).
+    montaje_pro.py
+    montaje_prof.py
+        los mapas de profundidad que un montaje por planos (montaje_pro) necesita: solo los de los planos que la usan.
     motion_ui.py
         las animaciones de go_motions dentro de cualquier ventana (en lugar de una explicación escrita).
     motions_catalogo.py
         TODOS los motions de la Edición PRO y cuáles puede usar (v5.5.7)
     motions_completo.py
         v5.5.8 «Motions completo»: un video de SOLO motions a pantalla completa para TODO el video, tramo a tramo, que va
+    motions_estilo.py
+        v6.14: los motions de siempre, con el material del estilo de captions (neón, volumen, pegatina, línea).
+    motions_inicio.py
+        Inicio en reposo: una ficha de video cae, entra en el botón y sale con sus subtítulos (qué hacer, sin leerlo).
+    motions_opciones.py
+        la biblioteca: un dibujo animado por opción del programa, que enseña lo que esa opción HACE en el video.
+    motions_tema.py
+        v6.14 «Motions del tema»: si se habla de casas, se ve una casa construyéndose; si de justicia, una balanza que se inclina.
+    motions_tema_grabados.py
+    motions_tema_lexico.py
+        v6.14 «Motions del tema»: la biblioteca (los objetos de remotion/src/tema) y las palabras que los llaman en seis idiomas.
     motions_ui.py
         la sección «Motions de la Edición PRO» de la página Efectos: un carrusel con TODOS los motions (v5.5.7)
     motor_compat.py
         servicio Python 3.14 para Whisper, Argos y ONNX Runtime.
     motor_voz.py
         motor de voz e IA Qwen3 en su propio Python 3.12: instalar, detectar y transcribir.
+    movimiento.py
+        el mismo movimiento en todo el programa: cuánto dura cada cosa y con qué curva.
     musica_go.py
         música de fondo automática para GO (v5.4.8): elige, alinea al pulso, nivela y baja sola cuando se habla.
     novedades_visuales.py
     numeros_hablados.py
         las cifras que se DICEN: «doscientos cincuenta», «7,5 por ciento», «200 mil», «twenty five».
+    opciones_ui.py
+        los dibujos de motions_opciones puestos en la interfaz: en filas, botones y menús, con UN solo reloj para todos.
     orbe_mecanica.py
         el botón GO como un astrolabio mecánico: anillo de runas, engranaje de bronce, filigrana y gema de esmeralda.
+    ordenar_entrega.py
     ortografia.py
         revisión ortográfica del editor (marca y propone, nunca corrige solo).
     ortografia_es.py
@@ -338,14 +441,22 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v5.55 «Crea tu estilo»: el pack DERIVADO de un tema de fábrica (Kinetic, Referencia, VIRAL, Tema4/5/6) con la letra y
     packs_drt.py
         lee los packs .drt/.drb SIN abrir Resolve (sets, formatos, tipografías).
+    palabras_escena.py
+        v6.14: el párrafo del Corrector con una apariencia: una sola hoja, palabras grandes y las principales en su tecla.
+    paquete_editable.py
+    paquete_resolve.py
     pausas.py
         «Quitar pausas» (jump cuts en los silencios) para GO (v5.4.8).
     permisos.py
         la ventana «Permisos de CineCaptions» tras instalar o actualizar: qué necesita en este equipo (Mac y Windows) y si ya lo tiene.
+    piel_ui.py
+        v6.14: lleva la Piel de la apariencia (pieles/) a los controles de Qt: estados suavizados, huecos para sus sombras y la letra que devuelve.
     pila_planificador.py
         el Estilo 4 (v5.82): la pila de tres alturas de la referencia del usuario: arriba lo dicho antes de la clave en
     pip_motor.py
         corre el pip de los motores de IA de forma que cerrar o cancelar no lo deje a medias.
+    planos.py
+        v6.14: dónde acaba un plano y empieza otro, también con un fundido o un paso a negro, y sin confundirse con un destello.
     plantillas.py
         packs de estilos: leer, guardar, elegir y preparar el pack que se aplica.
     posiciones_detras_ui.py
@@ -358,6 +469,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v5.85: GO en Premiere Pro con los TEXTOS en la línea de tiempo (no un video de captions): cada palabra o línea del estilo, un clip de texto editable; lo demás (cajas, aros, rayas, emojis), PNG.
     preparar_efectos.py
         herramienta de desarrollo: convierte las imágenes de iconos sobre fondo blanco en SPRITES con transparencia (uno por icono).
+    preparar_ias.py
+        v6.14: cuándo arrancan la voz y la IA de texto para que GO no las espere.
     pro_lateral_ui.py
         Proyecto con la Edición PRO: a la DERECHA del slider, los motions que GO pondrá (interruptores) y, a la IZQUIERDA,
     probar_barrido.py
@@ -372,6 +485,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         pulsa GO de la app SIN pantalla sobre un archivo y un pack, y deja los bloques en el timeline actual de Resolve (el banco zz_BANCO).
     probar_go_variantes.py
         GO de la app sin pantalla sobre un video REAL con un pack y con los sonidos / emojis / efectos visuales encendidos o apagados a mano (para encontrar qué tumba a Resolve).
+    probar_ia.py
+        v6.14: carga cada IA local en este equipo con una entrada fija y guarda lo que contesta (para compararlo con otro equipo).
     probar_kinetic.py
         prueba del estilo «Kinetic» de punta a punta: voz → bloques → Resolve (banco zz_BANCO) → render → hoja de cuadros.
     probar_mezcla_app.py
@@ -384,6 +499,16 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         prueba del estilo «VIRAL» DENTRO de la app (sin pantalla y SIN Resolve): GO, Creativo (palabras marcadas), sonidos y emojis.
     procesos_hijos.py
         los programas que lanza la app (Node y sus Chrome) no la sobreviven.
+    profundidad.py
+        a qué distancia está cada cosa del vídeo (IA local) y lo que se hace con eso: desenfoque de cine, poner entre medias, 2,5D y luz.
+    propuestas.py
+        v6.14: «Todo por ti» entrega TRES ediciones terminadas y el usuario se queda con la que más le guste.
+    propuestas_motion.py
+        v6.14: lo que se mueve en la pantalla de las tres propuestas mientras se graban: planos que caen, la palabra que se escribe y la onda.
+    propuestas_obra.py
+        v6.14: el taller de las propuestas de «Todo por ti»: graba UNA (su muestra corta o el video entero) sin DaVinci ni Premiere.
+    propuestas_ui.py
+        v6.14: la pantalla de las tres propuestas de «Todo por ti»: A, B y C de pie en el escenario; se eligen viéndolas y se puede cambiar de idea.
     proyecto_pruebas.py
         un proyecto TEMPORAL y vacío de Resolve para probar sin ensuciar el del usuario.
     proyecto_ui.py
@@ -394,12 +519,16 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         los 3 días de prueba: empezarlos, cuánto queda y que no se puedan reiniciar.
     qt_kit.py
         kit de interfaz Qt: colores, tipografía Inter, controles, mensajes, hilos (correr_en_hilo, despues).
+    quien_habla.py
+        v6.14: en una entrevista, qué cara dice cada frase, para que cada persona tenga su color en los captions.
     recomendaciones.py
         lo que recomendamos para cada estilo: al elegir VIRAL, Kinetic o Referencia el sonido y la página Efectos quedan ya configurados.
     recorrido_ui.py
         recorrido visual por pasos: una capa sobre la ventana que ilumina cada zona de la interfaz y la explica (se desactiva en Ajustes).
     recortar_bucle_vistas.py
         recorta los clips de muestra de «Crea tu estilo» (texto sobre NEGRO) para que den la vuelta sin tiempo muerto.
+    recorte_sam.py
+        el recorte de CALIDAD de la persona (SAM 2.1 en el motor de IA): lee el vídeo, se lo pasa y escribe el ProRes.
     rectificador.py
         v5.5.2: el RECTIFICADOR. Lo último antes de tocar Resolve: junta lo que planearon los Efectos (efectos_visuales) y la
     registro.py
@@ -412,12 +541,18 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         GO SIN DaVinci Resolve (v5.4.47): el video con los subtítulos de Tema 4 grabados, sus sonidos y emojis, en un MP4.
     render_temas.py
         GO sin DaVinci Resolve con CUALQUIER tema (v5.5.8): cómo se dibuja cada uno con Pillow a partir de los mismos datos que lee Resolve.
+    repaso.py
+        v6.14: el REPASO de «Todo por ti»: antes de grabar o colocar, compone unos fotogramas ya editados, los mide y se los enseña a la IA que ve.
     resolve_bridge.py
         conexión con Resolve: API externa (Studio), Puente (Free) o paso manual; ejecuta los scripts.
     resolve_mcp.py
         conexión con el MCP oficial de Resolve 21.1+: abrir Resolve, proyecto reciente, ejecutar scripts.
+    resultado_ui.py
+        el final de GO: tu línea de tiempo se arma sola, con tus palabras de verdad, en lugar de «¡Listo!» y una frase.
     retoque_resolve.py
         «Aplicar correcciones en DaVinci»: lleva a Resolve SOLO las palabras corregidas, sin volver a generar.
+    ritmo.py
+        v6.14: el pulso y el compás de la música de verdad (Beat This!), también si cambia de velocidad.
     ritmo_ui.py
         Regulador del ritmo de las animaciones: si la interfaz va justa (GO usando CPU/GPU, equipo modesto) baja los fotogramas del fondo y de la esfera para que los clics respondan; los sube al aliviarse.
     rotacion_video.py
@@ -426,6 +561,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         chequeo de librerías al arrancar (versiones fijadas, motor de IA, MCP).
     salud_resolve.py
         ¿Resolve está sano? Diagnóstico único (ok / fantasma / colgado / caído) para Studio (MCP) y Free (Puente), Windows y Mac,
+    seguimiento.py
+        v6.14: pegar un texto o un objeto a algo que se mueve en el video (una mano, un producto, un letrero).
+    semantica.py
+        v6.14: lo que se dice, unido al motion que le toca aunque no se diga la palabra («pagué todo lo que debía» → la cadena que se rompe).
     sentimiento.py
         si una frase suena positiva o negativa (listas de palabras, sin modelos), para el sonido de los emojis (v5.4.8).
     sfx_audio.py
@@ -442,10 +581,20 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         la pantalla SFX Lab (biblioteca, pad XY, marcadores por color, reemplazar).
     sidecar_lua.py
         escribe <archivo>.lua junto a cada .json (canal de lectura para Resolve Free 21.1).
+    sonido_caracter_ui.py
+        v6.14: el carácter del sonido (Suave · Normal · Cine): sus tres dibujos y el selector que lo guarda y lo deja oír.
+    sonido_fino.py
+        el acabado de cada sonido de GO (v6.14): variación, tono de la música, sitio para la voz y techo de pico.
+    sonido_frases.py
+        el sonido de los captions pensado por FRASES (v6.14): un arco con su golpe, no un pop por palabra.
+    sonido_motions.py
+        cada motion de la Edición PRO y de «Motions completo» suena como lo que HACE, con el golpe donde aterriza (v6.14).
     sonido_musica.py
         MÚSICA de la biblioteca del autor (5_SFX\02_MUSICA) para la página Sonido (v5.48). Mismo criterio que
     sonido_oido.py
         el «Oído» del sonido (v5.93): lo que earshot (github.com/Leonxlnx/earshot, MIT) midió en películas de lanzamiento
+    sonido_planos.py
+        cómo suena un MONTAJE de planos (montaje_pro) en cada estilo: sus planos, sus transiciones con dirección y su ambiente (v6.14).
     sonido_skill.py
         SONIDO con la biblioteca del autor y las reglas de MAPA_SFX.md (reemplaza el diseño de SFX del «AI Sound Director»).
     sonido_skill_ui.py
@@ -468,14 +617,22 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         Tema 4: captions blancos que se arman palabra a palabra en un recuadro, con la palabra clave grande y las conectoras pequeñas.
     tema4_vista.py
         vista aproximada (Pillow) de un bloque del Tema 4: las palabras ya dichas en su sitio, con el brillo suave. Para comparar con la referencia sin pasar por Resolve.
+    textos_imagen.py
+        v6.14: el texto que el video YA trae (sus subtítulos, un rótulo, un logo, un letrero): que nada se le ponga encima.
     tiempos_onda.py
         v6.13 (plan C11): ajustar cuándo empieza y acaba cada palabra viendo la onda de la voz. La parte sin interfaz.
     tiempos_onda_ui.py
         v6.13 (plan C11): la ventana «Ajustar tiempos» del Editor Creativo: la onda de la voz con cada palabra encima; se arrastran
+    tiempos_voz.py
+        v6.14: la primera palabra tras un silencio, cuando de verdad suena.
     tipo_planificador.py
         el Tema 5 (v5.76): bloques tipográficos con la palabra clave GRANDE y lo demás en serif cursiva que la muerde, palabra a palabra.
     tipo_vista.py
         el bloque del Tema 5 («v tipo») dibujado con Pillow: vistas, GO sin Resolve y la vista de Creativo.
+    todo_por_ti.py
+        v6.14: «Todo por ti»: el director. Mira y escucha el video, lee lo que se dice y elige él solo toda la edición de ESE GO.
+    todo_ui.py
+        v6.14: «Todo por ti» en la barra lateral de Efectos: el botón grande y la escena animada que cuenta lo que hace la IA.
     tts_prueba.ps1
         voz de prueba (Windows SAPI) → WAV: para probar los captions con un video SIN audio útil.
     tutoriales.py
@@ -494,6 +651,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         la ventana «Activa tu licencia» (formato CineSlide: panel animado, clave, confeti).
     version.py
         la versión del programa (APP_VERSION) y el autor, en un solo sitio.
+    vestido.py
+        v6.14: cómo se ve cada control con la apariencia elegida: botones que se hunden, tarjetas planas, letra de los títulos y lo que cae sobre el fondo.
+    vida_ui.py
+        v6.14: dónde y cuándo vive la piel: miniescenas, avisos sin texto, chispas al escribir y al marcar, cifras que cambian y el final de las listas.
     vigilancia.py
         guardián de tareas largas (GO, Generar): detecta atascos, destraba motores, chequeos periódicos y arranque atascado.
     vigilante_pro.py
@@ -516,5 +677,9 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         los VIDEOS que se reproducen dentro de las tarjetas del slider «Pack de estilos» (captions reales de Resolve, no imágenes fijas).
     vocabulario.py
         v5.5.17: el vocabulario del usuario para la voz: los nombres que corrige en Creativo (lugares, marcas, personas,
+    voz_activa.py
+        v6.14: dónde habla alguien de verdad (Silero VAD, en el procesador), aunque haya ruido o música.
+    voz_limpia.py
+        v6.14: la voz del video sin el ruido de fondo (aire, calle, lluvia, viento), en este equipo y sin internet.
     zona_segura.py
         la zona que la interfaz de TikTok / Reels / Shorts deja libre en un video vertical (v5.76): ningún caption sale de ella.

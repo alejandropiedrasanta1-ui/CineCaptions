@@ -114,6 +114,8 @@ def _es_contenido(plano):
 
 def _preparar(palabras):
     """[{'i','texto','plano','t','fin','signo'}] sin palabras vacías."""
+    import fuentes_sistema
+    fuentes_sistema.fijar_alfabeto(' '.join(str(p.get('word', '')) for p in palabras))      # v6.13: ruso, griego, japonés…: letras que los dibujen
     sal = []
     for j, p in enumerate(palabras):
         txt = limpiar(p.get('word', ''))
@@ -873,7 +875,9 @@ def planificar(palabras, idioma='es', pack='Referencia', ancho_tl=1080, ancla='m
                         # v5.48 (pedido): la grande ocupa el ancho de su línea pequeña más ancha (la de encima o la de debajo): el Luxe Slide queda justo
                         # sobre ella, casi al ras, y la de debajo nunca se sale de ella. Nunca más pequeña que su tamaño natural, ni más del 92 % del cuadro.
                         w_linea = max(_ancho_linea(pal, v[1], A, forzar_peso, ancho_tl) for v in vecinas)
-                        minimo = natural / float(ancho_tl) if natural else 0.0
+                        # v6.13: sin su medida (la pastilla de Amro) el mínimo era 0 y la grande se achicaba al ancho de su línea: «y / Listo» salía
+                        # a la quinta parte. Su tamaño natural es el mínimo (un Amro nunca se amplía)
+                        minimo = natural / float(ancho_tl) if natural else (G.ancho_aprox(texto_de(ks), est[m_a], pack, ancho_tl) or 0.0) / float(ancho_tl) / A['grande_min']
                         tope = (A['zoom_max_cifra'] if est[m_a] == VARIANTE_COUNT else 2.4) * natural / float(ancho_tl) if natural else TOPE_W
                         anchos[j] = min(TOPE_W, max(A['grande_linea'] * w_linea, A['grande_min'] * minimo), tope)     # (una cifra corta no crece tanto)
                     elif natural:                                               # sola (sin línea pequeña): no se infla (la referencia: zoom 0,9-1,3)

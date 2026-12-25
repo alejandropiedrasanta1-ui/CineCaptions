@@ -37,6 +37,8 @@ from PySide6.QtGui import (QColor, QConicalGradient, QFont, QFontMetricsF, QImag
 from PySide6.QtWidgets import QWidget
 
 import go_motions
+import motions_inicio
+import movimiento as mov
 import qt_kit as ui
 
 
@@ -341,6 +343,8 @@ class EscenaGo(QWidget):
         self._armar_polvo(260)
         self._t = 0.0                           # reloj de la escena (s)
         self._ult = time.perf_counter()
+        self._descarga, self._desc_k = None, 0.0
+        self._t_reposo = 0.0                    # v6.13: cuándo empezó el reposo (motions_inicio.invitar)
         self._estado = 'reposo'                 # reposo | trabajando | explotando | hecho | error
         self.energia = 0.0
         self.meta = 0.0
@@ -483,6 +487,8 @@ class EscenaGo(QWidget):
     def reposo(self):
         if self._estado in ('trabajando', 'explotando'):
             return
+        if self._estado != 'reposo':
+            self._t_reposo = self._t
         self._post = False
         self._estado = 'reposo'
         self.meta = 0.0
@@ -522,6 +528,10 @@ class EscenaGo(QWidget):
         """0..1 del proceso: la esfera se carga con él."""
         if self._estado == 'trabajando':
             self.meta = max(self.meta, 0.08 + 0.80 * max(0.0, min(1.0, float(f))))
+
+    def poner_descarga(self, f):
+        """v6.13: GO está bajando un modelo (f = 0..1 o None): mientras lleguen medidas, se ven sus piezas cayendo en lugar de la animación del paso."""
+        self._descarga = (f, self._t)
 
     def ocultar_etiquetas(self):
         """Las etiquetas de los pasos se retiran ya (en vez de esperar unos segundos)."""
@@ -595,6 +605,7 @@ class EscenaGo(QWidget):
     def _cerrar(self, ok):
         self._post = False
         self._estado = 'hecho' if ok else 'error'
+        self._t_cierre = self._t
         self.meta = 0.22 if ok else 0.35
         self.gravedad = 0.0
         self._fin_pendiente = None
@@ -914,6 +925,11 @@ class EscenaGo(QWidget):
             self.reaparecer = min(1.0, self.reaparecer + dt / 1.8)
         self.destello = max(0.0, self.destello - dt * 2.8)
         self._sacudida = max(0.0, self._sacudida - dt)
+        if self._estado == 'reposo' and self.al_pulso is not None and not self._quieto:          # v6.13: el botón brilla al tragarse la ficha
+            if motions_inicio.traga(self._t - dt - self._t_reposo) < motions_inicio.traga(self._t - self._t_reposo):
+                self.al_pulso()
+        bajando = self._descarga is not None and self._t - self._descarga[1] < 4.0 and self._estado == 'trabajando'
+        self._desc_k = max(0.0, min(1.0, self._desc_k + dt * (4.0 if bajando else -4.0)))
         # gravedad: sube sola mientras trabaja
         meta_g = 1.0 if (self._estado == 'trabajando' and not self._post) else 0.0
         self.gravedad += (meta_g - self.gravedad) * min(1.0, dt * 2.0)
@@ -1331,6 +1347,8 @@ class EscenaGo(QWidget):
                 except Exception:
                     pass
         self._dibujar_penumbra_go(p, c, Rs, rect, est)
+        if self._estado == 'reposo':                             # v6.13: qué hacer, sin leerlo: un video cae, entra en el botón y sale con subtítulos
+            motions_inicio.invitar(p, c, Rs, self._t - self._t_reposo, self._quieto)
         self._dibujar_chispas_paso(p, c, est.pasos_lista)
         self._dibujar_chispas(p)
         for onda in self._ondas:
@@ -1703,6 +1721,11 @@ class EscenaGo(QWidget):
             return
         c = rect.center()
         r = QRectF(c.x() - 230, rect.top() + 14, 460, self.ALTO_MOTION - 26)
+        queda = 1.0 if self._estado != 'hecho' else 1.0 - (self._t - getattr(self, '_t_cierre', 0.0)) / 0.3        # v6.13: al terminar se apaga ya
+        if queda <= 0.0:
+            return
+        k = mov.suave(self._desc_k)
+        p.setOpacity(queda)
         halo = QRadialGradient(QPointF(0, 0), 1.0)                              # penumbra: se ve sobre los aros y las partículas
         halo.setColorAt(0.0, QColor(3, 9, 18, 200))
         halo.setColorAt(0.6, QColor(3, 9, 18, 120))
@@ -1714,10 +1737,15 @@ class EscenaGo(QWidget):
         p.scale(330.0, 104.0)
         p.drawEllipse(QPointF(0, 0), 1.0, 1.0)
         p.restore()
-        go_motions.dibujar(p, r, self._pasos, self._t, self._quieto)
+        if k > 0:
+            go_motions.pictograma(p, 'descarga', r.translated(0, 26 * (1 - k)), self._t, None, k, self._descarga[0])
+        p.setOpacity(queda * (1 - k))
+        go_motions.dibujar(p, r.translated(0, -26 * k), self._pasos, self._t, self._quieto)
+        p.setOpacity(1.0)
 
     def showEvent(self, e):
         super().showEvent(e)
+        self._t_reposo = self._t
         self.activar(True)
 
     def hideEvent(self, e):

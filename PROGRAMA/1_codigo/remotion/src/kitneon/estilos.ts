@@ -27,12 +27,16 @@ svg.i { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: rou
 .hk { width: 1000px; left: 40px; text-align: center; }
 .hk > div { line-height: 1; }
 .hk .cnt { display: inline-block; position: relative; }
+/* v6.14: sombra de CONTACTO, suave y pegada a la letra: sin ninguna, el texto se perdía sobre la ropa y las barandas. No es la de la v5.56 (firme y oscura,
+   que el usuario mandó quitar). Para apagarla: --contacto: none */
+.hk .cnt { filter: var(--contacto); }
+.hk .hl-big .cnt { filter: var(--contacto-grande); }
 /* v5.56 (el usuario: «el Tema 1 tiene un efecto sombra, quítaselo»): los captions (hook) sin sombra oscura, como el pack (Kin 19).
    isolation hace lo que hacía el filter con el apilado: el .mk (z-index 1) queda dentro de su línea y los aros siguen ENCIMA de las palabras */
-.hl-esp { font: 800 34px Inter; letter-spacing: .42em; color: #fff; text-transform: uppercase; margin-bottom: 10px; isolation: isolate; }
+.hl-esp { font: 900 44px Inter; letter-spacing: .42em; color: #fff; text-transform: uppercase; margin-bottom: 10px; isolation: isolate; }
 .hl-esp .cnt { margin-right: -.42em; }
 .hl-big { font-family: Cond; line-height: .86; text-transform: uppercase; color: #fff; isolation: isolate; }
-.hl-serif { font-family: Serif; color: #fff; line-height: 1.04; isolation: isolate; }
+.hl-serif { font-family: "Serif"; color: #fff; line-height: 1.04; isolation: isolate; }
 .hl-script { font-family: Script; line-height: .95; }
 .scr { padding: 0 .14em; isolation: isolate; }
 .stk { font-family: Cond; text-transform: uppercase; line-height: 1; padding: .12em .32em .03em; border-radius: 8px; }
@@ -98,6 +102,8 @@ export const TEMA_CSS: Record<string, string> = {
 :root, .st {
   --acento: #FF2DCB; --acento2: #D6FF3B; --rojo: #EE2B36; --tinta: #14101E; --gris: #776C85;
   --acento-suave: rgba(255,45,203,.22);
+  --contacto: drop-shadow(0 1px 2px rgba(8,4,18,.4)) drop-shadow(0 4px 10px rgba(8,4,18,.26));
+  --contacto-grande: drop-shadow(0 2px 5px rgba(8,4,18,.26));   /* (la grande tiene mucha tinta: con la de las pequeñas parecía un cuadro oscuro) */
   --sombra: rgba(10,5,22,.6); --sombra-suave: rgba(16,8,32,.28);
   --chip-hl-bg: #D6FF3B; --chip-hl-tx: #14101E;
   --grad: linear-gradient(to top, rgba(26,10,50,.97) 0%, rgba(78,26,168,.8) 32%, rgba(107,43,242,.42) 62%, rgba(107,43,242,0) 100%);
@@ -110,6 +116,22 @@ export const TEMA_CSS: Record<string, string> = {
 .scr.lima, .scr.acento { color: #D6FF3B; } .scr.mag, .scr.acento2 { color: #FF2DCB; }
 .stk-rojo { background: #EE2B36; color: #fff; } .stk-lima, .stk-acento { background: #D6FF3B; color: #14101E; }
 .stk-mag, .stk-acento2 { background: #FF2DCB; color: #fff; } .stk-blanco { background: #fff; color: #14101E; }
+/* v6.14: las tarjetas del kit, de cristal oscuro con su tubo de neón (eran tarjetas blancas de otra aplicación: no casaban con la letra ni con los motions del tema) */
+.noti, .chip, .tag, .card, .tile, .ico { background: linear-gradient(165deg, rgba(52,24,104,.94), rgba(20,9,44,.95)); color: #fff; }
+.noti { box-shadow: inset 0 0 0 3px #D6FF3B, inset 0 0 22px rgba(214,255,59,.22), 0 0 26px rgba(214,255,59,.42), 0 18px 40px rgba(10,5,22,.5); }
+.chip, .tag { box-shadow: inset 0 0 0 3px #FF2DCB, inset 0 0 16px rgba(255,45,203,.24), 0 0 20px rgba(255,45,203,.45), 0 10px 24px rgba(10,5,22,.4); }
+.card { box-shadow: inset 0 0 0 3.5px #FF2DCB, 0 0 34px rgba(255,45,203,.42), 0 22px 54px rgba(10,5,22,.5); }
+.tile, .ico { color: #D6FF3B; box-shadow: inset 0 0 0 3px #D6FF3B, 0 0 22px rgba(214,255,59,.4), 0 10px 24px rgba(10,5,22,.4); }
+.chip svg, .row svg { color: #D6FF3B; filter: drop-shadow(0 0 6px rgba(214,255,59,.7)); }
+.noti b, .tag b, .row span, .nav h3, .hito, .prod, .big { color: #fff; }
+.noti span, .noti em, .tag i, .sub, .nav p { color: #CFC4EA; }
+.noti .nic { box-shadow: 0 0 0 3px rgba(255,255,255,.14); }
+.row + .row { border-top-color: rgba(255,255,255,.12); }
+.badge { box-shadow: 0 0 24px rgba(255,45,203,.7), 0 8px 20px rgba(10,5,22,.4); }
+.av { border-color: #D6FF3B; box-shadow: 0 0 22px rgba(214,255,59,.5), 0 10px 24px rgba(10,5,22,.4); }
+.prod { background: linear-gradient(165deg, #34186A, #14092C); box-shadow: inset 0 0 0 3px #FF2DCB; border-radius: inherit; }
+.nav svg > rect:first-of-type { fill: #1C0D3C; } .nav svg stop { stop-color: #1C0D3C; } .nav svg g[stroke="#E4DCD4"] { stroke: #3B2470; } .nav svg text { fill: #9A86CC; }
+.check { text-shadow: 0 0 18px rgba(214,255,59,.35), 0 4px 18px rgba(10,5,22,.6); }
 `,
 };
 

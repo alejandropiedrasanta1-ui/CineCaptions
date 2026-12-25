@@ -5,16 +5,19 @@
 // v5.92 (el usuario: «necesito que funcione el instalador como el de CineSlide»; eligió «sí, en Mac»): copia de CineSlide 9.62
 // (CINESLIDE/PROGRAMA/2_CONSTRUIR_INSTALADORES/GITHUB/instalador_mac.swift) con los colores de CineCaptions (azul noche y verde).
 // - Si CineCaptions ya está instalado con esta versión o una más nueva, solo lo abre.
-// - Si no: la ventana (panel con el logo y un anillo de luz, barra con degradado y los 6 pasos), ejecuta Resources/instalar.sh y
+// - Si no: la ventana (v6.14: al estilo Plano, con el botón GO; se elige cuánta IA y GO instala), ejecuta Resources/instalar.sh y
 //   sigue el avance que escribe en CINECAPTIONS_AVANCE (una línea por evento: PASO / OK / AVISO / DETALLE / FALLO / FIN, tabulador,
 //   texto). Al terminar abre CineCaptions de inmediato, se cierra y expulsa el disco. Si falla: el motivo, «Ver registro» y «Cerrar».
-//   instalar --demo | --demo-error      simula una instalación (para ver el diseño en las pruebas)
+//   instalar --demo | --demo-error | --demo-elegir      simula una instalación (para ver el diseño en las pruebas)
+//   instalar --empezar     sin elegir: empieza ya, con lo recomendado (las pruebas de GitHub)
+//   instalar --plan <GB de memoria> <GB libres> <arm64|x86_64>      escribe los niveles de IA y sale (se compara con modelos_ia.py)
 // La app nueva viaja OCULTA en el disco, junto a esta («.CineCaptions.app»: oculta por el punto, sin marcas que se copien) y no dentro:
 // así esta app pesa poco y macOS no verifica 1,4 GB antes de abrir la ventana. Si macOS la abre «trasladada» (App Translocation: copia
 // aparte, sin lo que tiene al lado), se busca en /Volumes.
 // Lo compila 7_mac/Construir_Instalador_Mac.sh con swiftc en la propia Mac (Windows no puede).
 // =============================================================================================================================
 import AppKit
+import CoreText
 import SwiftUI
 
 // ---------------------------------------------------------------------------------------------------------------- colores
@@ -120,7 +123,11 @@ final class Avance: ObservableObject {
     @Published var detalles = Array(repeating: [String](), count: NPASOS + 1)
     @Published var avisos = Array(repeating: "", count: NPASOS + 1)
     @Published var vivo = ""
-    @Published var estado = "instalando"           // instalando | listo | error
+    @Published var estado = "elegir"               // elegir | instalando | listo | error
+    @Published var niveles = CineIA.niveles(memoria: CineIA.memoriaGB(), libre: CineIA.libreGB(), apple: CineIA.esApple())
+    @Published var nivel = 0                        // «Recomendado», si esta Mac puede con él
+    var tNivel = Date.distantPast
+    var tEmpieza = Date()
     var appFinal: String? = nil                     // la ruta que instaló instalar.sh (FIN<TAB>versión<TAB>ruta): esa se abre
     @Published var mensaje = ""
     @Published var valor: Double = 0
@@ -208,178 +215,403 @@ final class Avance: ObservableObject {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------------------- vista
-// v5.92 (el usuario eligió la propuesta B, «minimal»): compacta y centrada, 600 × 430. El anillo alrededor del logo ES el progreso; debajo,
-// qué está haciendo (los MB mientras copia), el porcentaje grande con la cuenta atrás y seis puntos, uno por paso. Sin lista de pasos.
-struct BotonPildora: ButtonStyle {
-    var principal = true
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: principal ? .bold : .semibold))
-            .foregroundColor(principal ? Color(hex: 0x05110c) : .white)
-            .padding(.horizontal, 26).frame(height: 40)
-            .background(
-                Group {
-                    if principal {
-                        Capsule().fill(LinearGradient(colors: [VERDE, AGUA], startPoint: .leading, endPoint: .trailing))
-                    } else {
-                        Capsule().fill(Color.white.opacity(0.06)).overlay(Capsule().stroke(Color(hex: 0x24304a), lineWidth: 1))
-                    }
-                }
-            )
-            .opacity(configuration.isPressed ? 0.8 : 1)
+// ---------------------------------------------------------------------------------------------------------------- qué IA bajar
+// v6.14: «Ligero», «Recomendado» y «Todo»: solo lo que esta Mac puede usar. GEMELO de 1_codigo/modelos_ia.py (niveles, sistema 'mac' y 'mac_intel'): si
+// cambias pesos o reglas allí, cámbialos aquí; verificar_mac.yml compara los dos con «instalar --plan <GB de memoria> <GB libres> <arm64|x86_64>».
+struct Nivel { let id: String; let nombre: String; let gb: Double }
+
+enum CineIA {
+static func niveles(memoria: Double, libre: Double, apple: Bool) -> [Nivel] {
+    let ligero = 1.62 + 0.14
+    var r = [Nivel(id: "ligero", nombre: T("Ligero", "Light"), gb: ligero)]
+    if !apple { return r }                                      // (en los Mac con Intel no hay PyTorch nuevo: Whisper)
+    let tarjeta = memoria * (memoria >= 36 ? 0.75 : 2.0 / 3.0)  // lo que la tarjeta de Apple puede usar (motor_voz._memoria_mac)
+    var gb = ligero + 0.35 + 1.85 + 4.08, disco = ligero + 1.0 + 1.85 + 4.08
+    if tarjeta >= 7.5 { gb += 4.09; disco += 4.09 }
+    if tarjeta < 20 { gb += 1.6; disco += 1.6 }
+    let gemma = 16.03, conResolve = tarjeta >= 28
+    if conResolve { gb += gemma; disco += gemma }
+    if disco + 10 > libre { return r }
+    r.append(Nivel(id: "recomendado", nombre: T("Recomendado", "Recommended"), gb: gb))
+    let extra = conResolve ? 0 : tarjeta >= 20 ? gemma : tarjeta >= 12 ? 8.1 : 0
+    if extra > 0 && disco + extra + 10 <= libre { r.append(Nivel(id: "todo", nombre: T("Todo", "Everything"), gb: gb + extra)) }
+    return r
+}
+
+static func memoriaGB() -> Double { Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824 }
+static func libreGB() -> Double {
+    let v = try? URL(fileURLWithPath: HOME).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+    return Double(v?.volumeAvailableCapacityForImportantUsage ?? 0) / 1e9
+}
+static func esApple() -> Bool {
+    var v: Int32 = 0, n = MemoryLayout<Int32>.size
+    return sysctlbyname("hw.optional.arm64", &v, &n, nil, 0) == 0 && v == 1
+}
+}
+
+// ---------------------------------------------------------------------------------------------------------------- dibujo
+// v6.14 (al estilo Plano, la apariencia de fábrica, como el instalador de Windows): rayos amarillos y el botón GO de protagonista, con ojos y boca. Primero
+// se elige cuánta IA (con un toque; «Recomendado» ya viene puesto) y GO instala: el botón se come lo que cae mientras la mancha amarilla cruza la ventana.
+// (con CoreGraphics y no con Canvas de SwiftUI, que va por Metal: en un Mac Intel de GitHub, sin tarjeta, la app se caía al abrirse)
+func tinte(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
+    CGColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: a)
+}
+extension CGColor {
+    func opacity(_ a: CGFloat) -> CGColor { copy(alpha: a) ?? self }
+}
+let BLANCO = tinte(0xffffff)
+let MANGO = tinte(0xffc93d), RAYO = tinte(0xffd45f), TINTA = tinte(0x1b2140), PLANO = tinte(0x2257d6), PLANO2 = tinte(0x2c63e4)
+let CAPA = tinte(0xf0522b), LADRILLO = tinte(0xae2c0e), MORA = tinte(0x7e27bd), NOCHE = tinte(0x0d1128)
+let ANCHO: Double = 780, ALTO: Double = 470
+let BX: Double = 566, BY: Double = 246, BK: Double = 0.86         // dónde está el botón y su tamaño (1 = 156 de radio)
+
+/// Clash Display y Poppins van dentro de este instalador; si faltan, la del sistema en su peso más fuerte.
+enum Letra {
+    static var hayClash = false, hayPoppins = false
+    static func cargar(_ recursos: String) {
+        func alta(_ n: String) -> Bool { CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: recursos + "/" + n) as CFURL, .process, nil) }
+        hayClash = alta("clash.ttf"); hayPoppins = alta("poppins-semibold.ttf")
+    }
+    static func grande(_ t: CGFloat) -> NSFont { (hayClash ? NSFont(name: "ClashDisplayVariable-Bold", size: t) : nil) ?? .systemFont(ofSize: t, weight: .black) }
+    static func chica(_ t: CGFloat) -> NSFont { (hayPoppins ? NSFont(name: "Poppins-SemiBold", size: t) : nil) ?? .systemFont(ofSize: t, weight: .semibold) }
+    /// La chica, encogida lo justo si ese texto no entra en `tope` (los avisos largos se metían debajo del botón).
+    static func chica(_ t: CGFloat, para s: String, tope: Double) -> NSFont {
+        let ancho = Double(NSAttributedString(string: s, attributes: [.font: chica(t)]).size().width)
+        return ancho <= tope ? chica(t) : chica(t * CGFloat(tope / ancho))
     }
 }
 
-let ANCHO: CGFloat = 600, ALTO: CGFloat = 430
+func lim(_ x: Double) -> Double { min(1, max(0, x)) }
+func sal(_ x: Double) -> Double { let y = 1 - lim(x); return 1 - y * y * y * y }
+
+struct Pintor {
+    let g: CGContext
+    let t: Double
+
+    func llena(_ p: CGPath, _ c: CGColor) { g.addPath(p); g.setFillColor(c); g.fillPath() }
+    func raya(_ p: CGPath, _ c: CGColor, _ ancho: CGFloat) {
+        g.addPath(p); g.setStrokeColor(c); g.setLineWidth(ancho); g.setLineCap(.round); g.setLineJoin(.round); g.strokePath()
+    }
+    func disco(_ c: CGColor, _ x: Double, _ y: Double, _ r: Double) { g.setFillColor(c); g.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)) }
+    func caja(_ c: CGColor, _ r: CGRect) { g.setFillColor(c); g.fill(r) }
+    func rec(_ c: CGColor, _ r: CGRect, _ radio: Double) {
+        let q = min(radio, Double(min(r.width, r.height)) / 2)
+        llena(CGPath(roundedRect: r, cornerWidth: q, cornerHeight: q, transform: nil), c)
+    }
+    func canto(_ c: CGColor, _ borde: CGColor, _ r: CGRect, _ radio: Double, _ alto: Double) { rec(borde, r.offsetBy(dx: 0, dy: alto), radio); rec(c, r, radio) }
+
+    func rayos(_ x: Double, _ y: Double, _ fondo: CGColor, _ rayo: CGColor) {
+        caja(fondo, CGRect(x: 0, y: 0, width: ANCHO, height: ALTO))
+        let p = CGMutablePath()
+        for i in 0..<16 {
+            let a = t * 0.022 + Double(i) * .pi / 8, b = a + .pi / 16
+            p.move(to: CGPoint(x: x, y: y))
+            p.addLine(to: CGPoint(x: x + 1300 * cos(a), y: y + 1300 * sin(a)))
+            p.addLine(to: CGPoint(x: x + 1300 * cos(b), y: y + 1300 * sin(b)))
+            p.closeSubpath()
+        }
+        llena(p, rayo)
+    }
+
+    /// `ancla`: 0 = (x, y) es el centro del borde izquierdo · 0,5 = el centro · 1 = el derecho
+    @discardableResult
+    func texto(_ s: String, _ f: NSFont, _ c: CGColor, _ x: Double, _ y: Double, _ ancla: Double = 0) -> Double {
+        let a = NSAttributedString(string: s, attributes: [.font: f, .foregroundColor: NSColor(cgColor: c) ?? .white])
+        let m = a.size()
+        a.draw(at: CGPoint(x: x - Double(m.width) * ancla, y: y - Double(m.height) / 2))
+        return Double(m.width)
+    }
+
+    /// Lo que se dibuje en `que`, movido, girado y agrandado.
+    func movido(_ x: Double, _ y: Double, _ k: Double = 1, _ grados: Double = 0, _ que: (Pintor) -> Void) {
+        g.saveGState()
+        g.translateBy(x: x, y: y)
+        if grados != 0 { g.rotate(by: grados * .pi / 180) }
+        g.scaleBy(x: k, y: k)
+        que(self)
+        g.restoreGState()
+    }
+
+    // animo: 0 normal · 2 no se pudo
+    func ojos(_ y: Double, _ k: Double, _ animo: Int, _ mira: CGPoint) {
+        if k <= 0.02 { return }
+        for lado in [-1.0, 1.0] {
+            let x = 45 * lado, r = 31 * k
+            disco(TINTA.opacity(0.16), x + 3, y + 6, r); disco(BLANCO, x, y, r)
+            if animo == 2 {
+                let p = CGMutablePath()
+                p.move(to: CGPoint(x: x - 10, y: y - 10)); p.addLine(to: CGPoint(x: x + 10, y: y + 10))
+                p.move(to: CGPoint(x: x + 10, y: y - 10)); p.addLine(to: CGPoint(x: x - 10, y: y + 10))
+                raya(p, TINTA, 7)
+                continue
+            }
+            let dx = Double(mira.x) - x, dy = Double(mira.y) - y, d = max(1, (dx * dx + dy * dy).squareRoot()), m = min(13, d * 0.09) * k
+            disco(TINTA, x + dx / d * m, y + dy / d * m, 15.5 * k)
+            disco(BLANCO, x + dx / d * m - 5 * k, y + dy / d * m - 5 * k, 4.4 * k)
+        }
+    }
+
+    func media(_ arriba: Bool) -> CGPath {              // (el eje va hacia abajo: con el ángulo creciendo, de 180° a 360° pasa por arriba)
+        let p = CGMutablePath()
+        p.addArc(center: .zero, radius: 132, startAngle: arriba ? .pi : 0, endAngle: arriba ? 2 * .pi : .pi, clockwise: false)
+        p.closeSubpath()
+        return p
+    }
+
+    func brillo(_ y: Double) {
+        for (a, b) in [(205.0, 247.0), (256.0, 261.0)] {
+            let p = CGMutablePath()
+            p.addArc(center: CGPoint(x: 0, y: y), radius: 112, startAngle: a * .pi / 180, endAngle: b * .pi / 180, clockwise: false)
+            raya(p, tinte(0xffa58c), 8)
+        }
+    }
+
+    func go(_ y: Double, _ px: Double) {
+        texto("GO", Letra.grande(px), LADRILLO, 0, y + px * 0.05, 0.5)
+        texto("GO", Letra.grande(px), BLANCO, 0, y, 0.5)
+    }
+
+    // El botón GO con el centro en (0, 0). abre: 0 cerrado, 1 con la boca abierta · hunde: cuánto se aprieta · dentro: lo que cae en la boca
+    func boton(abre: Double, hunde: Double, ojos cuanto: Double, animo: Int, mira: CGPoint, dentro: ((Pintor) -> Void)? = nil) {
+        disco(TINTA.opacity(0.13), 7, 30, 160)
+        if abre <= 0.01 { ojos(-168 + 40 * (1 - lim(cuanto)), cuanto, animo, mira) }
+        disco(tinte(0xdadff3), 0, 9, 156); disco(BLANCO, 0, 0, 156); disco(tinte(0xc5cbe8), 0, 4, 139)
+        let alto = 30 * (1 - hunde)
+        if abre <= 0.01 {
+            disco(LADRILLO, 0, 14, 132)
+            caja(LADRILLO, CGRect(x: -132, y: 14 - alto, width: 264, height: alto))
+            disco(CAPA, 0, 14 - alto, 132)
+            brillo(14 - alto); go(14 - alto, 118)
+            return
+        }
+        let sube = 62 * abre
+        disco(NOCHE, 0, 6, 130)
+        caja(NOCHE, CGRect(x: -130, y: -sube, width: 260, height: sube + 10))
+        movido(0, -sube - 4) { p in                                      // el labio de arriba, con los ojos encima
+            p.ojos(-116, lim(abre * 1.6), animo, CGPoint(x: Double(mira.x), y: Double(mira.y) + sube))
+            p.caja(LADRILLO, CGRect(x: -132, y: -1, width: 264, height: 13))
+            p.llena(p.media(true), CAPA)
+            p.brillo(0)
+        }
+        dentro?(self)
+        movido(0, 8 * abre) { p in                                       // el de abajo tapa lo que ya se ha comido
+            p.movido(0, 14) { q in q.llena(q.media(false), LADRILLO) }
+            p.caja(LADRILLO, CGRect(x: -132, y: 0, width: 264, height: 14))
+            p.llena(p.media(false), CAPA)
+            p.go(56, 72)
+        }
+    }
+
+    // 0 un video · 1 una letra · 2 la voz · 3 entiende lo que dices · 4 ve lo que sale · 5 la IA grande
+    func pieza(_ n: Int) {
+        switch n {
+        case 0:
+            canto(PLANO, tinte(0x1941a0), CGRect(x: -44, y: -58, width: 88, height: 112), 20, 8)
+            let p = CGMutablePath(); p.move(to: CGPoint(x: -12, y: -20)); p.addLine(to: CGPoint(x: 20, y: -2)); p.addLine(to: CGPoint(x: -12, y: 16)); p.closeSubpath()
+            llena(p, BLANCO); raya(p, BLANCO, 6)
+        case 1:
+            canto(PLANO, tinte(0x1941a0), CGRect(x: -46, y: -46, width: 92, height: 88), 24, 8)
+            texto("Aa", Letra.grande(44), BLANCO, 0, -2, 0.5)
+        case 2:
+            canto(BLANCO, tinte(0xc9cede), CGRect(x: -50, y: -42, width: 100, height: 78), 22, 8)
+            for j in 0..<7 {
+                let n = Double(j), a: Double = sin(t * 4.2 + n * 1.1), b: Double = sin(t * 1.7 + n * 0.6)
+                let h: Double = 7 + 22 * abs(a * b)
+                rec(j == 3 || j == 5 ? CAPA : TINTA, CGRect(x: -31 + Double(j) * 9.4, y: -3 - h, width: 5.6, height: 2 * h), 2.8)
+            }
+        case 3:
+            canto(MORA, tinte(0x5d1d8c), CGRect(x: -52, y: -40, width: 104, height: 70), 24, 7)
+            rec(BLANCO, CGRect(x: -34, y: -21, width: 68, height: 9), 4.5); rec(MANGO, CGRect(x: -34, y: -3, width: 44, height: 9), 4.5)
+        case 4:
+            canto(BLANCO, tinte(0xc9cede), CGRect(x: -50, y: -38, width: 100, height: 70), 35, 7)
+            let m = 11 * sin(t * 1.3)
+            disco(PLANO, m, -3, 23); disco(TINTA, m, -3, 11.5); disco(BLANCO, m - 7, -11, 6)
+        default:
+            let p = CGMutablePath()
+            p.move(to: CGPoint(x: 0, y: -48))
+            for (cx, cy, x, y) in [(6.0, -6.0, 42.0, 0.0), (6.0, 6.0, 0.0, 48.0), (-6.0, 6.0, -42.0, 0.0), (-6.0, -6.0, 0.0, -48.0)] {
+                p.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: cx, y: cy))
+            }
+            movido(0, 6) { q in q.llena(p, LADRILLO) }
+            llena(p, CAPA)
+        }
+    }
+}
+
+// (x, y, giro, tamaño, desde qué nivel, qué es)
+let ALREDEDOR: [(Double, Double, Double, Double, Int, Int)] = [(404, 96, -8, 0.78, 0, 0), (722, 92, 10, 0.78, 0, 1), (730, 372, -7, 0.78, 0, 2),
+                                                               (396, 384, 7, 0.78, 1, 3), (738, 232, 6, 0.66, 1, 4), (478, 436, 12, 0.6, 2, 5)]
+
+// ---------------------------------------------------------------------------------------------------------------- vista
+/// El lienzo: una NSView que se dibuja entera cada vez que se le pide.
+final class Lienzo: NSView {
+    var pinta: ((Pintor) -> Void)?
+    var t = 0.0
+    override var isFlipped: Bool { true }
+    override func draw(_ sucio: NSRect) {
+        guard let g = NSGraphicsContext.current?.cgContext else { return }
+        NSBezierPath(roundedRect: bounds, xRadius: 24, yRadius: 24).addClip()       // (las esquinas de la ventana: SwiftUI no siempre recorta una NSView)
+        pinta?(Pintor(g: g, t: t))
+    }
+    override func hitTest(_ p: NSPoint) -> NSView? { nil }                // (lo que se toca son los botones de encima)
+}
+
+struct LienzoVivo: NSViewRepresentable {
+    let t: Double
+    let pinta: (Pintor) -> Void
+    func makeNSView(context: Context) -> Lienzo { Lienzo() }
+    func updateNSView(_ v: Lienzo, context: Context) { v.pinta = pinta; v.t = t; v.needsDisplay = true }
+}
 
 struct VistaInstalador: View {
     @ObservedObject var av: Avance
     let version: String
     let icono: NSImage?
+    let empezar: () -> Void
     let verRegistro: () -> Void
     let cerrar: () -> Void
+    @State private var encima = false
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            ZStack(alignment: .top) {
-                // v6.02 (el usuario: «instaladores más modernos»): el degradado deja ver un poco el vidrio de macOS de detrás (NSVisualEffectView)
-                LinearGradient(colors: [Color(hex: 0x10203f).opacity(0.86), Color(hex: 0x080c14).opacity(0.93)], startPoint: .topLeading, endPoint: UnitPoint(x: 0.75, y: 1))
-                Ellipse()
-                    .fill(RadialGradient(colors: [colorEstado.opacity(0.16 + 0.04 * sin(t * 1.6)), colorEstado.opacity(0)], center: .center,
-                                         startRadius: 0, endRadius: 230))
-                    .frame(width: 520, height: 420).offset(y: -140)
-                VStack(spacing: 0) {
-                    anillo(t).frame(width: 150, height: 150).padding(.top, 44)
-                    titulo.padding(.top, 20)
-                    detalle.padding(.top, 8).padding(.horizontal, 40)
-                    cifra.padding(.top, 8)
-                    puntos.padding(.top, 14)
-                    Spacer(minLength: 0)
-                    pie.padding(.bottom, 22)
-                }
-                .frame(width: ANCHO, height: ALTO)
+            let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 100_000)
+            ZStack(alignment: .topLeading) {
+                LienzoVivo(t: t, pinta: pintar).frame(width: ANCHO, height: ALTO)
+                controles
             }
             .frame(width: ANCHO, height: ALTO)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .circular))          // (v6.02: la misma curva que la máscara del vidrio: sin asomar 1 pt)
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .circular).stroke(colorBorde, lineWidth: 1.2))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .circular))
         }
+        .frame(width: ANCHO, height: ALTO)
     }
 
-    var colorEstado: Color { av.estado == "error" ? ROJO : VERDE }
-    var colorBorde: Color {
-        av.estado == "listo" ? VERDE.opacity(0.6) : (av.estado == "error" ? ROJO.opacity(0.6) : Color(hex: 0x24304a))
-    }
-
-    // ---- el logo dentro del anillo de progreso
-    func anillo(_ t: Double) -> some View {
-        let frac = av.estado == "listo" ? 1 : max(0.02, min(1, av.valor / 100))
-        let colores: [Color] = av.estado == "error" ? [Color(hex: 0xc2444a), ROJO] : (av.estado == "listo" ? [VERDE, AGUA, VERDE] : [VERDE, AGUA, CIAN])
-        let ang = (frac * 360 - 90) * .pi / 180
-        return ZStack {
-            Circle().stroke(Color.white.opacity(0.08), lineWidth: 5).frame(width: 145, height: 145)
-            Circle().trim(from: 0, to: frac)
-                .stroke(AngularGradient(gradient: Gradient(colors: colores), center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * frac)),
-                        style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .frame(width: 145, height: 145)
-            if av.estado == "instalando" {                     // la punta, con brillo que late
-                Circle().fill(VERDE).frame(width: 12, height: 12)
-                    .shadow(color: AGUA.opacity(0.6 + 0.3 * sin(t * 4)), radius: 7)
-                    .offset(x: cos(ang) * 72.5, y: sin(ang) * 72.5)
-            }
-            Group {
-                if let icono = icono {
-                    Image(nsImage: icono).resizable().interpolation(.high).frame(width: 88, height: 88)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                }
-            }
-            .offset(y: av.estado == "instalando" ? sin(t * 1.7) * 2 : 0)
-            if av.estado != "instalando" {
-                Circle().fill(colorEstado).frame(width: 32, height: 32)
-                    .overlay(Circle().stroke(Color(hex: 0x0b1324), lineWidth: 3))
-                    .overlay(av.estado == "listo"
-                             ? AnyView(Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundColor(.white))
-                             : AnyView(Text("!").font(.system(size: 19, weight: .black)).foregroundColor(.white)))
-                    .offset(x: 40, y: 40)
-            }
-        }
-    }
-
-    // ---- textos
-    var titulo: some View {
-        Group {
-            if av.estado == "listo" {
-                Text(T("¡CineCaptions está listo!", "CineCaptions is ready!")).foregroundColor(TEXTO)
-            } else if av.estado == "error" {
-                Text(T("No se pudo instalar", "Could not install")).foregroundColor(TEXTO)
-            } else {
-                Text(T("Instalando ", "Installing ")).foregroundColor(TEXTO) + Text("Cine").foregroundColor(TEXTO)
-                    + Text("Captions").foregroundColor(VERDE) + Text(" \(version)").foregroundColor(TEXTO)
-            }
-        }
-        .font(.system(size: 24, weight: .bold)).lineLimit(1)
-    }
-
-    var detalle: some View {
-        let texto: String
-        var color = SUAVE
-        if av.estado == "listo" {
-            texto = T("Abriendo CineCaptions…", "Opening CineCaptions…"); color = VERDE
-        } else if av.estado == "error" {
-            texto = av.mensaje; color = ROJO
-        } else if av.paso == 0 {
-            texto = T("Preparando…", "Preparing…")
-        } else if av.paso == 1 {
-            texto = av.mbTotal > 0
-                ? T("Copiando a Aplicaciones · \(Int(av.mbHecho)) de \(Int(av.mbTotal)) MB", "Copying to Applications · \(Int(av.mbHecho)) of \(Int(av.mbTotal)) MB")
-                : (av.vivo.isEmpty ? T("Copiando a Aplicaciones…", "Copying to Applications…") : av.vivo)   // (la app de root: su servicio)
-        } else if !av.avisos[av.paso].isEmpty {
-            texto = PASOS[av.paso - 1] + " · " + av.avisos[av.paso]; color = AMBAR.opacity(0.9)
-        } else {
-            texto = PASOS[av.paso - 1]
-        }
-        return Text(texto).font(.system(size: 14, weight: .medium)).foregroundColor(color)
-            .multilineTextAlignment(.center).lineLimit(2).frame(maxWidth: .infinity)
-    }
-
-    var cifra: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if av.estado != "error" {
-                Text("\(Int(av.valor.rounded())) %").font(.system(size: 40, weight: .bold)).monospacedDigit().foregroundColor(TEXTO)
-                if av.estado == "instalando", let q = av.quedan {
-                    Text(q < 1.5 ? T("casi listo", "almost done") : T("quedan \(Int(q.rounded(.up))) s", "\(Int(q.rounded(.up))) s left"))
-                        .font(.system(size: 14, weight: .medium)).monospacedDigit().foregroundColor(AGUA)
+    // ---- lo que se toca (el dibujo va en el lienzo de debajo)
+    @ViewBuilder var controles: some View {
+        if av.estado == "elegir" {
+            Button(action: empezar) { Color.clear.contentShape(Circle()) }
+                .buttonStyle(.plain).frame(width: 312 * BK, height: 312 * BK).offset(x: BX - 156 * BK, y: BY - 156 * BK)
+                .onHover { encima = $0 }.keyboardShortcut(.defaultAction).accessibilityLabel(T("Instalar", "Install"))
+            if av.niveles.count > 1 {
+                ForEach(Array(av.niveles.enumerated()), id: \.offset) { i, n in
+                    Button(action: { av.nivel = i; av.tNivel = Date() }) { Color.clear.contentShape(Rectangle()) }
+                        .buttonStyle(.plain).frame(width: 300, height: 46).offset(x: 40, y: 236 + Double(i) * 56).accessibilityLabel(n.nombre)
                 }
             }
         }
-        .frame(height: 50)
-    }
-
-    var puntos: some View {
-        HStack(spacing: 10) {
-            ForEach(1...NPASOS, id: \.self) { i in
-                let hecho = av.estado == "listo" || i < av.paso
-                let actual = av.estado != "listo" && i == max(1, av.paso)
-                Capsule()
-                    .fill(actual ? (av.estado == "error" ? ROJO : VERDE) : (hecho ? VERDE.opacity(0.75) : SUAVE.opacity(0.35)))
-                    .frame(width: actual ? 22 : 6, height: 6)
-            }
+        if av.estado != "instalando" && av.estado != "listo" {
+            Button(action: cerrar) { Color.clear.contentShape(Circle()) }.buttonStyle(.plain).frame(width: 34, height: 34).offset(x: ANCHO - 46, y: 12)
+                .keyboardShortcut(.cancelAction).accessibilityLabel(T("Cerrar", "Close"))
         }
-    }
-
-    @ViewBuilder var pie: some View {
         if av.estado == "error" {
-            HStack(spacing: 12) {
-                Button(T("Ver registro", "Show log"), action: verRegistro).buttonStyle(BotonPildora(principal: false))
-                Button(T("Cerrar", "Close"), action: cerrar).buttonStyle(BotonPildora(principal: true))
-            }
-        } else {
-            Text(T("Sin contraseña  ·  Scripts de Resolve, tipografías y actualizaciones incluidas",
-                   "No password  ·  Resolve scripts, fonts and updates included"))
-                .font(.system(size: 12, weight: .medium)).foregroundColor(TENUE)
+            Button(action: verRegistro) { Color.clear.contentShape(Capsule()) }.buttonStyle(.plain).frame(width: 190, height: 46).offset(x: 40, y: 390)
+                .accessibilityLabel(T("Ver registro", "Show log"))
         }
+    }
+
+    func barra(_ p: Pintor, _ c: CGColor) {
+        icono?.draw(in: NSRect(x: 38, y: 16, width: 24, height: 24), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        p.texto("CineCaptions \(version)", Letra.chica(13), c, 70, 28)
+        if av.estado != "instalando" && av.estado != "listo" {
+            let q = CGMutablePath()
+            q.move(to: CGPoint(x: ANCHO - 34, y: 24)); q.addLine(to: CGPoint(x: ANCHO - 24, y: 34))
+            q.move(to: CGPoint(x: ANCHO - 24, y: 24)); q.addLine(to: CGPoint(x: ANCHO - 34, y: 34))
+            p.raya(q, c, 1.8)
+        }
+    }
+
+    func pintar(_ p: Pintor) {
+        switch av.estado {
+        case "elegir": pintarElegir(p)
+        case "error": pintarError(p)
+        default: pintarInstalando(p)
+        }
+    }
+
+    func pintarElegir(_ p: Pintor) {
+        let s = Date().timeIntervalSince(av.tEstado)
+        p.rayos(BX, BY, MANGO, RAYO)
+        for (i, a) in ALREDEDOR.enumerated() where a.4 <= av.nivel {
+            let desde = a.4 == 0 ? s - 0.25 : min(s - 0.25, Date().timeIntervalSince(av.tNivel))
+            // (en cuentas cortas: una sola larga y el compilador de Swift se rinde)
+            let j = Double(i), u: Double = max(0, desde - j * 0.05)
+            let k: Double = 1 - exp(-7 * u) * cos(9 * u)
+            if k <= 0.02 { continue }
+            let falta: Double = 1 - min(1, k), flota: Double = 4 * sin(p.t * 1.5 + j * 1.9), gira: Double = a.2 + 2.5 * sin(p.t * 1.1 + j)
+            let x: Double = a.0 + (BX - a.0) * falta, y: Double = a.1 + (BY - a.1) * falta + flota
+            p.movido(x, y, a.3 * k, gira) { q in q.pieza(a.5) }
+        }
+        let llega: Double = 1 - exp(-7 * s) * cos(9 * s)
+        let late: Double = 1 + 0.012 * sin(p.t * 3.2) + (encima ? 0.02 : 0)
+        p.movido(BX, BY + (1 - llega) * 380, BK * late) { q in
+            q.boton(abre: 0, hunde: encima ? 0.35 : 0, ojos: encima ? 1 : 0, animo: 0, mira: CGPoint(x: 0, y: 200))
+        }
+        let n = av.niveles[min(av.nivel, av.niveles.count - 1)]
+        let ancho = p.texto("\(Int(max(1, n.gb.rounded())))", Letra.grande(128), TINTA, 34, 128)
+        p.texto("GB", Letra.grande(38), TINTA, 42 + ancho, 156)
+        p.texto(T("de IA, en segundo plano", "of AI, in the background"), Letra.chica(15), TINTA.opacity(0.85), 42, 206)
+        if av.niveles.count > 1 {
+            for (i, n) in av.niveles.enumerated() {
+                let r = CGRect(x: 40, y: 236 + Double(i) * 56, width: 300, height: 44), si = i == av.nivel
+                if si { p.canto(TINTA, tinte(0x12172e), r, 15, 5) } else { p.rec(BLANCO.opacity(0.45), r, 15) }
+                p.disco(si ? CAPA : TINTA.opacity(0.18), 62, Double(r.midY), 7.5)
+                p.texto(n.nombre, Letra.grande(19), si ? BLANCO : TINTA, 80, Double(r.midY))
+                p.texto("\(Int(max(1, n.gb.rounded()))) GB", Letra.chica(14), (si ? BLANCO : TINTA).opacity(0.85), 324, Double(r.midY), 1)
+            }
+        }
+        barra(p, TINTA)
+    }
+
+    func pintarInstalando(_ p: Pintor) {
+        let listo = av.estado == "listo", s = Date().timeIntervalSince(av.tEstado), v = listo ? 100 : av.valor
+        let linea = CGRect(x: 0, y: 0, width: ANCHO * min(1, v / 100), height: ALTO)
+        for (fondo, rayo, tinta, dentro) in [(PLANO, PLANO2, BLANCO, false), (MANGO, RAYO, TINTA, true)] {
+            let q = p
+            q.g.saveGState()
+            if dentro { q.g.clip(to: linea) }
+            q.rayos(BX, BY, fondo, rayo)
+            if listo { q.texto(T("Listo.", "Done."), Letra.grande(104), tinta, 34, 210) } else {
+                q.texto("\(Int(v.rounded(.down)))", Letra.grande(178), tinta, 30, 196)
+                q.texto(dice, Letra.chica(17, para: dice, tope: 380), tinta, 42, 318)
+                q.texto(medida, Letra.chica(14, para: medida, tope: 380), tinta.opacity(0.8), 42, 344)
+            }
+            barra(q, tinta)
+            q.g.restoreGState()
+        }
+        // lo que cae, uno tras otro; la boca se cierra un momento al tragarlo
+        let ciclo = p.t / 0.52, f = ciclo - ciclo.rounded(.down), n = Int(ciclo) % 6, come = exp(-11 * f * 0.52)
+        let empieza: Double = lim(Date().timeIntervalSince(av.tEmpieza) * 3)
+        let abre: Double = listo ? max(0, 1 - s * 4) : empieza * (1 - 0.6 * come)
+        let x = Double((n * 73) % 120) - 60, y = -400 + 434 * f * f
+        p.movido(BX, BY + 14, BK) { b in
+            b.boton(abre: abre, hunde: 0, ojos: 1, animo: 0, mira: listo ? CGPoint(x: -300, y: 0) : CGPoint(x: x, y: y)) { q in
+                if !listo { q.movido(x * (1 - 0.5 * f), y, 0.8 * (1 - 0.2 * f), (1 - f) * 70) { r in r.pieza(n) } }
+            }
+        }
+    }
+
+    var dice: String {
+        if av.paso == 0 { return T("Preparando", "Getting ready") }
+        return av.paso == 1 ? T("Copiando a Aplicaciones", "Copying to Applications") : PASOS[av.paso - 1]
+    }
+
+    var medida: String {
+        var r = av.paso == 1 && av.mbTotal > 0 ? "\(Int(av.mbHecho)) \(T("de", "of")) \(Int(av.mbTotal)) MB" : (av.avisos[av.paso].isEmpty ? "" : av.avisos[av.paso])
+        if r.isEmpty, let q = av.quedan { r = q < 1.5 ? T("casi listo", "almost done") : T("quedan \(Int(q.rounded(.up))) s", "\(Int(q.rounded(.up))) s left") }
+        return r
+    }
+
+    func pintarError(_ p: Pintor) {
+        let s = Date().timeIntervalSince(av.tEstado)
+        p.rayos(BX, BY, PLANO, PLANO2)
+        let u: Double = max(0, s - 0.3)
+        let no: Double = 13 * exp(-4 * u) * sin(30 * u)
+        p.movido(BX + no, BY + 14, BK) { q in q.boton(abre: 0, hunde: 0.5, ojos: 1, animo: 2, mira: .zero) }
+        p.texto(T("No se", "Didn't"), Letra.grande(70), BLANCO, 38, 112)
+        p.texto(T("pudo.", "work."), Letra.grande(70), BLANCO, 38, 182)
+        NSAttributedString(string: av.mensaje, attributes: [.font: Letra.chica(15), .foregroundColor: NSColor.white]).draw(in: NSRect(x: 42, y: 236, width: 300, height: 140))
+        p.canto(MANGO, tinte(0xbd952d), CGRect(x: 40, y: 390, width: 190, height: 44), 22, 6)
+        p.texto(T("Ver registro", "Show log"), Letra.grande(18), TINTA, 135, 412, 0.5)
+        barra(p, BLANCO)
     }
 }
 
@@ -416,7 +648,7 @@ final class Instalador: NSObject, NSApplicationDelegate {
     var demo: [(Double, String)] = []
     var tDemo = Date()
     let args = CommandLine.arguments
-    var esDemo: Bool { args.contains("--demo") || args.contains("--demo-error") }
+    var esDemo: Bool { args.contains("--demo") || args.contains("--demo-error") || args.contains("--demo-elegir") }
     lazy var recursos = Bundle.main.resourcePath ?? "."
     lazy var version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
     lazy var paquete = buscarPaquete(version)
@@ -431,7 +663,11 @@ final class Instalador: NSObject, NSApplicationDelegate {
             return
         }
         let icono = NSImage(contentsOfFile: recursos + "/logo_cinecaptions.png") ?? NSApp.applicationIconImage
+        Letra.cargar(recursos)
+        av.nivel = min(1, av.niveles.count - 1)
+        av.tEstado = Date()
         let vista = VistaInstalador(av: av, version: version, icono: icono,
+                                    empezar: { [weak self] in self?.pulsarGo() },
                                     verRegistro: { [weak self] in self?.verRegistro() },
                                     cerrar: { NSApp.terminate(nil) })
         let w = VentanaSinMarco(contentRect: NSRect(x: 0, y: 0, width: ANCHO, height: ALTO), styleMask: [.borderless],
@@ -457,7 +693,7 @@ final class Instalador: NSObject, NSApplicationDelegate {
         ventana = w
         ponerMenu()
         NSApp.activate(ignoringOtherApps: true)
-        if esDemo { empezarDemo() } else { empezar() }
+        if args.contains("--demo") || args.contains("--demo-error") || args.contains("--empezar") { pulsarGo() }
         antes = Date()
         reloj = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in self?.tic() }
     }
@@ -478,6 +714,13 @@ final class Instalador: NSObject, NSApplicationDelegate {
                      action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.submenu = menu
         NSApp.mainMenu = barra
+    }
+
+    func pulsarGo() {
+        guard av.estado == "elegir" else { return }
+        av.estado = "instalando"
+        av.tPaso = Date(); av.tEmpieza = Date()
+        if esDemo { empezarDemo() } else { empezar() }
     }
 
     // ---- la instalación de verdad: instalar.sh
@@ -501,6 +744,7 @@ final class Instalador: NSObject, NSApplicationDelegate {
         env["CINECAPTIONS_AVANCE"] = rutaAvance
         env["CINECAPTIONS_LOG"] = rutaRegistro
         env["CINECAPTIONS_IDIOMA"] = ES ? "es" : "en"
+        env["CINECAPTIONS_IA"] = av.niveles[min(av.nivel, av.niveles.count - 1)].id      // (lo hereda la app: instalar_mac.py)
         p.environment = env
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice
@@ -549,7 +793,7 @@ final class Instalador: NSObject, NSApplicationDelegate {
         let dt = min(0.1, max(0, ahora.timeIntervalSince(antes)))
         antes = ahora
         if esDemo { alimentarDemo() } else { leer() }
-        av.avanzar(dt)
+        if av.estado != "elegir" { av.avanzar(dt) }
         if av.estado == "listo" && !terminado && !esDemo {
             terminado = true
             abrirCineCaptionsYSalir()
@@ -618,6 +862,11 @@ final class Instalador: NSObject, NSApplicationDelegate {
 @main
 struct Principal {
     static func main() {
+        let a = CommandLine.arguments
+        if let i = a.firstIndex(of: "--plan"), a.count > i + 3, let ram = Double(a[i + 1]), let libre = Double(a[i + 2]) {
+            print(CineIA.niveles(memoria: ram, libre: libre, apple: a[i + 3] == "arm64").map { "\($0.id)=" + String(format: "%.2f", $0.gb) }.joined(separator: " "))
+            return
+        }
         let app = NSApplication.shared
         let delegado = Instalador()
         app.delegate = delegado

@@ -27,6 +27,7 @@ from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF
 from PySide6.QtGui import QFont, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QFrame, QGraphicsEffect, QWidget
 
+import movimiento as mov
 import qt_kit as ui
 from qt_kit import QColor, QColorReal
 
@@ -136,7 +137,7 @@ class _EfectoEntrada(QGraphicsEffect):
             p.drawLine(QPointF(x0 + x, y0 + y), QPointF(x0 + x, y0 + y + sy * largo))
 
 
-def entrada_escalonada(widgets, retardo=70, duracion=620, subida=26):
+def entrada_escalonada(widgets, retardo=mov.ESCALON, duracion=mov.ENTRA, subida=16):
     """Las tarjetas suben y aparecen una tras otra; en cada una se dibujan sus marcas de esquina."""
     if quieto():
         return
@@ -150,9 +151,7 @@ def entrada_escalonada(widgets, retardo=70, duracion=620, subida=26):
         anim.setDuration(duracion)
         anim.setStartValue(0.0)
         anim.setEndValue(1.0)
-        curva = QEasingCurve(QEasingCurve.Type.OutBack)       # un resorte con ~7 % de rebote (la curva a medida de Python tumbaba Qt)
-        curva.setOvershoot(1.05)
-        anim.setEasingCurve(curva)
+        anim.setEasingCurve(mov.curva())              # v6.13: entra frenando, sin rebote (antes 620 ms con OutBack: media página a oscuras medio segundo)
 
         def paso(v, efecto=efecto):
             v = float(v)

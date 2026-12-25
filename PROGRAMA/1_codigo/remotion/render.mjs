@@ -24,6 +24,7 @@ let navegador = GL ? await abrir(GL).catch(() => null) : null;
 let gl = navegador ? GL : undefined;
 if (!navegador) navegador = await abrir(undefined);
 const nucleos = os.cpus().length;
+const ESPERA = 120000;                                   // v6.14: ms que se espera a Chrome (de fábrica 30 s: con el equipo cargado no bastaban)
 // v5.84 (pruebas de velocidad): CC_REMOTION_PARALELO / CC_REMOTION_HILOS fijan los clips a la vez y los fotogramas por clip (sin ellas, lo de siempre)
 const fijo = (k) => { const v = parseInt(process.env[k] || '', 10); return Number.isFinite(v) && v > 0 ? v : 0; };
 const paralelo = fijo('CC_REMOTION_PARALELO') || Math.max(1, Math.min(4, Math.floor(nucleos / 6)));            // clips a la vez (3 en un equipo de 18-23 hilos)
@@ -43,7 +44,7 @@ if ((tareas.tiras || []).length) {
       try {
         nav = k === 0 ? navegador : await abrir(gl);
         mkdirSync(path.dirname(z.salida), { recursive: true });
-        await renderMedia({ composition, serveUrl, codec: 'prores', proResProfile: '4444', imageFormat: 'png', pixelFormat: 'yuva444p10le', outputLocation: z.salida,
+        await renderMedia({ composition, serveUrl, codec: 'prores', colorSpace: 'bt709', timeoutInMilliseconds: ESPERA, proResProfile: '4444', imageFormat: 'png', pixelFormat: 'yuva444p10le', outputLocation: z.salida,
                             inputProps: tira.props, frameRange: [z.desde, z.hasta], puppeteerInstance: nav, concurrency: hilos, overwrite: true,
                             ...(gl ? { chromiumOptions: { gl } } : {}), logLevel: 'error',
                             onProgress: ({ progress }) => {
@@ -68,18 +69,18 @@ const hacer = async (t, nav, gl) => {
   const t0 = Date.now();
   const opciones = gl ? { chromiumOptions: { gl } } : {};
   mkdirSync(path.dirname(t.salida), { recursive: true });
-  const composition = await selectComposition({ serveUrl, id: t.id, inputProps: t.props, puppeteerInstance: nav });
+  const composition = await selectComposition({ serveUrl, id: t.id, inputProps: t.props, puppeteerInstance: nav, timeoutInMilliseconds: ESPERA });
   if (t.opaco) {
     // v5.5.8, «Motions completo»: un video ENTERO y opaco (va encima de todo): H.264 de alta calidad (ProRes 4444 pesaría varios GB),
     // con todos los hilos para él y su avance (una línea {"progreso"} cada ~5 %)
     let ultimo = -1;
-    await renderMedia({ composition, serveUrl, codec: 'h264', crf: 16, x264Preset: 'veryfast', imageFormat: 'jpeg', jpegQuality: 92,
+    await renderMedia({ composition, serveUrl, codec: 'h264', colorSpace: 'bt709', timeoutInMilliseconds: ESPERA, crf: 16, x264Preset: 'veryfast', imageFormat: 'jpeg', jpegQuality: 92,
                         pixelFormat: 'yuv420p', muted: true,   // v5.5.9: «veryfast» = misma calidad (CRF 16), menos espera
                         outputLocation: t.salida, inputProps: t.props, puppeteerInstance: nav, concurrency: Math.max(2, Math.min(16, Math.floor(nucleos / 2))),
                         overwrite: true, ...opciones, logLevel: 'error',
                         onProgress: ({ progress }) => { const p = Math.floor(progress * 20); if (p > ultimo) { ultimo = p; console.log(JSON.stringify({ progreso: progress, salida: t.salida })); } } });
   } else {
-    await renderMedia({ composition, serveUrl, codec: 'prores', proResProfile: '4444', imageFormat: 'png', pixelFormat: 'yuva444p10le',
+    await renderMedia({ composition, serveUrl, codec: 'prores', colorSpace: 'bt709', timeoutInMilliseconds: ESPERA, proResProfile: '4444', imageFormat: 'png', pixelFormat: 'yuva444p10le',
                         outputLocation: t.salida, inputProps: t.props, puppeteerInstance: nav, concurrency: hilos, overwrite: true,
                         ...opciones, logLevel: 'error' });
   }

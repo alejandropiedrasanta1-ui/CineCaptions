@@ -18,6 +18,7 @@ Y una para soporte (no la usa el instalador): transcribe un audio de punta a
 punta con el .exe compilado, sin tocar la ventana ni Resolve:
 
     "CineCaptions.exe" --tarea transcribir <estado.txt> <audio> [idioma]
+    "CineCaptions.exe" --tarea probar_ia <estado.txt> <carpeta> [tarjeta]     (v6.14: cada IA que va dentro del programa, con una entrada fija: probar_ia.py)
     CineCaptions (Mac) --tarea pasos_mac <estado.txt> es|en   (v5.92: los pasos 3-7 del instalador de la Mac, instalar_mac.py)
     CineCaptions (Mac) --tarea motor_fondo <estado.txt>       (v5.92: Whisper y el motor Qwen3 bajándose aparte, lo lanza pasos_mac)
 
@@ -53,7 +54,7 @@ import traceback
 from pathlib import Path
 
 TAREAS = ('verificar', 'scripts', 'quitar_scripts', 'fuentes', 'modelo', 'motor_ia', 'motor_compat', 'transcribir', 'sonda_resolve',
-          'equipo', 'equipo_admin', 'actualizar_fondo', 'aviso_mac', 'instalar_dmg', 'pasos_mac', 'motor_fondo')
+          'equipo', 'equipo_admin', 'actualizar_fondo', 'aviso_mac', 'instalar_dmg', 'pasos_mac', 'motor_fondo', 'probar_ia')
 # v5.1: Whisper queda de respaldo (el motor principal es Qwen3-ASR, motor_ia)
 MODELO_WHISPER = 'large-v3-turbo'
 MODELO_BYTES_APROX = 1_620_000_000
@@ -143,6 +144,19 @@ def _tarea_motor_fondo(estado, *_resto):
     """v5.92: el motor de voz e IA bajándose aparte desde el instalador de la Mac (instalar_mac.motor_de_fondo)."""
     import instalar_mac
     instalar_mac.motor_de_fondo(estado)
+
+
+def _tarea_probar_ia(estado, carpeta='', modo='', *_resto):
+    """v6.14: las IA que viajan dentro, una a una y con una entrada fija; lo que contestan queda en <carpeta> para compararlo con Windows
+    (herramientas_dev/verificar_ia.py). Sin `tarjeta`, todo en el procesador."""
+    import json
+    import tempfile
+    import probar_ia
+    carpeta = Path(carpeta or tempfile.mkdtemp(prefix='cinecaptions_ia_'))
+    lista = probar_ia.correr(carpeta, cpu=modo != 'tarjeta', avisa=lambda f: estado.info(f"{'OK' if f[1] else 'AVISO' if f[1] is None else 'FALLA'} {f[0]} · {f[2]} s {f[3]} {f[4]}"))
+    (carpeta / 'lista.json').write_text(json.dumps(lista), encoding='utf-8')
+    mal = [f[0] for f in lista if f[1] is False]
+    (estado.error if mal else estado.ok)('no funcionan: ' + ', '.join(mal) if mal else f'{sum(1 for f in lista if f[1])} IA funcionan')
 
 
 def _tarea_aviso_mac(estado, ruta_aviso='', *_resto):
@@ -255,8 +269,9 @@ def _tarea_verificar(estado):
         faltan = [n for n in ('resolve_scripts', 'locales', 'plantillas_incluidas',
                               'fonts', 'sfx_library', 'emojis', 'logo_cinecaptions.png',
                               'motor_qwen/motor_qwen.py', 'motor_qwen/motor_texto.py', 'motor_qwen/descargas_ia.py',
+                              'motor_qwen/motor_recorte.py',
                               'motor_qwen/requisitos_motor_qwen.txt',
-                              'motor_compat/worker.py', 'motor_compat/requirements.txt',
+                              'motor_compat/worker.py', 'motor_compat/profundidad_ia.py', 'motor_compat/ia_extra.py', 'motor_compat/requirements.txt',
                               'resolve_scripts/CineCaptions - Vista Real.py')
                   if not (base / n).exists()]
         if faltan:
@@ -299,6 +314,24 @@ def _tarea_verificar(estado):
         if prueba_w.grab().isNull():
             raise RuntimeError('no pudo dibujar una ventana')
         prueba_w.deleteLater()
+
+    @prueba('Apariencias (las diez animaciones y sus piezas)')
+    def _():
+        import go_vivo
+        import pieles  # noqa: F401
+        for clave in go_vivo.ORDEN:                      # (cada módulo, y la imagen con la que abre Inicio)
+            go_vivo.modulo(clave)
+            if not go_vivo.recurso(f'vistas/{clave}.jpg').is_file():
+                raise RuntimeError(f'falta la vista de {clave}')
+        if not go_vivo.recurso('clash.ttf').is_file():
+            raise RuntimeError('no está ni la letra ni su suplente')
+
+    @prueba('Modelos de IA que van dentro del programa')
+    def _():
+        import probar_ia
+        faltan = [n for n in probar_ia.ARCHIVOS if not (probar_ia.modelos() / n).is_file()]
+        if faltan:
+            raise RuntimeError('faltan: ' + ', '.join(faltan))
 
     @prueba('Imágenes y tipografías (Pillow)')
     def _():
@@ -584,13 +617,15 @@ def _tamano_carpeta(carpeta):
     return total
 
 
-def _tarea_modelo(estado):
-    """Descarga Whisper en el motor auxiliar, mostrando avance al instalador."""
+def _tarea_modelo(estado, nivel='', *_resto):
+    """Descarga Whisper en el motor auxiliar, mostrando avance al instalador. v6.14: apunta el nivel de IA elegido (modelos_ia) y baja también E5 (135 MB)."""
+    import modelos_ia
     import motor_compat
+    modelos_ia.guardar_nivel(nivel)
     estado.progreso(0, 'Comprobando si el motor auxiliar está listo')
 
     def progreso(fraccion, detalle=''):
-        estado.progreso(fraccion * 100, detalle)
+        estado.progreso(fraccion * 92, detalle)
 
     def aviso(texto):
         estado.info(texto)
@@ -601,6 +636,11 @@ def _tarea_modelo(estado):
         estado.error(f'No pude preparar el modelo de voz ({type(exc).__name__}: {exc}). '
                      'El programa lo descargará la primera vez que transcribas.')
         return
+    try:                                                       # (sin él todo funciona: lo reintenta el programa)
+        import semantica
+        estado.info('frases (E5): ' + ('listo' if semantica.asegurar(avance=lambda f: estado.progreso(92 + 8 * f, 'Descargando la voz')) else 'se baja al usarlo'))
+    except Exception as e:
+        estado.info(f'frases (E5): {type(e).__name__}: {e}')
     estado.progreso(100)
     estado.ok('Modelo de voz descargado')
 
@@ -610,8 +650,15 @@ def _tarea_modelo(estado):
 # Python 3.14 (motor_voz.instalar). Pesa de 4 a 15 GB segun la tarjeta: si
 # falla, el programa funciona igual con Whisper y se reintenta desde Ajustes.
 # ---------------------------------------------------------------------------
-def _tarea_motor_ia(estado):
+def _tarea_motor_ia(estado, nivel='', *_resto):
+    """v6.14: `nivel` = el que se eligió al instalar (modelos_ia.NIVELES); vacío = todo lo que este equipo puede usar, como siempre."""
+    import modelos_ia
     import motor_voz
+    modelos_ia.guardar_nivel(nivel)
+    modelos_ia.pedir_texto()
+    if modelos_ia.en_espera():
+        estado.ok('Ligero: Whisper ya subtitula. La voz buena y la IA de texto se bajan solas cuando las uses')
+        return
     if not motor_voz.SOPORTADO:          # (v5.86: también la Mac con Apple Silicon; la Intel, sin un PyTorch nuevo, no)
         estado.ok('El motor Qwen3 necesita Windows o una Mac con Apple Silicon: se usa Whisper')
         return

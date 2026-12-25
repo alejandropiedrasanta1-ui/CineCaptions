@@ -683,6 +683,21 @@ CC.copiaDe = function (proj, p) {                // la copia de la secuencia del
     return nueva;
 };
 
+CC.ponerVoz = function (seq, item, originales, idx) {   // v6.14: la voz sin ruido en su pista y las del video en silencio (se vuelven a oír con la M);
+    var i, k, pista = idx < seq.audioTracks.numTracks ? seq.audioTracks[idx] : null;      // si algo no sale, fuera la copia: nunca suenan las dos voces
+    if (!item || !pista || !CC.poner(pista, item, 0)) { return false; }
+    var bien = true;
+    try {
+        for (i = 0; i < originales; i++) { seq.audioTracks[i].setMute(1); }
+        for (i = 0; i < originales; i++) { if (!seq.audioTracks[i].isMuted()) { bien = false; } }
+    } catch (e) { bien = false; }
+    if (!bien) {
+        try { for (i = 0; i < originales; i++) { seq.audioTracks[i].setMute(0); } } catch (e1) {}
+        for (k = pista.clips.numItems - 1; k >= 0; k--) { try { pista.clips[k].remove(false, false); } catch (e2) {} }
+    }
+    return bien;
+};
+
 CC.colocar = function (p) {
     var nuevo = false, i;
     var enSec = !!p.en_secuencia;                // v5.94: sobre una copia de la secuencia del usuario (sin importar video ni guardar)
@@ -704,6 +719,8 @@ CC.colocar = function (p) {
     if (!video && !enSec) { throw new Error('Premiere no pudo importar el video ' + p.video); }
     if (!capa && !conTextos) { throw new Error('Premiere no pudo importar los subtítulos ' + p.capa); }
     var unicas = [], vistas = {}, todos = sfx.concat(musica);
+    var voz = (p.voz && p.voz.ruta && !enSec && !p.solo_audio) ? p.voz : null;      // v6.14: la voz sin ruido (voz_limpia.py), en su pista
+    if (voz) { todos = todos.concat([voz]); }
     for (i = 0; i < todos.length; i++) {
         var k = CC.norma(todos[i].ruta);
         if (!vistas[k]) { vistas[k] = true; unicas.push(todos[i].ruta); }
@@ -735,7 +752,7 @@ CC.colocar = function (p) {
     var baseA = Math.max(1, CC.ultimaOcupada(seq.audioTracks) + 1);     // (un video con dos canales sueltos ocupa A1 y A2)
     var baseV = Math.max(1, CC.ultimaOcupada(seq.videoTracks) + 1);
     var nImg = conTextos ? (p.carriles_imagen || 0) : 0, nTxt = conTextos ? (p.carriles_texto || 1) : 0;
-    seq = CC.asegurarPistas(seq, p.solo_audio ? 1 : (conTextos ? baseV + nImg + nTxt : baseV + 1), baseA + fin.length + (musica.length ? 1 : 0));
+    seq = CC.asegurarPistas(seq, p.solo_audio ? 1 : (conTextos ? baseV + nImg + nTxt : baseV + 1), baseA + fin.length + (musica.length ? 1 : 0) + (voz ? 1 : 0));
     var res = { ok: true };
     CC.sinLineal(seq, res);
 
@@ -770,6 +787,7 @@ CC.colocar = function (p) {
         var m = sonidos[CC.norma(musica[i].ruta)];
         if (m && pistaM < seq.audioTracks.numTracks && CC.poner(seq.audioTracks[pistaM], m, musica[i].t)) { conMusica++; }
     }
+    if (voz) { res.voz = CC.ponerVoz(seq, sonidos[CC.norma(voz.ruta)], baseA, pistaM + (musica.length ? 1 : 0)); }
     CC.fotos(seq, p, res);
     try { seq.setPlayerPosition('0'); } catch (e3) {}
     if (nuevo) {

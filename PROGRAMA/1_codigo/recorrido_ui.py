@@ -22,8 +22,12 @@ from PySide6.QtCore import QAbstractAnimation, QEasingCurve, QEvent, QPoint, QRe
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QWidget
 
+import movimiento as mov
 import qt_kit as ui
 from i18n import tr
+import vestido
+if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
+    QColor = ui.QColor
 
 ANCHO_TARJETA = 410
 ANCHO_CON_VIDEO = 880                       # v5.76: la tira con el video (C1)
@@ -97,7 +101,7 @@ class Recorrido(QWidget):
         self._a_card = QVariantAnimation(self)
         self._a_card.valueChanged.connect(lambda v: self.card.move(v.toPoint() if hasattr(v, 'toPoint') else v))
         self._a_op = QVariantAnimation(self)
-        self._a_op.setDuration(260)
+        self._a_op.setDuration(mov.ENTRA)
         self._a_op.setStartValue(0.0)
         self._a_op.setEndValue(1.0)
         self._a_op.valueChanged.connect(self._paso_op)

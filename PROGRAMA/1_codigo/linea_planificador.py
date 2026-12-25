@@ -19,6 +19,7 @@ perfil ROJO: Anton en minúscula normal, blanca con contorno y sombra negra dura
 en ROJO («v rojo» / «v rojo activa») en lugar de la caja. Todo lo que cambia entre los dos está en el perfil (LINEA / ROJO): planificar(perfil=ROJO).
 """
 import guion_planificador as G
+import letra_al_video as LV
 import viral_captions as VC
 import viral_planificador as VP
 import zona_segura as ZS
@@ -45,6 +46,7 @@ LINEA = {'clip': CLIP, 'clip_activa': CLIP_ACTIVA, 'fuente': FUENTE, 'esp': ESP,
 # v5.78 (Estilo 7): Anton. Su em por Size sale de la regla que cumplen las letras ya medidas en Resolve (K_PX × (ascendente + descendente) ≈ 860 px a
 # 1080: Barlow 857, Montserrat 862, DM Serif 861) con la de Anton (1177 + 330 de 1000): 571. Medidas de la referencia (1080×1920): la palabra
 # ~0,05 del alto, el hueco ~0,30 de la altura de la letra, 1-3 palabras por bloque (casi siempre 2), centrada al 75 % de la altura.
+ROJO_VIVO = (0.973, 0.082, 0.118)         # v6.14: #F8151E, el rojo de la referencia (#E20612) con un punto más de luz: sobre su contorno negro, de 3,6:1 a 4,4:1
 ROJO = dict(LINEA, clip='v rojo', clip_activa='v rojo activa', fuente=('Anton', 'Regular'), esp=1.0, k_px=571.0, cap_em=0.86, cap_ref=0.050,
             ancho_max=0.86, hueco=0.30, caja_lado=0.0, max_palabras=3, max_segundos=1.6, mayusculas=False, y=0.75,
             armonico=True)                        # v5.97: cortes armónicos (_lineas_armonicas) y «veinte C» juntas; el Tema 3 (LINEA) sigue igual
@@ -154,6 +156,16 @@ ENCOGE_MAX = 0.7      # (v6.10) lo más que se achica una línea juntada por ir 
 RETRASO_MAX = 0.3     # (v6.10) lo que se tolera que una línea entre tarde antes de juntarla con la anterior (a ritmo normal no se llega)
 
 
+SUELO = 0.30          # (v6.13) lo menos que dura un bloque cuando la voz ya va por el siguiente (a 7 palabras por segundo, 3 palabras duran 0,43 s)
+
+
+def minimo_a_tiempo(t0, siguiente, minimo, suelo=SUELO, retraso_max=RETRASO_MAX):
+    """v6.13: cuánto dura como mínimo el bloque que entra en `t0`: el `minimo` de siempre, salvo que con él el siguiente fuera a entrar más de
+    `retraso_max` tarde; entonces lo justo para que no (nunca menos de `suelo`). Así el retraso no se acumula aunque las líneas ya no se puedan
+    juntar. A ritmo normal devuelve `minimo`: nada cambia. Lo usan también pila_, tipo_, ambar_ y editorial_planificador."""
+    return max(suelo, min(minimo, siguiente + retraso_max - t0))
+
+
 def juntar_si_se_atrasa(grupos, inicio_de, minimo, puede_juntar, retraso_max=RETRASO_MAX):
     """v6.10 (banco de casos de los 9 estilos: 40 palabras dichas en 5 s se veían a lo largo de 12,6 s en el Estilo 7): cada bloque dura al menos
     `minimo` (el colocador alarga cada clip a 0,45 s para su entrada y salida) y, si la voz ya iba por el siguiente, el siguiente se RETRASABA; con
@@ -225,7 +237,8 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo',
     for n, l in enumerate(lineas):
         t0 = t0s[n] if not cues else max(t0s[n], cues[-1]['end'])
         sig = t0s[n + 1] if n + 1 < len(lineas) else fin_total
-        t1 = min(max(pal[l[-1]]['fin'] + COLA, t0 + MINIMO), max(sig, t0 + MINIMO))
+        dura = minimo_a_tiempo(t0, sig, MINIMO)
+        t1 = min(max(pal[l[-1]]['fin'] + COLA, t0 + dura), max(sig, t0 + dura))
         t1 = min(t1, fin_total) if fin_total > t0 + 0.2 else t1
         textos = [_visible(pal[k]['texto'], perfil) for k in l]
         # tamaño: el de referencia; si no cabe (una palabra muy larga), se achica la línea entera
@@ -246,11 +259,14 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo',
         ts = _turnos([max(t0, pal[k]['t']) for k in l] + [t1], textos)
         for j, (k, tx, a) in enumerate(zip(l, textos, anchos)):
             cx = (x + a / 2.0) / ancho_tl
-            runs.append({'k': clip, 't': round(t0, 3), 'fin': round(t1, 3), 'x': round(cx, 5), 'y': round(y_l, 5), 'texto': tx, 'size': round(size, 4)})
+            runs.append({'k': clip, 't': round(t0, 3), 'fin': round(t1, 3), 'x': round(cx, 5), 'y': round(y_l, 5), 'texto': tx, 'size': round(size, 4),
+                         **({'sin_cola': True} if (perfil is ROJO or t1 - t0 < 0.5) else {})})
             ini, fin = ts[j], ts[j + 1]
             if fin - ini >= 0.03:
                 activas.append({'k': clip_activa, 't': round(ini, 3), 'fin': round(fin, 3), 'x': round(cx, 5), 'y': round(y_l, 5), 'texto': tx,
                                 'size': round(size, 4), 'exacto': True})
+                if perfil is ROJO:
+                    activas[-1].update(letra={'color': list(ROJO_VIVO)}, fusion=LV.fusion('Tema7', {'k': clip_activa, 'letra': {'color': ROJO_VIVO}}, ancho_tl))
             x += a + hueco * cap_px
         caja = [round((0.5 * ancho_tl - total / 2) / ancho_tl, 4), round(y_l - alto_px / 2 / alto_tl, 4), round((0.5 * ancho_tl + total / 2) / ancho_tl, 4),
                 round(y_l + alto_px / 2 / alto_tl, 4)]

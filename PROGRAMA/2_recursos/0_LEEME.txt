@@ -11,7 +11,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
 ------------------------------------------------------------------------------
     .cf\   (1 archivos)
         icono.ico
-    biblioteca_sonido\   (116 archivos)
+    biblioteca_sonido\   (1014 archivos)
     creativo\   (11 archivos)
         demo_colores.jpg
         demo_colores.mp4
@@ -24,24 +24,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         movil.json
         movil_fondo.jpg
         movil_marco.png
-    edicion_pro\   (4781 archivos)
+    edicion_pro\   (4815 archivos)
     efectos\   (189 archivos)
     emojis\   (552 archivos)  — emojis Fluent 3D de Microsoft (MIT) en PNG + LICENCIAS.txt
-    fondos_estilos\   (14 archivos)
-        .cf\   (1 archivos)
-        desktop.ini
-        fondo_01.jpg
-        fondo_02.jpg
-        fondo_03.jpg
-        fondo_04.jpg
-        fondo_05.jpg
-        fondo_06.jpg
-        fondo_07.jpg
-        fondo_08.jpg
-        fondo_09.jpg
-        fondo_10.jpg
-        fondo_11.jpg
-        grano_fondo.png
+    fondos_estilos\   (31 archivos)
     fonts\   (52 archivos)  — tipografías: Inter (la interfaz) y las de los packs; LICENCIAS.txt
     generador_packs\   (28 archivos)
         .cf\   (1 archivos)
@@ -96,6 +82,12 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         desktop.ini
         preparar_sonidos.py
             prepara los sonidos que el usuario aportó para los estilos (riser de gancho, golpecito del iPhone, obturadores de transición).
+    go_vivo\   (26 archivos)
+        vistas\   (22 archivos)
+        clash.ttf
+        letras3d.npz
+        metal_letras.png
+        poppins-semibold.ttf
     guia_estilo\   (438 archivos)
     iconos_programas\   (2 archivos)
         premiere.png
@@ -119,21 +111,51 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         Edit\   (15 archivos)
         CineCaptions Motions.drfx
         desktop.ini
-    motor_compat\   (3 archivos)
+    motor_compat\   (5 archivos)
         desktop.ini
+        ia_extra.py
+            v6.14: las IA locales pequeñas que corren en el motor 3.14: quitar ruido, dónde hay voz y parecido entre frases.
+        profundidad_ia.py
+            v6.14: a qué distancia está cada cosa (Depth Anything V2 Small, Apache 2.0) en el motor 3.14.
         requirements.txt
         worker.py
-    motor_qwen\   (6 archivos)  — motor de voz e IA (corren en su propio Python 3.12) y sus versiones fijas
+    motor_qwen\   (9 archivos)  — motor de voz e IA (corren en su propio Python 3.12) y sus versiones fijas
         .cf\   (1 archivos)
         descargas_ia.py
             baja los modelos de IA RETOMANDO lo que ya hay (corre en el Python del motor).
         desktop.ini
         motor_qwen.py
             motor de voz Qwen3-ASR + alineador (corre en el Python 3.12 del motor).
+        motor_recorte.py
+            el recorte de CALIDAD de la persona: SAM 2.1 la sigue por el vídeo y el fondo limpio da el borde fino.
         motor_texto.py
             IA de texto Qwen3 Instruct: correcciones, pesos y emojis por frase (modo servidor).
+        pasos_grabados.py
+            escribir la respuesta con UN paso grabado en la tarjeta (CUDA Graphs) en vez de miles de llamadas sueltas.
         requisitos_motor_qwen.txt
             versiones FIJAS del motor (Python 3.12 + torch + qwen-asr)
+        sitio_ia.py
+            dónde están los pesos de una IA (la RAM o la tarjeta), su prioridad y cuántos hilos usa.
+    pieles\   (19 archivos)
+        agujero_disco_1.jpg
+        agujero_disco_1_a.jpg
+        agujero_disco_2.jpg
+        agujero_disco_2_a.jpg
+        agujero_mini_1.jpg
+        agujero_mini_1_a.jpg
+        astrolabio_vivo_dial.jpg
+        cristal_gema_1.jpg
+        cristal_gema_1_a.jpg
+        cristal_gema_2.jpg
+        cristal_gema_2_a.jpg
+        garganta_tunel.jpg
+        helice_cuenta.jpg
+        metal_aro_1.jpg
+        metal_aro_1_a.jpg
+        metal_aro_2.jpg
+        metal_aro_2_a.jpg
+        metal_gota_1.jpg
+        metal_gota_1_a.jpg
     plantillas_incluidas\   (75 archivos)  — los packs de estilos que trae el programa (.drt/.drb + posiciones + pack.json)
     premiere\   (6 archivos)
         com.cinecaptions.premiere\   (5 archivos)
@@ -188,7 +210,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         sfx_rules.json
             cuándo suena cada efecto de sonido (editable sin tocar código)
     sfx_emoji\   (103 archivos)
-    sfx_library\   (644 archivos)  — los efectos de sonido, una carpeta por categoría
+    sfx_library\   (861 archivos)  — los efectos de sonido, una carpeta por categoría
     tutoriales\   (76 archivos)
     vistas_slider\   (38 archivos)
     desktop.ini

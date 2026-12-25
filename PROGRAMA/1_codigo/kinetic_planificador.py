@@ -22,7 +22,7 @@ import guion_planificador as G
 import kinetic_captions as KC
 
 ANCLAS = {'medio': 0.50, 'alto': 0.30, 'bajo': 0.64}
-AFINADO = {'adelanto': 0.03, 'hold': 0.28, 'min_bloque': 0.95, 'gap_minimo': 0.10, 'min_ultimo': 0.5, 'visible_min': 0.45, 'desfase_max': 0.4, 'max_palabras': 7}
+AFINADO = {'adelanto': 0.03, 'hold': 0.28, 'min_bloque': 1.1, 'gap_minimo': 0.16, 'min_ultimo': 0.55, 'visible_min': 0.52, 'aire': 0.85, 'desfase_max': 0.22, 'max_palabras': 7}
 
 # --- los elementos que puede llevar un hueco: clip del pack, altura de las mayúsculas (fracción del alto), palabras máximas, giro, si solapa al héroe
 S = {
@@ -345,10 +345,18 @@ def _como_el_kit(b, pal, idioma):
     return b
 
 
-def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo', mains=None, recetas=None, fin_video=None, con_bloques=False, kit=False):
+def _ultima_linea(b, pal):
+    """Cuándo entra la última línea con texto del bloque: al decirse su primera palabra (retrasar el bloque no la retrasa, solo si aún no había entrado)."""
+    return max([max(b['t0'], min(pal[i]['t'] for i in l['idx']) - 0.03) if l.get('idx') else l['t'] for l in b['lineas'] if l.get('texto')] or [b['t0']])
+
+
+def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo', mains=None, recetas=None, fin_video=None, con_bloques=False, kit=False, video=None):
     """palabras [{'word','start','end'}] -> {'cues': [...], 'plan': [...]} . `mains`: palabras (texto) o índices forzados como héroe. `recetas`: {índice de bloque: n de receta}.
     v5.5.13: `con_bloques` añade 'bloques' (las líneas de cada bloque en el orden de la pila, con sus palabras) y 'pal' (las palabras preparadas):
     el Tema 1 neón (kit_neon.py) arma con ellos los bloques hook() del kit."""
+    if video:                                             # v6.14: la palabra que rompe un silencio, cuando suena («Hola» llegaba 0,3 s tarde)
+        import tiempos_voz
+        palabras = tiempos_voz.afinar(palabras, video)
     pal = G._preparar(palabras)
     if not pal:
         return {'cues': [], 'plan': []}
@@ -372,6 +380,22 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo',
         fin_cant = any(ch.isdigit() for ch in pal[b[-1]]['texto']) and any(x in pal[b[-1]]['texto'] for x in '%$€')
         if (fin_pc or fin_cant) and len(sig) >= 3 and pal[sig[0]]['plano'] not in G.STOP and len(pal[sig[0]]['plano']) >= 3                 and pal[sig[0]]['t'] - pal[b[-1]]['fin'] < 0.6:
             bloques_idx[i], bloques_idx[i + 1] = b + [sig[0]], sig[1:]
+    # v6.14: ni una palabra sin peso ni dos dichas en medio segundo («es GENERAR») van solas en pantalla: entran con lo que sigue o con lo de antes
+    i = 0
+    while i < len(bloques_idx):
+        b = bloques_idx[i]
+        sola = len(b) == 1 and (pal[b[0]]['plano'] in G.STOP or len(pal[b[0]]['plano']) <= 2) and not (forzados & set(b))
+        cortas = len(b) <= 2 and pal[b[-1]]['fin'] - pal[b[0]]['t'] < 0.75 and not (forzados & set(b))
+        cabe = i + 1 < len(bloques_idx) and not pal[b[-1]].get('signo') and pal[bloques_idx[i + 1][0]]['t'] - pal[b[-1]]['fin'] < 0.35
+        if cabe and (sola or cortas) and len(b) + len(bloques_idx[i + 1]) <= AFINADO['max_palabras'] + sola:
+            bloques_idx[i + 1] = b + list(bloques_idx[i + 1])
+            del bloques_idx[i]
+            continue
+        if sola and i > 0 and len(bloques_idx[i - 1]) <= AFINADO['max_palabras'] and pal[b[0]]['t'] - pal[bloques_idx[i - 1][-1]]['fin'] < 0.4:
+            bloques_idx[i - 1] = list(bloques_idx[i - 1]) + b
+            del bloques_idx[i]
+            continue
+        i += 1
     bloques = []
     ultimo_fin = (pal[-1]['fin'] if pal else 0.0)
     for i, b in enumerate(bloques_idx):
@@ -387,13 +411,15 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo',
     # dos van al mismo sitio). Si el siguiente llega antes de que este pueda irse con su última palabra visible lo justo (VISIBLE_MIN), primero se
     # acorta lo que se queda de más y, si ni así cabe, el siguiente bloque se retrasa un poco (como mucho DESFASE_MAX): mejor un título tarde que dos juntos.
     for i, b in enumerate(bloques):
-        ultimo_el = max(l['t'] for l in b['lineas'])
+        ultimo_el = _ultima_linea(b, pal)                         # (los trazos no: se dibujan antes de irse, no retrasan al siguiente)
         t1 = max(b['fin_hablado'] + AFINADO['hold'], b['t0'] + AFINADO['min_bloque'], ultimo_el + AFINADO['min_ultimo'])
         if i + 1 < len(bloques):
             sig = bloques[i + 1]
             limite = sig['t0'] - AFINADO['gap_minimo']
+            if t1 < limite:                                       # v6.14: si detrás hay silencio, se queda a leerse en vez de irse y dejar el hueco
+                t1 = min(limite, max(t1, b['fin_hablado'] + AFINADO['aire']))
             if t1 > limite:
-                t1 = max(limite, ultimo_el + AFINADO['visible_min'])
+                t1 = max(limite, ultimo_el + AFINADO['visible_min'], min(t1, b['t0'] + AFINADO['min_bloque']))
                 if t1 > limite:                                   # ni acortando cabe: se retrasa el bloque siguiente
                     d = min(t1 + AFINADO['gap_minimo'] - sig['t0'], AFINADO['desfase_max'])
                     for l in sig['lineas']:
@@ -404,12 +430,24 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo',
             fin = fin_video if fin_video else ultimo_fin + 1.0
             t1 = min(t1, fin - AFINADO['gap_minimo']) if fin - AFINADO['gap_minimo'] > ultimo_el + AFINADO['visible_min'] else max(ultimo_el + AFINADO['visible_min'], t1)
         b['t1'] = t1
+    for prev, b in zip(bloques, bloques[1:]):              # v6.14: un bloque muy corto («Y TODA LA / DATA», 0,8 s) entra un poco ANTES, si el anterior ya se leyó
+        ult = _ultima_linea(prev, pal)
+        d = min(AFINADO['min_bloque'] - (b['t1'] - b['t0']), 0.25, prev['t1'] - ult - 0.6, prev['t1'] - prev['t0'] - AFINADO['min_bloque'])
+        if d >= 0.04:
+            prev['t1'] -= d
+            viejo, b['t0'] = b['t0'], b['t0'] - d
+            b['adelanto'] = d
+            for l in b['lineas']:
+                if l['t'] <= viejo + 0.05:
+                    l['t'] = b['t0']
     if kit:                                               # v5.45: la geometría del kit (tamaños y alturas de cada línea) para los Text+
         import kit_neon as KN
         for b in bloques:                                 # y sus tiempos: cada línea cuando se DICE su primera palabra (kit: max(t0, palabra) − 0,03),
             for l in b['lineas']:                         # no retrasada con el bloque (retrasar el bloque solo evita que dos pilas se pisen)
                 if l.get('texto') and l.get('idx'):
                     l['t'] = max(b['t0'], min(pal[i]['t'] for i in l['idx']) - 0.03)
+                    if b.get('adelanto') and l['t'] <= b['t0'] + b['adelanto'] + 0.05:
+                        l['t'] = b['t0']
             textos = [l for l in b['lineas'] if l.get('texto')]
             quedan = []
             for l in b['lineas']:                         # los trazos como kit_neon.escena_captions: uno que empezaría en los últimos 0,5 s
@@ -425,9 +463,17 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla='bajo',
                 if b['t1'] - t >= 0.4:
                     quedan.append(dict(l, t=round(t, 3)))
             b['lineas'] = quedan
+        hooks = []
         for i, b in enumerate(bloques):
             try:
-                hook = KN.bloque_hook(b, pal, primero=(i == 0), ultimo=(i == len(bloques) - 1))
+                hooks.append(KN.bloque_hook(b, pal, primero=(i == 0), ultimo=(i == len(bloques) - 1)))
+            except Exception:
+                hooks.append(None)
+        if video:                                         # v6.14: a la altura que no tapa la cara ni las manos (la misma que los clips del kit)
+            KN.colocar([{'fn': 'hook', 'a': h, 't0': b['t0']} for h, b in zip(hooks, bloques) if h], video)
+        for i, b in enumerate(bloques):
+            try:
+                hook = hooks[i]
                 textos = [l for l in b['lineas'] if l.get('texto')]
                 if hook and len(hook['items']) == len(textos):
                     for l, m in zip(textos, KN.maqueta(hook)):

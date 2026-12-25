@@ -78,7 +78,8 @@ class _Clip:
         if self.c is None:
             self.c = av.open(str(self.ruta))
             st = self.c.streams.video[0]
-            st.codec_context.thread_type = 'AUTO'
+            import os                                        # v6.14: por franjas: por fotogramas, FFmpeg guarda uno por hilo (4K con alfa: 1,5 GB por clip abierto)
+            st.codec_context.thread_type, st.codec_context.thread_count = 'SLICE', min(6, os.cpu_count() or 2)
             self.it = self.c.decode(st)
         objetivo = int(round((t - self.ini) * self.fps))
         while self.k < objetivo:
@@ -102,7 +103,7 @@ class _Clip:
         self.c = None
 
 
-def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, cancelado=None):
+def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, cancelado=None, pro=None):
     import av
     import edicion_pro as EP
     import edicion_pro_remotion as RM
@@ -145,12 +146,15 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
             import edicion_pro_temas as TM
             extra = TM.piezas({}, str(video), plan.get('idioma') or 'es', W, H, fps_f, [], dict(plan, piezas=list(piezas)), maximo=3,
                               bloques=KN.bloques_pro(caps))
-            piezas += [dict(p, capa='iconos') for p in extra if p.get('remotion') and p.get('pieza') != 'velo_caption']
+            uni = pro.unisono if pro else []                 # (v6.14: la píldora repetía la cifra que ya dibuja su gráfico)
+            EP._con_su_material(plan, plan.get('opciones') or {}, str(video), W, H, True, extra)      # (v6.14: la píldora, de neón)
+            piezas += [dict(p, capa='iconos') for p in extra if p.get('remotion') and p.get('pieza') != 'velo_caption'
+                       and not any(p['ini'] < b + 0.9 and a - 0.9 < p['fin'] for a, b in uni)]
         except Exception:
             pass
     if not piezas:
         raise RuntimeError('no hay captions neón que grabar')
-    total = max(dur, max(p['fin'] for p in piezas))
+    total = dur or max(p['fin'] for p in piezas)                # (v6.14: el video dura lo que duraba: nada lo alarga)
     carpeta = EP.OG.ruta_larga(EP.CARPETA / EP.clave_de_video(video, W, H, fps_f))
     carpeta.mkdir(parents=True, exist_ok=True)
 
@@ -183,11 +187,15 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
         m = re.search(r'\((\d+) de (\d+)', str(texto))
         if m:
             avisar(0.03 + 0.5 * int(m.group(1)) / max(1, int(m.group(2))), 'Animando los captions y los motions…')
-    hechos = RM.renderizar(trab, estado_rm)
+    import motions_tema
+    hechos = motions_tema.grabar(trab, RM, estado_rm)          # (v6.14: cada caption, solo su franja: unas 4 veces más rápido)
     mirar_cancelar()
     clips = [_Clip(s, p['ini'], p['fin'], ORDEN.get(p['capa'], 3), fps_f, W, H) for p, s in zip(piezas, salidas) if hechos.get(str(s))]
     if not clips:
         raise RuntimeError('Remotion no pudo animar los captions neón')
+    for c in (pro.clips if pro else ()):               # v6.14: los emojis animados y la luz del gancho (edicion_pro_fuera)
+        if not c['desde']:
+            clips.append(_Clip(c['ruta'], c['t0'], c['t1'], 7, fps_f, W, H))
     clips.sort(key=lambda c: (c.z, c.ini))
     if hilo_placa is not None:
         while hilo_placa.is_alive():
@@ -195,11 +203,18 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
             avisar(0.55 + 0.1 * placa['f'], 'Preparando la cámara del Estilo 1…')
             hilo_placa.join(0.5)
     base_ruta = placa['ruta'] or video
+    try:                                                       # v6.14: los captions que este video no deja leer, con la sombra justa detrás (lectura.py)
+        import lectura
+        clips += [_Clip(s['ruta'], s['t0'], s['t1'], ORDEN['subs'] - 0.5, fps_f, W, H) for s in lectura.sombras_neon(clips, base_ruta, W, H, fps_f, total)]
+        clips.sort(key=lambda c: (c.z, c.ini))
+    except Exception:
+        import registro
+        registro.excepcion(origen='lectura de los captions (Estilo 1)')
 
     # 3) el audio: el del video + los sonidos de los captions (los de GO) + los de los motions (los de la PRO)
     avisar(0.66, 'Preparando el sonido…')
-    mezcla = RSR.mezclar_audio(str(video), cues, total)
-    if con_pro and mezcla is not None:
+    mezcla = RSR.mezclar_audio(str(video), cues, total, extra=pro.sonidos if pro else ())
+    if con_pro and mezcla is not None and not any(c.get('sfx_eventos') for c in cues or []):     # (v6.14: con el sonido de la biblioteca el kit ya suena; aqui sonaba dos veces)
         try:
             import edicion_pro_sonido as PS
             for e in PS.disenar({'piezas': [p for p in piezas if p['pieza'] == 'neon_motion']}, fps_f, random.Random(0),
@@ -213,9 +228,7 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
                 s = s[:, :int(float(e.get('dur') or 3.0) * RSR.SR)] * (10.0 ** (float(e.get('db') or 0.0) / 20.0))
                 n = min(s.shape[1], mezcla.shape[1] - i)
                 mezcla[:, i:i + n] += s[:, :n]
-            pico = float(np.max(np.abs(mezcla))) if mezcla.size else 0.0
-            if pico > 1.0:
-                mezcla /= pico
+            mezcla = RSR.limitar_pico(mezcla)                 # (v6.14: solo donde se pasa: bajar todo el video dejaba la voz floja)
         except Exception:
             pass
 
@@ -239,6 +252,7 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
         except Exception:
             rot = 0
         cuadros = entrada.decode(vin) if vin is not None else None
+        derecho = RSR.LectorRGB(vin) if vin is not None else None       # v6.14: RGB de 8 bits, ya derecho; un video HDR (HLG de iPhone, PQ), en color normal
         fondo_audio = RSR.fondo_solo_audio(W, H) if vin is None else None
         out = av.open(str(temporal), 'w', format='mp4', options={'movflags': '+faststart'})
         vs, codec = RSR._abrir_codificador(out, fps, W, H)
@@ -255,10 +269,12 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
 
         def base_de(fr):
             """El fotograma de la base a W × H (llenando, como la placa); swscale escala (PIL tardaba ~30 ms)."""
-            if rot:
-                return np.asarray(_cubrir(RV.derecho_img(fr.to_image(), rot), W, H).convert('RGB'))
-            if fr.width == W and fr.height == H:
-                return fr.to_ndarray(format='rgb24')
+            if rot or derecho.hdr or (fr.width == W and fr.height == H):
+                a = derecho(fr)
+                if a.shape[:2] == (H, W):
+                    return a
+                from PIL import Image
+                return np.asarray(_cubrir(Image.fromarray(a), W, H).convert('RGB'))
             s = max(W / fr.width, H / fr.height)
             nw, nh = max(W, int(round(fr.width * s)) // 2 * 2), max(H, int(round(fr.height * s)) // 2 * 2)
             a = fr.reformat(width=nw, height=nh, format='rgb24').to_ndarray()
@@ -272,7 +288,8 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
         from collections import deque
         from concurrent.futures.thread import ThreadPoolExecutor      # v5.41: 3.15 la expone «lazy» en el paquete y el .exe no la despertaba
         hilos = max(2, min(4, (os.cpu_count() or 4) // 3))
-        entradas = queue.Queue(maxsize=12)
+        en_4k = W * H > 4e6                                  # v6.14: un fotograma 4K con sus clips son 60-100 MB: 6 en espera, no 20
+        entradas = queue.Queue(maxsize=2 if en_4k else 12)
         parar = threading.Event()
 
         def decodificar():
@@ -306,6 +323,8 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
 
         def mezclar(n, fondo, capas):
             arr = (fondo if fondo is not None else negro).copy()
+            if zoom_pro is not None:
+                arr = zoom_pro.base(arr, n / fps_f)
             for a in capas:
                 _mezclar(arr, a)
             nf = av.VideoFrame.from_ndarray(arr, format='rgb24')
@@ -313,13 +332,17 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
             nf.time_base = 1 / fps
             return nf
 
+        zoom_pro = None
+        if pro and pro.zoom:
+            import edicion_pro_fuera
+            zoom_pro = edicion_pro_fuera.Capas(pro, W, H)
         hilo_dec = threading.Thread(target=decodificar, daemon=True, name='mp4-neon-decodificar')
         hilo_dec.start()
         cola, fin_entradas = deque(), False
         try:
             with ThreadPoolExecutor(hilos, thread_name_prefix='mp4-neon') as pool:
                 while True:
-                    while not fin_entradas and len(cola) < 2 * hilos:
+                    while not fin_entradas and len(cola) < (hilos if en_4k else 2 * hilos):
                         x = entradas.get()
                         if x is None:
                             fin_entradas = True

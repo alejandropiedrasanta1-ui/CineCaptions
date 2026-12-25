@@ -1,5 +1,235 @@
 REGISTRO DE CAMBIOS ARCHIVADO · 2026-11 (la entrada más nueva arriba)
 
+2026-11-30 17:54  ·  v6.06  ·  (automático)
+    modificados (20):
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
+      … y 8 más
+
+2026-11-30 17:51  ·  v6.05  ·  cambio explicado
+    6.06: licencia maestra decidida por la tienda (el programa manda a cinecaptions.shop las claves de solo letras y numeros; la palabra y su huella no estan en este repositorio publico; ilimitada y revocable desde pagos/licencia.php). Arreglos de informes de clientes: Resolve Free 21.1 'no hay pendiente.json.free.lua' era una carrera (sidecar_lua.escribir_par escribe ahora los .lua antes del .json: 0/200 frente a 200/200); Mac Studio con ResolveMCP que no arranca sigue por el Puente vivo en vez de detener GO (y 10 min directo por el Puente); Mac sin IA de texto: se descarga primero la 1.7B y salud ya no habla de 'tarjeta de 21 GB'. El caso agrandar_con_un_fallo del simulador estaba desfasado desde la 6.04 (faltaba comp_de). simular_equipos: 169/169.
+    modificados (8):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/licencia.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/sidecar_lua.py
+      ~ 1_codigo/ventana_licencia.py
+      ~ 2_recursos/motor_qwen/motor_texto.py
+
+2026-11-30 15:41  ·  v6.05  ·  (automático)
+    modificados (146):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1660.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1685.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1788.bundle.js
+      … y 134 más
+
+2026-11-30 15:14  ·  v6.04  ·  cambio explicado
+    Interfaz sin parones al crear hilos (pedido: «mejora el rendimiento, que no tenga nada lagueado o trabado, mejora las animaciones»): Thread.start() espera a que el hilo arranque y, con el equipo cargado, dejaba la interfaz parada 100-700 ms al entrar al Editor o a Estilo, al volver a Inicio y en la precarga de emojis. Nuevo qt_kit.lanzar_hilo (y correr_en_hilo) que nunca espera: sin obrero libre lo crea el hilo cc-arrancador y quedan 3 de reserva. ir_a('editor') 513 -> 14 ms, ir_a('estilos') 293 -> 86 ms (medido con el equipo cargado). El catalogo de motions del panel PRO se importa antes, a trozos. La entrada animada de las tarjetas pide su imagen cada 0,12 s como mucho: una tarjeta con video dentro ya no se rasteriza entera en cada cuadro (64 -> 5 pintados). Humo de ventanas: 0 fallos. Sin probar en el .exe.
+    modificados (153):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/cola_trabajos.py
+      ~ 1_codigo/emojis_animados.py
+      ~ 1_codigo/mograf_ui.py
+      ~ 1_codigo/orbe_mecanica.py
+      ~ 1_codigo/qt_kit.py
+      ~ 1_codigo/remotion/package-lock.json
+      ~ 1_codigo/remotion/package.json
+      ~ 1_codigo/ritmo_ui.py
+      ~ 1_codigo/un_clic_ui.py
+      ~ 1_codigo/version.py
+      ~ 1_codigo/vistas_slider.py
+      … y 141 más
+
+2026-11-30 02:36  ·  v6.04  ·  (automático)
+    nuevos (94):
+      + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/1980.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1980.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2153.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2153.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2189.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2189.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2219.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2219.bundle.js.map
+      … y 82 más
+    modificados (415):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js.map
+      … y 403 más
+    quitados (42):
+      - 2_recursos/edicion_pro/remotion/bundle/1241.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1241.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/1642.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1642.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/1873.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1873.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/2379.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/2379.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js.map
+      … y 30 más
+
+
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
+e.js
+      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js.map
+      … y 30 más
+
+
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
+2026-11-30 17:54  ·  v6.06  ·  (automático)
+    modificados (20):
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
+      … y 8 más
+
+2026-11-30 17:51  ·  v6.05  ·  cambio explicado
+    6.06: licencia maestra decidida por la tienda (el programa manda a cinecaptions.shop las claves de solo letras y numeros; la palabra y su huella no estan en este repositorio publico; ilimitada y revocable desde pagos/licencia.php). Arreglos de informes de clientes: Resolve Free 21.1 'no hay pendiente.json.free.lua' era una carrera (sidecar_lua.escribir_par escribe ahora los .lua antes del .json: 0/200 frente a 200/200); Mac Studio con ResolveMCP que no arranca sigue por el Puente vivo en vez de detener GO (y 10 min directo por el Puente); Mac sin IA de texto: se descarga primero la 1.7B y salud ya no habla de 'tarjeta de 21 GB'. El caso agrandar_con_un_fallo del simulador estaba desfasado desde la 6.04 (faltaba comp_de). simular_equipos: 169/169.
+    modificados (8):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/licencia.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/sidecar_lua.py
+      ~ 1_codigo/ventana_licencia.py
+      ~ 2_recursos/motor_qwen/motor_texto.py
+
+2026-11-30 15:41  ·  v6.05  ·  (automático)
+    modificados (146):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1660.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1685.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1788.bundle.js
+      … y 134 más
+
+2026-11-30 15:14  ·  v6.04  ·  cambio explicado
+    Interfaz sin parones al crear hilos (pedido: «mejora el rendimiento, que no tenga nada lagueado o trabado, mejora las animaciones»): Thread.start() espera a que el hilo arranque y, con el equipo cargado, dejaba la interfaz parada 100-700 ms al entrar al Editor o a Estilo, al volver a Inicio y en la precarga de emojis. Nuevo qt_kit.lanzar_hilo (y correr_en_hilo) que nunca espera: sin obrero libre lo crea el hilo cc-arrancador y quedan 3 de reserva. ir_a('editor') 513 -> 14 ms, ir_a('estilos') 293 -> 86 ms (medido con el equipo cargado). El catalogo de motions del panel PRO se importa antes, a trozos. La entrada animada de las tarjetas pide su imagen cada 0,12 s como mucho: una tarjeta con video dentro ya no se rasteriza entera en cada cuadro (64 -> 5 pintados). Humo de ventanas: 0 fallos. Sin probar en el .exe.
+    modificados (153):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/cola_trabajos.py
+      ~ 1_codigo/emojis_animados.py
+      ~ 1_codigo/mograf_ui.py
+      ~ 1_codigo/orbe_mecanica.py
+      ~ 1_codigo/qt_kit.py
+      ~ 1_codigo/remotion/package-lock.json
+      ~ 1_codigo/remotion/package.json
+      ~ 1_codigo/ritmo_ui.py
+      ~ 1_codigo/un_clic_ui.py
+      ~ 1_codigo/version.py
+      ~ 1_codigo/vistas_slider.py
+      … y 141 más
+
+2026-11-30 02:36  ·  v6.04  ·  (automático)
+    nuevos (94):
+      + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/1980.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/1980.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2153.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2153.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2189.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2189.bundle.js.map
+      + 2_recursos/edicion_pro/remotion/bundle/2219.bundle.js
+      + 2_recursos/edicion_pro/remotion/bundle/2219.bundle.js.map
+      … y 82 más
+    modificados (415):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js.map
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js
+      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js.map
+      … y 403 más
+    quitados (42):
+      - 2_recursos/edicion_pro/remotion/bundle/1241.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1241.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/1642.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1642.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/1873.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/1873.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/2379.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/2379.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js.map
+      … y 30 más
+
+
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
+e.js
+      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js.map
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js
+      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js.map
+      … y 30 más
+
+
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
 2026-11-30 02:34  ·  v6.03  ·  cambio explicado
     Puente más ágil: CineCaptions_Puente.lua y CineCaptions - Puente.py miran si hay trabajo cada 0,10 s (antes 0,25): ~0,1 s menos de espera por paso de GO en Resolve Free, sin gastar CPU (bmd.wait / sleep). Versión del Puente sin subir (mismo protocolo; el instalador copia por contenido).
     modificados (2):

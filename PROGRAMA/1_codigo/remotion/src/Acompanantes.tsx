@@ -8,7 +8,9 @@
 //   cifra    la cifra que se dice, contando, con una barrita que se llena · tiempo (reloj que gira) · dinero (la cantidad)
 // Dos aspectos (los elige el programa por video): 'cristal' (oscuro, como los elementos en pantalla de la referencia) o 'blanco'.
 // Entra desde abajo con resorte suave y desenfoque, vive un poco (flota) y se va hacia abajo. Nunca dice algo que no se dijo.
+import { Vista } from './estilo/comun';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { PildoraE } from './estilo/Pildora';
 import { FAMILIA, clamp, rgb, useFuentes } from './comun';
 import { EmojiAnimado } from './Emoji';
 
@@ -21,6 +23,7 @@ export type AcompananteProps = {
   aspecto?: 'cristal' | 'blanco'; y?: number; acento?: string; escala?: number;
   // v5.20 (página Efectos › Píldora bajo captions: 10 estilos y los colores del usuario; estilos_pro.py). Sin `variante`, la de `aspecto`.
   variante?: string; fondo?: string; tinta?: string; acento2?: string;
+  pielE?: any; golpe?: number;                                             // v6.14: estilo/Pildora.tsx
 };
 
 const HEX = /^#?[0-9a-fA-F]{6}$/;
@@ -69,7 +72,10 @@ const vestido = (variante: string, U: number, acento: string, acento2: string, f
   return { ...v, tinta, gris };
 };
 
-export const AcompananteT5: React.FC<AcompananteProps> = ({ tipo = 'sticker', texto = '', kicker = '', valor = '', unidad = '', signo = '', pais = '', sticker = '',
+/** v6.14: con `pielE` (la piel del estilo de captions) sale la píldora nueva; sin ella, la de antes (el usuario eligió una de sus variantes en Efectos). */
+export const AcompananteT5: React.FC<AcompananteProps> = (p) => (p.pielE ? <Vista v={(p as any)._vista}><PildoraE {...p} /></Vista> : <AcompananteV {...p} />);
+
+const AcompananteV: React.FC<AcompananteProps> = ({ tipo = 'sticker', texto = '', kicker = '', valor = '', unidad = '', signo = '', pais = '', sticker = '',
                                                              accion = 'seguir', aspecto = 'cristal', y = 66, acento = '#4C7DFF', escala = 1,
                                                              variante = '', fondo = '', tinta: tintaU = '', acento2 = '' }) => {
   useFuentes();

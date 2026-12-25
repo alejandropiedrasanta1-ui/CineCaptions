@@ -165,7 +165,7 @@ class _Opcion(QAbstractButton):
         p.setPen(QColor('#FFFFFF'))
         p.setFont(fuente(14, peso='medio'))
         fm = QFontMetricsF(p.font())
-        p.drawText(QRectF(x, r.top() + 11, ancho, 22), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+        p.drawText(QRectF(x, r.top() + 11 if self._detalle else r.center().y() - 11, ancho, 22), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
                    fm.elidedText(self._titulo, Qt.TextElideMode.ElideRight, ancho))
         p.setPen(QColor(MUTED))
         p.setFont(fuente(12))
@@ -656,6 +656,14 @@ class VisorDetras(QWidget):
         else:
             p.setPen(QColor(MUTED))
             p.setFont(fuente(14, peso='medio'))
+            if not getattr(ln, 'ruta', None):
+                import opciones_ui                       # v6.14: el video que cae en su marco
+                c = QRectF(area).center()
+                alto = min(230.0, area.height() * 0.62)
+                opciones_ui.cartel_en(p, self, 'elegir_video', QRectF(c.x() - alto * 0.8, c.y() - alto * 0.72, alto * 1.6, alto), viva=True)
+                p.setFont(fuente(14, peso='medio'))
+                area = QRectF(area.x(), c.y() + alto * 0.28, area.width(), 40)
+                p.setPen(QColor(MUTED))
             p.drawText(area, int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap), ln.aviso or tr('Sin video.'))
         p.setPen(QPen(QColorReal(255, 255, 255, 30), 1))
         p.setBrush(Qt.BrushStyle.NoBrush)
@@ -776,8 +784,8 @@ class PanelDetras(QWidget):
         ca.addWidget(Etiqueta(tr('Modo de marcas'), 14, peso='medio', color=CLARO))
         fm_ = QHBoxLayout()
         fm_.setSpacing(10)
-        self.op_solo = _Opcion(tr('Solo mis marcas'), tr('Usa solo las que tú coloques'))
-        self.op_suma = _Opcion(tr('Mis marcas + automático'), tr('Combina tus marcas con IA'))
+        self.op_solo = _Opcion(tr('Solo mis marcas'), '')
+        self.op_suma = _Opcion(tr('Mis marcas + automático'), '')
         for clave, op in (('solo', self.op_solo), ('suma', self.op_suma)):
             op.clicked.connect(lambda _c=False, k=clave: self._elegir_modo(k))
             fm_.addWidget(op, 1)
@@ -803,6 +811,7 @@ class PanelDetras(QWidget):
         ca.addWidget(self.estado)
         self.ayuda = _TarjetaAyuda()
         ca.addWidget(self.ayuda)
+        self.ayuda.hide()
         ca.addStretch(1)
         self.pila.addWidget(_scroll(aj))
         # ---- Marcas y Sugerencias (se rehacen al cambiar)
@@ -861,14 +870,14 @@ class PanelDetras(QWidget):
         ln = self.linea
         d = ln.deteccion()
         if ln.analizando():
-            self.estado.poner('espera', tr('Analizando…'), tr('Buscando a la persona en tu video… {p} %', p=int(round(100 * ln._progreso[0]))))
+            self.estado.poner('espera', tr('Analizando…'), f'{int(round(100 * ln._progreso[0]))} %')
         elif d is None:
-            self.estado.poner('espera', '', tr('Aún no se ha mirado este video.'))
+            self.estado.poner('espera', '', tr('Sin analizar'))
         else:
             pc = int(round(100 * d[0]))
             nivel = 'bien' if d[0] >= 0.7 else ('regular' if d[0] >= 0.35 else 'mal')
             chip = {'bien': tr('Funcionando bien'), 'regular': tr('Regular'), 'mal': tr('Casi no se ve a nadie')}[nivel]
-            self.estado.poner(nivel, chip, tr('La persona se detecta en el {p} % de los fotogramas del video.', p=pc))
+            self.estado.poner(nivel, chip, f'{pc} %')
         nota = ln.nota or ''
         if nota != self._nota:
             self._nota = nota
@@ -876,8 +885,8 @@ class PanelDetras(QWidget):
                 self.ayuda.poner(nota, aviso=True)
                 self.ayuda.show()
             else:
-                self.ayuda.poner(tr('Coloca las marcas en los momentos clave donde quieras que aparezca un caption detrás de ti. '
-                                    'Sin marcas, el programa elige solo dónde queda bien.'))
+                self.ayuda.poner(tr('Sin marcas, GO elige dónde queda bien.'))
+                self.ayuda.hide()
         if self.op_solo.isChecked() != (ln.modo == 'solo') or self.mosaicos['izquierda'].isVisible() != ln.horizontal():
             self.refrescar()
         self.pintar_marcas()
@@ -916,7 +925,7 @@ class PanelDetras(QWidget):
         tope = POS.TOPE_MARCAS.get(ln.seccion, 8)
         self.capa_marcas.addWidget(Etiqueta(tr('{n} de {m} marcas', n=n, m=tope), 13, peso='medio', color=CLARO))
         if not ln.marcas and not quitadas:
-            self.capa_marcas.addWidget(Etiqueta(tr('Aún no hay marcas: haz clic en la tira de abajo o toca una sugerencia.'), 12, color=MUTED,
+            self.capa_marcas.addWidget(Etiqueta(tr('Sin marcas'), 12, color=MUTED,
                                                 envolver=True))
         for i, (t, texto, color) in enumerate(filas):
             self.capa_marcas.addWidget(self._fila(t, texto, color, self._texto_en(t), sel=i == ln._sel,
@@ -957,15 +966,13 @@ class PanelDetras(QWidget):
         self.p_sug.poner_texto(tr('Sugerencias') + f' ({len(sug)})')
         _limpiar(self.capa_sug)
         if sug:
-            self.capa_sug.addWidget(Etiqueta(tr('Donde GO lo pone detrás de ti y queda bien. Un toque y queda marcada.'), 12, color=MUTED,
-                                             envolver=True))
             for t, txt in sug:
                 b = Boton('+ ' + POS.texto_t(t) + (f' · {txt}' if txt else ''), lambda t=t: self.vista._poner(t), tipo='neutro', alto=38, tam=13)
                 self.capa_sug.addWidget(b)
             if len(sug) > 1:
                 self.capa_sug.addWidget(Boton(tr('Poner las {n}', n=len(sug)), self.vista._poner_todas, tipo='primario', alto=38, tam=13))
         else:
-            self.capa_sug.addWidget(Etiqueta(tr('Ahora no hay sugerencias: ya están marcadas, o tu video aún se está analizando.'), 12,
+            self.capa_sug.addWidget(Etiqueta(tr('Sin sugerencias'), 12,
                                              color=MUTED, envolver=True))
         self.capa_sug.addStretch(1)
 
@@ -998,8 +1005,9 @@ class CabeceraDetras(QWidget):
         capa.addLayout(col, 1)
         self.pildora = _Pildora()
         capa.addWidget(self.pildora)
-        self.b_elegir = Boton(tr('Elegir video'), vista._elegir_video, tipo='neutro', alto=42, tam=13, icono=_icono('folder-open', '#E6EEFB'))
-        self.b_quitar = Boton(tr('Quitar todas'), vista._quitar_todas, tipo='neutro', alto=42, tam=13, icono=_icono('trash', '#E6EEFB'))
+        import opciones_ui
+        self.b_elegir = opciones_ui.en_boton(Boton(tr('Elegir video'), vista._elegir_video, tipo='neutro', alto=42, tam=13), 'elegir_video', 24)
+        self.b_quitar = opciones_ui.en_boton(Boton(tr('Quitar todas'), vista._quitar_todas, tipo='neutro', alto=42, tam=13), 'borrar', 24)
         self.b_listo = Boton(tr('Listo'), vista._listo, tipo='primario', alto=42, ancho=136, tam=14, negrita=True,
                              icono=_icono('check-circle', '#FFFFFF'), lado_icono=18)
         for b in (self.b_elegir, self.b_quitar, self.b_listo):
@@ -1115,8 +1123,8 @@ def armar(vista):
         fila.addWidget(lbl)
     fila.addWidget(Etiqueta(tr('Timeline'), 16, peso='negrita', color='#FFFFFF'))
     fila.addStretch(1)
-    for icono, texto in (('map-pin', tr('Clic para añadir marcas')), ('hand-grabbing', tr('Arrastra para mover')),
-                         ('arrows-left-right', tr('← → para afinar')), ('trash', tr('Doble clic o clic derecho para quitar'))):
+    for icono, texto in (('map-pin', tr('Clic')), ('hand-grabbing', tr('Arrastra')),
+                         ('arrows-left-right', '← →'), ('trash', tr('Doble clic'))):
         fila.addWidget(_pista(icono, texto))
     caja.capa.addLayout(fila)
     caja.capa.addWidget(ln)

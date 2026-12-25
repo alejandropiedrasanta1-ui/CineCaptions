@@ -22,6 +22,8 @@ from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAn
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPolygonF, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
+import vestido
+
 _PRIMARIOS = weakref.WeakSet()
 _RELOJ = [None]
 _QUIETO = [False, 0.0]
@@ -146,7 +148,7 @@ def _capa(w):
         tipo = w.property('tipo') if hasattr(w, 'property') else None
         nombre = type(w).__name__
         radio = w.height() / 2.0 if nombre == 'Chip' else 10.0
-        c = _Capa(w, radio=radio, fuerte=(tipo == 'primario'))
+        c = _Capa(w, radio=vestido.radio(radio, w.height()), fuerte=(tipo == 'primario'))
         w._capa_brillo = c
     return c
 
@@ -154,7 +156,7 @@ def _capa(w):
 def entrar(w):
     """El cursor entró en el botón: barrido de luz."""
     try:
-        if not w.isEnabled() or quieto():
+        if not w.isEnabled() or vestido.PLANO or quieto():      # (v6.14: en una apariencia plana el botón se hunde; nada de luces)
             return
         _capa(w).barrer()
     except RuntimeError:
@@ -164,7 +166,7 @@ def entrar(w):
 def presionar(w, ev=None):
     """Clic en el botón: onda de luz desde el punto pulsado."""
     try:
-        if not w.isEnabled() or quieto():
+        if not w.isEnabled() or vestido.PLANO or quieto():
             return
         pos = ev.position() if ev is not None and hasattr(ev, 'position') else QPointF(w.width() / 2, w.height() / 2)
         _capa(w).onda(pos)

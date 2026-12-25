@@ -18,9 +18,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         astro_nucleo.png
         astro_runas.png
         desktop.ini
-    instalador_piezas\   (3 archivos)
+    instalador_piezas\   (4 archivos)
         icono.png
         letras.resources
+        poppins-medium.ttf
         retrato.jpg
     aplicar_traducciones.py
         mete los textos nuevos de traducciones_extra.json en los catálogos de 2_recursos/locales (los 12 idiomas).
@@ -36,6 +37,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         lo que se mira antes de cada commit (lo llama .githooks/pre-commit): versión, salud, packs, CRLF, sintaxis.
     Construir_Instalador.ps1
         arma el instalador de Windows de principio a fin (PyInstaller + autoprueba + C#).
+    contenido.py
+        v6.14: qué viaja dentro del programa, en un solo sitio para Windows y Mac: los .spec lo leen y aquí se comprueba lo compilado.
     desktop.ini
     documentar.py
         regenera el índice y el mapa del código del LEEME y anota los cambios en el registro.
@@ -49,10 +52,14 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         huellas de cada archivo: con ellas documentar.py anota qué cambió
     Instalador.cs
         el instalador y desinstalador (C#, .NET Framework 4): pasos, banner, registro.
+    Instalador_ia.cs
+        qué IA puede usar de verdad este equipo, cuánto pesa y cuánto tardará en bajar (antes de instalar nada).
     Instalador_ventana.cs
         la ventana del instalador y del desinstalador (WPF sobre el .NET Framework 4 que ya trae Windows, C# 5).
     notas_de_version.py
         imprime las mejoras de una versión (las de ajustes_ui.NOTAS_VERSION), una por línea con viñeta: Publicar_Version.ps1 las manda al manifiesto.
+    preparar_letras.py
+        v6.14: pone Clash Display en 2_recursos/go_vivo antes de compilar (no puede estar en el repositorio).
     preparar_remotion.py
         deja Remotion listo para el instalador (lo llama Actualizar_Windows.ps1 antes de compilar):
     requirements.txt

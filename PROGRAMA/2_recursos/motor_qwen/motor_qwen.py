@@ -216,10 +216,15 @@ def _lote(dispositivo, vram):
     return 4 if vram >= 20 else 1
 
 
+class SinRam(Exception):
+    """v6.14: estos pesos no se pueden preparar en la RAM (una tarjeta sin bf16…): se cargan cuando la tarjeta esté libre, no antes."""
+
+
 class Motor:
     """Qwen3-ASR + alineador cargados (lo caro, una vez)."""
+    al_cpu, sitio = False, None             # (v6.14: el alineador en el procesador; dónde están los pesos: sitio_ia)
 
-    def __init__(self, modelo_pedido, dispositivo_pedido):
+    def __init__(self, modelo_pedido, dispositivo_pedido, en_ram=False):
         from transformers import AutoModelForMultimodalLM, AutoModelForTokenClassification, AutoProcessor
         self.dispositivo, self.dtype, vram = elegir_dispositivo(dispositivo_pedido)
         self.modelo = elegir_modelo(modelo_pedido, self.dispositivo, vram)
@@ -235,17 +240,57 @@ class Motor:
         # v6.12: si no está entero, se dice y se sale YA (GO sigue con Whisper): antes from_pretrained se ponía a bajar 4 GB en mitad de GO
         asr, alineador = ruta_obligada(REPO_ASR[self.modelo]), ruta_obligada(REPO_ALINEADOR)
         self.proc = AutoProcessor.from_pretrained(asr)
-        self.asr = AutoModelForMultimodalLM.from_pretrained(asr, dtype=self.dtype, device_map=self.dispositivo).eval()
+        import sitio_ia
+        import torch
+        # v6.14: en NVIDIA los pesos se preparan en la RAM y suben a la tarjeta (sitio_ia): entre un GO y el siguiente se aparcan ahí y la tarjeta queda libre
+        con_sitio = self.dispositivo.startswith('cuda') and self.dtype == torch.bfloat16
+        self.asr = sitio_ia.abrir(asr, self.dtype) if con_sitio else None
+        con_sitio = self.asr is not None                   # (si no se pudieron abrir sobre el archivo, se carga en la tarjeta como siempre)
+        if en_ram and not con_sitio:
+            raise SinRam()
+        if self.asr is None:
+            self.asr = AutoModelForMultimodalLM.from_pretrained(asr, dtype=self.dtype, device_map=self.dispositivo).eval()
         self.proc_al = AutoProcessor.from_pretrained(alineador)
         # v6.07: el alineador puede ir en el PROCESADOR con la voz en la tarjeta (--alineador cpu): medido con el 1.7B, pico de 6,15 GB → 4,44 GB,
         # el mismo texto y los mismos tiempos por palabra (mediana 0 ms de diferencia), 9,1x → 4,5x tiempo real. Para tarjetas con 5-6,5 GB libres.
         al_cpu = os.environ.get('CINECAPTIONS_ALINEADOR') == 'cpu' and self.dispositivo != 'cpu'
-        import torch
-        self.alineador = AutoModelForTokenClassification.from_pretrained(alineador, dtype=torch.float32 if al_cpu else self.dtype,
-                                                                         device_map='cpu' if al_cpu else self.dispositivo).eval()
+        self.alineador = sitio_ia.abrir(alineador, self.dtype) if con_sitio and not al_cpu else None
+        partes = [m for m in (self.asr, self.alineador) if m is not None]
+        if self.alineador is None:
+            self.alineador = AutoModelForTokenClassification.from_pretrained(alineador, dtype=torch.float32 if al_cpu else self.dtype,
+                                                                             device_map='cpu' if al_cpu else self.dispositivo).eval()
+        self.sitio = sitio_ia.Sitio(partes, self.dispositivo) if con_sitio else None
+        self.al_cpu = al_cpu
+        if self.sitio and not en_ram:
+            self.sitio.subir()
+        if not en_ram:
+            sitio_ia.con_prisa(self.dispositivo)
         if al_cpu:
             decir('ESTADO', 'Alineador de palabras en el procesador (la tarjeta queda para la voz y Resolve)')
         decir('ESTADO', f'Modelo listo en {time.time() - t0:.1f} s')
+
+    def _escribir(self, ent):
+        """v6.14: lo oído, con el paso grabado en la tarjeta (pasos_grabados: lo mismo que generate(), en menos tiempo) o con generate() donde no se puede."""
+        import torch
+        largo = ent['input_ids'].shape[1]
+        pg = None
+        try:
+            _con_motor_texto()
+            import pasos_grabados as pg
+            if pg.sirve(self.asr):
+                extra = {k: v for k, v in ent.items() if k not in ('input_ids', 'attention_mask')}
+                filas = pg.generar(self.asr, ent, 1024, extra)
+                relleno = self.asr.generation_config.pad_token_id or 0
+                n = max(1, max(len(f) for f in filas))
+                return torch.tensor([f + [relleno] * (n - len(f)) for f in filas])
+        except Exception as e:
+            from motor_texto import _es_sin_memoria
+            if _es_sin_memoria(e):
+                raise
+            if pg is not None:
+                pg.apagar()
+            decir('ESTADO', f'Sigo sin el paso grabado ({type(e).__name__})')
+        return self.asr.generate(**ent, max_new_tokens=1024, do_sample=False)[:, largo:]
 
     def transcribir(self, audios, idioma, contexto=''):
         """audios: [np.float32 a 16 kHz]. Devuelve [(texto, idioma, [items del alineador])] en el mismo orden.
@@ -260,8 +305,7 @@ class Motor:
             except TypeError:                             # (un Transformers sin «prompt»: sin vocabulario, como siempre)
                 ent = self.proc.apply_transcription_request(audio=list(audios), language=[idioma or None] * n)
             ent = ent.to(self.asr.device, self.asr.dtype)
-            ids = self.asr.generate(**ent, max_new_tokens=1024, do_sample=False)
-            leidos = self.proc.decode(ids[:, ent['input_ids'].shape[1]:], return_format='parsed')
+            leidos = self.proc.decode(self._escribir(ent), return_format='parsed')
             if isinstance(leidos, dict):
                 leidos = [leidos]
             textos = [(r.get('transcription') or '').strip() for r in leidos]
@@ -273,7 +317,12 @@ class Motor:
                     audio=[audios[i] for i in con_texto], transcript=[textos[i] for i in con_texto],
                     language=[idiomas[i] if idiomas[i] in ALINEABLES else None for i in con_texto])
                 ent_al = ent_al.to(self.alineador.device, self.alineador.dtype)
+                if self.al_cpu:                            # (el alineador en el procesador sí usa todos los núcleos: con prioridad baja, como siempre)
+                    import sitio_ia
+                    sitio_ia.con_prisa('cpu')
                 sal = self.alineador(**ent_al)
+                if self.al_cpu:
+                    sitio_ia.con_prisa(self.dispositivo)
                 tiempos = self.proc_al.decode_forced_alignment(
                     logits=sal.logits, input_ids=ent_al['input_ids'], word_lists=listas,
                     timestamp_token_id=self.alineador.config.timestamp_token_id)
@@ -282,9 +331,9 @@ class Motor:
         return list(zip(textos, idiomas, items))
 
 
-def cargar_modelo(modelo_pedido, dispositivo_pedido):
-    """(motor, dispositivo, modelo) — lo caro, una vez."""
-    m = Motor(modelo_pedido, dispositivo_pedido)
+def cargar_modelo(modelo_pedido, dispositivo_pedido, en_ram=False):
+    """(motor, dispositivo, modelo) — lo caro, una vez. v6.14: `en_ram` = sin tocar aún la tarjeta (motor.sitio.subir() cuando toque)."""
+    m = Motor(modelo_pedido, dispositivo_pedido, en_ram)
     return m, m.dispositivo, m.modelo
 
 
@@ -369,13 +418,20 @@ def adelantar_pesos(modelo):
         threading.Thread(target=leer, daemon=True, name='adelantar-pesos').start()
 
 
-def servidor(modelo_pedido, dispositivo_pedido, inactivo):
-    """El motor queda cargado y calentado; atiende pedidos por stdin hasta 'inactivo' segundos sin trabajo."""
+def servidor(modelo_pedido, dispositivo_pedido, inactivo, espera=False):
+    """El motor queda cargado y calentado; atiende pedidos por stdin hasta 'inactivo' segundos sin trabajo.
+    v6.14: `espera` = prepararlo en la RAM (el usuario acaba de elegir un video) y no tocar la tarjeta hasta «tarjeta» o el primer pedido."""
     import queue
     import threading
-    motor, dispositivo, modelo = cargar_modelo(modelo_pedido, dispositivo_pedido)
+    try:
+        motor, dispositivo, modelo = cargar_modelo(modelo_pedido, dispositivo_pedido, espera)
+    except SinRam:
+        motor, dispositivo, modelo = None, 'cuda:0', modelo_pedido
+    _con_motor_texto()
+    import sitio_ia
     from motor_texto import hay_pedido
-    if not hay_pedido():
+    fria = bool(espera)                                    # (aún sin tocar la tarjeta)
+    if not fria and not hay_pedido():
         calentar(motor, dispositivo)                       # v6.12: con el audio del usuario ya esperando, la primera pasada es la suya
     cola = queue.Queue()
 
@@ -384,19 +440,54 @@ def servidor(modelo_pedido, dispositivo_pedido, inactivo):
             cola.put(linea)
         cola.put(None)
     threading.Thread(target=leer, daemon=True).start()
-    decir('LISTA', REPO_ASR[modelo])
+    decir('LISTA', REPO_ASR.get(modelo, str(modelo)))
+
+    def ocupar():
+        """Los pesos, a la tarjeta (si aún no están)."""
+        nonlocal motor, dispositivo, modelo
+        if motor is None:
+            motor, dispositivo, modelo = cargar_modelo(modelo_pedido, dispositivo_pedido)
+        elif motor.sitio and not motor.sitio.dentro:
+            motor.sitio.subir()
+        else:
+            return False
+        decir('OCUPADA', '')
+        sitio_ia.con_prisa(dispositivo)
+        return True
     while True:
         try:
-            linea = cola.get(timeout=inactivo)
+            linea = cola.get(timeout=600.0 if fria else inactivo if not motor or not motor.sitio or motor.sitio.dentro else max(inactivo, 480.0))
         except queue.Empty:
-            break
+            if motor and motor.sitio and motor.sitio.dentro:         # v6.14: un rato sin trabajo: deja libre la tarjeta; si sigue sin haberlo, se cierra
+                linea = 'aparcar'
+            else:
+                break
         if linea is None or linea.strip() == 'salir':
             break
         linea = linea.strip()
         if not linea:
             continue
+        if linea == 'aparcar':                             # v6.14: la tarjeta, libre; el motor sigue vivo y vuelve en un momento
+            if motor and not motor.sitio and dispositivo.startswith('cuda'):
+                break                                      # (cargado directamente en la tarjeta: no se puede aparcar)
+            if motor and motor.sitio:
+                motor.sitio.bajar()
+            decir('APARCADA', f'{motor.sitio.retiene():.2f}' if motor and motor.sitio else '')
+            continue
+        if linea == 'tarjeta':
+            try:
+                if ocupar():
+                    if fria and cola.empty():
+                        calentar(motor, dispositivo)
+                    fria = False
+            except Exception as e:                         # (sin sitio ahora: el pedido lo volverá a intentar)
+                decir('ESTADO', f'El motor de voz aún no cabe en la tarjeta ({type(e).__name__})')
+            continue
         try:
             orden = json.loads(linea)
+            ocupar()
+            fria = False
+            sitio_ia.con_prisa(dispositivo)
             transcribir_con(motor, orden['audio'], orden.get('idioma') or '', orden['salida'], dispositivo, modelo,
                             contexto=str(orden.get('contexto') or '')[:2000])
         except Exception as e:
@@ -404,6 +495,7 @@ def servidor(modelo_pedido, dispositivo_pedido, inactivo):
             traceback.print_exc(file=sys.stderr)
             decir('ERROR', f'{type(e).__name__}: {e}'.replace('\n', ' ')[:500])
     decir('FIN', 'inactivo')
+    os._exit(0)                                            # v6.14: la tarjeta queda libre ya, sin desmontar torch pieza a pieza
 
 
 def comprobar():
@@ -435,6 +527,7 @@ def main():
     ap.add_argument('--descargar', action='store_true')
     ap.add_argument('--comprobar', action='store_true')
     ap.add_argument('--servidor', action='store_true')
+    ap.add_argument('--espera', action='store_true')       # v6.14: prepararse en la RAM sin tocar la tarjeta hasta que lo pidan
     ap.add_argument('--inactivo', type=float, default=120.0)
     ap.add_argument('--contexto', default='')
     ap.add_argument('--alineador', default='')          # v6.07: 'cpu' = el alineador en el procesador (ver Motor)
@@ -451,7 +544,7 @@ def main():
         adelantar_pesos(a.modelo)
     try:
         if a.servidor:
-            servidor(a.modelo, a.dispositivo, a.inactivo)
+            servidor(a.modelo, a.dispositivo, a.inactivo, a.espera)
         elif a.comprobar:
             comprobar()
         elif a.descargar:

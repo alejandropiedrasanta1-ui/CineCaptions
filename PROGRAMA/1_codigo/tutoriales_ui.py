@@ -33,6 +33,9 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QWidget
 import qt_kit as ui
 import tutoriales
 from i18n import tr
+import vestido
+if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
+    QColor = ui.QColor
 
 
 def _mmss(s):
@@ -75,6 +78,9 @@ def poster(ident, al_listo, contexto):
         _POSTERS[ident] = img
         al_listo(img)
     ui.correr_en_hilo(contexto, leer, fin)
+
+
+_sobre_video = ui.QColorReal            # v6.14: lo blanco que va encima de un video es blanco en todas las apariencias
 
 
 class _Voz:
@@ -288,11 +294,11 @@ class VideoTutorial(QWidget):
         caja = QRectF(r.center().x() - w / 2, r.bottom() - 52 - h, w, h)
         rad = min(h / 2.0, 14.0)
         p.setOpacity(alfa)
-        p.setPen(QPen(QColor(255, 255, 255, 40), 1))
+        p.setPen(QPen(_sobre_video(255, 255, 255, 40), 1))
         p.setBrush(QColor(4, 8, 16, 215))
         p.drawRoundedRect(caja, rad, rad)
         p.setFont(f)
-        p.setPen(QColor('#FFFFFF'))
+        p.setPen(_sobre_video('#FFFFFF'))
         for i, x in enumerate(lineas):
             p.drawText(QRectF(caja.left(), caja.top() + tam * 0.45 + i * alto_l, caja.width(), alto_l), int(Qt.AlignmentFlag.AlignCenter), x)
         p.setOpacity(1.0)
@@ -303,11 +309,11 @@ class VideoTutorial(QWidget):
         x, y, s = caja.x(), caja.y(), caja.height()
         p.save()
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor('#FFFFFF'))
+        p.setBrush(_sobre_video('#FFFFFF'))
         p.drawPolygon(QPolygonF([QPointF(x + s * 0.08, y + s * 0.36), QPointF(x + s * 0.30, y + s * 0.36), QPointF(x + s * 0.56, y + s * 0.12),
                                  QPointF(x + s * 0.56, y + s * 0.88), QPointF(x + s * 0.30, y + s * 0.64), QPointF(x + s * 0.08, y + s * 0.64)]))
         p.setBrush(Qt.BrushStyle.NoBrush)
-        pen = QPen(QColor('#FFFFFF'), 1.6)
+        pen = QPen(_sobre_video('#FFFFFF'), 1.6)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         p.setPen(pen)
         if encendido:
@@ -420,7 +426,7 @@ class VideoTutorial(QWidget):
             g.setColorAt(1, QColor(0, 0, 0, 175))
             p.fillRect(QRectF(0, r.bottom() - 46, r.width(), 46), g)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor('#FFFFFF'))
+            p.setBrush(_sobre_video('#FFFFFF'))
             y = r.bottom() - 22
             if pausa:
                 p.drawPolygon(QPolygonF([QPointF(13, y), QPointF(13, y + 12), QPointF(23, y + 6)]))
@@ -433,7 +439,7 @@ class VideoTutorial(QWidget):
             p.setFont(ui.fuente(11, peso='medio'))
             tw = p.fontMetrics().horizontalAdvance(texto) if texto else 0
             if texto:
-                p.setPen(QColor('#E6ECF5'))
+                p.setPen(_sobre_video('#E6ECF5'))
                 p.drawText(QRectF(r.right() - tw - 13, r.bottom() - 26, tw + 2, 18), int(Qt.AlignmentFlag.AlignVCenter), texto)
             hueco = 0.0
             self._r_altavoz = None
@@ -444,25 +450,25 @@ class VideoTutorial(QWidget):
                 hueco = 28.0
             pista = QRectF(32, r.bottom() - 18, max(10.0, r.width() - tw - 32 - 22 - hueco), 4)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(255, 255, 255, 60))
+            p.setBrush(_sobre_video(255, 255, 255, 60))
             p.drawRoundedRect(pista, 2, 2)
             u = (pos / dur) if dur else 0.0
             p.setBrush(QColor(ui.ACCENT_CLARO))
             p.drawRoundedRect(QRectF(pista.left(), pista.top(), pista.width() * u, 4), 2, 2)
-            p.setBrush(QColor('#FFFFFF'))
+            p.setBrush(_sobre_video('#FFFFFF'))
             p.drawEllipse(QPointF(pista.left() + pista.width() * u, pista.center().y()), 5, 5)
             if pausa:
                 c, L = r.center(), min(56.0, r.height() * 0.28)
-                p.setPen(QPen(QColor(255, 255, 255, 110), 1.5))
+                p.setPen(QPen(_sobre_video(255, 255, 255, 110), 1.5))
                 p.setBrush(QColor(6, 10, 20, 160))
                 p.drawEllipse(c, L / 2, L / 2)
                 t = L * 0.36
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor('#FFFFFF'))
+                p.setBrush(_sobre_video('#FFFFFF'))
                 p.drawPolygon(QPolygonF([QPointF(c.x() - t * 0.38, c.y() - t * 0.5), QPointF(c.x() - t * 0.38, c.y() + t * 0.5),
                                          QPointF(c.x() + t * 0.55, c.y())]))
         p.setClipping(False)
-        p.setPen(QPen(QColor(255, 255, 255, 30), 1))
+        p.setPen(QPen(_sobre_video(255, 255, 255, 30), 1))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), self._radio, self._radio)
         p.end()
@@ -496,16 +502,16 @@ class _Miniatura(QWidget):
             _cubrir(p, self._img, r)
         if not self.elegida:
             c, L = r.center(), 26.0
-            p.setPen(QPen(QColor(255, 255, 255, 110), 1.2))
+            p.setPen(QPen(_sobre_video(255, 255, 255, 110), 1.2))
             p.setBrush(QColor(6, 10, 20, 160))
             p.drawEllipse(c, L / 2, L / 2)
             t = L * 0.36
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor('#FFFFFF'))
+            p.setBrush(_sobre_video('#FFFFFF'))
             p.drawPolygon(QPolygonF([QPointF(c.x() - t * 0.38, c.y() - t * 0.5), QPointF(c.x() - t * 0.38, c.y() + t * 0.5),
                                      QPointF(c.x() + t * 0.55, c.y())]))
         p.setClipping(False)
-        p.setPen(QPen(QColor(255, 255, 255, 30), 1))
+        p.setPen(QPen(_sobre_video(255, 255, 255, 30), 1))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), 8, 8)
         p.end()
@@ -593,6 +599,7 @@ class PanelTutoriales(QWidget):
         ci.addWidget(self.titulo)
         self.texto = ui.Etiqueta('', 14, color='#C9D6EC', envolver=True)
         ci.addWidget(self.texto)
+        self.texto.hide()                                  # (el video ya lleva sus rótulos)
         ci.addStretch(1)
         fila.addWidget(izq, 1)
         lista = QFrame()

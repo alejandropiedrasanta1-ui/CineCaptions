@@ -28,11 +28,12 @@ TECHO = 220
 # v5.76 (zona segura, «APLICA ZONA SEGURA PARA TODOS LOS ESTILOS»): ni a los lados (iconos del reel), ni abajo (descripción), ni arriba (búsqueda)
 ANCHO_UTIL = min(ANCHO_UTIL, ZS.ancho_tinta(1.0) * 1080.0)       # (con lo que sobresale el degradado de la grande)
 ANCHO_STK, ANCHO_ESP = min(760.0, ANCHO_UTIL), min(940.0, ANCHO_UTIL)
+ESP_PX, ESP_MIN = 44, 30             # v6.14: las versalitas (eran 34 y 22: se perdían sobre la ropa y las barandas)
 SUELO = min(SUELO, int(ZS.ABAJO * 1920))
 TECHO = max(TECHO, int(round(ZS.ARRIBA * 1920)))
 # v5.44 (el usuario, con la 5.43: «le falta pulir, no es igual que antes… textos que se salen, efecto fantasma, faltan los halftone… no lo
 # arruines»): mientras los Text+ no igualen a los clips, GO pone los clips neón EXACTOS (la vía de antes). True = Text+ editables (v5.43).
-EXTRA_FIN_TEXTO = 0.33      # v5.45: cuánto dura cada clip Text+ tras su bloque (la salida del kit, 0,32 s, va DESPUÉS del bloque)
+EXTRA_FIN_TEXTO = 0.24      # v6.14: 0,33 → 0,24: con 0,33 aún se iban cuando el siguiente ya entraba · v5.45: cuánto dura cada clip Text+ tras su bloque (la salida del kit, 0,32 s, va DESPUÉS del bloque)
 CAPTIONS_TEXTO = True              # (v5.44: pulidos y probados en Resolve 21.1.1: entradas/salidas, halftone, composición y medidas del kit)
 
 # clip del pack Kinetic (receta) → item del kit
@@ -158,7 +159,7 @@ def bloque_hook(b, pal, primero=False, ultimo=False):
         elif clave.startswith('k serif'):
             it = {'k': 'serif', 'txt': texto, 't': ts if len(ts) > 1 else ts[0], 'size': _encaja(texto, 'serif', 80)}
         else:                                                      # k label / k sup: versalitas espaciadas
-            it = {'k': 'esp', 'txt': texto, 't': ts[0], 'size': _encaja(texto, 'esp', 34, ANCHO_ESP, 22)}
+            it = {'k': 'esp', 'txt': texto, 't': ts[0], 'size': _encaja(texto, 'esp', ESP_PX, ANCHO_ESP, ESP_MIN)}
         it['_ts'] = ts
         pos[k] = len(items)
         items.append(it)
@@ -177,7 +178,7 @@ def bloque_hook(b, pal, primero=False, ultimo=False):
         if prev is not None and prev['k'] == it['k'] and it['k'] in ('esp', 'serif'):
             prev['txt'] = f"{prev['txt']} {it['txt']}"
             prev['_ts'] = prev['_ts'] + it['_ts']
-            prev['size'] = _encaja(prev['txt'], prev['k'], 80 if prev['k'] == 'serif' else 34, ANCHO_ESP if prev['k'] == 'esp' else ANCHO_UTIL, 22 if prev['k'] == 'esp' else 40)
+            prev['size'] = _encaja(prev['txt'], prev['k'], 80 if prev['k'] == 'serif' else ESP_PX, ANCHO_ESP if prev['k'] == 'esp' else ANCHO_UTIL, ESP_MIN if prev['k'] == 'esp' else 40)
         else:
             juntos.append(dict(it))
         nuevo_pos[k_src] = len(juntos) - 1
@@ -205,9 +206,9 @@ def bloque_hook(b, pal, primero=False, ultimo=False):
     return {'top': int(top), 'items': items, 'deco': deco, 'tout': round(float(b['t1']), 3)}
 
 
-def escena_captions(palabras, idioma='es', fin_video=None, mains=None):
-    """[{'fn': 'hook', 'a': {...}}] para todo el video (tiempos en s del video)."""
-    res = KP.planificar(palabras, idioma=idioma, ancla='bajo', mains=mains, fin_video=fin_video, con_bloques=True)
+def escena_captions(palabras, idioma='es', fin_video=None, mains=None, video=None):
+    """[{'fn': 'hook', 'a': {...}}] para todo el video (tiempos en s del video). Con `video`, a la altura que no tapa la cara ni las manos (colocar)."""
+    res = KP.planificar(palabras, idioma=idioma, ancla='bajo', mains=mains, fin_video=fin_video, con_bloques=True, video=video)
     bloques, pal = res.get('bloques') or [], res.get('pal') or []
     out = []
     for i, b in enumerate(bloques):
@@ -218,8 +219,8 @@ def escena_captions(palabras, idioma='es', fin_video=None, mains=None):
                 it0 = a['items'][0]
                 it0['txt'] = '¿' + str(it0['txt']).lstrip()
                 if it0['k'] in ('esp', 'serif') and it0.get('size'):
-                    it0['size'] = min(int(it0['size']), _encaja(it0['txt'], it0['k'], 34 if it0['k'] == 'esp' else 80, ANCHO_ESP if it0['k'] == 'esp' else ANCHO_UTIL,
-                                                              22 if it0['k'] == 'esp' else 40))
+                    it0['size'] = min(int(it0['size']), _encaja(it0['txt'], it0['k'], ESP_PX if it0['k'] == 'esp' else 80, ANCHO_ESP if it0['k'] == 'esp' else ANCHO_UTIL,
+                                                              ESP_MIN if it0['k'] == 'esp' else 40))
         if a:
             t0 = round(float(b['t0']), 3)
             for it in a['items'] + a['deco']:              # v5.5.17: nada del bloque antes de que el bloque entre (t0 va tras la salida del
@@ -228,6 +229,9 @@ def escena_captions(palabras, idioma='es', fin_video=None, mains=None):
                     it['t'] = [max(t0, float(x)) for x in tt]
                 elif tt is not None:
                     it['t'] = max(t0, float(tt))
+            if b.get('adelanto'):                          # (el bloque corto que entra un poco antes: con él, su primera línea)
+                it0, llega = a['items'][0], t0 + float(b['adelanto']) + 0.08
+                it0['t'] = [t0 if x <= llega else x for x in it0['t']] if isinstance(it0['t'], list) else (t0 if it0['t'] <= llega else it0['t'])
             tout = float(a.get('tout') or 0)
             quedan = []
             for d in a['deco']:                            # v5.5.17: un trazo que empezaba en los últimos 0,15 s se dibujaba con el texto ya
@@ -240,7 +244,112 @@ def escena_captions(palabras, idioma='es', fin_video=None, mains=None):
             a['deco'] = quedan
             _bloque_en_zona(a)
             out.append({'fn': 'hook', 'a': a, 't0': t0, 't1': round(float(b['t1']), 3), 'receta': b.get('receta')})
+    for e, sig in zip(out, out[1:] + [None]):              # v6.14: la salida acaba cuando entra el siguiente (0,32 s se pisaban: «NOMBRE» y «Palma de»)
+        libre = SALIDA_S if sig is None else float(sig['t0']) - float(e['a']['tout'])
+        e['a']['dout'] = round(max(SALIDA_MIN_S, min(SALIDA_S, libre + 0.02)), 3)
+    return colocar(out, video) if video else out
+
+
+SALIDA_S, SALIDA_MIN_S = 0.32, 0.16          # la salida del kit y lo menos que puede durar cuando el siguiente viene pegado
+_SITIOS = {}
+
+
+def _tinta(a):
+    """(izquierda, arriba, derecha, abajo) en px (1080 × 1920) de las líneas de un bloque, sin contar aros ni subrayados."""
+    m = maqueta(a)
+    medio = max((_medio_ancho(it, mm) for it, mm in zip(a['items'], m)), default=0.0)
+    return 540.0 - medio, float(a.get('top') or TOP), 540.0 + medio, max(_bajo(it, mm) for it, mm in zip(a['items'], m))
+
+
+def _estorbos(video, momentos):
+    """[(t, caras, manos)] en fracciones del cuadro, en esos segundos del video (YuNet y, si está, el modelo de manos). [] si no se puede mirar."""
+    import edicion_pro_persona as PE
+    import motor_compat as MC
+    modelos = Path(str(PE.MODELO_CARAS)).parent
+    palma, puntos = modelos / 'palm_detection_mediapipe_2023feb.onnx', modelos / 'handpose_estimation_mediapipe_2023feb.onnx'
+    con_manos, out = palma.is_file() and puntos.is_file() and hasattr(MC, 'manos'), []
+    for t in momentos:
+        img = PE.fotograma(str(video), t)
+        if img is None:
+            continue
+        caras = [[float(x) for x in c[:4]] for c in PE.caras(img) or []]
+        manos = []
+        if con_manos and caras:
+            c = max(caras, key=lambda c: (c[2] - c[0]) * (c[3] - c[1]))
+            w, h = c[2] - c[0], c[3] - c[1]                        # (el torso de quien habla: en el cuadro entero las manos son demasiado pequeñas)
+            try:
+                manos = [[float(x) for x in q[:4]] for q in MC.manos(img, palma, puntos, [[max(0.0, c[0] - 1.6 * w), c[1] + h, min(1.0, c[2] + 1.6 * w), min(1.0, c[3] + 5.0 * h)]], 0.4) or []]
+            except Exception:
+                con_manos = False
+        out.append((t, caras, manos))
     return out
+
+
+def base_de(escena, video):
+    """v6.14: hasta dónde bajan los captions en ESTE video (px de 1920): UNA altura para todo él, la que menos tapa la cara y las manos (antes, siempre la
+    misma: con alguien de cuerpo entero caían justo en las manos). None = no se pudo mirar (se queda la de siempre). Se guarda por video."""
+    bloques = [e for e in escena or [] if e.get('fn') == 'hook' and (e.get('a') or {}).get('items')]
+    if not bloques or not video:
+        return None
+    try:
+        s = Path(str(video)).stat()
+        clave = (str(video), s.st_size, int(s.st_mtime), len(bloques), round(float(bloques[-1]['t0']), 1))
+        if clave in _SITIOS:
+            return _SITIOS[clave]
+        paso = max(1, len(bloques) // 12)
+        mira = [e for e in bloques[::paso]][:14]
+        visto = _estorbos(video, [(float(e['t0']) + float(e['a']['tout'])) / 2.0 for e in mira])
+        if not visto:
+            _SITIOS[clave] = None
+            return None
+        cajas = [_tinta(e['a']) for e in mira[:len(visto)]]
+
+        import textos_imagen as TI
+        escritos = (TI.del_video(video) if TI.ESQUIVAR else {}).get('vistos') or []            # (los subtítulos que el video ya trae, momento a momento)
+        todos = [(*_tinta(e['a']), float(e['t0']), float(e['a']['tout'])) for e in bloques] if any(c for _t, c in escritos) else []
+
+        def pisa(base):
+            return TI.solape([(max(TECHO, base - (y1 - y0)) / 1920.0, (max(TECHO, base - (y1 - y0)) + y1 - y0) / 1920.0, a, z) for _x0, y0, _x1, y1, a, z in todos], escritos) if todos else 0.0
+
+        def coste(base, con=False):
+            total = 4.0 * len(cajas) * pisa(base) if con else 0.0
+            for (x0, y0, x1, y1), (_t, caras, manos) in zip(cajas, visto):
+                alto = y1 - y0
+                a, z = max(TECHO, base - alto), max(TECHO, base - alto) + alto
+                for peso, lista in ((5.0, caras), (1.0, manos)):
+                    for c in lista:
+                        cx, cy = max(0.0, min(x1, c[2] * 1080) - max(x0, c[0] * 1080)), max(0.0, min(z, c[3] * 1920) - max(a, c[1] * 1920))
+                        total += peso * cx * cy / max(1.0, (c[2] - c[0]) * 1080 * (c[3] - c[1]) * 1920)
+            return total / len(cajas) + (SUELO - base) / 9000.0     # (a igualdad, lo más abajo: lejos de la cara)
+        alturas = [SUELO - 40 * k for k in range(0, 22) if SUELO - 40 * k > TECHO + 260]
+        base = min(alturas, key=coste)
+        if pisa(base) >= TI.ROZA:                                                # (y si moverse no mejora el solape, donde iba)
+            otra = min(alturas, key=lambda b: coste(b, True))
+            base = otra if pisa(otra) < pisa(base) - 0.02 else base
+        _SITIOS[clave] = float(base)
+        return _SITIOS[clave]
+    except Exception:
+        try:
+            import registro
+            registro.excepcion(origen='Estilo 1 · altura de los captions')
+        except Exception:
+            pass
+        return None
+
+
+def colocar(escena, video, base=None):
+    """Los bloques a la altura de base_de(): todos acaban en la misma línea. Devuelve la misma escena (con los `top` cambiados)."""
+    base = base_de(escena, video) if base is None else base
+    if base is None:
+        return escena
+    for e in escena or []:
+        a = e.get('a') or {}
+        if e.get('fn') != 'hook' or not a.get('items'):
+            continue
+        _x0, y0, _x1, y1 = _tinta(a)
+        a['top'] = int(max(TECHO, min(y0 + base - y1, SUELO)))
+        _bloque_en_zona(a)
+    return escena
 
 
 # v5.84 (prueba de los 9 estilos: 6 de 13 bloques neón quedaban fuera de la zona segura ya quietos): bloque_hook encaja la pila con el alto de

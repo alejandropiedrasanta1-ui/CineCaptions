@@ -34,7 +34,7 @@ VOZ_REF = -14.0                    # sonoridad de la voz (mediana de bloques de 
 PAUSA_DB = -2.0                    # en una pausa (sin voz que lo tape) el sonido va un poco más bajo
 AJUSTE_LOCAL = (-6.0, 6.0)         # cuánto sigue a la frase (más fuerte / más suave que la voz media del video)
 AJUSTE_TOTAL = (-10.0, 8.0)
-CAMA_VERSION = 1
+CAMA_VERSION = 4                   # v6.14: + las bandas de la voz y su onda resumida (sonido_fino.medir_voz); 4: sin sumar el retraso que declara el archivo
 
 # --------------------------------------------------------------------------------------------- sincronía por tipo (preset «launch» de earshot)
 # ms entre el cuadro del evento y el punto de sync del sonido (+ = el sonido después). Lo que APARECE ya alinea su primer sonido audible con el
@@ -138,12 +138,41 @@ def lufs(x, sr=SR):
     return max(SILENCIO_LUFS, float(-0.691 + 10 * np.log10(max((y ** 2).mean(axis=1).sum(), 1e-12))))
 
 
+def largo_rapido(n):
+    """El siguiente largo ≥ n con solo factores 2, 3 y 5: una FFT de un largo cualquiera (primo) tarda 10 veces más."""
+    mejor = 1 << int(math.ceil(math.log2(max(2, n))))
+    c = 1
+    while c < mejor:
+        b = c
+        while b < mejor:
+            k = b << max(0, int(math.ceil(math.log2(max(1.0, n / b)))))
+            mejor = k if n <= k < mejor else mejor
+            b *= 3
+        c *= 5
+    return mejor
+
+
+def sonoridad_corta(x, ms=100, sr=SR):
+    """v6.14: lo más fuerte que suena un sonido (LUFS K de su mejor ventana de `ms`): lo que se oye de un golpe corto; su pico no lo dice (un pop
+    grave y un chasquido con el mismo pico se llevan 8 dB de oído)."""
+    n = x.shape[1] if x.ndim > 1 else 0
+    if n < 16:
+        return SILENCIO_LUFS
+    w = max(1, int(sr * ms / 1000))
+    y = filtrar_k(np.pad(x, ((0, 0), (0, largo_rapido(max(n, w) + 64) - n))), sr).astype(np.float64)
+    c = np.concatenate(([0.0], np.cumsum((y ** 2).sum(axis=0))))
+    paso = max(1, w // 8)
+    v = (c[w::paso] - c[:-w:paso][:len(c[w::paso])]) / w
+    return max(SILENCIO_LUFS, float(-0.691 + 10 * np.log10(max(float(v.max()), 1e-12))))
+
+
 # ============================================================================================ la cama (la voz del video)
 class Cama:
     """La sonoridad del audio del video cada 50 ms en tiempo del timeline y la de la voz mientras habla."""
 
-    def __init__(self, bloques, palabras=None):
+    def __init__(self, bloques, palabras=None, bandas=None, onda=None):
         self.l = np.asarray(bloques, np.float32)
+        self.bandas, self.onda = bandas, onda        # v6.14: para dejarle sitio a la voz en SUS bandas y no pasar del techo de pico
         self.voz = None
         if self.l.size and palabras:
             m = np.zeros(self.l.size, bool)
@@ -168,12 +197,13 @@ class Cama:
         try:
             d = np.load(ruta, allow_pickle=False)
             if str(d['firma']) == firma:
-                return cls(d['l'], ctx.get('palabras'))
+                return cls(d['l'], ctx.get('palabras'), d['bandas'], d['onda'])
         except Exception:
             pass
         try:
             import director_sonido_medir as M
-            partes, resto = [], np.zeros((2, 0), np.float32)
+            import sonido_fino as FI
+            partes, voces, resto = [], [], np.zeros((2, 0), np.float32)
             m = int(round(BLOQUE * SR))
             for x in M.trozos(str(video), segmentos=segs, canales=2):
                 x = np.asarray(x, np.float32)
@@ -183,21 +213,25 @@ class Cama:
                 k = (resto.shape[1] // m) * m
                 if k:
                     partes.append(lufs_bloques(resto[:, :k]))
+                    voces.append(FI.medir_voz(resto[:, :k]))
                     resto = resto[:, k:]
             if resto.shape[1]:
-                partes.append(lufs_bloques(np.pad(resto, ((0, 0), (0, m - resto.shape[1])))))
+                resto = np.pad(resto, ((0, 0), (0, m - resto.shape[1])))
+                partes.append(lufs_bloques(resto))
+                voces.append(FI.medir_voz(resto))
             l = np.concatenate(partes) if partes else np.zeros(0, np.float32)
+            bandas, onda = (np.concatenate([v[j] for v in voces]) if voces else None for j in (0, 1))
         except Exception:
             log('no pude medir la voz del video: los sonidos van con su nivel fijo', 'aviso')
             return None
         try:
             Path(carpeta).mkdir(parents=True, exist_ok=True)
             tmp = Path(carpeta) / 'oido_cama.tmp.npz'
-            np.savez(tmp, l=l, firma=np.array(firma))
+            np.savez(tmp, l=l, firma=np.array(firma), **({'bandas': bandas, 'onda': onda} if bandas is not None else {}))
             tmp.replace(ruta)
         except Exception:
             pass
-        return cls(l, ctx.get('palabras'))
+        return cls(l, ctx.get('palabras'), bandas, onda)
 
     def frase(self, t, medio=0.5):
         """Sonoridad de la voz alrededor de t (± medio s, solo bloques con voz). None si ahí no se habla."""
@@ -222,6 +256,15 @@ class Cama:
         loc = self.local(t)
         local = PAUSA_DB if loc is None or loc < self.voz - 15.0 else float(np.clip(loc - self.voz, *AJUSTE_LOCAL))
         return round(float(np.clip(base + local, *AJUSTE_TOTAL)), 2)
+
+
+    def nivel(self, t):
+        """v6.14: como `ajuste`, pero mirando la frase que SUENA con el sonido (± medio segundo) y no el segundo de antes: el primer sonido tras una pausa
+        salía 6 dB más bajo que los demás."""
+        if self.voz is None:
+            return 0.0
+        f = self.frase(t)
+        return round(float(np.clip(self.voz - VOZ_REF + (PAUSA_DB if f is None else np.clip(f - self.voz, -4.0, 4.0)), *AJUSTE_TOTAL)), 2)
 
 
 # ============================================================================================ ráfagas

@@ -9,6 +9,7 @@
 //   'icono'     el icono animado (Lottie) grande con su palabra              'foto' / 'video'  la foto o el video del tema con un rótulo corto
 // fondos: 'oscuro' | 'acento' | 'claro' | 'foto' (la foto del tema, desenfocada). Entre tramos, un barrido del color de acento.
 import React from 'react';
+import { GraficoSolo } from './Unisono';
 import { AbsoluteFill, Img, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FAMILIA, clamp, rgb, useFuentes, useResorte } from './comun';
 import { EmojiAnimado } from './Emoji';
@@ -36,6 +37,7 @@ type EscenaMC = {
   // v5.5.9: el titular de lo que se dice (palabra a palabra) y los widgets (órbita, ruta, conectores, contador, versiones)
   // v5.5.9 estilo reel: tipo 'reel' + reel (rec, reloj, archivos, buscar, cortar, largo, movil, chat, abc, ideas) + wp (sus textos); arriba = píldora
   reel?: string; wp?: Record<string, any>; arriba?: string;
+  uni?: any;                                                              // v6.14: tipo 'unisono' = los datos de GraficoSolo (Unisono.tsx)
   // v5.5.9 contra la repetición: el color de la tarjeta, de qué lado entra, el fotograma del video (índice en fotos) y desde cuándo la cámara se acerca
   paleta?: string; lado?: number; img?: number; empuje?: number;
   titular?: (PalabraT & { estilo?: PalabraR['estilo'] })[]; centro?: CosaW; pasos?: CosaW[]; entradas?: CosaW[]; opciones?: CosaW[]; resultado?: CosaW; cartas?: CosaW[];
@@ -445,6 +447,10 @@ const Escena: React.FC<{ e: EscenaMC; acento: string; fotos: string[]; n: number
     contador: () => <ContadorMC valor={e.valor || 0} sufijo={e.sufijo} prefijo={e.prefijo} etiqueta={e.etiqueta} acento={acento} T={T} cy={cy} />,
     versiones: () => <VersionesMC cartas={e.cartas || []} acento={acento} T={T} cy={cy} />,
   };
+  if (e.tipo === 'unisono' && e.uni) {                                       // v6.14: lo que se dice, dibujado (los mismos gráficos que en el video: Unisono.tsx)
+    const [a, b] = fija && HEXMC.test(acento) ? [acento, mezclaMC(acento, 255, 0.35)] : PALETAS[e.paleta || 'azul'] || PALETAS.azul;
+    return <GraficoSolo {...e.uni} colores={[a, b]} claro={claro} cy={H * (H > W ? 0.6 : 0.63)} />;
+  }
   if (W5[e.tipo]) return <EnSuHueco tipo={e.tipo} cy={cy} {...hueco}>{W5[e.tipo]()}</EnSuHueco>;
   if (e.tipo === 'reel' && e.reel && REEL[e.reel]) {
     const R = REEL[e.reel];

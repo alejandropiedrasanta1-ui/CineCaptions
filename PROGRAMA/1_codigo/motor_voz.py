@@ -86,6 +86,23 @@ TORCH_MAC = '2.16.0'                     # (la de PyPI: en la Mac trae la tarjet
 NECESITA_MAC = {'gemma4': 17.0}
 # v5.5.8: los servidores de IA (voz y texto) con prioridad BAJA: la interfaz no se traba mientras trabajan (sin competencia van igual)
 SERVIDOR = SIN_VENTANA | (0x00004000 if sys.platform == 'win32' else 0)          # + BELOW_NORMAL_PRIORITY_CLASS
+# v6.14: eso vale para lo que se adelanta (al abrir el programa). Con el usuario ESPERANDO (GO) van con prioridad normal: con el PC ocupado, a los de prioridad
+# baja Windows no les daba turno (medido el 2026-12-25 con el PC al 100 %: ~1000 ms por paso frente a ~220, y una carga que no acabó en 228 s). La interfaz no lo
+# nota: en la tarjeta el motor usa 4 hilos como mucho, y en el procesador él mismo baja su prioridad (motor_qwen/sitio_ia.con_prisa)
+CON_PRISA = SIN_VENTANA | (0x00000020 if sys.platform == 'win32' else 0)         # + NORMAL_PRIORITY_CLASS
+
+
+def dar_prisa(proceso):
+    """v6.14: prioridad normal para un motor que arrancó sin prisa y al que ahora se espera. Nunca lanza."""
+    if sys.platform != 'win32':
+        return
+    try:
+        import ctypes
+        k = ctypes.WinDLL('kernel32')
+        k.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        k.SetPriorityClass(int(proceso._handle), 0x20)
+    except Exception:
+        pass
 
 # codigo ISO del programa -> nombre que entiende Qwen3-ASR
 IDIOMAS_QWEN = {
@@ -361,6 +378,8 @@ def completar_ia_texto(aviso=None):
         elif tipo == 'ESTADO' and aviso:
             aviso(texto)
     try:
+        import modelos_ia
+        modelos_ia.pedir_texto()
         _lanzar_script(_base_recursos() / 'motor_qwen' / 'motor_texto.py', ['--descargar'], linea)
     except Exception as e:
         if aviso:
@@ -387,6 +406,9 @@ def ia_texto_para_esta_gpu():
     """v5.47: las IA de texto que este equipo DEBERÍA tener (lo que baja motor_texto --descargar): GPU de 15 GB o más → Gemma 4 E4B y
     Qwen3-1.7B; 9,5 o más → Qwen3-4B; si no, Qwen3-1.7B. v5.86, Mac: con lo que la tarjeta de Apple puede usar de la memoria (Gemma entera)."""
     total = vram_total_gb() or 0
+    import modelos_ia
+    if modelos_ia.nivel() != 'todo':                       # v6.14: se eligió bajar menos al instalar: lo demás no «falta», llega al usarlo
+        return modelos_ia.texto_para(total)
     if ES_MAC:
         return ['gemma4', '1.7B'] if total >= 20 else ['4B'] if total >= 12 else ['1.7B']
     return ['gemma4', '1.7B'] if total >= 15 else ['4B'] if total >= 9.5 else ['1.7B']
@@ -712,6 +734,7 @@ def abortar():
     s = _SRV_VOZ.get('s')
     if s is not None and s.vivo():
         try:
+            dar_prisa(s.p)                     # (v6.14: matado con prioridad baja y el PC ocupado, tardaba en devolver la memoria)
             s.p.kill()
             return True
         except Exception:
@@ -720,14 +743,49 @@ def abortar():
 _VRAM = {'gb': None}
 
 
+_NVML = {'lib': None}
+
+
+def _memoria_nvml():
+    """v6.14: [(total, libre)] en GB de cada tarjeta NVIDIA, por la librería del controlador (NVML, la misma que usa nvidia-smi) y sin lanzar ningún proceso: 0,05 ms
+    en vez de 200-300 (medido el 2026-12-25, mismos valores), y GO lo pregunta varias veces. None si no se puede: entonces, nvidia-smi."""
+    if ES_MAC:
+        return None
+    try:
+        import ctypes
+
+        class Memoria(ctypes.Structure):
+            _fields_ = [('total', ctypes.c_ulonglong), ('libre', ctypes.c_ulonglong), ('usada', ctypes.c_ulonglong)]
+        lib = _NVML['lib']
+        if lib is None:
+            lib = ctypes.CDLL('nvml.dll' if sys.platform == 'win32' else 'libnvidia-ml.so.1')
+            if lib.nvmlInit_v2() != 0:
+                return None
+            _NVML['lib'] = lib
+        cuantas, salen = ctypes.c_uint(0), []
+        if lib.nvmlDeviceGetCount_v2(ctypes.byref(cuantas)) != 0:
+            return None
+        for i in range(cuantas.value):
+            tarjeta, m = ctypes.c_void_p(), Memoria()
+            if lib.nvmlDeviceGetHandleByIndex_v2(i, ctypes.byref(tarjeta)) != 0 or lib.nvmlDeviceGetMemoryInfo(tarjeta, ctypes.byref(m)) != 0:
+                return None
+            salen.append((m.total / 1024 ** 3, m.libre / 1024 ** 3))
+        return salen or None
+    except Exception:
+        return None
+
+
 def vram_total_gb():
     """VRAM total de la primera GPU NVIDIA en GB (0.0 si no hay), memorizada. v5.86, Mac con Apple Silicon: lo que su tarjeta puede usar de
     la memoria unificada (_memoria_mac)."""
     if _VRAM['gb'] is None and ES_MAC:
         _VRAM['gb'] = _memoria_mac()[0] if SOPORTADO else 0.0
     if _VRAM['gb'] is None:
-        gb = 0.0
+        gb, nvml = 0.0, _memoria_nvml()
         try:
+            if nvml:
+                _VRAM['gb'] = max(t for t, _l in nvml)
+                return _VRAM['gb']
             r = subprocess.run(['nvidia-smi', '--query-gpu=memory.total', '--format=csv,noheader,nounits'],
                                capture_output=True, text=True, timeout=8, creationflags=SIN_VENTANA)
             gb = max([float(x) / 1024.0 for x in r.stdout.split() if x.strip().replace('.', '', 1).isdigit()] or [0.0])
@@ -751,6 +809,10 @@ def vram_libre_gb():
         gb = _memoria_mac(libre=True)[1] if SOPORTADO else None
         _LIBRE.update(t=time.time(), gb=gb)
         return gb
+    nvml = _memoria_nvml()
+    if nvml:
+        _LIBRE.update(t=time.time(), gb=nvml[0][1])
+        return nvml[0][1]
     try:
         r = subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
                            capture_output=True, text=True, timeout=8, creationflags=SIN_VENTANA)
@@ -769,9 +831,13 @@ def resolve_abierto():
     si = True
     try:
         if sys.platform.startswith('win'):
-            r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq Resolve.exe', '/NH'], capture_output=True, text=True, errors='replace', timeout=8,
-                               creationflags=SIN_VENTANA)
-            si = 'resolve.exe' in (r.stdout or '').lower()
+            try:                                           # v6.14: la lista de procesos sin lanzar ninguno (~2 ms; tasklist, 200-300 y segundos con el PC ocupado)
+                import instalador_scripts
+                si = instalador_scripts._proceso_corriendo_windows('Resolve.exe')
+            except Exception:
+                r = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq Resolve.exe', '/NH'], capture_output=True, text=True, errors='replace', timeout=8,
+                                   creationflags=SIN_VENTANA)
+                si = 'resolve.exe' in (r.stdout or '').lower()
         elif ES_MAC:
             si = subprocess.run(['pgrep', '-x', 'Resolve'], capture_output=True, timeout=8).returncode == 0
     except Exception:
@@ -842,13 +908,15 @@ def vram_para_ia_gb():
     if libre is None:
         return total
     s = _SRV_VOZ.get('s')
-    if s is not None and s.vivo():
+    if s is not None and s.vivo() and getattr(s, 'ocupa', True):      # (v6.14: aparcada en la RAM, o aún subiendo, no ocupa la tarjeta)
         eleccion = str(s.modelo or '1.7B')            # v6.07: lo que de verdad ocupa el cargado (en el procesador, nada de la tarjeta)
         libre += 0.0 if '@cpu' in eleccion else VOZ_PICO_GB.get(eleccion, 6.0)
+    libre += retenido_gb(s)
     try:
         ia = sys.modules.get('ia_texto')
         t = ia._SRV.get('s') if ia is not None else None
-        if t is not None and t.vivo():
+        libre += retenido_gb(t)
+        if t is not None and t.vivo() and getattr(t, 'ocupa', True):
             libre += next((usa for clave, _r, _m, _n, usa in MODELOS_TEXTO if clave == str(t.modelo)), 4.0)   # (v5.46: lo que ocupa la cargada)
     except Exception:
         pass
@@ -1010,10 +1078,55 @@ def ia_texto_cabe():
 
 
 
+def puede_aparcar():
+    """v6.14: ¿compensa dejar una IA esperando en la RAM en vez de cerrarla? Sus pesos son el archivo del disco (el sistema los suelta si le falta memoria), pero el
+    proceso conserva unos cientos de MB de tarjeta: solo con 11 GB o más, y con RAM libre. En una Mac la memoria es la misma: se cierra, como siempre."""
+    try:
+        return not ES_MAC and (vram_total_gb() or 0.0) >= 11.0 and (ram_libre_gb() or 0.0) >= 4.0
+    except Exception:
+        return False
+
+
+def _retiene(texto):
+    try:
+        return max(0.0, float(str(texto).partition('|')[2] or 0.0))
+    except ValueError:
+        return 0.0
+
+
+def retenido_gb(servidor):
+    """v6.14: los GB de tarjeta que un motor APARCADO aún se queda (lo dice él: APARCADA|0.52); cerrándolo del todo se recuperan."""
+    if servidor is None or not servidor.vivo() or getattr(servidor, 'ocupa', True):
+        return 0.0
+    return float(getattr(servidor, 'retiene', 0.0) or 0.0)
+
+
+def aparcar(servidor, espera_s=6.0):
+    """v6.14: pide a un motor (voz o texto) que deje libre la tarjeta y siga vivo. True cuando ya la soltó; False = no se pudo (quien llama lo cierra)."""
+    try:
+        if not servidor.vivo() or not puede_aparcar():
+            return False
+        if not servidor.en_tarjeta:
+            return True
+        servidor.aparcada.clear()
+        servidor.p.stdin.write(b'aparcar\n')
+        servidor.p.stdin.flush()
+        fin = time.time() + espera_s
+        while time.time() < fin and servidor.vivo():
+            if servidor.aparcada.wait(0.25):
+                return True
+    except Exception:
+        pass
+    return False
+
+
 class _ServidorVoz:
     """Un proceso de motor_qwen.py --servidor: modelo cargado y calentado, pedidos por stdin."""
+    en_tarjeta = ocupa = True
+    retiene = 0.0                      # (v6.14: lo que se queda de la tarjeta estando aparcado)
 
-    def __init__(self, modelo=None):
+    def __init__(self, modelo=None, prisa=True, espera=False):
+        """v6.14: `prisa` = el usuario está esperando (prioridad normal). `espera` = prepararse en la RAM sin tocar la tarjeta hasta a_la_tarjeta() o el primer pedido."""
         entorno = dict(os.environ)
         entorno['PYTHONIOENCODING'] = 'utf-8'
         entorno['PYTHONUNBUFFERED'] = '1'
@@ -1021,12 +1134,14 @@ class _ServidorVoz:
         entorno.pop('PYTHONPATH', None)
         _sin_dyld(entorno).pop('PYTHONHOME', None)
         self.modelo = modelo
+        # `en_tarjeta` = ya se le pidió subir; `ocupa` = lo ha confirmado (OCUPADA|): solo entonces su memoria cuenta como «nuestra» en vram_para_ia_gb
+        self.en_tarjeta, self.ocupa, self.aparcada = not espera, not espera, threading.Event()       # v6.14: aparcar()
         self.listo = False                 # v6.13: ya cargó (dijo LISTA). Mientras carga no se cambia por otro modelo (ver _otro_mejor)
         esperar_puesta_al_dia()
         self.p = subprocess.Popen([str(python_motor()), '-s', '-u', str(script_motor()), '--servidor',
-                                   '--inactivo', str(INACTIVO_VOZ_S)] + args_voz(modelo),
+                                   '--inactivo', str(INACTIVO_VOZ_S)] + args_voz(modelo) + (['--espera'] if espera else []),
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                  env=entorno, creationflags=SERVIDOR, cwd=str(carpeta()))
+                                  env=entorno, creationflags=CON_PRISA if prisa else SERVIDOR, cwd=str(carpeta()))
         self.lineas = queue.Queue()
         self.errores = []
         self.pedido = threading.Lock()
@@ -1038,6 +1153,14 @@ class _ServidorVoz:
             texto = linea.decode('utf-8', 'replace').rstrip()
             if texto.startswith('LISTA|'):
                 self.listo = True
+            elif texto.startswith('APARCADA|'):            # (porque se lo pedimos o porque lleva un rato sin trabajo)
+                self.en_tarjeta = self.ocupa = False
+                self.retiene = _retiene(texto)
+                self.aparcada.set()
+                continue
+            elif texto.startswith('OCUPADA|'):
+                self.en_tarjeta = self.ocupa = True
+                continue
             self.lineas.put(texto)
         self.lineas.put(None)
 
@@ -1049,11 +1172,19 @@ class _ServidorVoz:
     def vivo(self):
         return self.p.poll() is None
 
+    def a_la_tarjeta(self):
+        """v6.14: GO: que suba los pesos y se caliente (no espera a que acabe)."""
+        self.en_tarjeta = True
+        self.p.stdin.write(b'tarjeta\n')
+        self.p.stdin.flush()
+
     def pedir(self, wav, idioma, salida, on_linea, timeout=1800, sin_senal=SIN_SENAL_VOZ_S, contexto=''):
         """Manda un audio y espera el LISTO. Devuelve (ok, motivo). Si el motor aun esta cargando, espera (y cuenta).
         v5.11: si pasa `sin_senal` segundos sin NINGUNA linea del motor (ni progreso ni estado) se da por colgado, se mata el proceso y se devuelve el
         fallo: el llamador pasa solo al motor de respaldo en vez de esperar media hora."""
         with self.pedido:
+            self.en_tarjeta = True
+            dar_prisa(self.p)
             self.p.stdin.write((json.dumps({'audio': wav, 'idioma': idioma, 'salida': salida, 'contexto': contexto or ''}) + '\n').encode('utf-8'))
             self.p.stdin.flush()
             inicio = ultima = time.time()
@@ -1082,12 +1213,16 @@ class _ServidorVoz:
 
     def cerrar(self):
         try:
+            if not self.ocupa:                     # v6.14: preparándose o aparcado en la RAM: no tiene nada que soltar y puede tardar en leer «salir» (GO esperaba 8 s)
+                raise InterruptedError
             self.p.stdin.write(b'salir\n')
             self.p.stdin.flush()
             self.p.wait(timeout=6)
         except Exception:
             try:
+                dar_prisa(self.p)              # v6.14: (con prioridad baja y el PC ocupado, un motor ya matado tardaba en devolver su memoria)
                 self.p.kill()
+                self.p.wait(timeout=1)
             except Exception:
                 pass
         try:                                   # (v5.5.17: cerrada aquí; si no, al recogerla salía «Exception ignored… Errno 22» en la consola)
@@ -1103,12 +1238,15 @@ _LOCK_VOZ = threading.Lock()
 def _otro_mejor(s, quiero):
     """¿Hay que cambiar el motor cargado por el modelo `quiero`? v6.13: no mientras aún está cargando: la memoria libre se calcula sumando lo que
     ocupará, y con 4,2-6,5 GB libres GO tiraba el que acababa de precargar y lanzaba otro más grande que no cabía."""
+    if getattr(s, 'en_tarjeta', True) and not getattr(s, 'ocupa', True):
+        return False                       # (v6.14: subiendo desde la RAM: lo mismo que cargando)
     return bool(quiero and s.modelo and s.modelo != quiero and getattr(s, 'listo', True))
 
 
-def precargar():
+def precargar(prisa=True):
     """Arranca el motor de voz EN SEGUNDO PLANO (imports + modelo + calentamiento) sin bloquear a nadie. Se llama al
-    pulsar GO u «Obtener»: mientras Resolve renderiza el audio, el motor ya se esta cargando. True si quedo en marcha."""
+    pulsar GO u «Obtener»: mientras Resolve renderiza el audio, el motor ya se esta cargando. True si quedo en marcha.
+    v6.14: `prisa=False` al abrir el programa (nadie lo espera aún): prioridad baja."""
     try:
         if _leer_preferencia() != 'qwen3' or not instalado() or falta_de_voz():
             return False
@@ -1118,24 +1256,52 @@ def precargar():
         with _LOCK_VOZ:
             s = _SRV_VOZ['s']
             if s is not None and s.vivo() and not _otro_mejor(s, quiero):
+                if prisa:
+                    dar_prisa(s.p)
+                    if not getattr(s, 'en_tarjeta', True):
+                        s.a_la_tarjeta()                  # v6.14: se preparó en la RAM al elegir el video, o quedó aparcado del GO anterior
                 return True
             if s is not None:
                 _SRV_VOZ['s'] = None
                 threading.Thread(target=s.cerrar, daemon=True, name='voz-cambiar-modelo').start()
-            _SRV_VOZ['s'] = _ServidorVoz(quiero)
+            _SRV_VOZ['s'] = _ServidorVoz(quiero, prisa)
             return True
     except Exception:
         _SRV_VOZ['s'] = None
         return False
 
 
-def liberar():
-    """Descarga el motor de voz (deja la GPU para la IA de texto o para Resolve)."""
+def preparar():
+    """v6.14: el usuario acaba de elegir un video: el motor de voz arranca en la RAM, sin prisa y SIN tocar la tarjeta (Resolve puede estar usándola): al pulsar
+    GO sube en un momento. Sin usarse en 10 minutos se cierra. En un hilo (llama a nvidia-smi). True si quedó en marcha."""
+    try:
+        if ES_MAC or _leer_preferencia() != 'qwen3' or not instalado() or falta_de_voz() or poniendo_al_dia() or not vram_total_gb() or (ram_libre_gb() or 0.0) < 6.0:
+            return False
+        quiero = modelo_voz_para_ahora()
+        if '@cpu' in str(quiero):
+            return False
+        with _LOCK_VOZ:
+            s = _SRV_VOZ['s']
+            if s is None or not s.vivo():
+                _SRV_VOZ['s'] = _ServidorVoz(quiero, prisa=False, espera=True)
+            return True
+    except Exception:
+        return False
+
+
+def liberar(cerrar=False):
+    """Descarga el motor de voz (deja la GPU para la IA de texto o para Resolve). v6.14: si se puede, lo deja aparcado en la RAM (aparcar): el siguiente GO no
+    vuelve a esperar a que cargue; sin uso se cierra solo (INACTIVO_VOZ_S). `cerrar=True` = cerrarlo del todo."""
     with _LOCK_VOZ:
-        s, _SRV_VOZ['s'] = _SRV_VOZ['s'], None
-    if s is not None:
-        s.cerrar()
-        _LIBRE['t'] = 0.0                   # v6.13: la medida de antes (memorizada 5 s) aún contaba la voz: se cargaba la IA ligera cabiendo Gemma
+        s = _SRV_VOZ['s']
+        if s is None:
+            return
+        if not cerrar and not (getattr(s, 'pedido', None) and s.pedido.locked()) and aparcar(s):
+            _LIBRE['t'] = 0.0
+            return
+        _SRV_VOZ['s'] = None
+    s.cerrar()
+    _LIBRE['t'] = 0.0                       # v6.13: la medida de antes (memorizada 5 s) aún contaba la voz: se cargaba la IA ligera cabiendo Gemma
 
 
 def soltar():
@@ -1260,6 +1426,7 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
     try:
         # v5.2: la IA de texto puede seguir cargada (8 GB): la GPU para la voz. v5.3: solo en una GPU justa; con
         # >= 14,5 GB la IA de texto se carga a la vez (y la voz se descarga al terminar), con >= 22 GB conviven.
+        # (v6.14: liberar() la deja aparcada en la RAM si se puede: vuelve en un par de segundos cuando acabe la voz)
         if modo_gpu() == 'secuencial':
             import ia_texto
             ia_texto.liberar()
@@ -1731,6 +1898,8 @@ def _instalar(pr, aviso, modelo):
             motivos.append(texto)
 
     try:
+        import modelos_ia
+        modelos_ia.pedir_texto()                   # (v6.14: solo la del nivel que se eligió al instalar)
         codigo_t, errores_t = _lanzar_script(_base_recursos() / 'motor_qwen' / 'motor_texto.py', ['--descargar'], linea_texto)
         if codigo_t not in (0, None) and not motivos:
             motivos.append(errores_t[-1] if errores_t else f'el proceso terminó con el código {codigo_t}')

@@ -66,7 +66,7 @@ class DialogoPegatinas(Dialogo):
         capa.setContentsMargins(22, 20, 22, 18)
         capa.setSpacing(12)
         capa.addWidget(Etiqueta(tr('Palabras de las pegatinas'), 20, peso='extra', color='#FFFFFF'))
-        capa.addWidget(Etiqueta(tr('Una línea por palabra: «dinero = bolsa de dinero». Vale pegar el emoji o escribir su nombre en español o inglés («casa = house»). Ya vienen puestas palabras como dinero, casa, fuego o idea; aquí añades las tuyas o cambias una (una línea «dinero =» sin nada la quita).'),
+        capa.addWidget(Etiqueta(tr('Una por línea: «dinero = bolsa de dinero» · «dinero =» la quita'),
                                 13, color='#B4C0D6', envolver=True))
         self._caja = QPlainTextEdit()
         self._caja.setFont(ui.fuente(14))
@@ -158,7 +158,7 @@ class DialogoPropio(Dialogo):
         capa.setContentsMargins(22, 20, 22, 18)
         capa.setSpacing(12)
         capa.addWidget(Etiqueta(tr('Nuevo efecto propio') if nuevo else tr('Mi efecto'), 20, peso='extra', color='#FFFFFF'))
-        capa.addWidget(Etiqueta(tr('Un video o animación tuyo (MOV o MP4, PNG, GIF, WebP animado o APNG) para ponerlo encima del video. Los efectos sobre fondo negro (fuegos, polvo, destellos) van en «Screen»; los que traen transparencia (PNG, GIF, WebP, MOV con alfa), en «Normal».'),
+        capa.addWidget(Etiqueta(tr('MOV, MP4, PNG, GIF o WebP · fondo negro: Screen · transparente: Normal'),
                                 13, color='#B4C0D6', envolver=True))
         fila_a, ca = caja_h(espacio=10)
         self._lbl = Etiqueta(Path(str(self._e.get('ruta') or '')).name or tr('Ningún archivo'), 13, color='#E0EBFB')

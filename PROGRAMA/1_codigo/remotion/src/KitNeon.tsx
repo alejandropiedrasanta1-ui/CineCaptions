@@ -9,7 +9,8 @@
 // obturador, apilados con opacidad 1, 1/2, 1/3… (así cada uno pesa lo mismo); si en este fotograma nada se mueve (la firma del motor es la misma en
 // todos los subfotogramas) se enseña uno solo.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame } from 'remotion';
+import { useCuadro, Vista } from './estilo/comun';
 import { crearMotor } from './kitneon/motor';
 import { BASE, FUENTES_KIT, TEMA_CSS } from './kitneon/estilos';
 
@@ -86,9 +87,11 @@ const montar = (raiz: HTMLElement, tema: string, imagenes: Record<string, string
   return m;
 };
 
-export const KitNeon: React.FC<KitNeonProps> = ({ escena = [], codigo = '', L = {}, imagenes = {}, t0 = 0, tema = 'neon', subs = 5, fondo = '' }) => {
+// v6.14: `_vista`: solo el trozo del cuadro donde está el caption (estilo/comun.tsx)
+export const KitNeon: React.FC<KitNeonProps & { _vista?: number[] }> = (p) => <Vista v={p._vista}><Escena {...p} /></Vista>;
+const Escena: React.FC<KitNeonProps> = ({ escena = [], codigo = '', L = {}, imagenes = {}, t0 = 0, tema = 'neon', subs = 5, fondo = '' }) => {
   const frame = useCurrentFrame();
-  const { fps, width } = useVideoConfig();
+  const { fps, width } = useCuadro();
   const n = Math.max(1, Math.min(8, Math.round(subs)));
   const raices = useRef<(HTMLDivElement | null)[]>([]);
   const capas = useRef<(HTMLDivElement | null)[]>([]);

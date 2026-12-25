@@ -303,7 +303,6 @@ def _emblema(video, dur, lado=640):
         return None
 
 
-COLA_CIERRE = 1.2                  # s de cierre gráfico DESPUÉS del video (panel + cartel + la última palabra), como el kit
 # la palabra que dice QUÉ es lo que se nombra (kit: «Glass Collective · Banda»)
 CATEGORIAS = {'banda': 'Banda', 'bandas': 'Banda', 'grupo': 'Grupo', 'grupos': 'Grupo', 'artista': 'Artista', 'artistas': 'Artista',
               'cantante': 'Cantante', 'cantantes': 'Cantante', 'chef': 'Chef', 'chefs': 'Chef', 'invitado': 'Invitado', 'invitados': 'Invitado',
@@ -410,11 +409,16 @@ def escena_motions(palabras, idioma='es', duracion=None, cortes=None, imagen=Non
             cortos.append(_limpio(PL._txt(w[k])))
             iconos.append(ICONO_KIT.get((con or {}).get('icono', ''), defecto))
             t_on.append(st(it['i']))
+        redes = [x for x in cortos if x.lower().strip('.,') in ('whatsapp', 'instagram', 'facebook', 'tiktok', 'youtube', 'telegram', 'linkedin', 'web')]
+        if len(redes) >= 2:                                              # (v6.14: las redes, con SUS logos: edicion_pro_unisono; aquí salían un trofeo y un globo)
+            continue
         if len(its) == 3:
             tin, tder = t_on[0] - 0.12, t_on[-1] + 1.0
             tout = tder + 0.55
             if _libre(tin, tout, bajos):
                 filas_i = [[_cap(x)[:18], ic, t] for x, ic, t in zip(cortos, iconos, t_on)]
+                if not {'todo', 'todos', 'incluye', 'incluido', 'incluidos', 'all', 'included', 'includes', 'tudo', 'inclui'} & set(planos):
+                    tder = tout + 9.0                                    # (v6.14: «Todo incluido» solo si se dice)
                 poner('interruptores', {'tin': round(tin, 3), 'tout': round(tout, 3), 'tDerecha': round(tder, 3), 'etiqueta': T['incluido'],
                                         'filas': filas_i, 'avatares': [], 'y': min(1066, KN.SUELO - 146 - (len(filas_i) - 1) * 136)},
                       tin, tout + 0.35, abajo=True)
@@ -474,7 +478,7 @@ def escena_motions(palabras, idioma='es', duracion=None, cortes=None, imagen=Non
         ic = ICONO_KIT.get(c['icono'], 'star')
         if ic not in ics:
             ics.append(ic)
-    if len(ics) >= 3:
+    if len(ics) >= 3 and (marca or imagen):                    # (v6.14: sin una marca o su emblema en el centro era una «C» rodeada de iconos que nadie nombró)
         desde = (fin_noti + 0.1) if fin_noti else dur * 0.15
         inicio = next((st(i) for i in range(len(w)) if st(i) >= desde), None)          # (kit: en cuanto se va la notificación)
         if inicio is not None:
@@ -483,7 +487,7 @@ def escena_motions(palabras, idioma='es', duracion=None, cortes=None, imagen=Non
             sig = min([st(c['i']) for c in cands if c['tipo'] in ('cifra', 'lista', 'cta', 'presentacion') and st(c['i']) > tin + 1.0] or [tin + 99])
             tout = min(tin + 3.5, sig - 0.2)
             if tout - tin >= 2.4 and _libre(tin, tout, bajos, 1.0) and _libre(tin, tout, altos, 0.0) and tout < dur - 2:
-                ics = (ics + [x for x in RELLENO_ORBITA if x not in ics])[:6]
+                ics = ics[:6]                                            # (solo lo que el video nombra)
                 anillos = [[ic, 250, -90 + 120 * (j // 2), 8] if j % 2 == 0 else [ic, 400, -30 + 120 * (j // 2), -5] for j, ic in enumerate(ics)]
                 poner('orbita', {'tin': round(tin, 3), 'tout': round(tout, 3), 'img': imagen or insignia((marca or {}).get('texto') or 'CC'),
                                  'iconos': anillos}, tin, tout + 0.42)
@@ -505,17 +509,11 @@ def escena_motions(palabras, idioma='es', duracion=None, cortes=None, imagen=Non
             break
     for tc in puestas:
         poner('barrido', {'_args': [round(tc, 3)]}, tc - 0.5, tc + 0.45, capa='iconos')
-    # 7) el cierre del kit: el panel morado sube cuando ya se dijo la ÚLTIMA palabra (kit: «XELA» a 51,14 → barrido a 51,72; el video acaba a 51,93)
-    #    y se QUEDA, con la última frase encima, COLA_CIERRE s más que el video (kit: 1,2 s de cierre gráfico, sin congelar fotogramas)
-    if dur >= 15 and fr:
-        tc = round(min(dur - 0.15, max(st(fr[-1][0]) + 0.6, st(len(w) - 1) + 0.55)), 3)
-        fin = round(dur + COLA_CIERRE, 3)
-        if 0.15 <= dur - tc <= 5.0 and _libre(tc, dur, bajos, 0.2):
-            poner('barrido', {'_args': [tc, True]}, tc - 0.1, fin, capa='delante')
-            out[-1]['cierre'] = True
-            logo = _cartel(video, dur, 380, 480) if video else None
-            if logo:                                                   # (kit: logoCierre, el cartel cae sobre el panel final)
-                poner('logoCierre', {'img': logo, 't': round(tc + 0.1, 3)}, tc, fin, capa='delante')
+    # 7) el remate (v6.14): la última palabra a lo grande, con la persona a la vista y sin alargar el video. El panel morado del kit la tapaba tres segundos
+    #    con el fondo vacío y sumaba 1,2 s. No es un clip: ajustar_captions le da su tamaño al último bloque y la placa se acerca (kit_neon_placa).
+    if dur >= 8 and fr and _libre(st(len(w) - 1), dur, bajos, 0.2):
+        poner('remate', {}, round(st(len(w) - 1) - 0.1, 3), round(dur, 3))
+        out[-1]['cierre'] = True
     return sorted(out, key=lambda m: m['ini'])
 
 
@@ -613,6 +611,15 @@ def _mirar_video(video, w, cands, fr, cortes, dur, st, en, planos, marca, poner,
 
 def ajustar_captions(escena, motions):
     """Los captions con los motions: fuera los que coinciden con un motion de ABAJO (el motion ya lo dice) y, durante la órbita, más abajo (1292)."""
+    for m in motions:                                       # v6.14: un motion que solo pisa el PRINCIPIO de un caption acaba antes: se llevaba entero «Escribe la palabra…»
+        if not m.get('abajo') or m.get('split') or 'tout' not in m.get('a', {}):
+            continue
+        for e in escena:
+            a, b = float(e.get('t0', 0)), float(e['a'].get('tout', 0))
+            if m['ini'] + 1.2 < a < m['fin'] and m['fin'] - a < 0.55 * (b - a):
+                m['fin'] = round(a + 0.04, 3)
+                m['a'] = dict(m['a'], tout=round(min(float(m['a']['tout']), m['fin'] - 0.36), 3))
+                break
     bajos = [(m['ini'], m['fin']) for m in motions if m.get('abajo') and m.get('split_tipo') != 'cuatro']
     orbitas = [(m['ini'], m['fin']) for m in motions if m['fn'] == 'orbita']
     cierre = next((m for m in motions if m.get('cierre')), None)
@@ -659,12 +666,22 @@ def ajustar_captions(escena, motions):
             if nuevo > float(out[k0]['a'].get('tout', 0)):
                 out[k0] = dict(out[k0], a=dict(out[k0]['a'], tout=round(nuevo, 3)))
     if cierre and out and float(out[-1]['a'].get('tout', 0)) > cierre['ini']:
-        # (kit: «PORQUE / esto es / XELA» sobre el panel, centrado más arriba, la palabra a 300 px y sin salida)
+        # (kit: «PORQUE / esto es / XELA»: la palabra a 300 px y sin salida; v6.14: acabando a la misma altura que las demás)
         ult = out[-1]
+        abajo = KN._tinta(ult['a'])[3] if ult['a'].get('items') else KN.SUELO
         # (kit: la palabra final en lima, letra a letra: «XELA»)
         items = [dict(it, size=KN._encaja(it['txt'], 'big', 300), fill='acento', letras=len(it['txt']) <= 10) if it['k'] == 'big' else it
                  for it in ult['a']['items']]
-        out[-1] = dict(ult, a=dict(ult['a'], items=items, top=1060, tout=round(cierre['fin'] + 5.0, 3)))
+        deco = [dict(d) for d in ult['a'].get('deco') or []]
+        grande = next((i for i, it in enumerate(items) if it['k'] == 'big'), None)
+        if grande is not None and not deco:                                # (un aro que se dibuja al caer la palabra, si le da tiempo)
+            t_g = items[grande]['t']
+            t_g = float(t_g[-1] if isinstance(t_g, list) else t_g) + 0.06 * len(items[grande]['txt']) + 0.15
+            if t_g + 0.5 < cierre['fin']:
+                deco = [{'k': 'circulo', 'i': [grande], 't': round(t_g, 3), 'color': '#FF2DCB', 'w': 9}]
+        a = dict(ult['a'], items=items, deco=deco, tout=round(cierre['fin'] + 5.0, 3), vive=True)
+        a['top'] = int(max(KN.TECHO, float(a.get('top') or KN.TOP) + abajo - KN._tinta(a)[3]))
+        out[-1] = dict(ult, a=a)
         out[-1]['fin_clip'] = cierre['fin']
     # v5.84: el tope de arriba solo cuenta el alto de las líneas; aros, cintas giradas, subrayados y la serif bajan más (kit_neon._bloque_en_zona,
     # medido): cada bloque recolocado (órbita, tarjetas, cierre) otra vez dentro de la zona segura. Copias de los items: no toca la escena original.
@@ -682,6 +699,8 @@ def piezas(motions):
     fin_de = {}
     out = []
     for m in sorted(motions, key=lambda m: m['ini']):
+        if m['fn'] == 'remate':
+            continue                                                  # (no es un clip: ajustar_captions y la cámara)
         llamada = {'fn': m['fn'], 'args': m['a']['_args']} if '_args' in m['a'] else {'fn': m['fn'], 'a': m['a']}
         opciones = grupos.get(m.get('capa', 'delante'), [m.get('capa', 'delante')])
         # por encima de lo que aún está en pantalla de su grupo (lo nuevo tapa a lo que se va) y en una pista libre

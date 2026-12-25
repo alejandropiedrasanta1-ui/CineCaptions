@@ -5,6 +5,8 @@
 Con dos discos distintos se prueba la mudanza de verdad (robocopy + comprobación). Sale 1 si algo falla."""
 import struct
 import zipfile
+import ctypes
+from ctypes import wintypes
 import os, subprocess, sys, shutil, json, winreg, pathlib, time
 S = pathlib.Path(sys.argv[1]).resolve(); INS = str(S / 'Instalar.exe')
 R = pathlib.Path(sys.argv[2]).resolve(); C1, C2 = S / 'elegida1' , S / 'elegida2'
@@ -19,11 +21,14 @@ def compila():
     (S / 'I.cs').write_text((RAIZ / '3_compilar/Instalador.cs').read_text(encoding='utf-8').replace('__VERSION_ENSAMBLADO__', '9.9.0.0').replace('__VERSION_APP__', '9.9'), encoding='utf-8')
     r, c = RAIZ / '2_recursos', RAIZ / '3_compilar'
     z = c / 'instalador_piezas'
+    sys.path.insert(0, str(c))
+    import preparar_letras
+    preparar_letras.instalador(S / 'letras.resources', '--sin-clash' not in sys.argv)          # (letras.resources no está en Git)
     for orden in ([f'/out:{S / "CineCaptions.exe"}', str(S / 'falso.cs')],
                   [f'/out:{S / "Desinstalar.exe"}', '/nowarn:1685,1701,1702', f'/win32icon:{r / "logo_cinecaptions.ico"}', f'/win32manifest:{c / "app.manifest"}',
-                   f'/resource:{z / "icono.png"},icono.png', f'/resource:{z / "retrato.jpg"},retrato.jpg', f'/resource:{z / "letras.resources"},Desinstalar.g.resources',
+                   f'/resource:{z / "icono.png"},icono.png', f'/resource:{z / "retrato.jpg"},retrato.jpg', f'/resource:{S / "letras.resources"},Desinstalar.g.resources',
                    f'/reference:{FW}\\System.IO.Compression.dll', '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll', f'/reference:{FW}\\System.Xaml.dll',
-                   *(f'/reference:{FW}\\WPF\\{x}.dll' for x in ('PresentationCore', 'PresentationFramework', 'WindowsBase')), str(S / 'I.cs'), str(c / 'Instalador_ventana.cs')]):
+                   *(f'/reference:{FW}\\WPF\\{x}.dll' for x in ('PresentationCore', 'PresentationFramework', 'WindowsBase')), str(S / 'I.cs'), str(c / 'Instalador_ventana.cs'), str(c / 'Instalador_ia.cs')]):
         p = subprocess.run([FW + r'\csc.exe', '/nologo', '/target:winexe', '/codepage:65001', *orden], capture_output=True, text=True, errors='replace')
         if p.returncode:
             sys.exit(p.stdout[-1500:])
@@ -62,9 +67,22 @@ U = R / 'usuario'; L = U / 'AppData/Local'; DAT = U / 'DaVinciSubtitles'; MOT = 
 def corre(*a, exe=INS):
     e = dict(os.environ, CINECAPTIONS_PRUEBA_RAIZ=str(R)); e.pop('HF_HOME', None); e.pop('HF_HUB_CACHE', None)
     r = subprocess.run([exe, '/silencioso', '/noabrir', '/sinmodelo', *a], env=e, timeout=170); return r.returncode
+def procesos():
+    """Los .exe en marcha, sin tasklist (pregunta a WMI: con el equipo cargado tardó 273 s, 2026-12-25)."""
+    class Ficha(ctypes.Structure):
+        _fields_ = [('n', wintypes.DWORD), ('uso', wintypes.DWORD), ('pid', wintypes.DWORD), ('h', ctypes.c_size_t), ('m', wintypes.DWORD), ('hilos', wintypes.DWORD),
+                    ('padre', wintypes.DWORD), ('pri', wintypes.LONG), ('f', wintypes.DWORD), ('exe', wintypes.WCHAR * 260)]
+    k, f, sal = ctypes.WinDLL('kernel32'), Ficha(), []
+    k.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    f.n, foto = ctypes.sizeof(f), wintypes.HANDLE(k.CreateToolhelp32Snapshot(2, 0))
+    hay = k.Process32FirstW(foto, ctypes.byref(f))
+    while hay:
+        sal.append(f.exe.lower()); hay = k.Process32NextW(foto, ctypes.byref(f))
+    k.CloseHandle(foto)
+    return sal
 def espera():
     for _ in range(120):
-        if 'cinecaptions_desinstalar' not in subprocess.run(['tasklist', '/FO', 'CSV'], capture_output=True, text=True, errors='replace').stdout: return
+        if not any(x.startswith('cinecaptions_desinstalar') for x in procesos()): return
         time.sleep(.5)
 def desinstala(*a):
     d = instalado(); c = corre('/desinstalar', *a, exe=str(d / 'Desinstalar.exe')); espera(); return c

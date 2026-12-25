@@ -744,11 +744,14 @@ def _nombre_archivo(nombre):
     return limpio or 'Secuencia'
 
 
-def armar_pedido(video, capa, sfx, nombre_estilo='', musica=None, piezas=None, secuencia=None):
+def armar_pedido(video, capa, sfx, nombre_estilo='', musica=None, piezas=None, secuencia=None, voz=None):
     """El pedido para el panel. capa: lo que devuelve render_sin_resolve.renderizar_capa; sfx / musica: [(t, ruta[, dur])] (sonido_de_go).
     v5.85: piezas = premiere_textos.preparar (textos editables + imágenes) en vez de la capa (capa = None).
-    v5.94: secuencia = lo que devolvió traer_secuencia: se coloca en una COPIA de esa secuencia (sin video ni proyecto nuevo)."""
+    v5.94: secuencia = lo que devolvió traer_secuencia: se coloca en una COPIA de esa secuencia (sin video ni proyecto nuevo).
+    v6.14: voz = el WAV de voz_limpia.archivo: va en su pista y la del video se silencia (un panel anterior no lo entiende y suena la original)."""
     p = _armar_pedido(video, capa, sfx, nombre_estilo, musica, piezas)
+    if voz and not secuencia:
+        p['voz'] = {'ruta': str(Path(voz).resolve()), 't': 0.0}
     if secuencia:
         p.update(en_secuencia=str(secuencia.get('id_secuencia') or ''), solo_audio=False, proyecto_nuevo=None,
                  secuencia=f"{secuencia.get('secuencia') or Path(video).stem} (CineCaptions)")

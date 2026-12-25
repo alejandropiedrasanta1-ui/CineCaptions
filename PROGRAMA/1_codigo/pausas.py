@@ -5,7 +5,9 @@ Con el video ya transcrito se sabe cuándo se habla y cuándo no. Si el usuario 
 Resolve ANTES de poner los captions:
 
     segmentos = [(ini, fin), …]      los tramos de la FUENTE que se quedan (en segundos, ya ajustados a la rejilla de fotogramas)
-    calcular(words, duracion, fps, nivel)  -> {'segmentos', 'quitado', 'saltos', 'duracion_nueva'} | None
+    calcular(words, duracion, fps, nivel, voz)  -> {'segmentos', 'quitado', 'saltos', 'duracion_nueva', 'palabras'} | None
+                                     voz (v6.14) = voz_activa.tramos(video): los cortes van donde calla la voz, no donde dice la IA (que se equivoca hasta medio
+                                     segundo); 'palabras' son las mismas con esos tiempos: las que hay que pasar a remapear_palabras
     remapear_palabras / remapear_cortes     pasan los tiempos de la fuente a los del timeline recortado
     recortar_en_resolve(segmentos)          rehace V1 y A1 del timeline actual con esos tramos pegados uno tras otro
 
@@ -22,8 +24,11 @@ MIN_QUITADO_S = 1.0                                             # si en total se
 MIN_TRAMO_S = 0.25
 
 
-def calcular(words, duracion, fps, nivel):
+def calcular(words, duracion, fps, nivel, voz=None):
     """Los tramos que se quedan según los silencios entre palabras. None si `nivel` no existe o no hay casi nada que quitar."""
+    if voz:                                                          # v6.14: los tramos donde de verdad se habla (voz_activa.tramos)
+        import voz_activa
+        words = voz_activa.corregir(words, voz)
     umbral, maximo = UMBRALES.get(nivel), MAXIMOS.get(nivel, 3.5)
     palabras = [w for w in (words or []) if str(w.get('word', '')).strip() and w.get('end') is not None]
     if umbral is None or len(palabras) < 4:
@@ -64,7 +69,7 @@ def calcular(words, duracion, fps, nivel):
         if k:
             saltos.append(round(acumulado, 3))
         acumulado += (fb - fa) / fps
-    return {'segmentos': segmentos, 'quitado': round(quitado, 2), 'saltos': saltos, 'duracion_nueva': round(acumulado, 3), 'fps': fps}
+    return {'segmentos': segmentos, 'quitado': round(quitado, 2), 'saltos': saltos, 'duracion_nueva': round(acumulado, 3), 'fps': fps, **({'palabras': words} if voz else {})}
 
 
 def mapear(t, segmentos):

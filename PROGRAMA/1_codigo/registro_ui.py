@@ -17,6 +17,7 @@ from PySide6.QtGui import QFontMetricsF, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QPlainTextEdit, QScrollArea, QSizePolicy, QTextEdit,
                                QVBoxLayout, QWidget)
 
+import movimiento as mov
 import qt_kit as ui
 from qt_kit import Boton, Dialogo, Etiqueta, QColor, Segmentado, StringVar, Tooltip, caja_h, caja_v
 import registro
@@ -248,7 +249,7 @@ class BotonRegistro(QAbstractButton):
         self._hover = 0.0
         self._salto = 0.0
         self._a_h = QVariantAnimation(self)
-        self._a_h.setDuration(160)
+        self._a_h.setDuration(mov.ENCIMA)
         self._a_h.valueChanged.connect(self._paso_h)
         self._a_s = QVariantAnimation(self)
         self._a_s.setDuration(700)
@@ -299,15 +300,18 @@ class BotonRegistro(QAbstractButton):
         borde = QColor(ui.mezclar('#1E2A42', '#4589FF', h * 0.8) if hasattr(ui, 'mezclar') else '#1E2A42')
         p.setPen(QPen(borde, 1.0))
         p.setBrush(QColor('#111D33' if h < 0.5 else '#14243F'))
-        p.drawRoundedRect(QRectF(0.5, 0.5, 33, 33), 10, 10)
-        # icono: tres renglones de registro con su viñeta; se desplazan al pasar el cursor
-        col = QColor('#B4C0D6' if h < 0.5 else '#FFFFFF')
-        p.setPen(QPen(col, 1.7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        for i in range(3):
-            y = 11.5 + i * 5.5
-            dx = h * (1.5 if i % 2 else -1.5)
-            p.drawPoint(QPointF(10.5, y))
-            p.drawLine(QPointF(14.5 + dx, y), QPointF(23.5 + dx - (i == 2) * 3.5, y))
+        tinta = None
+        if ui._vest.PIEL is not None:                              # (v6.14: otra pieza de la barra de arriba)
+            tinta = ui._vest.PIEL.isla(p, ui._piel.hueco(QRectF(0, 0, 34, 34), 'isla'), ui._piel.estado(self, nivel=0, encima=self.underMouse(), pulsado=self.isDown()))
+        else:
+            p.drawRoundedRect(QRectF(0.5, 0.5, 33, 33), 10, 10)
+        # icono: tres renglones de registro con su viñeta; se vuelven a escribir al pasar el cursor
+        col = QColor('#B4C0D6' if h < 0.5 else '#FFFFFF') if tinta is None else ui.QColorReal(tinta.color)
+        import opciones_ui
+        p.save()
+        p.translate(17, 17)
+        opciones_ui.pintar_nav(p, self, 'registro', 19, col, '#111D33', self.underMouse(), self.isDown())      # v6.14: la lista se escribe otra vez
+        p.restore()
         # insignia con el número
         if errores:                            # v5.5.7: la insignia solo cuenta ERRORES (los avisos ya no se enseñan en el Registro)
             n = errores
@@ -382,7 +386,8 @@ class TarjetaEntrada(QFrame):
         fila, cf = caja_h(espacio=8)
         self._btn_det = Boton(tr('Ver detalle técnico'), self._alternar_detalle, alto=30, ancho=170, tam=12)
         cf.addWidget(self._btn_det)
-        cf.addWidget(Boton(tr('Copiar este error'), lambda: self._al_copiar(self._e), alto=30, ancho=150, tam=12))
+        import opciones_ui
+        cf.addWidget(opciones_ui.en_boton(Boton(tr('Copiar este error'), lambda: self._al_copiar(self._e), alto=32, ancho=160, tam=12), 'copiar', 20))
         cf.addStretch(1)
         cb.addWidget(fila)
         self._det = QPlainTextEdit()
@@ -429,6 +434,11 @@ class TarjetaEntrada(QFrame):
         c = self._color
         fondo = QColor(c)
         fondo.setAlpha(26 if self._abierta else (18 if self._hover else 10))
+        if ui._vest.PIEL is not None:                              # (v6.14: una tarjeta de la piel; la gravedad la dicen su icono y su letra)
+            ui._piel.superficie(p, self.rect(), self, encima=self._hover)
+            _icono_nivel(p, self._e.nivel, 30.0, 26.0, 13.0, c)
+            p.end()
+            return
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor('#0E1628'))
         p.drawRoundedRect(r, 14, 14)
@@ -486,8 +496,9 @@ class DialogoRegistro(Dialogo):
         pie, cp = caja_h(espacio=10)
         self._cuenta = Etiqueta('', 12, color='#8D9BB5')
         cp.addWidget(self._cuenta, 1)
-        cp.addWidget(Boton(tr('Copiar informe'), self._copiar, alto=38, ancho=140, tam=13))
-        cp.addWidget(Boton(tr('Enviar informe'), self._enviar, alto=38, ancho=150, tam=13))
+        import opciones_ui
+        cp.addWidget(opciones_ui.en_boton(Boton(tr('Copiar informe'), self._copiar, alto=38, ancho=150, tam=13), 'copiar', 22))
+        cp.addWidget(opciones_ui.en_boton(Boton(tr('Enviar informe'), self._enviar, alto=38, ancho=150, tam=13), 'enviar', 22))
         cp.addWidget(Boton(tr('Cerrar'), self.close, tipo='primario', alto=38, ancho=110, tam=13, negrita=True))
         capa.addWidget(pie)
         self._pendiente = QTimer(self)
@@ -529,13 +540,13 @@ class DialogoRegistro(Dialogo):
         todos = registro.registro().lista()
         n_err = sum(1 for e in todos if e.nivel == 'error')
         if n_err == 1:
-            self._resumen.setText(tr('1 error. Toca su tarjeta para ver qué hacer.'))
+            self._resumen.setText(tr('1 error'))
             self._resumen.poner_color('#FF8F8F')
         elif n_err:
-            self._resumen.setText(tr('{n} errores. Empieza por el más reciente.', n=n_err))
+            self._resumen.setText(tr('{n} errores', n=n_err))
             self._resumen.poner_color('#FF8F8F')
         else:
-            self._resumen.setText(tr('Todo en orden: no hay errores.'))
+            self._resumen.setText('')
             self._resumen.poner_color('#24D18F')
         primero_error = True
         for e in datos[:self.MAXIMO]:

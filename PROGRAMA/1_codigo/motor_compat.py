@@ -404,11 +404,13 @@ class _Servidor:
                 self.cerrado = True
                 raise _ServicioCerrado(f'El motor auxiliar se había cerrado ({type(exc).__name__}).') from exc
             inicio = ultima = time.time()
+            linea = ''
             while time.time() - inicio < timeout:
                 try:
                     linea = self.lineas.get(timeout=1.0)
                 except queue.Empty:
                     if not self.vivo():
+                        linea = None
                         break
                     if time.time() - ultima > sin_senal:
                         self.cerrar()
@@ -450,6 +452,10 @@ class _Servidor:
                 detalle = motivo_de_errores(self.errores, 'El motor auxiliar se cerró.')
             except Exception:
                 detalle = self.errores[-1] if self.errores else 'El motor auxiliar se cerró.'
+            if linea is None:                     # (Windows tarda en darlo por muerto: _servidor() lo volvía a usar, roto)
+                if _SERVIDOR['s'] is self:
+                    _SERVIDOR['s'] = None
+                raise _MotorCaido(detalle)
             raise RuntimeError(detalle)
 
     def cerrar(self):
@@ -469,6 +475,10 @@ class _Servidor:
             self.p.stdin.close()
         except Exception:
             pass
+
+
+class _MotorCaido(RuntimeError):
+    """v6.14: el proceso del motor murió a mitad de un pedido (un fallo de la tarjeta gráfica no deja mensaje)."""
 
 
 class _ServicioCerrado(RuntimeError):
@@ -751,15 +761,21 @@ def mate(rgb, alto=512, modelo=None):
     entrada, salida = trabajo / 'entrada.npy', trabajo / 'salida.npy'
     try:
         np.save(entrada, np.asarray(rgb, dtype=np.uint8), allow_pickle=False)
-        _pedir('mate', {'entrada': str(entrada), 'salida': str(salida),
-                        'modelo': str(modelo or '') if modelo else '', 'alto': int(alto)},
-               timeout=300, sin_senal=120)
+        datos = {'entrada': str(entrada), 'salida': str(salida), 'modelo': str(modelo or '') if modelo else '', 'alto': int(alto)}
+        en_cpu = os.environ.get('CINECAPTIONS_MATE_CPU')
+        try:
+            _pedir('mate', datos, timeout=300, sin_senal=120)
+        except _MotorCaido:
+            if en_cpu:
+                raise
+            os.environ['CINECAPTIONS_MATE_CPU'] = '1'     # v6.14: lo tumbó la tarjeta gráfica: el recorte sigue en la CPU (worker._sesion_mate)
+            _pedir('mate', datos, timeout=300, sin_senal=120)
         return np.load(salida, allow_pickle=False)
     finally:
         shutil.rmtree(trabajo, ignore_errors=True)
 
 
-def _detectar(op, rgb, modelo, umbral):
+def _detectar(op, rgb, modelo, umbral, **mas):
     if not instalado():
         instalar()
     import numpy as np
@@ -768,8 +784,8 @@ def _detectar(op, rgb, modelo, umbral):
     trabajo = Path(tempfile.mkdtemp(prefix=f'{op}_', dir=ipc))
     entrada = trabajo / 'entrada.npy'
     try:
-        np.save(entrada, np.asarray(rgb, dtype=np.uint8), allow_pickle=False)
-        return _pedir(op, {'entrada': str(entrada), 'modelo': str(modelo), 'umbral': float(umbral)},
+        np.save(entrada, np.asarray(rgb) if op == 'sonidos' else np.asarray(rgb, dtype=np.uint8), allow_pickle=False)
+        return _pedir(op, {'entrada': str(entrada), 'modelo': str(modelo), 'umbral': float(umbral), **mas},
                       timeout=120, sin_senal=60).get(op) or []
     finally:
         shutil.rmtree(trabajo, ignore_errors=True)
@@ -785,6 +801,103 @@ def cuerpos(rgb, modelo, umbral=0.5):
     """v5.58: las personas (de frente, de lado o de espaldas) de una imagen con NanoDet en el servicio 3.14 (worker._cuerpos_activo):
     [[x0, y0, x1, y1, puntuación]] en fracciones. Mejor mandarla ya con el lado mayor a 416 px (la entrada del modelo)."""
     return _detectar('cuerpos', rgb, modelo, umbral)
+
+
+def objetos(rgb, modelo, umbral=0.45):
+    """v6.14: las COSAS de una imagen (las otras 79 clases de COCO que ya sabe NanoDet: comida, coches, pantallas, muebles…; worker._objetos_activo):
+    [[x0, y0, x1, y1, puntuación, clase]] en fracciones. También con el lado mayor a 416 px."""
+    return _detectar('objetos', rgb, modelo, umbral)
+
+
+def manos(rgb, modelo, puntos, zonas=None, umbral=0.5):
+    """v6.14: las manos de una imagen (MediaPipe, worker._manos_activo): [[x0, y0, x1, y1, puntuación, punta del índice x, y, muñeca x, y, ¿señala?]] en fracciones.
+    `zonas` = [[x0, y0, x1, y1]] donde buscarlas (el torso de cada persona: en el cuadro entero son demasiado pequeñas)."""
+    return _detectar('manos', rgb, modelo, umbral, puntos=str(puntos), zonas=[[float(v) for v in z[:4]] for z in zonas or []] or None)
+
+
+def sonidos(muestras, modelo):
+    """v6.14: qué se oye (YAMNet, worker._sonidos_activo) en un audio mono a 16 kHz: {'voz' | 'risa' | 'aplauso' | 'musica' | 'silencio'…: [nota cada 0,48 s]}."""
+    return _detectar('sonidos', muestras, modelo, 0.5) or {}
+
+
+def _con_arreglo(op, entrada, on_linea=None, **datos):
+    """v6.14 (2_recursos/motor_compat/ia_extra.py): manda un arreglo (o nada) y devuelve (el arreglo que sale, lo que contesta)."""
+    if not instalado():
+        instalar()
+    import numpy as np
+    ipc = carpeta() / 'ipc'
+    ipc.mkdir(parents=True, exist_ok=True)
+    trabajo = Path(tempfile.mkdtemp(prefix=f'{op}_', dir=ipc))
+    salida = trabajo / 'salida.npy'
+    try:
+        if entrada is not None:
+            np.save(trabajo / 'entrada.npy', np.asarray(entrada), allow_pickle=False)
+        r = _pedir(op, {'entrada': str(trabajo / 'entrada.npy'), 'salida': str(salida), **datos}, on_linea, timeout=3600, sin_senal=180)
+        return (np.load(salida, allow_pickle=False) if salida.is_file() else None), r
+    finally:
+        shutil.rmtree(trabajo, ignore_errors=True)
+
+
+def _avance(progreso):
+    return (lambda tipo, texto: progreso(float(texto.partition('|')[0])) if tipo == 'PROGRESO' else None) if progreso else None
+
+
+def voz_limpia(muestras, modelo, progreso=None):
+    """v6.14: DeepFilterNet3: (canales, n) a 48 kHz sin el ruido de fondo, con las mismas muestras y sin desfase."""
+    return _con_arreglo('voz_limpia', muestras, _avance(progreso), modelo=str(modelo))[0]
+
+
+def voz_activa(muestras, modelo):
+    """v6.14: Silero: (probabilidad de que alguien hable en cada paso, segundos de cada paso) de un audio mono a 16 kHz."""
+    r = _con_arreglo('voz_activa', muestras, modelo=str(modelo))[1]
+    return r['voz'], float(r['paso'])
+
+
+def vectores(textos, modelo):
+    """v6.14: multilingual-e5-small: un vector de 384 (norma 1) por texto; los que se comparan con el producto escalar."""
+    return _con_arreglo('vectores', None, textos=[str(t) for t in textos], modelo=str(modelo))[0]
+
+
+def pulso(muestras, modelo):
+    """v6.14: Beat This!: ([segundos de cada golpe], [los que abren compás]) de un audio mono a 22 050 Hz."""
+    r = _con_arreglo('pulso', muestras, modelo=str(modelo))[1]
+    return r['golpes'], r['compas']
+
+
+def textos(rgb, modelo):
+    """v6.14: PP-OCRv5: [[x0, y0, x1, y1, seguridad]] en fracciones de cada línea de texto que se ve en una imagen (no lo que pone)."""
+    return _con_arreglo('textos', rgb, modelo=str(modelo))[1]['textos']
+
+
+def cortes(cuadros, modelo, progreso=None, tope_cpu=0):
+    """v6.14: TransNetV2: de todos los cuadros de un video a 48 × 27, ([¿acaba un plano?], [¿dentro de una transición?]) de 0 a 1. None si, sin tarjeta, hay
+    más de `tope_cpu` trozos de 1,7 s que mirar."""
+    r = _con_arreglo('cortes', cuadros, _avance(progreso), modelo=str(modelo), tope_cpu=int(tope_cpu))[1]
+    return (r['corte'], r['transicion']) if r['corte'] is not None else None
+
+
+def habla(voz, caras, modelo):
+    """v6.14: LR-ASD: de cada cara (n, cuadros a 25 por segundo, 112, 112) la nota de cada cuadro (> 0 = habla), con el audio de ese tramo (16 kHz, valores de 16 bits)."""
+    ipc = carpeta() / 'ipc'
+    ipc.mkdir(parents=True, exist_ok=True)
+    import numpy as np
+    trabajo = Path(tempfile.mkdtemp(prefix='habla_', dir=ipc))
+    try:
+        np.savez(trabajo / 'entrada.npz', voz=np.asarray(voz, np.float32), caras=np.asarray(caras, np.uint8))
+        return _pedir('habla', {'entrada': str(trabajo / 'entrada.npz'), 'modelo': str(modelo)}, timeout=600, sin_senal=120)['habla']
+    finally:
+        shutil.rmtree(trabajo, ignore_errors=True)
+
+
+def intermedios(cuadros, pares, modelo, progreso=None):
+    """v6.14: RIFE: los cuadros que faltan ([[i, t]]: entre el i y el i + 1) y si los hizo la tarjeta."""
+    y, r = _con_arreglo('intermedios', cuadros, _avance(progreso), pares=[[int(i), float(t)] for i, t in pares], modelo=str(modelo))
+    return y, bool(r.get('gpu'))
+
+
+def seguir(cuadros, punto, modelo, de=0):
+    """v6.14: BootsTAPIR: dónde está en 24 cuadros de 256 × 256 el punto (x, y) del cuadro `de`: {'x', 'y', 'visto'}."""
+    return _con_arreglo('seguir', cuadros, punto=[float(v) for v in punto], de=int(de), modelo=str(modelo))[1]
 
 
 def descargar_modnet(destino):

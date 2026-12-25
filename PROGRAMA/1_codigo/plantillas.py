@@ -279,6 +279,8 @@ class Pack:
                     candidatos = [estilos] if n == 'base' else list(estilos.values())
                     for e in candidatos:
                         vistas.add((e.get('font', ''), e.get('style', '')))
+        import letra_al_video                                      # v6.14: y los pesos que se ponen al colocar (el clip del pack trae otro)
+        vistas.update(letra_al_video.PESOS.get(getattr(self, 'base', None) or self.nombre, ()))
         return sorted((v for v in vistas if v[0]))
     def formato_para(self, ancho, alto):
         """Que variante usar en un timeline de ese tamano.\n\n        Devuelve (formato, aviso). El aviso NO es opcional: si el pack solo\n        trae horizontal y el video es vertical, el resultado se va a ver mal y\n        el usuario tiene que enterarse antes, no al mirar el render.\n        """

@@ -46,7 +46,7 @@ TEMPLATE_CLIP_NAME = "Subtitle Template"
 # coincide con la del programa (ver version.py). Se estampa en
 # ultimo_resultado.json: hasta la v1.0.28 este archivo no tenia version
 # ninguna y no habia forma de saber que build habia colocado los subtitulos.
-VERSION = "6.13 (subtitulos)"
+VERSION = "6.14 (subtitulos)"
 
 # Donde se escribe el resultado para que la app lo lea. Hasta la v1.0.26 este
 # script no escribia nada aca -a diferencia del de Importar Estilos, que si
@@ -941,6 +941,29 @@ def poner_fuente_usuario(tool, track_info, principal):
     if ok and len(f) > 1 and f[1]:
         set_input_safe(tool, "Style", f[1])
     return ok
+
+
+def poner_letra(tool, run):
+    """v6.14 — lo que ESTE video le pide a la letra del estilo (run["fusion"] = {campo del Text+: valor}, lo escribe letra_al_video.fusion): la sombra en dos capas,
+    el grosor o el color que se lee sobre lo que tiene detrás. DESPUÉS del texto y del tamaño, y ANTES de la tipografía del usuario. Gemela de COLORES_CC.letra del
+    .lua. Devuelve cuántos campos puso."""
+    campos = run.get("fusion") if isinstance(run, dict) else None
+    if tool is None or not isinstance(campos, dict):
+        return 0
+    n = 0
+    for campo, valor in campos.items():
+        if isinstance(valor, (list, tuple)):                 # un punto (Offset2…): {1: x, 2: y}
+            valor = {k + 1: float(v) for k, v in enumerate(valor)}
+        nodo, punto, suyo = str(campo).partition(".")
+        donde = tool
+        if punto:                                            # «Nodo.Campo»: otro nodo del mismo clip (la sombra del Estilo 5)
+            try:
+                donde = tool.Comp().FindTool(nodo)
+            except Exception:
+                donde = None
+        if donde is not None:
+            n += bool(set_input_safe(donde, suyo if punto else nodo, valor))
+    return n
 
 
 def ajustar_barrido(item, visible_s, salto_s=0.0, ancho_rel=None):
@@ -4107,6 +4130,7 @@ def place_guion_track(timeline, media_pool, track_info, base_template,
                 props["ZoomX"] = props["ZoomY"] = float(run["zoom"])
         if props:
             _poner_props(item, props)
+        poner_letra(tool, run)
         poner_fuente_usuario(tool, track_info, rol == "main")
         if rol == "main":
             ancho_rel = run.get("ancho_rel")
@@ -4382,6 +4406,7 @@ def place_kinetic_track(timeline, media_pool, track_info, base_template,
                 continue
             if isinstance(run.get("size"), (int, float)):
                 set_input_safe(tool, "Size", float(run["size"]))
+            poner_letra(tool, run)
             poner_fuente_usuario(tool, track_info, run.get("fu") == "main")
         props = {}
         if isinstance(run.get("x"), (int, float)):

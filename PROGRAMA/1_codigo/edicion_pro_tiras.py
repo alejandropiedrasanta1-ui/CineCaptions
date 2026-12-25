@@ -95,6 +95,32 @@ def _cortar(tira, listos):
     return hechos
 
 
+SILENCIO_ARRANQUE_S = 90.0     # …y lo que se espera a la PRIMERA señal (con la tarjeta gráfica ocupada, Chrome se abre y no contesta nunca)
+SILENCIO_S = 150.0      # v6.14: segundos sin una sola señal (Node avisa del avance cada ~2,5 %) para darlo por colgado
+
+
+def vigia(p, tope):
+    """Corta `p` si pasa de `tope` segundos o si se queda MUDO: con el equipo muy cargado Chrome a veces se abre y no contesta, y el GO esperaba los
+    15 minutos enteros. Devuelve {'t', 'motivo'}: quien lee sus líneas pone v['t'] = time.monotonic() en cada una."""
+    import edicion_pro_remotion as RM
+    v = {'t': time.monotonic(), 'motivo': '', 'mudo': False}
+    nacio = v['t']
+    fin = v['t'] + float(tope)
+
+    def mirar():
+        while p.poll() is None:
+            ahora = time.monotonic()
+            tope_mudo = SILENCIO_ARRANQUE_S if v['t'] == nacio and not RM.SIN_GPU['si'] else SILENCIO_S
+            if ahora > fin or ahora - v['t'] > min(tope_mudo, SILENCIO_S):
+                v['mudo'] = ahora <= fin
+                v['motivo'] = f'llevaba {min(tope_mudo, SILENCIO_S):.0f} s sin dar señales' if v['mudo'] else 'tardaba demasiado'
+                procesos_hijos.matar(p)
+                return
+            time.sleep(0.5)
+    threading.Thread(target=mirar, daemon=True, name='vigia-remotion').start()
+    return v
+
+
 def renderizar(pendientes, RM, al_estado=None, timeout=900):
     if os.environ.get('CC_REMOTION_TIRAS') == 'no' or not pendientes:
         return {}
@@ -109,14 +135,13 @@ def renderizar(pendientes, RM, al_estado=None, timeout=900):
                                     ensure_ascii=False), encoding='utf-8')
         mjs = RM._render_mjs()
         p = subprocess.Popen([RM._node(), str(mjs), str(orden)], cwd=str(mjs.parent), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                             encoding='utf-8', errors='replace', **RM.opciones_proceso())
+                             encoding='utf-8', errors='replace', env=RM.entorno(), **RM.opciones_proceso())
         procesos_hijos.atar(p)
-        tope = threading.Timer(max(float(timeout), 45.0 * total), procesos_hijos.matar, args=(p,))
-        tope.daemon = True
-        tope.start()
+        v = vigia(p, max(float(timeout), 45.0 * total))
         listos, t_aviso = set(), 0.0
         try:
             for linea in p.stdout:
+                v['t'] = time.monotonic()
                 try:
                     r = json.loads(linea)
                 except ValueError:
@@ -130,9 +155,12 @@ def renderizar(pendientes, RM, al_estado=None, timeout=900):
                     t_aviso = time.time()
             p.wait(timeout=30)
         finally:
-            tope.cancel()
             if p.poll() is None:
                 procesos_hijos.matar(p)
+        if v['mudo']:
+            RM.SIN_GPU['si'] = True                    # (lo que falte, sin la tarjeta gráfica: con ella Chrome no contestaba)
+        if v['motivo']:
+            _avisar(f"Remotion: la tira {v['motivo']} y se cortó; los clips que faltan se hacen de uno en uno.")
         return {s: True for t in tiras for s in _cortar(t, listos)}
     except Exception as e:                                            # (nunca rompe GO: se hacen clip a clip)
         _avisar(f'Remotion: la tira no salió ({type(e).__name__}: {e}); los clips se hacen de uno en uno.')

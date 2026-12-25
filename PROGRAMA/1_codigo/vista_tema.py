@@ -45,9 +45,10 @@ def _ancla(clave, defecto):
         return defecto
 
 
-def planificar(palabras, roles, pack, estilo, idioma='es', fin_video=None, ancla_guion='medio', video=None):
+def planificar(palabras, roles, pack, estilo, idioma='es', fin_video=None, ancla_guion='medio', video=None, al_video=True):
     """Los cues del tema con las marcas de AHORA, como los escribe Generar (_generar_con_guion / _generar_con_kinetic), más el emoji de cada bloque.
-    video: el de Proyecto (el Tema 5 saca de él el color de la frase clave, como Generar)."""
+    video: el de Proyecto (el Tema 5 saca de él el color de la frase clave, como Generar). al_video (v6.14): y con la altura, la sombra y el color que pide
+    ESE video (letra_al_video, como Generar); False = el estilo a secas (lectura.nota: cuánto costaría leerlo)."""
     palabras = [dict(w) for w in palabras or []]
     tipo = (estilo or {}).get('tipo')
     if tipo == 'guion':
@@ -65,10 +66,13 @@ def planificar(palabras, roles, pack, estilo, idioma='es', fin_video=None, ancla
             res = kp.planificar(palabras, idioma=idioma, ancho_tl=1080, alto_tl=1920, ancla=_ancla('viral_ancla', 'bajo'), mains=mains, fin_video=fin_video, **extra)
         else:
             import kinetic_planificador as kp
-            res = kp.planificar(palabras, idioma=idioma, ancla=_ancla('kinetic_ancla', 'bajo'), mains=mains, fin_video=fin_video)
+            res = kp.planificar(palabras, idioma=idioma, ancla=_ancla('kinetic_ancla', 'bajo'), mains=mains, fin_video=fin_video, video=video)
         cues = res['cues']
     else:
         return []
+    if al_video:
+        import letra_al_video
+        letra_al_video.adaptar(cues, pack, video, estilo, colores=not (estilo or {}).get('ajustes'))
     try:
         import edicion_pro
         con_emojis = edicion_pro.emojis_permitidos(pack)

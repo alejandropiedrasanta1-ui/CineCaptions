@@ -11,7 +11,7 @@
 # FIN lleva la versión y la ruta instalada (la ventana abre ESA).
 # Solo herramientas que trae macOS (sin Command Line Tools: `lipo`, por ejemplo, haría saltar «¿instalar las herramientas?»).
 # Variables: CINECAPTIONS_ORIGEN (la app que trae el disco), CINECAPTIONS_VERSION, CINECAPTIONS_AVANCE, CINECAPTIONS_LOG,
-#            CINECAPTIONS_IDIOMA (es | en).
+#            CINECAPTIONS_IDIOMA (es | en), CINECAPTIONS_IA (ligero | recomendado | todo: la hereda la app; v6.14).
 # Compatible con el bash 3.2 de macOS.
 # =============================================================================================================================
 ORIGEN="${CINECAPTIONS_ORIGEN:-}"
@@ -120,7 +120,7 @@ echo "destino: $APP ${RAZON:+($RAZON)} · /Applications/CineCaptions.app de uid 
 if [ "$RAZON" = root ]; then
     ANTES=$(version_de "$SISTEMA")
     echo "la instalada ($ANTES) es de root: se la encargo a su servicio"
-    avance DETALLE "$(t 'Preparando el disco para el servicio de CineCaptions…' 'Preparing the disk for the CineCaptions service…')"
+    avance DETALLE "$(t 'Preparando el disco…' 'Preparing the disk…')"
     VOLUMEN=$(dirname "$ORIGEN")
     IMAGEN=$(hdiutil info 2>/dev/null | awk -v v="$VOLUMEN" '
         /^image-path/ { sub(/^image-path[ \t]*:[ \t]*/, ""); img = $0 }
@@ -152,7 +152,7 @@ if [ "$RAZON" = root ]; then
             MOTIVO="el servicio falló: $(plutil -extract motivo raw -o - "$ESTADO_ROOT" 2>/dev/null)"; break
         fi
         if [ "$PASADO" -gt 600 ]; then MOTIVO="el servicio tardó más de 10 min"; break; fi
-        avance DETALLE "$(t 'La instala el servicio de CineCaptions, sin contraseña…' 'The CineCaptions service is installing it, no password…')"
+        avance DETALLE "$(t 'Instalando, sin contraseña…' 'Installing, no password…')"
         sleep 2
     done
     rm -f "$PEDIDO" 2>/dev/null

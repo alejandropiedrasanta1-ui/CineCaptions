@@ -28,7 +28,6 @@ import os
 import re
 import subprocess
 import tempfile
-import threading
 import time
 import unicodedata
 from pathlib import Path
@@ -44,7 +43,10 @@ your about from with they them their um eh ah oh ok okay así asi todo toda todo
 también tambien desde hasta durante sobre entre sin donde cuando porque pues entonces vamos voy van vas va puede pueden hacer hace además ademas
 luego antes ahora siempre nunca solo sólo mucho mucha muchos muchas poco poca thats youre youve ill im ive dont cant were theyre whats lets
 its weve id hes shes isnt arent wont estas estan estamos habra habran sera seran puedes tienes quieres hay haber
-uno una dos tres cuatro cinco seis siete ocho nueve diez cien one two three four five six seven eight nine ten'''.split())
+uno una dos tres cuatro cinco seis siete ocho nueve diez cien one two three four five six seven eight nine ten
+hola hoy ayer manana gracias era eran fueron dijo dijeron dijimos queda quedan cuento cuentan cuesta cuestan dura duran logramos gente cuanto cuanta
+cuantos cuantas cosa cosas alguien algo nadie final finalmente listo encanta encantan gusto guardalo guardala compartelo compartela siguenos sigueme
+escribe escribeme mandame most people way last got nobody everybody finally instead takes hello today'''.split())
 # v6.13: las de los otros idiomas de TEXTOS (se suman a VACIAS solo en su video): «Vous avez besoin de cette…» sacaba la lista «Vous / Avez / Cette»
 _VACIAS_MAS = {'en': 'may might must should', 'pt': 'voce voces nao vai vao', 'fr': 'avez avons allons allez etes vous nous cette elle elles',
                'de': 'heute euch diesen dieser dieses viele immer wieder wirklich machen zeige ich', 'it': 'oggi molti molto quelli quello questo questa anche parliamo come'}
@@ -585,6 +587,7 @@ def _nombres(cont, excluir=()):
 
 
 _BOLETO = set('entrada entradas boleto boletos ticket tickets evento concierto festival pase pases acceso admission ingresso ingressos'.split())
+_RATO = set('dia dias hora horas minuto minutos semana semanas mes meses ano anos day days hour hours minute minutes week weeks month months year years'.split())
 _NEGACION = {'no', 'nunca', 'jamas', 'sin', 'tampoco', 'ni', 'not', 'never', 'without', 'nao', 'sem'}
 
 
@@ -679,7 +682,7 @@ def _tarjeta(nombre, idx, cont, textos, plegadas, crudos, L, hits):
         boleto = any(plegadas[j] in _BOLETO for j in idx)
         c['wp'] = {'valor': L['gratis'] if gratis else precio or f'-{_con_miles(valor)}%',
                    'titulo': L['entrada'] if boleto else (cap(textos[objeto]) if objeto is not None and not textos[objeto][:1].isdigit()
-                                                         and plegadas[objeto] not in MONEDA and plegadas[objeto] not in GRATIS else ''),
+                                                         and plegadas[objeto] not in MONEDA and plegadas[objeto] not in GRATIS and plegadas[objeto] not in _RATO else ''),
                    'sub': cap(textos[objeto]) if boleto and objeto is not None and plegadas[objeto] not in GRATIS and not textos[objeto][:1].isdigit() else '',
                    'sello': f'{valor}%' if valor and suf == '%' else ''}
         c['_estilos'] = {j: 'clave' for j in idx if plegadas[j] in GRATIS} or {hit: 'clave'}
@@ -889,7 +892,7 @@ def _evidencia(nombre, idx, cont, textos, plegadas):
     return True
 
 
-def planificar(bloques, dur, idioma='es', perfil=None, video='', vertical=True, ia=True, estado=None, emojis=False):
+def planificar(bloques, dur, idioma='es', perfil=None, video='', vertical=True, ia=True, estado=None, emojis=False, voz=None):
     """`emojis` (v5.55): los iconos pueden ser emojis solo con la Edición PRO y «Emojis animados»; sin ellos, recortes e iconos 3D."""
     bloques = _partir(bloques)
     segs = _segmentos(bloques, dur)
@@ -960,7 +963,7 @@ def planificar(bloques, dur, idioma='es', perfil=None, video='', vertical=True, 
                     h['peso'] = c['peso'] - 3.0
                     cands[k].append(h)
     # 3) una por tramo: la que más vale, nunca la misma seguida y con variedad
-    elegidas = _elegir(segs, cands, emojis)
+    elegidas = _con_lo_que_se_dice(segs, _elegir(segs, cands, emojis), voz, idioma)
     escenas, titulares = [], []
     for k, (s, e) in enumerate(zip(segs, elegidas)):
         quitar = set()
@@ -990,6 +993,63 @@ def planificar(bloques, dur, idioma='es', perfil=None, video='', vertical=True, 
     _variar(escenas)
     fotos = _fotogramas(video, escenas, alto=_alto_fotos(video)) if con_video else []
     return {'escenas': escenas, 'titulares': titulares, 'fotos': fotos, 'acento': '#2F5BE7', 'tema': 'claro'}
+
+
+# v6.14: un dato dicho («tres mil dólares», «de Guatemala a Madrid», «uno… dos… tres») sale DIBUJADO, no con una tarjeta parecida: con «tres mil dólares en
+# siete días» salía un despertador a las 03:14
+DE_UNISONO = ('porcentaje', 'dinero', 'tiempo', 'dias', 'fecha', 'pasos', 'fila', 'lugar', 'opciones', 'cta', 'icono', 'tachado', 'corte')
+RELLENO = ('buscar', 'aviso', 'nota', 'lista', 'post', 'chat', 'encuesta', 'movil', 'largo')      # (las tarjetas que valen para cualquier frase: una vez cada una)
+
+
+def _con_lo_que_se_dice(segs, elegidas, voz, idioma):
+    """`voz` = [{'word','start','end'}] (edicion_pro: plan['_voz']). Cambia la tarjeta de cada tramo que dice un dato por su gráfico (edicion_pro_unisono.momentos);
+    si sus golpes siguen en el tramo siguiente, el gráfico también. Nunca lanza."""
+    try:
+        import re
+        import edicion_pro_unisono as UN
+        hechos = {}
+        for m in sorted(UN.momentos(voz, idioma) if voz else [], key=lambda m: -m['peso']):
+            if m['tipo'] not in DE_UNISONO or m['peso'] < (6.4 if m['tipo'] not in ('tachado', 'corte', 'pregunta') else 4.5):
+                continue
+            ks = [next((k for k, s in enumerate(segs) if s['ini'] - 0.05 <= t < s['fin'] - 0.15), None) for t in m['t']]
+            if any(k is None for k in ks) or any(k in hechos for k in range(min(ks), max(ks) + 1)):
+                continue
+            a, z = min(ks), max(ks)
+            if m['tipo'] in ('icono',) and m.get('numero') is None:
+                continue
+            if m['tipo'] in ('tachado', 'corte'):
+                m = dict(m, variante=m['tipo'], tipo='palabra', items=[{'texto': m['motivo'].strip('«»')}])
+            uni = {'tipo': m['tipo'], 'items': m['items'], 'variante': m['variante'], 'golpes': [round(max(0.05, t - segs[a]['ini']), 3) for t in m['t']]}
+            n = m.get('numero')
+            if n is not None and m['tipo'] in ('porcentaje', 'dinero', 'dias', 'icono', 'tiempo') and len(m['t']) == 1:
+                signo = next((v for k, v in MONEDA.items() if k in _plegar(m['motivo'])), '$') if m['tipo'] == 'dinero' else ''
+                unidad = re.sub(r'^[\d.,%$€ ]+', '', m['motivo']).strip()
+                uni['numero'] = {'de': 0, 'a': n, 'pre': signo, 'pos': '%' if '%' in m['motivo'] else '' if signo or not unidad or len(unidad) > 9 else ' ' + unidad, 'miles': ',', 'dec': 0 if float(n).is_integer() else 1}
+            hechos.update({k: None for k in range(a, z + 1)})
+            hechos[a] = uni
+            for k in range(a, z + 1):
+                previas = elegidas[k]
+                elegidas[k] = {'tipo': 'unisono', 'uni': uni, 'peso': 30} if k == a else {'tipo': 'reel', 'reel': '_sigue', 'wp': {}, 'peso': 0, '_sigue': True}
+                if previas.get('_arriba'):
+                    elegidas[k]['_arriba'] = previas['_arriba']
+        vistas = set()
+        for k, e in enumerate(elegidas):                                    # la misma tarjeta de relleno otra vez: mejor la palabra de ese momento, enorme
+            r = e.get('reel')
+            if k in hechos or r not in RELLENO:
+                continue
+            if r in vistas or r == 'lista':                                 # (la lista genérica marcaba «Amigos, Boda, Ana, Carlos» con «Hola amigos…»)
+                fuerte = max((p for p in voz or [] if segs[k]['ini'] - 0.05 <= float(p['start']) < segs[k]['fin'] - 0.25 and len(_plegar(_limpio(p['word']))) > 3 and _plegar(_limpio(p['word'])) not in VACIAS),
+                             key=lambda p: len(_limpio(p['word'])), default=None)
+                if fuerte:
+                    elegidas[k] = {'tipo': 'unisono', 'peso': 5, 'uni': {'tipo': 'palabra', 'variante': 'subraya', 'items': [{'texto': _limpio(fuerte['word'])}], 'golpes': [round(max(0.05, float(fuerte['start']) - segs[k]['ini']), 3)]}}
+            vistas.add(r)
+    except Exception:
+        try:
+            import registro
+            registro.excepcion(origen='Motions completo · datos dichos')
+        except Exception:
+            pass
+    return elegidas
 
 
 def _alto_fotos(video, alto=720):
@@ -1178,8 +1238,11 @@ def _fotogramas(video, escenas, maximo=10, alto=720):
     fotos = []
     try:
         import av
+        from PIL import Image
+        import render_sin_resolve as RSR
         with av.open(str(video)) as cont:
             flujo = cont.streams.video[0]
+            derecho = RSR.LectorRGB(flujo)                              # v6.14: un video de móvil girado salía tumbado; uno HDR, apagado
             for e in quieren:
                 t = (float(e['ini']) + float(e['fin'])) / 2.0
                 try:
@@ -1187,7 +1250,7 @@ def _fotogramas(video, escenas, maximo=10, alto=720):
                     img = None
                     for cuadro in cont.decode(flujo):
                         if cuadro.pts is None or float(cuadro.pts * flujo.time_base) >= t - 0.05:
-                            img = cuadro.to_image()
+                            img = Image.fromarray(derecho(cuadro))
                             break
                     if img is None:
                         continue
@@ -1215,6 +1278,50 @@ SFX = {'rec': [('click', 0.85)], 'reloj': [('ui', 0.12)], 'archivos': [('pop', 0
        'versiones': [('click', 0.6)]}
 
 
+SFX_UNISONO = {'porcentaje': [('pop', 0.0), ('correcto', 0.7)], 'dinero': [('pop', 0.0), ('correcto', 0.62)], 'tiempo': [('ui', 0.0)], 'dias': [('click', 0.0), ('click', 0.3)], 'fecha': [('papel', -0.2), ('pop', 0.0)],
+               'pasos': [('click', 0.0), ('correcto', 0.0)], 'fila': [('pop', 0.0)], 'lugar': [('pin', 0.18)], 'opciones': [('pop', 0.0)], 'cta': [('click', 0.5), ('correcto', 0.62)], 'icono': [('pop', 0.0)], 'pregunta': [('pop', 0.0)],
+               'tachado': [('papel', 0.14)], 'corte': [('tijera', 0.1)], 'subraya': [('ui', 0.1)]}
+
+
+# cómo se llama cada uno: por estas palabras lo reconoce la biblioteca de sonidos (sonido_motions.POR_TEXTO) y le pone el suyo
+QUE_UNISONO = {'porcentaje': 'la cifra cuenta', 'dinero': 'las barras crecen', 'tiempo': 'las barras del antes y el ahora crecen', 'dias': 'se marca el día', 'fecha': 'cae la ficha del día',
+               'pasos': 'paso hecho', 'fila': 'sale el icono', 'lugar': 'el pin cae', 'opciones': 'cae la tarjeta', 'cta': 'pulsa el botón', 'icono': 'sale el icono', 'pregunta': 'sale el icono',
+               'tachado': 'se tacha', 'corte': 'se tacha de un tijeretazo', 'subraya': 'se marca la palabra'}
+
+
+def _eventos_unisono(tipo, golpes, nivel):
+    """Un gesto en cada golpe (la palabra que se dice) y, en el último, también su remate. `golpes` en segundos del video."""
+    return [(clave, float(g) + dt, 'ataque', nivel, QUE_UNISONO.get(tipo, 'sale el icono')) for j, g in enumerate(golpes)
+            for clave, dt in SFX_UNISONO.get(tipo, ())[:1 if j + 1 < len(golpes) else 2]]
+
+
+def _colocar(ev, fps, rng, voz_db, **mas):
+    """[(clave, t, ancla, nivel, qué)] → los eventos de colocar_pro, con un archivo de la biblioteca de la PRO."""
+    import edicion_pro_sonido as PS
+    out = []
+    for clave, t, ancla, nivel, que in ev:
+        try:
+            f, info = PS._elegir(clave, rng, ancla=ancla, hasta=t)
+        except Exception:
+            f = None
+        if f is None:
+            continue
+        familia = 'whoosh' if clave == 'whoosh' else ('hit' if clave == 'hit' else 'textura')
+        out.append({'pista': PS.PISTAS[familia], 'ini': int(round((t - info[ancla]) * fps)), 'archivo': str(f), 'dur': min(2.0, info['dur']),
+                    'db': PS._nivel(familia, nivel, info, voz_db), 'que': que, **mas})
+    return out
+
+
+def sonidos_unisono(piezas, fps, rng, voz_db=None):
+    """v6.14: lo que hacen los motions que van con su caption (edicion_pro_unisono), sonando en su golpe."""
+    import edicion_pro_sonido as PS
+    ev = []
+    for p in piezas or []:
+        if p.get('pieza') == 'unisono' and p.get('golpes'):
+            ev += _eventos_unisono(p.get('tipo') if p.get('tipo') != 'enfasis' else 'subraya', p['golpes'], PS.NIVEL['textura'])
+    return _colocar(ev, fps, rng, voz_db)
+
+
 def sonidos(mp4, fps, rng=None, voz_db=None):
     """v5.5.9 (el usuario: sonido sincronizado): un whoosh en cada entrada de tarjeta y los clics/pops de lo que pasa dentro, con la biblioteca
     de la PRO (edicion_pro_sonido), para el video de motions `mp4` (lee su .json). Eventos como los de la PRO: {'pista', 'ini' (cuadros), …}."""
@@ -1230,24 +1337,15 @@ def sonidos(mp4, fps, rng=None, voz_db=None):
         ini = float(e['ini'])
         if k > 0:
             ev.append(('whoosh', ini + 0.12, 'pico', PS.NIVEL['whoosh'] - 3.0, 'motions · entra'))
+        uni = e.get('uni') or {}
+        ev += _eventos_unisono(uni.get('variante') if uni.get('tipo') == 'palabra' else uni.get('tipo'), [ini + g for g in uni.get('golpes') or []], PS.NIVEL['textura'])     # v6.14
         for clave, dt in SFX.get(e.get('reel') or e.get('tipo'), ()):
             ev.append((clave, ini + dt, 'ataque', PS.NIVEL['textura'] - (2.0 if clave != 'hit' else 0.0), f'motions · {e.get("reel") or e.get("tipo")}'))
-    out = []
-    for clave, t, ancla, nivel, que in ev:
-        try:
-            f, info = PS._elegir(clave, rng, ancla=ancla, hasta=t)
-        except Exception:
-            f = None
-        if f is None:
-            continue
-        familia = 'whoosh' if clave == 'whoosh' else ('hit' if clave == 'hit' else 'textura')
-        out.append({'pista': PS.PISTAS[familia], 'ini': int(round((t - info[ancla]) * fps)), 'archivo': str(f), 'dur': min(2.0, info['dur']),
-                    'db': PS._nivel(familia, nivel, info, voz_db), 'que': que, 'sinc': True})   # sinc: va con lo que pasa DENTRO del video de motions
-    return out
+    return _colocar(ev, fps, rng, voz_db, sinc=True)                         # sinc: va con lo que pasa DENTRO del video de motions
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------- render
-def crear(bloques, dur, W, H, fps, carpeta, idioma='es', perfil=None, video='', decir=None, ia=True, estilo=None, emojis=False):
+def crear(bloques, dur, W, H, fps, carpeta, idioma='es', perfil=None, video='', decir=None, ia=True, estilo=None, emojis=False, voz=None):
     """Planifica y renderiza el video de motions (H.264 opaco, del largo del video). Devuelve su ruta o None. Con caché por contenido.
     v5.20: `estilo` (estilos_pro.motions_completo: fondo, tema, acento, paleta fija) = el que el usuario eligió en Efectos.
     v5.55: `emojis` = la Edición PRO con «Emojis animados» (edicion_pro.emojis_del_plan); si no, sus iconos no son emojis."""
@@ -1260,7 +1358,7 @@ def crear(bloques, dur, W, H, fps, carpeta, idioma='es', perfil=None, video='', 
         decir('Motions completo: falta el motor de animaciones (Remotion)')
         return None
     decir('Motions completo: eligiendo una tarjeta para cada momento…')
-    props = planificar(bloques, dur, idioma, perfil, video, H > W, ia, decir, emojis=emojis)
+    props = planificar(bloques, dur, idioma, perfil, video, H > W, ia, decir, emojis=emojis, voz=voz)
     if not props or not props['escenas']:
         return None
     props.update(estilo or {})
@@ -1295,6 +1393,7 @@ def crear(bloques, dur, W, H, fps, carpeta, idioma='es', perfil=None, video='', 
 
 def _renderizar(RM, props, salida, dur, decir, comp='MotionsCompleto'):
     """Una llamada a render.mjs (modo opaco) leyendo su avance línea a línea."""
+    import edicion_pro_tiras
     salida.parent.mkdir(parents=True, exist_ok=True)
     RM._permisos()
     # v6.12: a un archivo «parcial» que solo toma su nombre al terminar: uno cortado a mitad (apagón, tope de tiempo) se quedaba en la caché como bueno
@@ -1303,18 +1402,17 @@ def _renderizar(RM, props, salida, dur, decir, comp='MotionsCompleto'):
         json.dump({'bundle': str(RM.bundle()), 'navegador': RM._chrome(),
                    'trabajos': [{'id': comp, 'props': props, 'salida': str(parcial), 'opaco': True}]}, f, ensure_ascii=False)     # (v5.5.17: el Tema 1, KitNeon)
         ruta = f.name
-    hecho = False
-    reloj = None
+    hecho, v = False, {'mudo': False}
     try:
         mjs = RM._render_mjs()
         p = subprocess.Popen([RM._node(), str(mjs), ruta], cwd=str(mjs.parent), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                             encoding='utf-8', errors='replace', **RM.opciones_proceso())
+                             encoding='utf-8', errors='replace', env=RM.entorno(), **RM.opciones_proceso())
         procesos_hijos.atar(p)
         # v6.12: el tope con un reloj aparte: mirándolo solo al llegar una línea, un Chrome colgado (que no escribe nada) dejaba a GO esperando para siempre
-        reloj = threading.Timer(max(900.0, float(dur) * 25.0), procesos_hijos.matar, args=(p,))
-        reloj.daemon = True
-        reloj.start()
+        # v6.14: y si se queda mudo, se corta antes (edicion_pro_tiras.vigia)
+        v = edicion_pro_tiras.vigia(p, max(900.0, float(dur) * 25.0))
         for linea in p.stdout:
+            v['t'] = time.monotonic()
             try:
                 r = json.loads(linea)
             except ValueError:
@@ -1329,11 +1427,13 @@ def _renderizar(RM, props, salida, dur, decir, comp='MotionsCompleto'):
     except (OSError, subprocess.SubprocessError):
         pass
     finally:
-        if reloj is not None:
-            reloj.cancel()
         parcial.unlink(missing_ok=True)
         try:
             os.remove(ruta)
         except OSError:
             pass
+    if not hecho and v['mudo'] and not RM.SIN_GPU['si']:                   # (con la tarjeta gráfica no contestó: otra vez sin ella)
+        RM.SIN_GPU['si'] = True
+        edicion_pro_tiras._avisar('Motions completo: Remotion no contestaba con la tarjeta gráfica; se repite sin ella (más despacio).')
+        return _renderizar(RM, props, salida, dur, decir, comp)
     return hecho and salida.exists() and salida.stat().st_size > 50_000

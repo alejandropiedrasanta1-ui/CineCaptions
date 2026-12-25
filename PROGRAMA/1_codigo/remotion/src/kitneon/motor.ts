@@ -9,7 +9,7 @@
 // Cada fotograma es una función pura de t: render(t) coloca TODO en su sitio para ese instante (Remotion puede pintar en cualquier orden).
 
 export const TEMAS = {
-  neon: { on: [255, 45, 203], ruta: '#FF2DCB', barrido1: '#D6FF3B', barrido2: 'linear-gradient(#7A35F5,#2A1258 55%,#140A28)',
+  neon: { on: [255, 45, 203], off: [74, 54, 112], ruta: '#FF2DCB', barrido1: '#D6FF3B', barrido2: 'linear-gradient(#7A35F5,#2A1258 55%,#140A28)',
           aro1: 'rgba(214,255,59,.55)', aro2: 'rgba(255,45,203,.55)', disco1: 'rgba(255,255,255,.06)', disco2: 'rgba(255,255,255,.10)',
           trazo: '#D6FF3B', trazo2: '#FF2DCB', lineas: '#fff' },
   terracota: { on: [180, 86, 46], ruta: '#B4562E', barrido1: '#D88A5E', barrido2: 'linear-gradient(#BE5F35,#8E3E1F 60%)',
@@ -99,11 +99,11 @@ export function crearMotor(ST: HTMLElement, tema = 'neon', IMG = (s: string) => 
     if (t >= tout) y -= h * 1.08 * sale((t - tout) / dout);
     return { o: clamp((t - tin) / .08), y, r: rot * (1 - p) };
   }
-  function revela2(t, tin, tout, h, dir, rot, din = .55) {
-    if (t < tin || t >= tout + .32) return { o: 0 };
+  function revela2(t, tin, tout, h, dir, rot, din = .55, dout = .32) {
+    if (t < tin || t >= tout + dout) return { o: 0 };
     const p = spring((t - tin) / din, .72, 7.6);
     let y = dir * h * (1 - p);
-    if (t >= tout) y -= h * 1.08 * sale((t - tout) / .32);
+    if (t >= tout) y -= h * 1.08 * sale((t - tout) / dout);
     return { o: clamp((t - tin) / .06), y, r: rot * (1 - p) };
   }
   function despliega(t, tin, tout, { d = .34, dout = .3 } = {}) {
@@ -111,10 +111,10 @@ export function crearMotor(ST: HTMLElement, tema = 'neon', IMG = (s: string) => 
     const p = 1 - Math.pow(1 - clamp((t - tin) / d), 3);
     return { sx: Math.max(p, .001), o: t >= tout ? 1 - sale((t - tout) / dout) : 1 };
   }
-  function pega(t, tin, tout, rot) {
-    if (t < tin || t >= tout + .3) return { o: 0 };
+  function pega(t, tin, tout, rot, dout = .3) {
+    if (t < tin || t >= tout + dout) return { o: 0 };
     const p = spring((t - tin) / .55, .62, 8);
-    return { o: clamp((t - tin) / .07) * (t >= tout ? 1 - sale((t - tout) / .3) : 1), y: -70 * (1 - p), r: rot - 18 * (1 - p) };
+    return { o: clamp((t - tin) / .07) * (t >= tout ? 1 - sale((t - tout) / dout) : 1), y: -70 * (1 - p), r: rot - 18 * (1 - p) };
   }
   function enmascara(parent, texto) {
     const m = document.createElement('span'); m.className = 'mk';
@@ -164,7 +164,7 @@ export function crearMotor(ST: HTMLElement, tema = 'neon', IMG = (s: string) => 
   // ==== BLOQUE HOOK: tipografías mezcladas apiladas, pegatinas y trazos a mano ===========
   // items: {k:'esp'|'big'|'serif'|'script'|'stk', txt, t (o lista por palabra), size?, fill?|fills?, bg?, rot?, mt?, letras?}
   // deco:  {k:'circulo'|'lazo'|'subraya', i:[índices de items], t, color?, w?}
-  function hook({ top, items, deco = [], tout, glide }) {
+  function hook({ top, items, deco = [], tout, glide, dout = .32, vive = false }) {
     const c = mk('', `top:${top}px`, 'a cap hk');
     const piezas = [], lineas = [];
     const TAM = { esp: 34, big: 170, serif: 78, script: 120, stk: 96 };
@@ -190,7 +190,7 @@ export function crearMotor(ST: HTMLElement, tema = 'neon', IMG = (s: string) => 
           const st = it.k === 'esp' ? .04 : it.letras ? .06 : 0;
           const tw = Array.isArray(it.t) ? it.t[k] : it.t + st * k;
           const conf = { esp: [1, 0], serif: [1, 4], big: [-1, -4] }[it.k];
-          piezas.push({ tipo: 'txt', el: inner, t: tw, h: fs * 1.08, dir: conf[0], rot: conf[1] });
+          piezas.push({ tipo: 'txt', el: inner, t: tw, h: fs * 1.08, dir: conf[0], rot: conf[1], din: it.k === 'big' ? .55 : .4 });
         });
       }
       lineas.push(cnt);
@@ -239,24 +239,25 @@ export function crearMotor(ST: HTMLElement, tema = 'neon', IMG = (s: string) => 
     const t0 = Math.min(...piezas.map(q => q.t));
     R.push(t => {
       const vis = t >= t0 - .05 && t < tout + .45;
-      pon(c, { y: glide ? glide(t) : 0, o: vis ? 1 : 0 });
+      const calma = vive ? clamp(t - Math.max(...piezas.map(q => q.t)) - .5) : 0;                     // (el remate: un latido lento, sin quedarse quieto)
+      pon(c, { y: glide ? glide(t) : 0, o: vis ? 1 : 0, s: 1 + .022 * calma * (1 - Math.cos((t - t0) * 4.2)) / 2 });
       if (!vis) return;
       if (!medido) medir();
       for (const q of piezas) {
-        if (q.tipo === 'txt') pon(q.el, revela2(t, q.t - .03, tout, q.h, q.dir, q.rot));
-        else if (q.tipo === 'stk') pon(q.el, pega(t, q.t - .03, tout, q.rot));
+        if (q.tipo === 'txt') pon(q.el, revela2(t, q.t - .03, tout, q.h, q.dir, q.rot, q.din, dout));
+        else if (q.tipo === 'stk') pon(q.el, pega(t, q.t - .03, tout, q.rot, dout));
         else {
-          const a = revela2(t, q.t - .03, tout, 0, 1, 0);
+          const a = revela2(t, q.t - .03, tout, 0, 1, 0, .55, dout);
           const pw = 1 - Math.pow(1 - clamp((t - q.t + .03) / .5), 2.2);
           // v5.5.19: sale CON los demás (antes se quedaba sola 0,3 s, quieta, y desaparecía de golpe): se borra de izquierda a derecha y sube
-          const po = t >= tout ? sale((t - tout) / .3) : 0;
+          const po = t >= tout ? sale((t - tout) / dout) : 0;
           const clip = `inset(-40% ${(100 - 100 * pw).toFixed(2)}% -40% ${(-15 + 130 * po).toFixed(2)}%)`;
           if (q.el._clip !== clip) { q.el.style.clipPath = clip; q.el._clip = clip; }
           pon(q.el, { o: a.o * (1 - po * po), y: 16 * (1 - spring((t - q.t) / .55)) - 70 * po, r: q.rot });
           SIG.push(clip);
         }
       }
-      const fo = t >= tout ? 1 - sale((t - tout) / .3) : 1;
+      const fo = t >= tout ? 1 - sale((t - tout) / dout) : 1;
       svg.style.opacity = fo.toFixed(3);
       for (const tr of trazos) {
         const pd = 1 - Math.pow(1 - clamp((t - tr.d.t) / .45), 2.4);
@@ -410,7 +411,7 @@ export function crearMotor(ST: HTMLElement, tema = 'neon', IMG = (s: string) => 
     const pill = mk(`<div class="chip" style="height:70px;font-size:31px;padding:0 26px 0 20px">${etiqueta}
        <span class="badge" style="width:40px;height:40px;box-shadow:none"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;stroke-width:3.2">${IC.check}</svg></span></div>`,
       `left:730px;top:${ym - 35}px`);
-    const OFF = [227, 218, 211], ON = TM.on;
+    const OFF = TM.off || [227, 218, 211], ON = TM.on;
     R.push(t => {
       pon(card, ap(t, tin, tout, { dy: 70, din: .65 }));
       for (const ti of tiles) pon(ti.el, ap(t, tin + .05 + .06 * ti.k, tout, { dx: -40, dy: 0 }));

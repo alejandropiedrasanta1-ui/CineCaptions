@@ -18,15 +18,21 @@ from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVa
 from PySide6.QtGui import QColor, QCursor, QFontMetricsF, QGuiApplication, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
+import movimiento as mov
+import motions_opciones
+import opciones_ui
 import qt_kit as ui
 from i18n import tr
+import vestido
+if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
+    QColor = ui.QColor
 
 PAD = 14            # margen interior del panel
 SOMBRA = 22         # margen del widget para pintar la sombra alrededor del panel
 GAP = 10            # entre pósters
 ANCHO_P, ALTO_P = 97, 172      # un póster (≈ 9:16)
 ANCHO_MAX = 760     # con más de 6 packs (los del usuario) los pósters se estrechan hasta caber aquí
-INFO_ARRIBA, INFO_ALTO, ABAJO = 14, 66, 12     # (el alto no cambia al señalar otro póster: 2 líneas de descripción como mucho)
+INFO_ARRIBA, INFO_ALTO, ABAJO = 14, 30, 12     # (nombre y frase corta en una línea)
 SEPARA = 12         # entre el panel y el chip
 _CACHE = {}         # (ruta, w, h, dpr) -> QPixmap ya recortado
 
@@ -60,6 +66,10 @@ def _pix(ruta, w, h, dpr):
 def pintar_fondo(p, r):
     """La sombra (capas cada vez más grandes y más tenues) y el panel redondeado de `r` (también lo usa menu_pro_ui)."""
     p.setPen(Qt.PenStyle.NoPen)
+    if vestido.PIEL is not None:                       # (v6.14: una tarjeta de la piel de la apariencia)
+        import piel_ui
+        vestido.PIEL.dialogo(p, r, piel_ui.Estado(t=piel_ui.ahora(), semilla=3, nivel=1))
+        return
     for i in range(10, 0, -1):
         s = i * 2.0
         p.setBrush(QColor(0, 0, 0, int(14 * (1.0 - i / 11.0) ** 1.6) + 2))
@@ -80,6 +90,10 @@ def colocar(w, ancla=None):
         cx, arriba_chip, abajo_chip = c.x(), c.y(), c.y()
     pantalla = QGuiApplication.screenAt(QCursor.pos()) or w.screen() or QGuiApplication.primaryScreen()
     zona = pantalla.availableGeometry()
+    if ancla is not None:                                  # (v6.14: si cabe en la ventana del programa, que no se salga de ella)
+        dentro = ancla.window().frameGeometry().intersected(zona)
+        if dentro.height() >= w.height() - 2 * SOMBRA and dentro.width() >= w.width() - 2 * SOMBRA:
+            zona = dentro
     x = int(round(cx - w.width() / 2.0))
     y = int(round(arriba_chip - SEPARA - (w.height() - SOMBRA)))
     if y + SOMBRA < zona.top():
@@ -145,9 +159,9 @@ class PanelEstilo(QWidget):
         self._f_desc = ui.fuente(12.5)
         self._f_ver = ui.fuente(13, peso='medio')
         self._f_aviso = ui.fuente(10.5, peso='medio')
-        self._ico_ver = {}
+        self._lat_ver = opciones_ui.Latido('nav_estilo', self.update, lambda: opciones_ui._a_la_vista(self))
         self._a = QVariantAnimation(self)
-        self._a.setDuration(170)
+        self._a.setDuration(mov.CAMBIA)
         self._a.setStartValue(0.0)
         self._a.setEndValue(1.0)
         self._a.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -170,7 +184,7 @@ class PanelEstilo(QWidget):
         txt = self._texto_ver()
         w = 16 + 7 + QFontMetricsF(self._f_ver).horizontalAdvance(txt) + 8
         info = self._info()
-        return QRectF(info.right() - w, info.top() + 10, w, 30)
+        return QRectF(info.right() - w, info.top() - 4, w, 30)
 
     def _texto_ver(self):
         return tr('Ver los estilos…').rstrip('…. ')
@@ -332,7 +346,7 @@ class PanelEstilo(QWidget):
                 p.setFont(self._f_num)
                 p.drawText(QRectF(x, rb.top(), rb.right() - x - 5, rb.height()), int(Qt.AlignmentFlag.AlignCenter), num)
             else:
-                p.setPen(QColor('#FFFFFF'))
+                p.setPen(ui.QColorReal('#FFFFFF'))                 # (encima de un póster)
                 p.setFont(self._f_num)
                 p.drawText(rb, int(Qt.AlignmentFlag.AlignCenter), num)
 
@@ -348,7 +362,7 @@ class PanelEstilo(QWidget):
                 frase, desc = plantillas.info_de_tema(pk.get('nombre'))
             except Exception:
                 frase, desc = '', ''
-            frase, desc = (tr(frase) if frase else ''), (tr(desc) if desc else '')
+            frase, desc = (tr(frase) if frase else ''), ''
             fm_n = QFontMetricsF(self._f_nombre)
             x, y = info.left(), info.top()
             p.setFont(self._f_nombre)
@@ -374,13 +388,8 @@ class PanelEstilo(QWidget):
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(fondo)
             p.drawRoundedRect(rv.adjusted(-8, -1, 6, 1), 15, 15)
-        clave = (c.name(), round(self.devicePixelRatioF(), 2))
-        if clave not in self._ico_ver:
-            ic = ui.icono_linea('ph.squares-four', c.name())
-            self._ico_ver[clave] = ic.pixmap(QSize(16, 16), self.devicePixelRatioF()) if ic is not None else None
-        pm = self._ico_ver[clave]
-        if pm is not None and not pm.isNull():
-            p.drawPixmap(QPointF(rv.left(), rv.center().y() - 8), pm)
+        self._lat_ver.senalar(self._hov == 'ver')                            # v6.14: el carrusel de estilos, que corre una carta
+        opciones_ui.pintar_latido(p, self._lat_ver, QRectF(rv.left() - 2, rv.center().y() - 10, 20, 20), motions_opciones.de_un_color(c.name()))
         p.setFont(self._f_ver)
         p.setPen(c)
         p.drawText(QRectF(rv.left() + 23, rv.top(), rv.width() - 23, rv.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),

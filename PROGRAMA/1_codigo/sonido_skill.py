@@ -75,9 +75,9 @@ PISTA = {'golpe': 'AI SFX IMPACTS', 'whoosh': 'AI SFX MOTION', 'riser': 'AI SFX 
 POOL_A_TIPO = {'riser': 'riser', 'whoosh': 'whoosh', 'swoosh': 'whoosh', 'flash': 'flash', 'pop': 'pop', 'acento': 'acento', 'kinetic': 'trazo',
                'shine': 'acento', 'ding': 'acento', 'burbuja': 'pop', 'tarjeta': 'pop', 'boton_on': 'tick', 'boton_off': 'tick', 'mouse': 'tick',
                'notif': 'acento', 'dinero': 'dinero', 'positivo': 'acento', 'error': 'acento', 'impacto': 'golpe', 'carga': 'carga',
-               'pagina': 'papel', 'glitch': 'glitch'}
+               'pagina': 'papel', 'glitch': 'glitch', 'detalle': 'pop', 'cierre': 'acento', 'subida': 'riser'}
 REGLAS_CC = {'pegatina': ('burbuja', 6), 'sube': ('swoosh', 6), 'barrido_kit': ('whoosh', 7), 'tarjeta_kit': ('tarjeta', 6),
-             'logo_kit': ('shine', 8)}   # tipos que solo existen en CineCaptions (Tema 1 y su kit neón); REGLAS sigue igual a la skill
+             'logo_kit': ('shine', 8), 'remate': ('acento', 9)}   # tipos que solo existen en CineCaptions (Tema 1 y su kit neón); REGLAS sigue igual a la skill
 DINERO_RX = r'(\$|€|₹|\b(dinero|precio|gratis|gratuit\w*|money|dollars?|price|free|costs?|costos?|cost[oó]|cost(ar|aba|ará|aron)|cuestan?|pesos|quetzal(es)?|millon\w*|millón)\b)'   # palabras ENTERAS: «Quetzaltenango» no es dinero
 # v5.48 — lo aprendido de 70 videos de creadores (skill, apoyo_decision.py 2026-10-26): densidad por estilo, 4 sonidos por tipo con tope,
 # solo sonidos curados (los extraídos de los creadores suenan pobres en un video nuevo) y lo que el usuario APROBÓ pesa 5×
@@ -95,7 +95,11 @@ SIEMPRE_SU_SONIDO = ('kinetic', 'boton_on')   # MAPA: «el KINETIC va en TODO ca
 # el juego de ESE estilo (el resto —aros, motions, dinero, riser— sigue con la biblioteca general). Solo existe en CineCaptions (como REGLAS_CC).
 CARPETA_ESTILOS = '01_SFX/21_ESTILOS'
 ESTILO_DE_PACK = {'kinetic': 1, 'referencia': 2, 'viral': 3, 'tema4': 4, 'tema5': 5, 'tema6': 6, 'tema7': 7, 'tema8': 8, 'tema9': 9}
-ROL_DE_POOL = {'pop': 'clave', 'acento': 'acento', 'swoosh': 'paso'}
+ROL_DE_POOL = {'pop': 'clave', 'acento': 'acento', 'swoosh': 'paso',
+               'detalle': 'detalle', 'cierre': 'cierre', 'subida': 'subida', 'riser': 'subida', 'kinetic': 'trazo'}   # v6.14: los papeles de una frase
+SIN_SINTESIS = False                     # v6.14: True = fuera TODO lo sintetizado (los juegos, el foley, las transiciones…: `origen` ≠ 'real' en el catálogo) y vuelven
+                                         # las grabaciones de la 5.95; los motions, con los sonidos de siempre de la PRO. Es lo único que hay que tocar
+CARPETA_MOTIONS = '01_SFX/22_MOTIONS'    # v6.14: lo que HACE cada motion (sonido_motions)
 GRAVES_ESTILO = 40          # los sonidos de un estilo ya vienen limpios: el pulido no les quita el cuerpo (el golpe grave del Estilo 5)
 
 
@@ -167,7 +171,13 @@ def disponible(prefs=None):
 def leer_audio(ruta, sr=SR):
     """float32 (2, n) a 48 kHz."""
     import av
+    escala = {'s16': 32768.0, 's16p': 32768.0, 's32': 2147483648.0, 's32p': 2147483648.0, 'flt': 1.0, 'fltp': 1.0}
     with av.open(str(ruta)) as cont:
+        cc = cont.streams.audio[0].codec_context
+        if cc.sample_rate == sr and cc.channels == 2 and cc.format is not None and cc.format.name in escala:
+            # v6.14: ya viene a 48 kHz y en estéreo (los juegos): sin pasar por el remuestreador, que con el equipo ocupado tardaba 100 veces más
+            trozos = [a if a.shape[0] == 2 else a.reshape(-1, 2).T for a in (fr.to_ndarray() for fr in cont.decode(audio=0))]
+            return (np.concatenate(trozos, axis=1) / escala[cc.format.name]).astype(np.float32) if trozos else np.zeros((2, 0), np.float32)
         rs = av.AudioResampler(format='fltp', layout='stereo', rate=sr)
         trozos = []
         for fr in cont.decode(audio=0):
@@ -204,13 +214,13 @@ def catalogo(lib=None):
     if propio.is_file():
         d = archivos_seguros.leer_json(propio, None)
         if isinstance(d, dict) and d:
-            return d
+            return _solo_reales(_con_los_juegos(d, lib))
     import director_sonido_estado as E
     cache = E.CARPETA / 'cache' / 'catalogo_biblioteca.json'
     d = archivos_seguros.leer_json(cache, None)
     firma = str(sorted((p.name, int(p.stat().st_mtime)) for p in (lib / '01_SFX').glob('*'))) if (lib / '01_SFX').is_dir() else ''
     if isinstance(d, dict) and d.get('lib') == str(lib) and d.get('firma') == firma:
-        return d['cat']
+        return _solo_reales(_con_los_juegos(d['cat'], lib))
     cat = {}
     for ruta in sorted((lib / '01_SFX').rglob('*')) if (lib / '01_SFX').is_dir() else []:
         if ruta.suffix.lower() not in AUDIO_EXT or any(p.startswith('.') for p in ruta.parts):
@@ -224,7 +234,43 @@ def catalogo(lib=None):
             c = _categoria(rel)
             cat[rel] = dict(info, categoria=c, nivel_db=NIVEL.get(c, -10))
     archivos_seguros.escribir_json(cache, {'lib': str(lib), 'firma': firma, 'cat': cat})
-    return cat
+    return _solo_reales(_con_los_juegos(cat, lib))
+
+
+def _solo_reales(cat):
+    """Con SIN_SINTESIS, el catálogo sin nada sintetizado; si no, el mismo."""
+    if not SIN_SINTESIS:
+        return cat
+    return {r: {k: v for k, v in i.items() if k != 'retirado'} for r, i in cat.items() if i.get('juego') != 2 or i.get('origen') == 'real'}
+
+
+_JUEGOS = {}
+
+
+def _con_los_juegos(cat, lib):
+    """v6.14: los juegos de los estilos y los motions viajan con el programa: con una biblioteca propia (sin ellos) también suenan (`ruta_de`)."""
+    try:
+        inc = lib_incluida()
+        if Path(lib).resolve() == inc.resolve():
+            return cat
+        c = inc / 'catalogo_sfx.json'
+        clave = (str(c), c.stat().st_mtime)
+        if clave not in _JUEGOS:
+            _JUEGOS.clear()
+            _JUEGOS[clave] = {r: i for r, i in json.loads(c.read_text(encoding='utf-8')).items() if i.get('juego') == 2}
+        propios = _JUEGOS[clave]
+        if not propios:
+            return cat
+        viejos = {r: dict(i, retirado='6.14') for r, i in cat.items() if r.startswith(CARPETA_ESTILOS + '/') and i.get('juego') != 2}      # (los de la 5.95)
+        return {**cat, **viejos, **propios}
+    except Exception:
+        return cat
+
+
+def ruta_de(lib, rel):
+    """El archivo de una entrada del catálogo: en la biblioteca elegida o, si no lo tiene, en la que viaja con el programa."""
+    p = Path(lib) / rel
+    return p if p.is_file() else lib_incluida() / rel
 
 
 # ---------------------------------------------------------------------------------------------------- eventos desde la metadata de GO
@@ -266,6 +312,39 @@ def cues_kinetic(ctx):
         if cues and len(cues) == len(bloques) and all(abs(float(c['start']) - float(b['start'])) < 0.05 for c, b in zip(cues, bloques)):
             return cues
     return None
+
+
+def cues_neon(ctx, cues=None):
+    """v6.14, Estilo 1 vertical: lo que se VE son los clips del kit neón (kit_neon.escena_captions), no los Text+ de respaldo de `cues`: la palabra grande
+    entra cuando se dice y no cuando la calcula el planificador de siempre (el sonido llegaba hasta 0,29 s tarde). Los mismos bloques, con los tiempos de
+    la escena; un bloque cuyo texto no coincida (el usuario eligió otra palabra) conserva los de `cues`. None si no es ese caso."""
+    if 'kinetic' not in str(ctx.get('pack') or '').lower() or ctx.get('formato') == 'h' or not ctx.get('palabras'):
+        return None
+    base = cues or [b for b in ctx.get('bloques') or [] if isinstance(b, dict)]
+    try:
+        import kit_neon
+        escena = (ctx.get('plan_pro') or {}).get('kitneon') or kit_neon.escena_captions([dict(p) for p in ctx['palabras']], str(ctx.get('idioma') or 'es')[:2],
+                                                                                       fin_video=float(base[-1].get('end') or 0) or None if base else None)
+    except Exception:
+        return None
+    # (los mismos bloques: el kit puede retrasar la entrada de uno para que no salga antes de que se hable, así que se mira que caiga DENTRO del suyo)
+    if not escena or not base or len(escena) != len(base) or any(not float(b.get('start') or 0) - 0.3 <= float(e.get('t0') or 0) <= max(float(b.get('end') or 0), float(b.get('start') or 0) + 0.6)
+                                                                 for e, b in zip(escena, base)):
+        return None
+
+    def cuando(it):
+        return float(min(it['t']) if isinstance(it.get('t'), (list, tuple)) else it.get('t') or 0.0)
+    out = []
+    for e, b in zip(escena, base):
+        a = e.get('a') or {}
+        items = [it for it in a.get('items') or [] if isinstance(it, dict)]
+        runs = [{'k': 'k hero' if it.get('k') == 'big' else 'k tape' if it.get('k') == 'stk' else 'k sup', 't': cuando(it), 'texto': it.get('txt')} for it in items]
+        runs += [{'k': 'k line trazo' if d.get('k') == 'subraya' else 'k ring trazo', 't': float(d.get('t') or 0.0)} for d in a.get('deco') or [] if isinstance(d, dict)]
+        hero = next((str(r.get('texto') or '').lower() for r in b.get('runs') or [] if str(r.get('k') or '').startswith('k hero')), None)
+        grande = ' '.join(str(r['texto'] or '') for r in runs if r['k'] == 'k hero').lower()
+        distinta = bool(hero and grande and not set(re.findall(r'\w+', hero)) & set(re.findall(r'\w+', grande)) and not re.search(r'\d', grande))
+        out.append(b if distinta and b.get('runs') else {'start': b.get('start'), 'end': b.get('end'), 'runs': runs})
+    return out
 
 
 def glob_escape(texto):
@@ -370,6 +449,8 @@ def etiquetas_neon(motions):
                 poner(float(it[-1]), 'positivo' if ultimo else 'check', f'check «{str(it[0])[:30]}»')
         elif fn == 'logoCierre':
             poner(a.get('t', ini), 'logo_kit', 'logo de cierre (brillo)')
+        elif fn == 'remate':                                      # v6.14: la última palabra a lo grande (el clip empieza 0,1 s antes que ella)
+            poner(ini + 0.1, 'remate', 'la última palabra, a lo grande')
     return ev
 
 
@@ -379,6 +460,7 @@ def etiquetas_de_go(ctx):
     dur = None
     ev = []
     kin = cues_kinetic(ctx)
+    kin = cues_neon(ctx, kin) or kin
     if kin:
         try:
             frases = EV.narrativa(ctx.get('palabras') or [], dur).get('frases') or []
@@ -421,13 +503,16 @@ def etiquetas_de_go(ctx):
             tipo = 'numero_precio'
         ev.append({'segundo': round(t, 3), 'tipo': tipo, 'detalle': f'caption «{texto}» ({rol})',
                    'fuerza': round(5 + 10 * float(v or 0) + 5 * peso, 2)})
-    neon = motions_neon(ctx.get('plan_pro'))
+    neon = motions_neon(ctx.get('plan_pro')) if (ctx.get('plan_pro') or {}).get('sonidos_propios', True) else []      # (Sonido › Edición PRO apagado)
     ev += etiquetas_neon(neon)
     mot = EV.motions(ctx.get('plan_efectos'), ctx.get('plan_pro'), dur).get('lista') or []
     fx = {'corte': 'corte', 'icono': 'icono', 'numero': 'grafica', 'pegatina': 'icono', 'enfasis': 'acento', 'broll': 'corte'}
     for m in mot:
         if m['origen'] == 'kit neón' and neon:
             continue                                        # ya sonó con sus tiempos internos (etiquetas_neon)
+        if m['origen'] == 'PRO' and 'sonidos_propios' in (ctx.get('plan_pro') or {}):
+            continue                                        # v6.14: los sonoriza sonido_motions al aplicar la PRO, por lo que hace cada pieza (aquí solo
+                                                            # se sabía cuándo empezaba, y sonaba dos veces en el MP4 y en Premiere)
         if m['origen'] == 'Efectos':
             tipo = fx.get(m['pieza'])
             if not tipo:
@@ -475,6 +560,7 @@ def hecho_por_ia(rel, info=None):
 def curado(rel, info=None):
     """¿Sirve para un video nuevo? Nunca los extraídos de los videos de creadores, los crudos de ejercicio ni los hechos por IA."""
     return ('17_EXTRAIDOS_REFERENCIAS' not in rel and '_DE_REFERENCIAS' not in rel and not (info or {}).get('solo_ejercicio')
+            and not (info or {}).get('retirado')            # v6.14: los de la 5.95 siguen en la biblioteca para los proyectos ya hechos
             and not hecho_por_ia(rel, info))
 
 
@@ -545,7 +631,7 @@ def pools_de(cat, lib=None, pack=None):
     pools = {k: sorted((r for r in cat if re.search(rx, r) and curado(r, cat[r]) and not (k == 'pop' and any(m in r for m in POP_FUERA))),
                        key=lambda r: (-usos.get(r, 0), r)) for k, rx in POOLS.items()}
     pools.update(sonidos_de_estilo(cat, numero_estilo(pack)))
-    return {k: _sin_iguales(v, lib or biblioteca()) for k, v in pools.items()}
+    return {k: v if v and (cat[v[0]] or {}).get('juego') else _sin_iguales(v, lib or biblioteca()) for k, v in pools.items()}
 
 
 _IGUALES = {}
@@ -639,6 +725,9 @@ def elegir(ev, estilo):
             p = out[-1]
             gap = cfg['gap_pop'] if e['pool'] in ('pop', 'acento') and p['pool'] in ('pop', 'acento') else 0.25
             if e['segundo'] - p['segundo'] < gap:
+                if _aro_con_motion(p, e):         # v6.14: el trazo es una textura muy baja: no le quita su sonido al motion que entra a la vez (ni al revés)
+                    out.append(e)
+                    continue
                 if O.en_rafaga(p, e, estilo):     # v5.93 (earshot): ráfaga de UI con su separación medida; el último es el acento
                     p['rafaga'] = True
                     out.append(e)
@@ -665,6 +754,11 @@ def elegir(ev, estilo):
 RELLENO = ('corte', 'corte_fuerte', 'transicion', 'icono', 'foto', 'tarjeta', 'golpe_ref', 'aparicion')
 
 
+def _aro_con_motion(a, b):
+    kit = [str(x.get('detalle') or '').startswith('motion Estilo 1:') for x in (a, b)]
+    return b['segundo'] - a['segundo'] >= 0.06 and any(kit) and not all(kit) and 'kinetic' in (a['pool'], b['pool'])
+
+
 def _peso(e):
     """Qué gana al chocar o al pasar del tope. En CineCaptions mandan los CAPTIONS y las piezas con su animación; los cortes, íconos y
     tarjetas son RELLENO y salen primero (el usuario: «no se aplican bien y son muy pocos»: en ESPAÑOL.mov el tope se comía 20 de 33
@@ -678,13 +772,17 @@ def asignar(out, cat, lib=None, pack=None):
     pools = O.filtrar_pools(pools_de(cat, lib, pack), lib or biblioteca(), cat, 1 + VARIANTES_POR_ROL)
     el = Elector(pools, {r: i.get('familia') for r, i in cat.items() if isinstance(i, dict) and i.get('familia')})
     filas = []
+    import sonido_frases as FR
+    turno = FR.Turno(cat)                                      # v6.14: los juegos de los estilos rotan sin repetir y siguen la frase
     for e in out:
-        archivo = el.elegir(e['pool'] if pools.get(e['pool']) else 'pop')
+        pool = e['pool'] if pools.get(e['pool']) else 'pop'
+        lista = pools.get(pool) or []
+        archivo = turno.elegir(lista, pool, e.get('frase')) if lista and (cat.get(lista[0]) or {}).get('juego') else el.elegir(pool)
         if not archivo:
             continue
         # 'visual' = el cuadro de SU animación (no cambia al moverlo a mano: el Oído mide contra él)
         filas.append({'segundo': e['segundo'], 'archivo': archivo, 'tipo': e['tipo'], 'pool': e['pool'], 'por_que': e['detalle'],
-                      'visual': e['segundo'], **({'rafaga': True} if e.get('rafaga') else {})})
+                      'visual': e['segundo'], **({'rafaga': True} if e.get('rafaga') else {}), **({'ganancia_db': e['ganancia_db']} if e.get('ganancia_db') else {})})
         ts = round(e['segundo'] + 0.55, 3)
         if e['pool'] == 'impacto' and pools['shine'] and all(abs(x['segundo'] - ts) >= 0.25 for x in out):   # nunca dos SFX a < 0,25 s
             filas.append({'segundo': ts, 'archivo': el.elegir('shine'), 'tipo': 'barrido_luz', 'pool': 'shine',
@@ -752,7 +850,7 @@ def pulir(x, p, semilla):
     return x, p['nivel'] + float(rng.uniform(-p['db'], p['db']))
 
 
-SYNC_CATALOGO = ('whoosh', 'swoosh', 'riser', 'acento', 'impacto', 'flash')   # suben hacia el momento: su pico/fin cae en el cuadro
+SYNC_CATALOGO = ('whoosh', 'swoosh', 'riser', 'subida', 'acento', 'impacto', 'flash')   # suben hacia el momento: su pico/fin cae en el cuadro
 ARRANCAN_CON_LA_ANIMACION = ('sube',)   # tarjeta que sube: el swoosh acompaña el movimiento desde su primer cuadro (no se adelanta como al corte)
 UMBRAL_INICIO = 0.03          # primer instante que se oye: 3 % del pico (−30 dB)
 
@@ -791,19 +889,25 @@ def fps_de(ctx):
     return None
 
 
-def hornear(filas, cat, lib, carpeta, con_voz=True, fps=None, cama=None):
+def hornear(filas, cat, lib, carpeta, con_voz=True, fps=None, cama=None, dire=None, tono=None):
     """Cada SFX recortado, con fundido y su nivel dentro del archivo (Resolve ignora el volumen de clip por script).
     v5.93, el «Oído» (sonido_oido, medidas de earshot): cada tipo cae en su punto medido (OFFSET_MS) EXACTO a la muestra aunque Resolve coloque
     por cuadros (`fps`: el clip empieza en un cuadro y el WAV lleva delante el resto, < 1 cuadro, en silencio); el nivel sigue a la voz medida
-    del video (`cama`, 0 dB en el video donde se afinaron); las ráfagas llevan notas de paso suaves y el acento al final; DC fuera."""
+    del video (`cama`, 0 dB en el video donde se afinaron); las ráfagas llevan notas de paso suaves y el acento al final; DC fuera.
+    v6.14: los del juego de un estilo (`sonoridad` en el catálogo) van por lo que se OYE (sonido_frases.OIDO, dB bajo la voz), en el tono de la
+    música (`tono`) y con la fuerza del ambiente (`dire`); todos dejan libres las bandas de la voz donde la taparían y no pasan del techo de pico."""
+    import sonido_fino as FI
+    import sonido_frases as FR
     import sonido_oido as O
+    dire = dire or FR.direccion()
     carpeta = Path(carpeta)
     carpeta.mkdir(parents=True, exist_ok=True)
     eventos, previo, repeticion = [], None, 0
     for i, f in enumerate(filas):
         info = cat[f['archivo']]
-        dur = recorte(info, f.get('duracion'))
-        x = leer_audio(Path(lib) / f['archivo'])[:, :int(dur * SR)]
+        juego = info.get('sonoridad') is not None and info.get('juego')
+        dur = info['duracion'] if juego else recorte(info, f.get('duracion'))
+        x = leer_audio(ruta_de(lib, f['archivo']))[:, :int(dur * SR) + 1]
         x = O.reparar(x, O.fallos_de(lib, f['archivo'], f.get('pool'), medir=False))
         # lo que cae en el cuadro del evento es el PUNTO DE SYNC del catálogo (ataque, pico o fin según el sonido: un riser termina en el
         # evento), igual que la skill; antes era siempre el pico (hasta 5 cuadros de error en un riser)
@@ -826,23 +930,45 @@ def hornear(filas, cat, lib, carpeta, con_voz=True, fps=None, cama=None):
         variacion_db = 0.0
         repeticion = repeticion + 1 if f['archivo'] == previo else 0
         previo = f['archivo']
-        pulido = PULIDO.get(f['pool'])
+        pulido = None if juego else PULIDO.get(f['pool'])
         if pulido and info.get('estilo'):
             pulido = dict(pulido, graves=GRAVES_ESTILO)
         if pulido:                                              # aros y pops de caption: cada uno distinto y más limpio (ver PULIDO)
             x, variacion_db = pulir(x, pulido, f"{f['archivo']}|{i}|{f['segundo']}")
+        elif juego:
+            largo = x.shape[1]
+            x, variacion_db = FI.variar(x, info, f"{f['archivo']}|{i}|{f['segundo']}", FI.semitonos(info.get('raiz'), tono), dire['agudos'])
+            sync *= x.shape[1] / max(1, largo)                  # al cambiar de tono cambia de largo: su punto de sync, con él
+            if dire.get('cine') and info.get('papel') == 'acento':
+                x, info = _con_grave_de_cine(x, info, sync, i, tono)
         elif repeticion:                                        # el mismo archivo seguido: microvariación (tono ±3 %, ±0,7 dB) para que no suene clonado
             factor = 1.0 + 0.03 * (1 if repeticion % 2 else -1)
             n = int(x.shape[1] / factor)
             pos = np.linspace(0, x.shape[1] - 1, n)
             x = np.stack([np.interp(pos, np.arange(x.shape[1]), c) for c in x]).astype(np.float32)
             variacion_db = 0.7 if repeticion % 2 else -0.7
-        fade = min(int((pulido or {}).get('fundido', 0.2) * SR), x.shape[1])
-        x[:, -fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
-        voz = cama.ajuste(float(f['segundo'])) if cama is not None and con_voz else 0.0
-        g = (info['nivel_db'] - info['max_db'] + (OFFSET_VOZ if con_voz else 0.0) + float(f.get('ganancia_db') or 0.0) + variacion_db
-             + voz + O.ganancia_rafaga(filas, i))
+        if dire.get('cine') and not juego and f['pool'] == 'acento':
+            x, con_grave = _con_grave_de_cine(x, dict(info, sonoridad=O.sonoridad_corta(x)), sync, i, tono)
+            variacion_db += FR.CINE_DB + (float(info['max_db']) - 20 * math.log10(max(1e-6, float(np.abs(x).max()))) if con_grave.get('capa') else 0.0)
+        if not juego:                                           # (los del juego ya acaban en cero; una subida se corta a propósito)
+            fade = min(int((pulido or {}).get('fundido', 0.2) * SR), x.shape[1])
+            x[:, -fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+        voz = (cama.nivel if juego else cama.ajuste)(float(f['segundo'])) if cama is not None and con_voz else 0.0
+        if juego:
+            cine = FR.CINE_DB if dire.get('cine') and info.get('papel') == 'acento' else 0.0
+            g = cine + (O.VOZ_REF + voz + FR.OIDO.get(info.get('papel'), -12.0) + FR.OIDO_ESTILO.get(info.get('estilo'), 0.0) - (0.0 if con_voz else 4.0) - float(info['sonoridad']) + variacion_db
+                 + float(f.get('ganancia_db') or 0.0) + O.ganancia_rafaga(filas, i) + dire['db'])
+        else:
+            g = (info['nivel_db'] - info['max_db'] + (OFFSET_VOZ if con_voz else 0.0) + float(f.get('ganancia_db') or 0.0) + variacion_db
+                 + voz + O.ganancia_rafaga(filas, i) + dire['db'])
         x *= 10 ** (g / 20)
+        if cama is not None and con_voz and cama.voz is not None:
+            donde = max(0.0, objetivo - sync)
+            x = FI.esquivar(x, donde, cama)
+            sobra = O.sonoridad_corta(x) - (O.VOZ_REF + voz + (FR.CINE_TOPE if dire.get('cine') else FR.TOPE_OIDO) + min(0.0, dire['db']) + max(0.0, float(f.get('ganancia_db') or 0.0)))
+            if sobra > 0:                                       # ninguno más fuerte que esto: un archivo con el nivel mal medido salía POR ENCIMA de la voz
+                x = x * 10 ** (-sobra / 20)
+            x = FI.techo(x, donde, cama)
         pk = float(np.abs(x).max() or 1)
         if pk > 0.89:
             x *= 0.89 / pk
@@ -869,6 +995,33 @@ def hornear(filas, cat, lib, carpeta, con_voz=True, fps=None, cama=None):
     return eventos
 
 
+RAIZ_ESTILO = {3: 4, 5: 5, 6: 0, 7: 4}     # la nota de los estilos de golpe y ruido (mi, fa, do, mi): para afinar el grave de «Cine»
+
+
+def _con_grave_de_cine(x, info, sync, i, tono=None):
+    """El acento del estilo con el golpe de «Cine» debajo, afinado a su nota: su ataque y su material no cambian; ganan cuerpo y sala."""
+    import sonido_fino as FI
+    import sonido_frases as FR
+    import sonido_oido as O
+    try:
+        lib = lib_incluida()
+        cat = catalogo(lib)
+        tomas = sorted(r for r, v in cat.items() if v.get('rol') == 'golpe_cine')
+        if not tomas:
+            return x, info
+        c = cat[tomas[i % len(tomas)]]
+        raiz = info.get('raiz')
+        pasos = FI.semitonos(9, tono) if tono else (((raiz if raiz is not None else RAIZ_ESTILO.get(info.get('estilo'), 9)) - 9 + 6) % 12) - 6
+        y = FI.retono(leer_audio(lib / tomas[i % len(tomas)]), 2 ** (pasos / 12))
+        k = max(0, int(sync * SR))
+        z = np.zeros((2, max(x.shape[1], k + y.shape[1])), np.float32)
+        z[:, :x.shape[1]] += x
+        z[:, k:k + y.shape[1]] += y * 10 ** ((float(info['sonoridad']) + FR.CINE_CAPA - float(c['sonoridad'])) / 20)
+        return z, dict(info, sonoridad=O.sonoridad_corta(z), capa=True)
+    except Exception:
+        return x, info
+
+
 def disenar(ctx, prefs=None):
     """La línea de tiempo de SFX de este GO: (estilo, filas, catálogo, biblioteca)."""
     prefs = prefs if prefs is not None else _prefs()
@@ -883,21 +1036,38 @@ def disenar(ctx, prefs=None):
         ev += sfx_mis_reglas.eventos(ctx.get('palabras'), str(ctx.get('idioma') or '')[:2])
     except Exception:
         log('las reglas de «Mis palabras» no se pudieron leer: este video va sin ellas', 'aviso')
+    import sonido_frases as FR
+    dire = FR.direccion(ctx, prefs=prefs)             # v6.14: el carácter que eligió el usuario y lo que decidió «Todo por ti»
     primero = min([e['segundo'] for e in ev if e['tipo'] != 'corte' and e['segundo'] < 1.0] or [None], key=lambda x: 9 if x is None else x)
     # el riser termina EN el primer momento (≈0,4 s de subida): si el video arranca con algo antes de 0,45 s no cabe (quedaba una cola de
     # 0,06 s): ese primer golpe ya es el gancho
-    if prefs.get(PREF_GANCHO, True) and not intro_con_sonido(ctx) and (primero is None or primero >= GANCHO_MIN):
+    if prefs.get(PREF_GANCHO, True) and dire['sonido'] != 'suave' and not intro_con_sonido(ctx) and (primero is None or primero >= GANCHO_MIN):
         ev.append({'segundo': round(primero if primero is not None else 0.5, 3), 'tipo': 'gancho', 'detalle': 'gancho del inicio', 'fuerza': 99})
-    filas = asignar(elegir(ev, estilo), cat, lib, ctx.get('pack'))
+    out = elegir(ev, estilo)
+    con_juego = any((cat[r] or {}).get('juego') for v in sonidos_de_estilo(cat, numero_estilo(ctx.get('pack'))).values() for r in v)
+    if con_juego or dire.get('cine') or dire['sonido'] == 'suave':          # (un pack propio, en «normal», sigue como siempre; en Suave y Cine también tiene arco)
+        import director_sonido_eventos as EV
+        try:
+            frases = EV.narrativa(ctx.get('palabras') or [], None).get('frases') or []
+        except Exception:
+            frases = []
+        out = FR.frasear(out, estilo, frases, dire, max([float(p.get('end') or 0) for p in ctx.get('palabras') or []] or [0.0]) or None,
+                         [e for e in ev if e['tipo'] == 'texto_chico'], numero_estilo(ctx.get('pack')))
+        out = out if con_juego else FR.sin_juego(out)
+    filas = asignar(out, cat, lib, ctx.get('pack'))
     return estilo, filas, cat, lib
 
 
 def preparar(ctx, res=None, al_estado=None, prefs=None):
     """En el hilo de GO: diseña y hornea. Nunca lanza (si algo falla, GO sigue con sus sonidos de siempre)."""
     res = {} if res is None else res
+    import threading
+    listo = EN_CURSO[_clave_video(ctx.get('video'))] = threading.Event()     # v6.14: la PRO espera este diseño para no pisarlo (sonido_motions)
+    listo.filas, listo.dire, listo.tono = None, None, None
     try:
         import director_sonido as D
         import director_sonido_estado as E
+        import sonido_frases as FR
         video = ctx.get('video') or ''
         D.guardar_contexto(ctx)
         t0 = time.time()
@@ -906,13 +1076,15 @@ def preparar(ctx, res=None, al_estado=None, prefs=None):
         import sonido_oido as O                                     # v5.93: el nivel sigue a la voz medida y cae exacto en su cuadro
         fps = fps_de(ctx)
         cama = O.Cama.de_video(video, ctx, E.carpeta_de(video)) if con_voz else None
-        eventos = hornear(filas, cat, lib, E.carpeta_de(video) / 'sfx_biblioteca', con_voz, fps=fps, cama=cama)
-        res['sfx'] = {'eventos': eventos, 'puestos': [{'tipo': f['tipo'], 'segundo': f['segundo'], 'archivo': f['archivo'],
-                                                       'por_que': f['por_que'], 'fuente': 'biblioteca'} for f in filas],
-                      'segundos': round(time.time() - t0, 2)}
+        dire = FR.direccion(ctx, prefs=prefs if prefs is not None else _prefs())
         import sonido_musica as M                                   # v5.48: la música de 02_MUSICA (3 opciones; la 1.ª elegida)
         musica = M.preparar(ctx, filas, lib, E.carpeta_de(video) / 'musica_biblioteca', prefs)
         plan_musica = M.plan(musica)
+        tono = tono_de_la_musica(ctx, plan_musica)                  # v6.14: los sonidos afinados, en el tono de la música que vaya a sonar
+        eventos = hornear(filas, cat, lib, E.carpeta_de(video) / 'sfx_biblioteca', con_voz, fps=fps, cama=cama, dire=dire, tono=tono)
+        res['sfx'] = {'eventos': eventos, 'puestos': [{'tipo': f['tipo'], 'segundo': f['segundo'], 'archivo': f['archivo'],
+                                                       'por_que': f['por_que'], 'fuente': 'biblioteca'} for f in filas],
+                      'segundos': round(time.time() - t0, 2)}
         if plan_musica:
             res['capas'] = {'musica': {'plan': plan_musica}}
         estado = E.cargar(video)
@@ -923,11 +1095,14 @@ def preparar(ctx, res=None, al_estado=None, prefs=None):
                 'bloques': bloques_captions(ctx),
                 'duracion': max([float(p.get('end') or 0) for p in ctx.get('palabras') or []] + [f['segundo'] + 1 for f in filas] + [1.0])}
         estado['sonido_skill'] = {'version': VERSION, 'estilo': estilo, 'pack': ctx.get('pack'), 'biblioteca': str(lib), 'filas': filas, 'con_voz': con_voz,
-                                  'guia': guia, 'fecha': time.strftime('%Y-%m-%d %H:%M:%S'), 'fps': fps}
+                                  'guia': guia, 'fecha': time.strftime('%Y-%m-%d %H:%M:%S'), 'fps': fps, 'direccion': dire, 'tono': list(tono) if tono else None}
         E.guardar(video, estado)
+        listo.filas, listo.dire, listo.tono = [dict(f) for f in filas], dire, tono
         log(f'{len(eventos)} sonidos de la biblioteca · estilo {NOMBRE_ESTILO.get(estilo, estilo)} · '
             + (f"música «{musica['candidatos'][0]['titulo']}»" if plan_musica else 'sin música')
             + (f' · voz {cama.voz:.1f} LUFS (SFX {cama.voz - O.VOZ_REF:+.1f} dB)' if cama is not None and cama.voz is not None else '')
+            + (f" · ambiente {dire['sonido']}{' (triste)' if dire['triste'] else ''}" if dire['sonido'] != 'normal' else '')
+            + (f" · en {NOMBRE_NOTA[tono[0]]} {tono[1]}" if tono else '')
             + f' · {round(time.time() - t0, 2)} s')
     except Exception:
         try:
@@ -936,7 +1111,29 @@ def preparar(ctx, res=None, al_estado=None, prefs=None):
         except Exception:
             pass
         res.pop('sfx', None)
+    finally:
+        listo.set()
     return res
+
+
+EN_CURSO = {}                      # {video: Event} con .filas, .dire y .tono del diseño de ESTE GO (solo en memoria)
+NOMBRE_NOTA = ('do', 'do#', 're', 'mi♭', 'mi', 'fa', 'fa#', 'sol', 'la♭', 'la', 'si♭', 'si')
+
+
+def _clave_video(video):
+    try:
+        return str(Path(str(video or '')).resolve()).lower()
+    except Exception:
+        return str(video or '').lower()
+
+
+def tono_de_la_musica(ctx, plan_musica=None):
+    """La tonalidad de la música que sonará (la de la biblioteca o la de Efectos), o None."""
+    import sonido_fino as FI
+    for e in list(plan_musica or []) + [e for e in ((ctx.get('plan_efectos') or {}).get('eventos') or []) if e.get('tipo') == 'musica']:
+        if e.get('archivo') and Path(str(e['archivo'])).is_file():
+            return FI.tonalidad(e['archivo'])
+    return None
 
 
 def rehacer(video, prefs=None):
@@ -1101,7 +1298,8 @@ def rehornear(video, filas, estado=None):
     con_voz = s.get('con_voz', True)
     ctx = D.cargar_contexto(video)
     cama = O.Cama.de_video(video, ctx, E.carpeta_de(video)) if con_voz and ctx else None
-    eventos = hornear(filas, cat, lib, E.carpeta_de(video) / 'sfx_biblioteca', con_voz, fps=s.get('fps'), cama=cama)
+    eventos = hornear(filas, cat, lib, E.carpeta_de(video) / 'sfx_biblioteca', con_voz, fps=s.get('fps'), cama=cama, dire=s.get('direccion'),
+                      tono=s.get('tono'))
     s['filas'], s['fecha'] = filas, time.strftime('%Y-%m-%d %H:%M:%S')
     estado['sonido_skill'], estado['sfx_plan'], estado['pendiente_resolve'] = s, eventos, True
     try:

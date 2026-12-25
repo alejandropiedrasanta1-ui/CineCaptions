@@ -192,6 +192,50 @@ def leer_marca(ruta=None):
         return None
 
 
+def con_ventana(pid):
+    """¿Ese proceso tiene alguna ventana a la vista? (fuera de Windows, o si no se puede saber: sí)"""
+    if not sys.platform.startswith('win'):
+        return True
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u, hay = ctypes.WinDLL('user32'), []
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def mira(h, _l):
+            d = wintypes.DWORD(0)
+            u.GetWindowThreadProcessId(h, ctypes.byref(d))
+            if d.value == int(pid) and u.IsWindowVisible(h):
+                hay.append(h)
+                return False
+            return True
+        u.EnumWindows(mira, 0)
+        return bool(hay)
+    except Exception:
+        return True
+
+
+def _cerrada_y_viva(pid, info, espera_s=6.0):
+    """v6.14: la copia ya se cerró (al salir borra su marca de sesión) y no tiene ventana, pero su proceso sigue y con él el candado: pasaba en Windows ARM (ver
+    salir_ya) y a quien venga de la 6.13 le puede quedar una así. Si solo está terminando de cerrarse, se la espera."""
+    edad = info.get('edad')
+    if edad is None or edad < 60 or sin_marca() is False or con_ventana(pid):
+        return False
+    fin = time.time() + espera_s
+    while time.time() < fin and info_proceso(pid) is not None:
+        time.sleep(0.25)
+    return not con_ventana(pid)
+
+
+def sin_marca():
+    """True si no hay marca de sesión (la última copia se cerró bien o no llegó a escribirla)."""
+    try:
+        import registro
+        return not os.path.exists(registro.SESION)
+    except Exception:
+        return False
+
+
 def copia_atascada(pid, info=None, marca=None, ahora=None, ejecutable=None):
     """El motivo (texto) si la copia `pid` que tiene el candado está atascada y se puede cerrar; None si no o ante la duda.
     `info`, `marca`, `ahora` y `ejecutable` son para las pruebas (por defecto: el proceso real, la marca de sesión y la hora)."""
@@ -205,7 +249,7 @@ def copia_atascada(pid, info=None, marca=None, ahora=None, ejecutable=None):
     ahora = time.time() if ahora is None else ahora
     marca = leer_marca() if marca is None else marca
     if not marca:
-        return None
+        return 'ya se había cerrado, pero su proceso seguía vivo' if _cerrada_y_viva(pid, info) else None
     hora, estado = marca
     espera = ahora - hora
     edad = info.get('edad')
@@ -214,6 +258,21 @@ def copia_atascada(pid, info=None, marca=None, ahora=None, ejecutable=None):
             and edad is not None and edad + 5 >= espera):
         return f'llevaba {int(espera // 60)} min sin terminar de abrir'
     return None
+
+
+def salir_ya(codigo=0):
+    """Termina ESTE proceso sin pasar por el cierre de las DLL. En Windows ARM (el programa va traducido) os._exit no terminaba 1 de cada 10 veces (GitHub,
+    2026-12-25): sin ventana, pero con el candado de una sola copia, y volver a abrir CineCaptions no hacía nada. No vuelve."""
+    if sys.platform.startswith('win'):
+        try:
+            import ctypes
+            k = ctypes.WinDLL('kernel32')
+            k.GetCurrentProcess.restype = ctypes.c_void_p
+            k.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+            k.TerminateProcess(k.GetCurrentProcess(), codigo)
+        except Exception:
+            pass
+    os._exit(codigo)
 
 
 def terminar(pid, espera_s=3.0):

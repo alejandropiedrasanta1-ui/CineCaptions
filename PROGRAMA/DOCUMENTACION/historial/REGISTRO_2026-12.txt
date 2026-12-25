@@ -1,0 +1,200 @@
+REGISTRO DE CAMBIOS ARCHIVADO · 2026-12 (la entrada más nueva arriba)
+
+2026-12-15 08:02  ·  v6.08  ·  cambio explicado
+    Librerias del programa al dia (pedido del usuario 2026-12-15): PySide6-Essentials/shiboken6 6.12.0->6.12.1, av 19.0.2->19.1.0, pyinstaller-hooks-contrib 2026.10->2026.11 (y pip 26.3.1 en venv315). Todo parche/menor; probado sin pantalla: Qt pinta, av decodifica h264, la ventana abre en Inicio. Driver NVIDIA 621.47, VC++ 14.52 y Windows Update ya estaban al dia; motores auxiliares fijados, no se tocan.
+    modificados (1):
+      ~ 3_compilar/requirements.txt
+
+2026-12-09 15:16  ·  v6.08  ·  (automático)
+    modificados (22):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      … y 10 más
+
+2026-12-09 15:08  ·  v6.07  ·  cambio explicado
+    Informe de errores del 9 dic (14 fallos). Ya cubiertos por lo del 4 dic: GO atascado en sfx (#154/#155) y avisos de disco/IA de texto (#160/#161). Nuevo: 'ValueError: write to closed file' (#167-169): un pedido esperaba el candado de motor_compat._Servidor mientras otro lo cerraba por 180 s sin señal y luego escribia en la tuberia cerrada; ahora el servicio queda marcado cerrado, el pedido lanza _ServicioCerrado y _pedir lo repite una vez con un servicio nuevo. Actualizar sin espacio (#164, Errno 28 a mitad de bajar): actualizaciones._comprobar_espacio pide ~2,5x el instalador + 300 MB antes de bajar y lo dice claro. La telemetria ya no manda como fallo nada que falle solo por disco lleno (Errno 28, 'no cabe en el disco'). Sin tocar: timeline sin abrir (#157/#163, estado del usuario en versiones viejas), Resolve caido (#158/#170, equipos con 0,5-2 GB libres de RAM) y Premiere sin importar el video (#171, sin datos). simular_equipos 169/169. Sin probar en el .exe.
+    modificados (3):
+      ~ 1_codigo/actualizaciones.py
+      ~ 1_codigo/motor_compat.py
+      ~ 1_codigo/telemetria_errores.py
+
+2026-12-04 14:57  ·  v6.07  ·  cambio explicado
+    Informe de errores del 4 dic (27 fallos; casi todos ya arreglados en 6.01-6.07). Vivo en 6.07: GO 'atascado' 3-7 min en el paso sfx en equipos sin NVIDIA y poca RAM: la Edicion PRO llamaba a la IA de texto (titulares, perfil, director de motions, escenas del Estilo 5, revision) aunque GO ya la habia saltado por no caber; ahora ia_texto.cabe_ahora() (la regla de motor_voz.ia_texto_cabe, 60 s de memoria) y van las reglas. Ademas: render de la capa/MP4 y WAV de sonidos con el anterior abierto en Premiere/Resolve (WinError 32 / Errno 13) quedan al lado con otro nombre (archivos_seguros.poner_aunque_este_abierto, nombre_libre); Whisper por lotes CUDA con IndexError al recorrer los segmentos vuelve al proceso normal (worker.py); la telemetria no manda como fallo el disco casi lleno ni 'Al abrir: falta la IA de texto' y junta en uno el mismo error visto desde 3 sitios en 15 s; regla 'El disco esta casi lleno' en registro_ayuda (12 idiomas). simular_equipos 169/169. Sin probar en el .exe.
+    nuevos (2):
+      + 3_compilar/fondo_instalador.jpg
+      + 4_diseno/banner/crear_fondo_instalador.py
+    modificados (26):
+      ~ 1_codigo/archivos_seguros.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_tema5.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/ia_texto.py
+      ~ 1_codigo/kit_neon_mp4.py
+      ~ 1_codigo/licencia.py
+      ~ 1_codigo/motions_completo.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 1_codigo/render_sin_resolve.py
+      ~ 1_codigo/sonido_skill.py
+      ~ 1_codigo/telemetria_errores.py
+      … y 14 más
+
+2026-12-01 10:21  ·  v6.07  ·  (automático)
+    modificados (20):
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
+      … y 8 más
+
+2026-12-01 09:59  ·  v6.06  ·  cambio explicado
+    v6.07 segunda pasada: (1) alineador de palabras en el procesador con la voz 1.7B en la tarjeta (--alineador cpu): pico 6,15→4,44 GB, mismo WER 1,46 % y tiempos idénticos, 4,5x; nivel intermedio antes del 0.6B (3x más errores). (2) descargas.rueda_de_pypi buscaba solo la última versión y nvidia-cublas-cu12 12.9.3.13 no tiene rueda de Windows: Whisper iba por CPU y fallaba en cada arranque; ahora la más nueva que la tenga. (3) el vigía de congelaciones guarda también qué hacían los otros hilos.
+    modificados (5):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/descargas.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/registro.py
+      ~ 2_recursos/motor_qwen/motor_qwen.py
+
+2026-12-01 09:42  ·  v6.06  ·  cambio explicado
+    v6.07 memoria de la IA (usuarios con tarjetas de 3-8 GB y Mac: lento, trabado, Resolve a tirones): la voz se elige por la memoria LIBRE (1.7B si cabe su pico de 6,15 GB; si no 0.6B; si ni ese cabe y sobra RAM, 0.6B en el procesador), la IA de texto se salta en GO si no cabe o no hay NVIDIA, las IA sueltan la tarjeta al empezar a colocar (antes al final), lote 1 en el motor de voz (medido 7,9x→9,1x y 6,8→6,15 GB, mismo WER), voz ligera descargada en tarjetas de <20 GB y descargas sin Xet (con Xet se paraba).
+    modificados (6):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/tareas_instalador.py
+      ~ 2_recursos/motor_qwen/motor_qwen.py
+      ~ 2_recursos/motor_qwen/motor_texto.py
+
+2026-12-01 09:22  ·  v6.06  ·  cambio explicado
+    v6.07 datos reales: el tiempo restante de GO usa el ritmo medido del avance real (voz, IA, render sin Resolve) en vez de la tabla; la onda de Fuente se mide con todo el audio (el muestreo de 2 fragmentos por barra inventaba silencios) y un video sin audio lo dice. Colocar en Resolve sigue con el reloj: los gemelos no informan avance.
+    modificados (12):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/un_clic_ui.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+
+2026-12-15 08:02  ·  v6.08  ·  cambio explicado
+    Librerias del programa al dia (pedido del usuario 2026-12-15): PySide6-Essentials/shiboken6 6.12.0->6.12.1, av 19.0.2->19.1.0, pyinstaller-hooks-contrib 2026.10->2026.11 (y pip 26.3.1 en venv315). Todo parche/menor; probado sin pantalla: Qt pinta, av decodifica h264, la ventana abre en Inicio. Driver NVIDIA 621.47, VC++ 14.52 y Windows Update ya estaban al dia; motores auxiliares fijados, no se tocan.
+    modificados (1):
+      ~ 3_compilar/requirements.txt
+
+2026-12-09 15:16  ·  v6.08  ·  (automático)
+    modificados (22):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      … y 10 más
+
+2026-12-09 15:08  ·  v6.07  ·  cambio explicado
+    Informe de errores del 9 dic (14 fallos). Ya cubiertos por lo del 4 dic: GO atascado en sfx (#154/#155) y avisos de disco/IA de texto (#160/#161). Nuevo: 'ValueError: write to closed file' (#167-169): un pedido esperaba el candado de motor_compat._Servidor mientras otro lo cerraba por 180 s sin señal y luego escribia en la tuberia cerrada; ahora el servicio queda marcado cerrado, el pedido lanza _ServicioCerrado y _pedir lo repite una vez con un servicio nuevo. Actualizar sin espacio (#164, Errno 28 a mitad de bajar): actualizaciones._comprobar_espacio pide ~2,5x el instalador + 300 MB antes de bajar y lo dice claro. La telemetria ya no manda como fallo nada que falle solo por disco lleno (Errno 28, 'no cabe en el disco'). Sin tocar: timeline sin abrir (#157/#163, estado del usuario en versiones viejas), Resolve caido (#158/#170, equipos con 0,5-2 GB libres de RAM) y Premiere sin importar el video (#171, sin datos). simular_equipos 169/169. Sin probar en el .exe.
+    modificados (3):
+      ~ 1_codigo/actualizaciones.py
+      ~ 1_codigo/motor_compat.py
+      ~ 1_codigo/telemetria_errores.py
+
+2026-12-04 14:57  ·  v6.07  ·  cambio explicado
+    Informe de errores del 4 dic (27 fallos; casi todos ya arreglados en 6.01-6.07). Vivo en 6.07: GO 'atascado' 3-7 min en el paso sfx en equipos sin NVIDIA y poca RAM: la Edicion PRO llamaba a la IA de texto (titulares, perfil, director de motions, escenas del Estilo 5, revision) aunque GO ya la habia saltado por no caber; ahora ia_texto.cabe_ahora() (la regla de motor_voz.ia_texto_cabe, 60 s de memoria) y van las reglas. Ademas: render de la capa/MP4 y WAV de sonidos con el anterior abierto en Premiere/Resolve (WinError 32 / Errno 13) quedan al lado con otro nombre (archivos_seguros.poner_aunque_este_abierto, nombre_libre); Whisper por lotes CUDA con IndexError al recorrer los segmentos vuelve al proceso normal (worker.py); la telemetria no manda como fallo el disco casi lleno ni 'Al abrir: falta la IA de texto' y junta en uno el mismo error visto desde 3 sitios en 15 s; regla 'El disco esta casi lleno' en registro_ayuda (12 idiomas). simular_equipos 169/169. Sin probar en el .exe.
+    nuevos (2):
+      + 3_compilar/fondo_instalador.jpg
+      + 4_diseno/banner/crear_fondo_instalador.py
+    modificados (26):
+      ~ 1_codigo/archivos_seguros.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_tema5.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/ia_texto.py
+      ~ 1_codigo/kit_neon_mp4.py
+      ~ 1_codigo/licencia.py
+      ~ 1_codigo/motions_completo.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 1_codigo/render_sin_resolve.py
+      ~ 1_codigo/sonido_skill.py
+      ~ 1_codigo/telemetria_errores.py
+      … y 14 más
+
+2026-12-01 10:21  ·  v6.07  ·  (automático)
+    modificados (20):
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
+      … y 8 más
+
+2026-12-01 09:59  ·  v6.06  ·  cambio explicado
+    v6.07 segunda pasada: (1) alineador de palabras en el procesador con la voz 1.7B en la tarjeta (--alineador cpu): pico 6,15→4,44 GB, mismo WER 1,46 % y tiempos idénticos, 4,5x; nivel intermedio antes del 0.6B (3x más errores). (2) descargas.rueda_de_pypi buscaba solo la última versión y nvidia-cublas-cu12 12.9.3.13 no tiene rueda de Windows: Whisper iba por CPU y fallaba en cada arranque; ahora la más nueva que la tenga. (3) el vigía de congelaciones guarda también qué hacían los otros hilos.
+    modificados (5):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/descargas.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/registro.py
+      ~ 2_recursos/motor_qwen/motor_qwen.py
+
+2026-12-01 09:42  ·  v6.06  ·  cambio explicado
+    v6.07 memoria de la IA (usuarios con tarjetas de 3-8 GB y Mac: lento, trabado, Resolve a tirones): la voz se elige por la memoria LIBRE (1.7B si cabe su pico de 6,15 GB; si no 0.6B; si ni ese cabe y sobra RAM, 0.6B en el procesador), la IA de texto se salta en GO si no cabe o no hay NVIDIA, las IA sueltan la tarjeta al empezar a colocar (antes al final), lote 1 en el motor de voz (medido 7,9x→9,1x y 6,8→6,15 GB, mismo WER), voz ligera descargada en tarjetas de <20 GB y descargas sin Xet (con Xet se paraba).
+    modificados (6):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/tareas_instalador.py
+      ~ 2_recursos/motor_qwen/motor_qwen.py
+      ~ 2_recursos/motor_qwen/motor_texto.py
+
+2026-12-01 09:22  ·  v6.06  ·  cambio explicado
+    v6.07 datos reales: el tiempo restante de GO usa el ritmo medido del avance real (voz, IA, render sin Resolve) en vez de la tabla; la onda de Fuente se mide con todo el audio (el muestreo de 2 fragmentos por barra inventaba silencios) y un video sin audio lo dice. Colocar en Resolve sigue con el reloj: los gemelos no informan avance.
+    modificados (12):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/un_clic_ui.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+

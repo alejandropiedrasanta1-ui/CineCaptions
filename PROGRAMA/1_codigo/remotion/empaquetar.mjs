@@ -32,6 +32,10 @@ for (const [o, d] of [['Caveat.ttf', 'caveat.ttf'], ['SpecialElite-Regular.ttf',
   cpSync(path.join(PRO, 'fuentes_extra', o), path.join(PUBLICO, 'fuentes', d));
 // v5.5.13: el Tema 1 neón (KitNeon.tsx) usa las fuentes del kit «TEMA 1» del usuario: Cond, Thin, Inter variable, Script (Yellowtail), Serif
 cpSync(path.join(PRO, 'kit_neon', 'fuentes'), path.join(PUBLICO, 'fuentes', 'kit'), { recursive: true });
+// v6.14: las letras de los Estilos 2 y 3 en el montaje automático (montaje/pro23.ts): Poppins e Inter (OFL, de 2_recursos/fonts)
+for (const [o, d] of [['Poppins-Light.ttf', 'Poppins-Light.ttf'], ['Poppins-Regular.ttf', 'Poppins-Regular.ttf'], ['Poppins-Bold.ttf', 'Poppins-Bold.ttf'], ['Inter_28pt-Black.ttf', 'Inter-Black.ttf'],
+                      ['Inter-Italic-VariableFont_opsz,wght.ttf', 'Inter-Italic.ttf'],
+                      ['Montserrat-ExtraBold.ttf', 'Montserrat-ExtraBold.ttf'], ['Montserrat-Medium.ttf', 'Montserrat-Medium.ttf']]) cpSync(path.join(RAIZ, '2_recursos', 'fonts', o), path.join(PUBLICO, 'fuentes', 'estilos', d));
 if (existsSync(SALIDA)) rmSync(SALIDA, { recursive: true, force: true });
 const t0 = Date.now();
 const serve = await bundle({ entryPoint: path.join(AQUI, 'src', 'index.ts'), publicDir: PUBLICO, outDir: SALIDA, enableCaching: false,

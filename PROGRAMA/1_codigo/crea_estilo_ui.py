@@ -34,10 +34,14 @@ import fuente_usuario
 import qt_kit as ui
 from qt_kit import BooleanVar, Boton, Desplazable, Dialogo, Enlace, Entrada, Etiqueta, FlujoCapa, Interruptor, caja_h, caja_v
 from qt_kit import QColor
+import vestido
+if vestido.AP is not None:
+    import piel_ui
+PIEL = vestido.PIEL                    # v6.14: quien dibuja las piezas de la apariencia (None con las tres de siempre)
 from i18n import tr
 
 AMARILLO = '#FDE047'
-VERDE = '#34D399'
+VERDE = '#34D399' if vestido.AP is None else '#4589FF'       # (v6.14: con una apariencia que viste, su acento)
 ROJO = '#FB7185'
 AMBAR = ui.AMBAR
 TEXT_MUTED = ui.TEXT_MUTED
@@ -320,9 +324,12 @@ class _Rejilla(_UnToque, QWidget):
     def _pintar(self, p, r, it):
         ident = it['id']
         elegido = ident in self._orden
-        if elegido:                                                         # el halo verde (box-shadow 0 0 0 4px al 16 %)
+        if PIEL is not None:                                                # (v6.14: el póster con el marco de la piel; el marco va al final)
+            fuera = r.adjusted(-6, -6, 6, 6)
+            forma = piel_ui.recorte(fuera)
+        if elegido and PIEL is None:                                        # el halo verde (box-shadow 0 0 0 4px al 16 %)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColorReal(36, 209, 143, 40))
+            p.setBrush(QColor(36, 209, 143, 40))
             p.drawRoundedRect(r.adjusted(-4, -4, 4, 4), 14, 14)
         img = self.imagen(ident)
         p.setPen(Qt.PenStyle.NoPen)
@@ -330,20 +337,32 @@ class _Rejilla(_UnToque, QWidget):
             # la previa como TEXTURA del rectángulo redondeado (setClipPath con escala 1,5 dejaba una costura de rayitas en el borde)
             pincel = QBrush(img)
             t = QTransform()
-            t.translate(r.x(), r.y())
-            t.scale(r.width() / img.width(), r.height() / img.height())
+            if PIEL is not None:                                            # (la previa entera dentro del hueco que deja el marco)
+                b = forma.boundingRect().adjusted(-1, -1, 1, 1)
+                k = max(b.width() / img.width(), b.height() / img.height())
+                t.translate(b.center().x() - img.width() * k / 2, b.center().y() - img.height() * k / 2)
+                t.scale(k, k)
+            else:
+                t.translate(r.x(), r.y())
+                t.scale(r.width() / img.width(), r.height() / img.height())
             pincel.setTransform(t)
             p.setBrush(pincel)
         else:
             p.setBrush(QColorReal('#000000'))
         p.setRenderHint(QPainter.RenderHint.Antialiasing, False)       # (con antialias el relleno dejaba rayitas de 1 px en el borde izquierdo a 1,5)
-        p.drawRoundedRect(r, 10, 10)
+        if PIEL is None:
+            p.drawRoundedRect(r, 10, 10)
+        else:
+            p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            p.drawPath(forma)
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)        # el borde de encima (con antialias) alisa la esquina
         if img is None and self._reprod.get(ident) is None:
             p.setFont(self._f_falta)
             p.setPen(QColor(GRIS))
             p.drawText(r, int(Qt.AlignmentFlag.AlignCenter), self._t_falta)
-        if elegido:
+        if PIEL is not None:
+            piel_ui.marco(p, fuera, elegido, self._hover == ident, abs(hash(ident)) % 97)
+        elif elegido:
             p.setPen(QPen(QColor(VERDE), 2))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 9, 9)
@@ -410,15 +429,15 @@ class _Paso(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         c = QRectF(4, 3, 22, 22)
-        p.setPen(QPen(QColorReal(36, 209, 143, 115), 1))
-        p.setBrush(QColorReal(36, 209, 143, 36))
+        p.setPen(QPen(QColor(36, 209, 143, 115), 1))
+        p.setBrush(QColor(36, 209, 143, 36))
         p.drawEllipse(c)
         p.setFont(self._f_n)
         p.setPen(QColor(VERDE))
         p.drawText(c, int(Qt.AlignmentFlag.AlignCenter), self._n)
         medio = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         p.setFont(self._f_t)
-        p.setPen(QColorReal('#FFFFFF'))
+        p.setPen(QColor('#FFFFFF'))
         tw = QFontMetricsF(self._f_t).horizontalAdvance(self._t)
         p.drawText(QRectF(36, 0, tw + 2, self.height()), medio, self._t)
         p.setFont(self._f_d)
@@ -499,7 +518,7 @@ class _DelegadoLetra(QStyledItemDelegate):
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         if elegida:
             p.setPen(QPen(QColor(VERDE), 1.2))
-            p.setBrush(QColorReal(36, 209, 143, 30))
+            p.setBrush(QColor(36, 209, 143, 30))
             p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), 8, 8)
         elif encima:
             p.setPen(Qt.PenStyle.NoPen)
@@ -518,7 +537,7 @@ class _DelegadoLetra(QStyledItemDelegate):
             p.setFont(self._fuente(familia))
         else:
             p.setFont(self._f_tema)
-        p.setPen(QColor(VERDE) if elegida else QColorReal('#FFFFFF'))
+        p.setPen(QColor(VERDE) if elegida else QColor('#FFFFFF'))
         fm = QFontMetricsF(p.font())
         p.drawText(QRectF(r.x() + 12, r.y(), max(0.0, derecha - r.x() - 12), r.height()), medio,
                    fm.elidedText(texto, Qt.TextElideMode.ElideRight, max(0.0, derecha - r.x() - 12)))
@@ -550,10 +569,10 @@ class _ChipEstilo(_UnToque, QWidget):
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
         p.setPen(QPen(QColor(VERDE) if self._marcado else QColor(BORDE), 1.2 if self._marcado else 1))
-        p.setBrush(QColorReal(36, 209, 143, 30) if self._marcado else QColor(CAMPO))
+        p.setBrush(QColor(36, 209, 143, 30) if self._marcado else QColor(CAMPO))
         p.drawRoundedRect(r, 13.5, 13.5)
         p.setFont(self._f)
-        p.setPen(QColor(VERDE) if self._marcado else QColorReal('#E8F1FF'))
+        p.setPen(QColor(VERDE) if self._marcado else QColor('#E8F1FF'))
         p.drawText(r, int(Qt.AlignmentFlag.AlignCenter), self.estilo)
         p.end()
 
@@ -982,7 +1001,7 @@ class _Previa(QWidget):
         p.setClipPath(camino)
         fondo = QLinearGradient(r.topLeft(), r.bottomLeft())
         for pos, c in ((0.0, '#0C1424'), (0.45, '#05080F'), (1.0, '#000000')):
-            fondo.setColorAt(pos, QColorReal(c))
+            fondo.setColorAt(pos, QColorReal(c) if vestido.AP is None else QColorReal(vestido.ap.mezcla('#1A1B20', '#000000', pos)))
         p.fillRect(r, fondo)
         if self._principales:
             ancho = r.width() * 0.96
@@ -1005,8 +1024,11 @@ class _Previa(QWidget):
                 self._muestra(p, QRectF(r.left() + r.width() * 0.08, cy + alto_p / 2 + 4, r.width() * 0.84, alto_p * 0.62), letra,
                               self._ajustes.get('color_principal'))
         else:
+            import opciones_ui                           # v6.14
+            lado = min(r.width() * 0.72, r.height() * 0.38)
+            opciones_ui.cartel_en(p, self, 'crea_estilo', QRectF(r.center().x() - lado / 2, r.center().y() - lado - 44, lado, lado), viva=True)
             p.setFont(self._f_vacio)
-            p.setPen(QColor(GRIS))
+            p.setPen(QColor(GRIS) if PIEL is None else QColorReal('#B9BFCC'))      # (el lienzo es negro en todas)
             p.drawText(r.adjusted(16, 0, -16, 0), int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap), self._t_vacio)
         p.restore()
         p.setPen(QPen(QColorReal(255, 255, 255, 34), 1))
@@ -1047,13 +1069,16 @@ class _Pestana(_UnToque, QWidget):
         r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
         if self._on:
             p.setPen(QPen(QColor(VERDE), 1.2))
-            p.setBrush(QColorReal(52, 211, 153, 30))
+            p.setBrush(QColor(52, 211, 153, 30))
             color = QColor(VERDE)
         else:
-            p.setPen(QPen(QColorReal('#3A4A66') if self._hover else QColorReal('#243049'), 1))
-            p.setBrush(QColorReal('#101826') if self._hover else QColorReal('#0C1320'))
-            color = QColorReal('#E8F1FF')
-        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+            p.setPen(QPen(ui.vestir('#3A4A66') if self._hover else ui.vestir('#243049'), 1))
+            p.setBrush(ui.vestir('#101826') if self._hover else ui.vestir('#0C1320'))
+            color = QColor('#E8F1FF')
+        if PIEL is not None:
+            color = QColorReal(piel_ui.superficie(p, self.rect(), self, encima=self._hover, elegido=self._on, pieza='chip').color)
+        else:
+            p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
         fm = QFontMetricsF(self._f)
         tw = fm.horizontalAdvance(self._texto)
         ancho_ico = 22
@@ -1185,8 +1210,6 @@ class CreaEstiloDialogo(Dialogo):
         cab, cc = caja_h(espacio=12)
         textos, tv = caja_v(espacio=4)
         tv.addWidget(Etiqueta(tr('Crea tu estilo'), 24, peso='extra', color='#FFFFFF'))
-        tv.addWidget(Etiqueta(tr('Arma tu estilo: un texto base y los textos principales que quieras. El color y la letra los eliges aparte.'), 13,
-                              color='#A9B4C8', envolver=True))
         cc.addWidget(textos, 1)
         self._nombre = Entrada(placeholder=tr('Nombre de tu estilo'), alto=44, tam=14)
         self._nombre.setObjectName('nombreEstilo')
@@ -1196,10 +1219,12 @@ class CreaEstiloDialogo(Dialogo):
         self._nombre.setFixedWidth(232)
         self._nombre.returnPressed.connect(self._crear)
         cc.addWidget(self._nombre, 0, Qt.AlignmentFlag.AlignVCenter)
-        self._b_crear = Boton(tr('Crear mi estilo'), self._crear, tipo='primario', alto=44, ancho=184, tam=14, negrita=True)
+        import opciones_ui
+        self._b_crear = opciones_ui.en_boton(Boton(tr('Crear mi estilo'), self._crear, tipo='primario', alto=44, ancho=196, tam=14, negrita=True), 'crea_estilo', 26)
         self._b_crear.setFixedWidth(184)
         self._b_crear.setObjectName('crearEstilo')                  # (pastilla verde, como lo elegido en las tarjetas)
-        self._b_crear.setStyleSheet(_hoja('QPushButton#crearEstilo { background-color: #34D399; color: #03140D; border: none; border-radius: 22px; } '
+        if vestido.AP is None:                                      # (v6.14: con una apariencia que viste, el botón principal de siempre)
+            self._b_crear.setStyleSheet(_hoja('QPushButton#crearEstilo { background-color: #34D399; color: #03140D; border: none; border-radius: 22px; } '
                                           'QPushButton#crearEstilo:hover { background-color: #4ADEA9; } '
                                           'QPushButton#crearEstilo:disabled { background-color: #13231F; color: #4E6B62; }'))
         cc.addWidget(self._b_crear, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -1212,20 +1237,20 @@ class CreaEstiloDialogo(Dialogo):
         cv = QVBoxLayout(contenido)
         cv.setContentsMargins(0, 0, 8, 0)
         cv.setSpacing(0)
-        cv.addWidget(_Paso(1, tr('Texto base'), tr('las palabras normales de arriba y abajo · elige uno (o ninguno: cada estilo con el suyo)')))
+        cv.addWidget(_Paso(1, tr('Texto base'), tr('elige uno o ninguno')))
         cv.addSpacing(10)
         bases = [{'id': b['id'], 'texto': MP.nombre_crea(b), 'efecto': ''} for b in MP.BASES_CREA]
         self._rej_base = _Rejilla(bases, 6, False, self._tocar_base, ancho_min=118)
         cv.addWidget(self._rej_base)
         cv.addSpacing(22)
-        cv.addWidget(_Paso(2, tr('Textos principales'), tr('la palabra con efecto · elige los que quieras: se turnan frase a frase')))
+        cv.addWidget(_Paso(2, tr('Textos principales'), tr('elige varios')))
         cv.addSpacing(10)
         principales = [{'id': q['id'], 'texto': tr('Estilo {n}', n=q['tema']), 'efecto': tr(q['efecto'])} for q in MP.PRINCIPALES_CREA]
         self._rej_prin = _Rejilla(principales, 5, True, self._tocar_principal, ancho_min=150)
         cv.addWidget(self._rej_prin)
         cv.addSpacing(16)
         self._emocion = BooleanVar(False)                  # v6.13 (plan C14)
-        self._emocion_sw = Interruptor(tr('Elegir el estilo por la emoción de cada frase (preguntas, alegría, alertas, cifras…)'), self._emocion, None, tam=13)
+        self._emocion_sw = Interruptor(tr('Estilo según la emoción'), self._emocion, None, tam=13)
         self._emocion_sw.setVisible(False)                 # (con un solo texto principal no hay entre qué elegir)
         cv.addWidget(self._emocion_sw)
         cv.addStretch(1)
@@ -1520,6 +1545,9 @@ class CreaEstiloDialogo(Dialogo):
         self._resumir()
         if ok:
             self.cerrar()
+            if PIEL is not None and self.parentWidget() is not None:
+                import momentos
+                momentos.logrado(self.parentWidget().window())           # (v6.14: el estilo nuevo se celebra en la ventana del programa)
 
     # ------------------------------------------------------------------ cerrar
     def hideEvent(self, e):

@@ -4,9 +4,11 @@
 El usuario («mejora esto, dame propuestas» → eligió la C): en vez de la lista larga de píldoras (activar, 7 «Estilo de video», 3 «Persona», 3
 «Animación», «Otra combinación»), un panel con «Edición PRO» y su interruptor arriba y una fila por ajuste:
 
-    Tipo de video          [Automático ⌄]        (un ui.Menu con edicion_pro.NOMBRES_GENERO)
-    Persona                [Recorte con IA ⌄]    (IA local · Magic Mask —solo con Studio— · sin recortar)
-    Animación              [Sobria | Media | Espectáculo]
+    Tipo de video          [Automático ⌄]        (un ui.Menu con edicion_pro.NOMBRES_GENERO, cada uno con su dibujo)
+    [Recorte con IA | Recorte fino | Magic Mask | Sin recortar]  (v6.14: mosaico, se ve lo que hace cada una; Magic Mask solo con Studio;
+                                                                    Recorte fino —SAM 2.1— solo si el equipo puede: recorte_sam.se_ofrece)
+    [Sobria | Media | Espectáculo]                (v6.14: mosaico: la misma palabra entrando con más y más energía)
+    y arriba, un cartel (carteles.py): tu video montado con todo lo elegido, que se rehace con cada cambio
     Colores y tipografías  [Otra combinación]    (debajo, «Combinación N»)
 
     abrir(padre, leer, poner, alternar, studio, ancla=None) -> PanelPro (ya visible)
@@ -19,12 +21,18 @@ from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QPropertyAnimation, QR
 from PySide6.QtGui import QColor, QFontMetricsF, QPainter, QPen
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+import movimiento as mov
 import qt_kit as ui
 import menu_estilo_ui as ME
 from i18n import tr
+import motions_opciones as mo
+import opciones_ui
+import vestido
+if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
+    QColor = ui.QColor
 
 ANCHO = 400                     # el panel (sin la sombra)
-ALTO_FILA = 52
+ALTO_FILA = 56
 MAX_VALOR = 190                 # lo más ancho que puede ser el valor de una lista («Inmobiliaria / venta de casas» se recorta con …)
 DENSIDADES = ('sobria', 'media', 'espectaculo')
 
@@ -39,40 +47,20 @@ def _tras_dos_puntos(texto):
     return t[:1].upper() + t[1:]
 
 
+def _fino():
+    try:
+        import recorte_sam
+        return recorte_sam.se_ofrece()
+    except Exception:
+        return False
+
+
 def _persona():
     """[(clave, corto, largo)] del recorte de la persona."""
     return [('auto', tr('Recorte con IA'), _tras_dos_puntos(tr('Persona: recorte con IA local (recomendado)'))),
+            ('fino', tr('Recorte fino'), tr('Recorte fino')),
             ('magic', 'Magic Mask', _tras_dos_puntos(tr('Persona: Magic Mask de Resolve Studio (más pesado)'))),
             ('no', _tras_dos_puntos(tr('Persona: sin recortar')), _tras_dos_puntos(tr('Persona: sin recortar')))]
-
-
-class Icono(QWidget):
-    """Un icono Phosphor dentro de una cajita redondeada (la corona dorada de arriba y los de cada fila)."""
-    def __init__(self, nombre, caja=30, tam=16, color=None, fondo=None, borde=None, padre=None):
-        super().__init__(padre)
-        self._nombre, self._tam = nombre, int(tam)
-        self._color, self._fondo, self._borde = color, fondo, borde
-        self._pm = {}
-        self.setFixedSize(int(caja), int(caja))
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(0.5, 0.5, self.width() - 1.0, self.height() - 1.0)
-        p.setPen(QPen(self._borde, 1.0) if self._borde is not None else Qt.PenStyle.NoPen)
-        p.setBrush(self._fondo if self._fondo is not None else QColor(255, 255, 255, 13))
-        rad = 12.0 if self.width() >= 36 else 9.0
-        p.drawRoundedRect(r, rad, rad)
-        color = QColor(self._color) if self._color is not None else QColor('#9FB0C9')
-        dpr = self.devicePixelRatioF()
-        clave = (color.name(), round(dpr, 2))
-        if clave not in self._pm:
-            ic = ui.icono_linea(self._nombre, color.name())
-            self._pm[clave] = ic.pixmap(QSize(self._tam, self._tam), dpr) if ic is not None else None
-        pm = self._pm[clave]
-        if pm is not None and not pm.isNull():
-            p.drawPixmap(int((self.width() - self._tam) / 2), int((self.height() - self._tam) / 2), pm)
-        p.end()
 
 
 class BotonValor(QAbstractButton):
@@ -138,7 +126,7 @@ class BotonValor(QAbstractButton):
 
 
 class Fila(QWidget):
-    """Icono · nombre (y un texto pequeño debajo, si hay) · el control a la derecha; con la línea de abajo salvo la última."""
+    """Su dibujo (v6.14: se mueve al señalar la fila) · nombre (y un texto pequeño debajo, si hay) · el control a la derecha; con la línea de abajo salvo la última."""
     def __init__(self, icono, nombre, control, linea=True, padre=None):
         super().__init__(padre)
         self._linea = bool(linea)
@@ -146,7 +134,8 @@ class Fila(QWidget):
         capa = QHBoxLayout(self)
         capa.setContentsMargins(0, 0, 0, 0)
         capa.setSpacing(12)
-        capa.addWidget(Icono(icono))
+        self.dibujo = opciones_ui.MotionOpcion(icono, 42, caja=True).vigila(self)
+        capa.addWidget(self.dibujo)
         textos = QVBoxLayout()
         textos.setContentsMargins(0, 0, 0, 0)
         textos.setSpacing(1)
@@ -191,53 +180,47 @@ class PanelPro(QWidget):
         capa.setContentsMargins(S + 16, S + 16, S + 16, S + 8)
         capa.setSpacing(0)
         # cabecera: la corona, «Edición PRO» + qué hace, el interruptor
-        cab = QHBoxLayout()
-        cab.setContentsMargins(0, 0, 0, 14)
+        cabecera = QWidget()
+        cab = QHBoxLayout(cabecera)
+        cab.setContentsMargins(0, 0, 0, 12)
         cab.setSpacing(12)
-        ambar = QColor(ui.AMBAR)
-        fondo, borde = QColor(ambar), QColor(ambar)
-        fondo.setAlpha(33)
-        borde.setAlpha(90)
-        cab.addWidget(Icono('ph.crown', caja=38, tam=20, color=ambar, fondo=fondo, borde=borde))
         tit = QVBoxLayout()
         tit.setContentsMargins(0, 0, 0, 0)
         tit.setSpacing(2)
         t = QLabel(tr('Edición PRO'))
         t.setFont(ui.fuente(16, peso='negrita'))
         t.setStyleSheet(f'color: {QColor(ui.TEXT_COLOR).name()}; background: transparent;')
-        s = QLabel(tr('Intro, gancho y motion graphics'))
-        s.setFont(ui.fuente(12))
-        s.setStyleSheet(f'color: {QColor(ui.TEXT_MUTED).name()}; background: transparent;')
         tit.addWidget(t)
-        tit.addWidget(s)
         cab.addLayout(tit, 1)
         self.interruptor = ui.Interruptor('', comando=self._al_interruptor)
         cab.addWidget(self.interruptor, 0, Qt.AlignmentFlag.AlignVCenter)
-        capa.addLayout(cab)
-        linea = QWidget()
-        linea.setFixedHeight(1)
-        linea.setStyleSheet(f'background: {QColor(ui.BORDER_COLOR).name()};')
-        capa.addWidget(linea)
+        capa.addWidget(cabecera)
+        self.cartel = opciones_ui.Cartel('pro', alto=156).vigila(self)      # v6.14: tu video montado con lo elegido debajo; cada cambio se ve al momento
+        capa.addWidget(self.cartel)
         # las filas
         self.b_tipo = BotonValor('', acento=True)
         self.b_tipo.clicked.connect(self._lista_tipo)
-        self.b_persona = BotonValor('')
-        self.b_persona.clicked.connect(self._lista_persona)
-        self._etq_dens = [_tras_dos_puntos(tr(n)) for n in ('Animación: sobria', 'Animación: media', 'Animación: espectáculo')]
-        self.seg = ui.Segmentado(self._etq_dens, comando=self._al_densidad, alto=32, tam=12.5)
+        etq_dens = [_tras_dos_puntos(tr(n)) for n in ('Animación: sobria', 'Animación: media', 'Animación: espectáculo')]
+        quien = [(c, corto, mo.PERSONA[c]) for c, corto, _l in _persona() if (c != 'magic' or self._studio) and (c != 'fino' or _fino())]
+        self.m_persona = opciones_ui.Mosaico(quien, lado=50, columnas=2 if len(quien) > 3 else 0)      # (cuatro en una fila cortan «Recorte con IA»)
+        self.m_persona.setAccessibleName(tr('Persona'))
+        self.m_persona.elegida.connect(lambda c: self._guardar('pro_mascara', c))
+        self.m_dens = opciones_ui.Mosaico([(c, n, mo.DENSIDAD[c]) for c, n in zip(DENSIDADES, etq_dens)], lado=50)
+        self.m_dens.setAccessibleName(tr('Animación'))
+        self.m_dens.elegida.connect(lambda c: self._guardar('pro_densidad', c))
         self.b_var = BotonValor(tr('Otra combinación'), lista=False)
         self.b_var.clicked.connect(self._otra)
-        self.f_tipo = Fila('ph.video-camera', tr('Tipo de video'), self.b_tipo)
-        self.f_persona = Fila('ph.user-focus', tr('Persona'), self.b_persona)
-        self.f_anim = Fila('ph.lightning', tr('Animación'), self.seg)
-        self.f_var = Fila('ph.shuffle', tr('Colores y tipografías'), self.b_var, linea=False)
-        for f in (self.f_tipo, self.f_persona, self.f_anim, self.f_var):
+        self.f_tipo = Fila('gen_auto', tr('Tipo de video'), self.b_tipo, linea=False)
+        self.f_var = Fila('otra_combinacion', tr('Colores y tipografías'), self.b_var, linea=False)
+        capa.addSpacing(6)
+        for f in (self.f_tipo, self.m_persona, self.m_dens, self.f_var):
             capa.addWidget(f)
+            capa.addSpacing(6)
         self._refrescar(animar=False)
         self.setFixedWidth(ANCHO + 2 * S)
         self.adjustSize()
         self._a = QPropertyAnimation(self, b'windowOpacity', self)
-        self._a.setDuration(150)
+        self._a.setDuration(mov.CAMBIA)
         self._a.setStartValue(0.0)
         self._a.setEndValue(1.0)
         self._a.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -264,14 +247,16 @@ class PanelPro(QWidget):
                 self.interruptor.update()
         genero = op.get('pro_genero', 'auto')
         self.b_tipo.poner(tr(dict(self._generos).get(genero, dict(self._generos).get('auto', ''))))
+        self.f_tipo.dibujo.poner(mo.GENERO.get(genero, 'gen_auto'), animar=animar)
         masc = str(op.get('pro_mascara', 'auto') or 'auto')
         masc = 'auto' if masc == 'ia' else masc
-        self.b_persona.poner(next((corto for c, corto, _l in _persona() if c == masc), _persona()[0][1]))
+        self.m_persona.poner(masc if masc in mo.PERSONA else 'auto', animar=animar)
         dens = op.get('pro_densidad', 'media')
-        self.seg.set(self._etq_dens[DENSIDADES.index(dens)] if dens in DENSIDADES else self._etq_dens[1])
+        self.m_dens.poner(dens if dens in DENSIDADES else 'media', animar=animar)
         self._var = int(op.get('pro_variacion') or 0)
         self.f_var.poner_sub(tr('Combinación {n}', n=self._var + 1))
-        for b in (self.b_tipo, self.b_persona, self.b_var):
+        self.cartel.poner(animar=animar, encendido=activa, genero=genero, persona=masc, densidad=dens if dens in DENSIDADES else 'media', variacion=self._var)
+        for b in (self.b_tipo, self.b_var):
             b.adjustSize()
 
     def _guardar(self, clave, valor):
@@ -288,33 +273,23 @@ class PanelPro(QWidget):
         except Exception:
             pass
         self._refrescar()
+        if self.interruptor.isChecked():
+            opciones_ui.golpe_en(self.interruptor, None, 90)
 
     def _lista(self, boton, opciones, actual):
         """Abre un ui.Menu (las píldoras de siempre) debajo del botón; `opciones` = [(clave, texto)]."""
         menu = ui.Menu(self)
         for clave, texto in opciones:
-            menu.agregar(('✓  ' if clave == actual else '      ') + texto, lambda c=clave, b=boton: self._elegido(b, c))
+            opciones_ui.agregar(menu, mo.GENERO.get(clave), texto, lambda c=clave: self._guardar('pro_genero', c), elegida=clave == actual)
         menu.mostrar(boton.mapToGlobal(QPoint(0, boton.height() + 6)), ancla=boton)     # (v5.84: pulsar otra vez el botón la cierra)
-
-    def _elegido(self, boton, clave):
-        self._guardar('pro_genero' if boton is self.b_tipo else 'pro_mascara', clave)
 
     def _lista_tipo(self):
         op, _a = self._estado()
         self._lista(self.b_tipo, [(c, tr(n)) for c, n in self._generos], op.get('pro_genero', 'auto'))
 
-    def _lista_persona(self):
-        op, _a = self._estado()
-        masc = str(op.get('pro_mascara', 'auto') or 'auto')
-        masc = 'auto' if masc == 'ia' else masc
-        self._lista(self.b_persona, [(c, largo) for c, _corto, largo in _persona() if c != 'magic' or self._studio], masc)
-
-    def _al_densidad(self, etiqueta):
-        if etiqueta in self._etq_dens:
-            self._guardar('pro_densidad', DENSIDADES[self._etq_dens.index(etiqueta)])
-
     def _otra(self):
         self._guardar('pro_variacion', self._var + 1)
+        self.f_var.dibujo.vuelta()                      # (las cartas se barajan)
 
     # -- ventana -----------------------------------------------------------------------------------------------------------------------------
     def mostrar(self, ancla=None):

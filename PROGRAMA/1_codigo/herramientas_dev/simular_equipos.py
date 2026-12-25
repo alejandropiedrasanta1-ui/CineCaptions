@@ -538,7 +538,8 @@ def ia_vuelve_tras_un_fallo():
         except RuntimeError:
             pass
         ia_texto.analizar(PAL)
-        esperar(ia_texto._FALLOS['n'] == 0 and ia_texto.activa(), str(ia_texto._FALLOS))
+        with parches((ia_texto, 'disponible', lambda: True)):          # (en una máquina sin la IA instalada, como las de GitHub, fallaba siempre)
+            esperar(ia_texto._FALLOS['n'] == 0 and ia_texto.activa(), str(ia_texto._FALLOS))
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------
@@ -5426,7 +5427,11 @@ def tres_dias_de_prueba_y_luego_la_licencia():
             ahora(t0 + 2.8 * dia)
             esperar(P.estado()['usada'] and abs(P.estado()['quedan_s'] - 0.2 * dia) < 60, 'borrar la otra copia la reinicia')
             ahora(t0 + 0.5 * dia)                              # atrasa el reloj
-            esperar(P.estado()['quedan_s'] < 0.21 * dia, f'atrasar el reloj da días: {P.estado()}')
+            esperar(not licencia.vigente() and P.estado()['reloj'], f'atrasar el reloj a una hora intermedia la alarga: {P.estado()}')
+            ahora(t0 + 2.8 * dia - 1800)                       # media hora de diferencia: normal
+            esperar(licencia.vigente(), 'un ajuste pequeño del reloj la corta')
+            ahora(t0 + 2.85 * dia)
+            esperar(licencia.vigente() and P.estado()['quedan_s'] < 0.16 * dia, 'con la fecha buena no sigue donde estaba')
             ahora(t0 - 5 * dia)
             esperar(not licencia.vigente() and P.estado()['reloj'], 'con la fecha antes de empezar sigue abierta')
             # el final
@@ -5659,7 +5664,7 @@ def las_tiras_de_remotion_devuelven_los_mismos_clips():
         for z in tira['trozos']:
             with av.open(z['salida'], 'w') as o:
                 s = o.add_stream('prores_ks', rate=30, options={'profile': '4444'})
-                s.width, s.height, s.pix_fmt = 64, 64, 'yuva444p10le'
+                s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = 64, 64, 'yuva444p10le'
                 for k in range(z['desde'], z['hasta'] + 1):
                     x = np.full((64, 64, 4), 128, np.uint8)
                     x[..., :3] = k * 2
@@ -5676,6 +5681,1774 @@ def las_tiras_de_remotion_devuelven_los_mismos_clips():
                 esperar(st.codec_context.pix_fmt.startswith('yuva444') and len(f) == n and all(abs(int(x[0]) - (desde + i) * 2) <= 3 and abs(int(x[3]) - 128) <= 3 for i, x in enumerate(f)), f'{salida}: {len(f)} {f[:2]}')
     finally:
         shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Estilos')
+def estilos_a_7_palabras_por_segundo_sin_retraso():
+    """v6.14: a ~7 palabras por segundo el retraso se sumaba bloque tras bloque (Estilo 3: 4,3 s tarde; 7: 2,5 s; 5, 8 y 9: 1,2 s). Ningún bloque entra
+    más de 0,45 s después de su primera palabra, y el corte seco del Estilo 7 no deja su bloque encima del siguiente (sin_cola)."""
+    import linea_planificador as LP
+    texto = ('Mira lo que pasa cuando grabas todos los días sin parar y publicas cada video a la misma hora porque la gente te empieza a buscar y entonces '
+             'vendes mucho más sin gastar ni un solo quetzal en anuncios de verdad y si además le pones subtítulos bonitos la gente se queda hasta el final')
+    pal, t = [], 0.3
+    for w in texto.split():
+        d = 0.0265 * max(2, len(w)) + 0.022
+        pal.append({'word': w, 'start': round(t, 3), 'end': round(t + d * 0.92, 3)})
+        t += d
+    malas = []
+    for n, modulo, extra in ((3, 'linea', {}), (5, 'tipo', {}), (7, 'linea', {'perfil': LP.ROJO}), (8, 'ambar', {}), (9, 'editorial', {})):
+        cues = __import__(modulo + '_planificador').planificar(pal, idioma='es', fin_video=t + 1.0, **extra)['cues']
+        dichas, peor = 0, 0.0
+        for c in cues:
+            peor = max(peor, c['start'] - pal[dichas]['start'])
+            dichas += sum(len(str(r.get('texto') or '').split()) for r in c['runs'] if not r.get('exacto'))
+        if peor > 0.45 or dichas != len(pal):
+            malas.append(f'Estilo {n}: {peor:.2f} s tarde, {dichas} de {len(pal)} palabras')
+        if n == 7 and not all(r.get('sin_cola') or r.get('exacto') for c in cues for r in c['runs']):
+            malas.append('Estilo 7: la blanca lleva cola y pisa el bloque siguiente')
+    esperar(not malas, ' | '.join(malas))
+
+
+@caso('Estilos')
+def estilo5_no_pierde_la_enie_ni_las_tildes():
+    """v6.14: la serif de encima tapaba la virgulilla y las tildes de la palabra grande («NIÑOS» se leía «NINOS»). Su línea de base queda por encima de
+    ellas; sin tildes debajo sigue mordiendo a la grande como siempre."""
+    import tipo_planificador as TP
+    import viral_captions as VC
+    f = VC._fuente(TP.GRANDE, 100)
+    for arriba, grande, letra in (('para todos los', 'NIÑOS', 'Ñ'), ('es muy', 'FÁCIL', 'Á'), ('el secreto para', 'VENDER', '')):
+        s, g = TP.maquetar([(arriba, 's'), (grande, 'g')], 1080, 1920)
+        em = g['cap'] / TP.CAP[TP.GRANDE]
+        base_serif, techo = s['arriba'] + s['cap'], g['abajo'] - em * (-f.getbbox(letra, anchor='ls')[1] / 100.0 if letra else TP.CAP[TP.GRANDE])
+        if letra:
+            esperar(base_serif <= techo + 2, f'«{arriba}» baja {base_serif - techo:.0f} px dentro de la «{letra}» de {grande}')
+        else:
+            esperar(base_serif > techo + 5, f'la serif ya no muerde a {grande}')
+
+
+@caso('Estilos')
+def estilos_4_8_y_9_en_horizontal_como_el_mp4():
+    """v6.14: en un timeline 16:9 de Resolve salían a 1/2,4 del tamaño del MP4 (el 8, a 22 px de letra en 1080p: no se leía)."""
+    import ambar_planificador, editorial_planificador, pila_planificador
+    import render_sin_resolve as RSR
+    pal, s = _dicho('Hoy vendemos autos'), RSR.encaje(1920, 1080)[0]
+    for n, plan in ((4, pila_planificador), (8, ambar_planificador), (9, editorial_planificador)):
+        def letra(ancho, alto):
+            return max(r['size'] for c in plan.planificar(pal, idioma='es', ancho_tl=ancho, alto_tl=alto)['cues'] for r in c['runs']) * ancho
+        esperar(0.85 < letra(1920, 1080) / (letra(1080, 1920) * s) < 1.2, f'Estilo {n}: {letra(1920, 1080) / (letra(1080, 1920) * s):.2f} veces la letra del MP4')
+
+
+@caso('Estilos')
+def otro_alfabeto_lleva_letra_suplente():
+    """v6.14: en ruso las letras de los Estilos 1, 2, 3, 5, 6, 7 y 9 no tienen esos signos y el MP4 enseñaba cuadritos. Con texto latino, la de siempre."""
+    import fuentes_sistema as FS
+    try:
+        FS.fijar_alfabeto('Hoy, ¿qué tal el jalapeño?')
+        esperar(FS.ALFABETO == '' and 'anton' in str(FS.ruta_de_fuente('Anton', 'Regular')).lower(), 'cambió la letra de un texto en español')
+        FS.fijar_alfabeto('Сегодня я покажу вам секрет')
+        for par in (('Anton', 'Regular'), ('Barlow Semi Condensed', 'Bold'), ('DM Serif Text', 'Italic'), ('Poppins', 'Light')):
+            codigos = FS._codigos_de_cmap(FS.ruta_de_fuente(*par)) or ()
+            esperar(all(ord(c) in codigos for c in 'СегодняПОКАЖУ'), f'{par[0]}: cuadritos en ruso')
+    finally:
+        FS.fijar_alfabeto('')
+
+
+@caso('Estilos')
+def estilo2_el_remate_tras_una_linea_corta_no_encoge():
+    """v6.14: la pastilla (Amro 3) no tiene su ancho medido, así que su mínimo era 0 y «y / Listo» salía a la quinta parte (zoom 0,18). Y en el MP4 es la
+    pastilla dorada de Resolve, con su texto tal cual, no «LISTO» naranja."""
+    import guion_captions as GC
+    import guion_editor
+    import render_temas as RT
+    pal = _dicho('Hoy te enseño el secreto para vender más autos en Guatemala. Es muy fácil: primero grabas el video, después publicas, y listo.')
+    cues = guion_editor.planear([dict(w) for w in pal], None, 'Referencia', ancla='medio', fin_video=pal[-1]['end'] + 1, idioma='es', automatico=True)['cues']
+    pastillas = [r for c in cues for r in c['runs'] if r.get('rol') == 'main' and r.get('estilo') == 3]
+    ancho = GC.construir_cues([{'t0': 0, 't1': 1, 'estilo': 3, 'lineas': [('M', [('Listo', 0.0, 3)], 0.5, 0.5, GC.ancho_aprox('Listo', 3) / 1080.0)]}])[0]['runs'][0]
+    esperar(pastillas, 'la frase ya no lleva pastilla: cambiar la del caso')
+    esperar(all(float(r.get('zoom') or 1.0) > 0.85 for r in pastillas + [ancho] if len(r['texto']) <= 6), f'encogida: {pastillas}')
+    sp = RT._elemento_guion({'pack': 'Referencia'}, {'estilo': 3}, dict(ancho, rol='main', estilo=3), 1.0)[0]
+    esperar(sp.espec['txt'] == 'Listo' and sp.espec['caja'] and sp.espec['em'] > 100, f'sin su pastilla: {sp.espec["txt"]} {sp.espec["em"]:.0f} px')
+
+
+@caso('Estilos')
+def los_9_estilos_en_cuadrado_4_5_y_horizontal():
+    """v6.14: en un timeline cuadrado de Resolve los 9 estilos caían al «diseño de siempre», y en 16:9 los 1, 2, 5 y 6. Con las funciones de verdad de la
+    app: cada uno escribe SUS bloques, dentro del cuadro, sin las piezas que solo valen en 9:16, y queda anotado en el Registro. En vertical, igual."""
+    from unittest import mock
+    import kinetic_captions as KC
+    import plantillas
+    M, casa, notas = principal(), pathlib.Path(tempfile.mkdtemp(prefix='cc_formato_')), []
+    pal = _dicho('Mañana vendimos $1,250,000 dólares nuevos. Es muy fácil: después publicas el video, y listo.')
+
+    def generar(pack, ancho, alto):
+        app = mock.MagicMock(_go_sin_resolve=False, _un_clic=True, _ancho_timeline=ancho, _alto_timeline=alto, _kitneon=None)
+        app._formato_forzado.return_value, app._fin_video.return_value, app._emojis_permitidos.return_value = None, pal[-1]['end'] + 1, False
+        app._formato_en_juego.return_value = plantillas.formato_de(ancho, alto)
+        app._offset_frames.return_value, app._con_pack_personalizado.side_effect = 0, lambda _p, pista: pista
+        app._encajar_en_el_timeline.side_effect = lambda *a: M.SubtitleApp._encajar_en_el_timeline(app, *a)
+        p = plantillas.buscar_pack(pack)
+        quien = M.SubtitleApp._generar_con_guion if pack in ('Referencia', 'Tema6') else M.SubtitleApp._generar_con_kinetic
+        hecho = quien(app, p, [dict(w) for w in pal], None, {}, 'prueba', 'es', lambda *_a: None)
+        esperar(hecho, f'{pack} en {ancho}×{alto}: el diseño de siempre')
+        return json.loads(pathlib.Path(hecho[1]['data_path']).read_text(encoding='utf-8'))['cues']
+    try:
+        cambiadas = ''
+        with parches((M.st, 'SHARED_FOLDER', casa), (M.registro, 'info', lambda t, *_a, **_k: notas.append(t)), (sys, 'stdout', io.StringIO())):
+            for pack in ('Kinetic', 'Referencia', 'VIRAL', 'Tema4', 'Tema5', 'Tema6', 'Tema7', 'Tema8', 'Tema9'):
+                encaja = pack in ('Kinetic', 'Referencia', 'Tema5', 'Tema6')
+                notas.clear()
+                if pack == 'Tema5':
+                    generar(pack, 1080, 1920)
+                    esperar(not notas, f'{pack}: tocó el vertical')
+                for ancho, alto in ((1080, 1080), (1920, 1080)) + (((1080, 1350),) if pack == 'Referencia' else ()) if encaja else ((1080, 1080),):
+                    notas.clear()
+                    cues = generar(pack, ancho, alto)
+                    esperar(len(notas) == (1 if encaja else 0), f'{pack} en {ancho}×{alto}: {len(notas)} notas en el Registro')
+                    cambiadas += ''.join(notas)
+                    for r in (r for c in cues for r in c['runs']):
+                        k = str(r.get('k') or '')
+                        esperar(0.02 < r['x'] < 0.98 and 0.05 < r['y'] < 0.98, f'{pack} en {ancho}×{alto}: «{r.get("texto")}» en {r["x"]:.2f}, {r["y"]:.2f}')
+                        esperar(not k.startswith('k tape') and r.get('estilo') not in (3, 6, 7, 8), f'{pack} en {ancho}×{alto}: pieza solo vertical ({k or r.get("estilo")})')
+                        if k.startswith('k hero') and ancho == 1920:
+                            letra = r['size'] * KC.K_PX * ancho / 1080.0
+                            esperar(60 < letra < 420, f'Estilo 1 horizontal: letra de {letra:.0f} px')
+                    for c in cues:
+                        esperar(not isinstance(c.get('caja'), list) or len(c['caja']) != 2 or 0.0 <= c['caja'][0] < c['caja'][1] <= 1.0, f'{pack}: caja {c.get("caja")}')
+        esperar('pegatinas' in cambiadas and 'remates' in cambiadas, 'la frase ya no lleva pegatina o remate: cambiar la del caso')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Premiere')
+def premiere_estilo5_la_serif_se_lee_sobre_la_grande():
+    """v6.14: la serif blanca iba sin el hueco que hacen Resolve y el MP4, y además debajo de la grande (el orden de la lista es el de apilado)."""
+    import premiere_textos as PT
+    linea = {'par': ('DM Serif Text', 'Italic'), 'em': 90.0, 'rx': 0.0, 'ry': 0.0, 't': 0.0, 'ancho': 300.0, 'pasos': []}
+    capa = {'x': 0, 'y': 0, 't0': 0.0, 't1': 1.0, 'tipo_lineas': [dict(linea, txt='más autos en', grande=False), dict(linea, txt='GUATEMALA', grande=True)]}
+    with parches((PT, 'fuente_de', lambda par: ('x.ttf', 'X'))):
+        abajo, encima = PT._lineas_tipo(capa, set(), 1080)
+    esperar(abajo['texto'] == 'GUATEMALA' and not abajo['contorno'] and encima['contorno'] > 2, f'{abajo["texto"]} · contorno {encima["contorno"]}')
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------
+# v6.14: la Edición PRO fuera de Resolve (edicion_pro_fuera): Premiere Pro y el MP4 de «Video sin editores». Sin Chrome: los clips son de mentira
+# ---------------------------------------------------------------------------------------------------------------------------------------
+@contextlib.contextmanager
+def _pro_de_mentira(con_clips=True):
+    """Un video de 3 s (108×192, gris), un caption, una píldora, un emoji y Motions completo, con `aplicar` REAL y Remotion, los sonidos y la IA de mentira.
+    Da (casa, video, cues, preparar, avisos): preparar(**opciones del plan) → edicion_pro_fuera.preparar."""
+    import av
+    import numpy as np
+    import edicion_pro as EP
+    import edicion_pro_fuera as FU
+    import edicion_pro_remotion as RM
+    import edicion_pro_sonido as PS
+    import edicion_pro_persona as PE
+    import edicion_pro_temas as TM
+    import motions_completo as MCO
+    import vigilante_pro as VG
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_pro_'))
+
+    def video(ruta, n, color, alfa=False, audio=False):
+        with av.open(str(ruta), 'w') as o:
+            s = o.add_stream('prores_ks' if alfa else 'libx264', rate=30, options={'profile': '4444'} if alfa else {'crf': '10'})
+            s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = 108, 192, 'yuva444p10le' if alfa else 'yuv420p'
+            a = o.add_stream('aac', rate=48000, layout='stereo') if audio else None
+            x = np.zeros((192, 108, 4), np.uint8)
+            x[...] = color + (255,)
+            if alfa:
+                x[..., 3] = 0
+                x[20:60, 20:90, 3] = 255
+            for _k in range(n):
+                for p in s.encode(av.VideoFrame.from_ndarray(x if alfa else np.ascontiguousarray(x[..., :3]), format='rgba' if alfa else 'rgb24')):
+                    o.mux(p)
+            for k in range(0, n * 1600 - 1024 if a else 0, 1024):
+                f = av.AudioFrame.from_ndarray(np.full((2, 1024), 0.05, np.float32), format='fltp', layout='stereo')
+                f.sample_rate, f.pts = 48000, k
+                for p in a.encode(f):
+                    o.mux(p)
+            for s_ in (s, a) if a else (s,):
+                for p in s_.encode():
+                    o.mux(p)
+        return ruta
+
+    def remotion(trabajos, *_a, **_k):
+        if not con_clips:
+            return {}
+        for t in trabajos:
+            video(t['salida'], int(round(t['props']['_dur'] * 30)), (250, 0, 0) if t['id'] == 'AcompananteT5' else (0, 0, 250), alfa=True)
+        return {str(t['salida']): True for t in trabajos}
+
+    try:
+        fuente = video(casa / 'cliente.mp4', 90, (120, 120, 120), audio=True)
+        motions = video(casa / 'motions.mp4', 90, (0, 200, 0))
+        tono = casa / 'pop.wav'
+        with av.open(str(tono), 'w') as o:
+            s = o.add_stream('pcm_s16le', rate=48000, layout='stereo')
+            f = av.AudioFrame.from_ndarray(np.full((1, 9600), 3000, np.int16), format='s16', layout='stereo')
+            f.sample_rate = 48000
+            for p in list(s.encode(f)) + list(s.encode()):
+                o.mux(p)
+        cues = [{'start': 0.2, 'end': 2.8, 'caja': [0.5, 0.6], 'runs': [{'rol': 'main', 'texto': 'Hola', 'x': 0.5, 'y': 0.55, 't': 0.2}]}]
+        (casa / 'cues.json').write_text(json.dumps({'cues': cues}), encoding='utf-8')
+        (casa / 'manifiesto.json').write_text(json.dumps({'tracks': [{'style': 'guion', 'language': 'es', 'data_path': str(casa / 'cues.json')}]}), encoding='utf-8')
+        avisos = []
+
+        def preparar(efectos=None, **opciones):
+            op = {'pro_motions_modo': 'auto', 'pro_mascara': 'no', 'pro_ia_local': False, 'pro_sonidos': True, 'pro_estilos': {}, 'pro_motions_completo': True,
+                  'pro_emojis': False, '_menu': ['pildora', 'motions_completo'], **opciones}
+            piezas = [{'pieza': 'acomp', 'remotion': 'AcompananteT5', 'capa': 'delante', 'ini': 0.5, 'fin': 1.5, 'valores': {'tipo': 'cifra', 'valor': '6'}},
+                      {'pieza': 'escena', 'remotion': 'EscenaT5', 'capa': 'iconos', 'ini': 1.0, 'fin': 2.0, 'valores': {'tipo': 'icono'}}]
+            plan = {'video': str(fuente), 'duracion': 3.0, 'idioma': 'es', 'piezas': piezas, 'opciones': op, 'emojis': True}
+            return FU.preparar(plan, fuente, 108, 192, 30, 3.0, efectos)
+
+        with parches((EP, 'CARPETA', casa / 'pro'), (EP, 'MANIFIESTO', casa / 'manifiesto.json'), (EP, 'soltar_gpu', lambda *a, **k: None),
+                     (EP, '_con_ganancia', lambda ruta, db: ruta), (PE, 'disponible', lambda: False), (RM, 'renderizar', remotion), (TM, 'piezas', lambda *a, **k: []),
+                     (PS, 'nivel_voz', lambda *a: -20.0), (PS, 'disenar', lambda *a, **k: [{'pista': 'PRO-TEXTURA', 'ini': 15, 'archivo': str(tono), 'dur': 0.2, 'db': 0.0}]),
+                     (MCO, 'crear', lambda *a, **k: motions), (MCO, 'sonidos', lambda *a, **k: [{'pista': 'PRO-WHOOSH', 'ini': 30, 'archivo': str(tono), 'dur': 0.2, 'db': 0.0}]),
+                     (VG, 'revisar_plan', lambda *a: []), (registro, 'anotar', lambda nivel, mensaje, origen='', detalle='': avisos.append((nivel, str(mensaje))))):
+            yield casa, fuente, cues, preparar, avisos
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Edición PRO')
+def la_pro_llega_a_premiere_y_al_mp4_con_clips_sonidos_y_motions():
+    """Hasta la 6.13 GO planificaba la PRO con Premiere y con «Video sin editores» y la tiraba sin decirlo («Edición PRO: Sí» y un video solo con captions)."""
+    import av
+    import edicion_pro_fuera as FU
+    import render_sin_resolve as RSR
+    with _pro_de_mentira() as (casa, video, cues, preparar, avisos):
+        pro = preparar()
+        pildora = pro.clips[0]['t0']                                       # (v6.14: empieza 0,16 s antes de lo planeado, 0,5 s, para aterrizar en su palabra)
+        esperar(abs(pildora - 0.34) <= 0.017 and [(c['t0'], c['encima']) for c in pro.clips[1:]] == [(1.0, True)] and not pro.clips[0]['encima'], f'clips {pro.clips}')
+        esperar(pro.motions and len(pro.sonidos) == 1 and len(pro.sonidos_motions) == 1 and not pro.faltan, f'{pro.motions} {pro.sonidos} {pro.sonidos_motions} {pro.faltan}')
+        r = RSR.renderizar(video, cues, salida=casa / 'cliente (CineCaptions).mp4', estilo={'tipo': 'guion', 'pack': 'Referencia'}, pro=pro)
+        with av.open(r['ruta']) as c:
+            cuadros = {k: f.to_ndarray(format='rgb24')[40, 50].tolist() for k, f in enumerate(c.decode(c.streams.video[0])) if k in (6, 24, 50, 80)}
+        rojo, azul = [k for k, x in cuadros.items() if x[0] > x[2] + 100], [k for k, x in cuadros.items() if x[2] > x[0] + 100]
+        esperar(rojo == [24] and azul == [50], f'en el MP4 cada clip sale en su sitio y a su hora: {cuadros}')
+        with av.open(FU.grabar_motions(pro, video, 3.0, r['ruta'])) as c:
+            esperar('(CineCaptions motions)' in c.name and c.streams.audio and c.streams.video[0].frames == 90, f'el video de motions: {c.name}')
+        texto, imagen = {'t0': 0.2, 't1': 2.8, 'x': 54.0, 'y': 100.0, 'pista': 0}, {'ruta': 'caja.png', 't0': 0.2, 't1': 2.8, 'x': 54.0, 'y': 100.0, 'pista': 0}
+        piezas = FU.a_premiere(pro, {'ancho': 108, 'alto': 192, 'fps': 30.0, 'duracion': 3.0, 'carpeta': str(casa / 'elementos'), 'textos': [texto], 'imagenes': [imagen],
+                                     'carriles_texto': 1, 'carriles_imagen': 1}, video)
+        carril = {'motions' if 'motions' in i['ruta'] else 'caja' if 'caja' in i['ruta'] else round(i['t0'], 3): i['pista'] for i in piezas['imagenes']}
+        esperar(carril == {round(pildora, 3): 0, 'caja': 1, 1.0: 3, 'motions': 4} and (piezas['carriles_imagen'], piezas['carriles_texto']) == (2, 3),
+                f'en Premiere: píldora, caja, texto, emoji y motions encima de todo: {carril}')      # (el carril 2 es el del texto)
+        esperar(all(pathlib.Path(i['ruta']).is_file() and casa / 'elementos' in pathlib.Path(i['ruta']).parents for i in piezas['imagenes'] if i['ruta'] != 'caja.png'),
+                'los clips van junto a las piezas del proyecto: la caché de la PRO se limpia sola')
+        esperar(not [a for a in avisos if a[0] != 'info'], f'{avisos}')
+    fuente = open(os.path.join(CODIGO, 'CineCaptions (script principal).py'), encoding='utf-8').read()
+    for nombre in ('_go_grabar_video', '_go_colocar_premiere'):
+        cuerpo = fuente[fuente.index(f'def {nombre}('):]
+        esperar('edicion_pro_fuera.de_go(self' in cuerpo[:cuerpo.index('\n    def ', 10)], f'{nombre} no pide la Edición PRO')
+
+
+@caso('Edición PRO')
+def lo_que_un_destino_no_lleva_queda_en_el_registro():
+    """Nada se pierde callado: ni un gráfico de Resolve, ni la persona, ni el movimiento de cámara, ni las animaciones que no salieron."""
+    import edicion_pro as EP
+    import edicion_pro_fuera as FU
+    datos = {'graficos': [{'capa': 'delante', 'ini': 0, 'archivo': 'x.ograf', 'nombre': 'Cifra'}], 'encima': [{'ini': 0, 'fin': 30, 'modo': 'magic', 'cues': []}], 'sonidos': []}
+
+    def aplicar(plan, **_k):
+        plan['_datos'] = datos
+        return True, ''
+    avisos = []
+    efectos = {'eventos': [{'tipo': 'v1', 'ini': 0.0, 'zoom': 'suave', 'intro_gancho': None}, {'tipo': 'propio', 'ini': 1.0, 'asset': 'mi_logo', 'entrada': {'ruta': 'no_existe.gif'}}]}
+    with parches((EP, 'aplicar', aplicar), (EP, 'medir', lambda v: (108, 192, 3.0, 30.0)), (registro, 'anotar', lambda n, m, origen='', detalle='': avisos.append(str(m)))):
+        app = types.SimpleNamespace(_pro_plan={'piezas': [1], 'opciones': {}}, _efectos_plan=efectos)
+        FU.de_go(app, 'v.mp4', {'ancho': 108, 'alto': 192, 'fps': 30, 'duracion': 3.0}, 'el MP4')
+        dicho = ' '.join(avisos)
+        esperar(all(x in dicho for x in ('el MP4', 'gráficos editables', 'Captions detrás de ti', 'movimiento de cámara', 'mi_logo')), dicho or 'no dijo nada')
+        pro = FU.Pro()
+        pro.gris = [(0.0, 1.0)]                      # (con la secuencia abierta de Premiere `video` es un .wav: no hay imagen que copiar)
+        avisos.clear()
+        FU.a_premiere(pro, {'ancho': 108, 'alto': 192, 'fps': 30.0, 'duracion': 3.0, 'carpeta': tempfile.gettempdir(), 'textos': [], 'imagenes': [], 'carriles_texto': 0,
+                            'carriles_imagen': 0}, 'secuencia.wav')
+        esperar('blanco y negro' in ' '.join(avisos), f'{avisos}')
+
+
+@caso('Edición PRO')
+def en_un_video_horizontal_la_pro_sabe_donde_estan_los_captions():
+    """v6.14 (probando el MP4 en 1920×1080): el manifiesto lleva los captions en el diseño vertical y el MP4 los encaja en el cuadro; la PRO los creía en
+    otro sitio y la barra de una cifra salía encima del texto. Y los clips del kit neón, solo verticales, no se piden en horizontal (se dice), ni su
+    «Motions completo», que salía casi vacío con los textos fuera del cuadro: va con las tarjetas de los demás estilos."""
+    import edicion_pro as EP
+    import edicion_pro_fuera as FU
+    import render_sin_resolve as RSR
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_pro_h_'))
+    try:
+        man = casa / 'manifiesto.json'
+        man.write_text(json.dumps({'tracks': [{'style': 'guion', 'language': 'es', 'data_path': str(casa / 'cues.json'), 'plantilla': {'pack': 'Referencia'}}]}), encoding='utf-8')
+        est = {'tipo': 'guion', 'pack': 'Referencia'}
+        with parches((EP, 'MANIFIESTO', man)):
+            for w, h, caja in ((1920, 1080, [0.5, 0.6]), (1920, 1080, [0.3, 0.5, 0.7, 0.6]), (1080, 1080, [0.5, 0.6]), (1080, 1920, [0.5, 0.6])):      # (los Estilos 3 y 7 dan 4 números)
+                cues = [{'start': 0.2, 'end': 2.8, 'caja': caja, 'runs': [{'rol': 'main', 'texto': 'NEGOCIO', 'x': 0.5, 'y': 0.55, 't': 0.2, 'zoom': 1.0, 'estilo': 1}]}]
+                (casa / 'cues.json').write_text(json.dumps({'cues': cues}), encoding='utf-8')
+                tinta = RSR._tinta(RSR.preparar(cues, w, h, estilo=est))
+                medio = (tinta[1] + tinta[3]) / 2.0 / h
+                with FU._captions_en_el_cuadro(w, h):
+                    b = EP._bloques_captions()[0]
+                    encajado = json.loads(pathlib.Path(json.loads(EP.MANIFIESTO.read_text(encoding='utf-8'))['tracks'][0]['data_path']).read_text(encoding='utf-8'))['cues']
+                    igual = RSR._tinta(RSR.preparar(encajado, w, h, estilo=est))
+                esperar(b['arriba'] < medio < b['abajo'], f'{w}×{h}: el texto está en {medio:.3f} y la PRO lo cree en {b["arriba"]:.3f}–{b["abajo"]:.3f}')
+                esperar(igual == tinta, f'{w}×{h}: al medir sus letras no se encajan dos veces ({igual} / {tinta})')
+                esperar(EP.MANIFIESTO == man, 'el manifiesto de verdad vuelve a su sitio')
+        avisos = []
+        with parches((FU, 'preparar', lambda plan, *a, **k: (avisos.append(plan.get('kitneon_motions') or plan.get('_palabras')), None)[1]), (registro, 'anotar', lambda n, m, origen='', detalle='': avisos.append(str(m)))):
+            app = types.SimpleNamespace(_pro_plan={'tema': 'neon', 'kitneon_motions': [{'ini': 1, 'fin': 2}], '_palabras': [{'word': 'hola'}]}, _efectos_plan=None, _kitneon={'escena': [1]})
+            FU.de_go(app, 'v.mp4', {'ancho': 1920, 'alto': 1080, 'fps': 30, 'duracion': 3.0}, 'el MP4')
+        esperar(avisos[0] is None and 'solo existen en vertical' in avisos[-1], f'{avisos}')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Edición PRO')
+def un_4k_se_graba_sin_llenar_la_memoria():
+    """v6.14 (medido con un 4K vertical de 17 s): el MP4 llegaba a 12 GB. Los captions dibujados esperaban en coma flotante (2 GB por minuto de voz) y el
+    zoom del gancho duplicaba cada fotograma. Ahora los captions van comprimidos, sin perder nada, y el zoom trabaja en 8 bits."""
+    import numpy as np
+    import edicion_pro_fuera as FU
+    import intros_gancho as IG
+    import render_sin_resolve as RSR
+    cues = [{'start': k * 1.0, 'end': k + 0.95, 'caja': [0.5, 0.6], 'runs': [{'rol': 'main', 'texto': 'IMPOSIBLE', 'x': 0.5, 'y': 0.55, 't': k + 0.1}]} for k in range(8)]
+    est = {'tipo': 'guion', 'pack': 'Referencia'}
+    antes, ahora = RSR.preparar(cues, 2160, 3840, estilo=est), RSR.preparar(cues, 2160, 3840, estilo=est, guardadas=True)
+    peso = sum(c['a'].nbytes + c['rgb'].nbytes for c in antes)
+    pesa = sum(len(c['guardada'][1]) + len(c['guardada'][2]) for c in ahora)
+    esperar(pesa < peso * 0.04 and not any('a' in c for c in ahora), f'{peso / 1e6:.0f} MB → {pesa / 1e6:.0f} MB')
+    ventana = RSR._Abiertas(ahora)
+    for t in (0.05, 0.5, 3.5, 7.9):
+        a, b = np.full((3840, 2160, 3), 90, np.uint8), np.full((3840, 2160, 3), 90, np.uint8)
+        RSR.componer(a, antes, t)
+        RSR.componer(b, ventana.en(t), t)
+        esperar(np.array_equal(a, b) and len(ventana.abiertas) <= 1, f'en {t} s el dibujo es el mismo y solo está abierto lo que se ve ({len(ventana.abiertas)})')
+    foto = np.random.default_rng(3).integers(0, 255, (12, 7, 3), np.uint8).repeat(16, 0).repeat(16, 1)
+    for z in IG.ZOOMS:
+        viejo, nuevo = (IG.zoom_np(foto / np.float32(255), z, 0.08) * 255 + 0.5).clip(0, 255).astype(np.uint8), FU._zoom_gancho(foto, z, 0.08)
+        esperar(np.abs(viejo.astype(int) - nuevo).max() <= 2, f'el zoom «{z}» es el mismo ({np.abs(viejo.astype(int) - nuevo).max()})')
+
+
+@caso('Edición PRO')
+def un_video_hdr_sale_en_color_normal_y_con_su_etiqueta():
+    """v6.14: un video HDR (HLG de iPhone, PQ) salía apagado y verdoso en el MP4; y todos, con la matriz BT.601 sin decirlo: el reproductor corría los colores."""
+    import av
+    import numpy as np
+    import edicion_pro as EP
+    import edicion_pro_fuera as FU
+    import render_sin_resolve as RSR
+    CS = av.video.reformatter.Colorspace
+    for trc, blanco, gris in ((18, 0.75, 0.47), (16, 0.58, 0.40)):                       # el blanco de 203 nits y un gris medio, en HLG y en PQ
+        for señal, minimo, maximo in ((blanco, 222, 240), (gris, 95, 150)):
+            fr = av.VideoFrame.from_ndarray(np.full((64, 64, 3), int(señal * 65535), np.uint16), format='rgb48le').reformat(format='yuv420p10le', dst_colorspace=CS.ITU709)
+            x = RSR.LectorRGB(types.SimpleNamespace(codec_context=types.SimpleNamespace(color_trc=trc)))(fr)[30, 30].astype(int)
+            esperar(minimo <= x.min() and x.max() <= maximo and np.ptp(x) <= 3, f'transferencia {trc}, señal {señal}: {x}')
+    with _pro_de_mentira() as (casa, video, cues, preparar, _avisos):
+        import render_sin_resolve
+        with parches((RSR, 'componer', lambda arr, capas, t: arr.__setitem__(slice(None), (224, 40, 40)))):
+            r = render_sin_resolve.renderizar(video, cues, salida=casa / 'rojo.mp4', estilo={'tipo': 'guion', 'pack': 'Referencia'})
+        with av.open(r['ruta']) as c:
+            cc = c.streams.video[0].codec_context
+            fr = next(c.decode(c.streams.video[0]))
+            y, cb, cr = (int(np.frombuffer(p, np.uint8)[0]) for p in fr.planes)
+        esperar((int(cc.colorspace), int(cc.color_trc)) == (1, 1), f'sin etiqueta BT.709: {cc.colorspace} {cc.color_trc}')
+        rojo = [1.164 * (y - 16) + 1.793 * (cr - 128), 1.164 * (y - 16) - 0.213 * (cb - 128) - 0.533 * (cr - 128), 1.164 * (y - 16) + 2.112 * (cb - 128)]
+        esperar(max(abs(a - b) for a, b in zip(rojo, (224, 40, 40))) <= 6, f'el rojo se ve {rojo}')
+        # en Premiere, a un video HDR no se le pone encima su propia persona recortada (saldría de otro color); en el MP4, sí. Y nada dura más que el video
+        datos = {'encima': [{'ini': 0, 'fin': 200, 'modo': 'clip', 'archivo': str(video), 'cues': []}]}
+        with parches((EP, 'aplicar', lambda plan, **_k: (plan.__setitem__('_datos', datos), (True, ''))[1]), (FU, '_es_hdr', lambda v: True), (FU, '_persona', lambda e, w, h: e['archivo'])):
+            premiere, mp4 = (FU.preparar({'piezas': [1], 'opciones': {}}, video, 108, 192, 30, 3.0, mp4=m) for m in (False, True))
+        esperar(not premiere.clips and 'HDR' in premiere.faltan[0], f'{premiere.clips} {premiere.faltan}')
+        esperar(mp4.clips[0]['persona'] and mp4.clips[0]['t1'] == 3.0 and not mp4.faltan, f'{mp4.clips} {mp4.faltan}')
+    arr, limpio, recorte = np.zeros((4, 4, 3), np.uint8), np.full((4, 4, 3), 77, np.uint8), np.zeros((4, 4), np.uint8)
+    recorte[1, 1] = 255
+    FU.Capas.poner(arr, recorte, limpio)
+    esperar(arr[1, 1].tolist() == [77] * 3 and arr.sum() == 231, 'la persona vuelve con los píxeles del propio fotograma')
+
+
+@caso('Edición PRO')
+def un_caption_detras_de_la_persona_se_tiene_que_leer():
+    """v6.14 (viendo «El 96%» detrás de una melena: se leía el 29 %): se mide qué parte de las letras asoma y el caption sube lo justo o se queda delante."""
+    import numpy as np
+    import edicion_pro as EP
+    import edicion_pro_persona as PE
+    W, H = 1080, 1920
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_detras_'))
+    cue = {'start': 1.0, 'end': 2.8, 'caja': [0.508, 0.612], 'runs': [{'rol': 'complement', 'texto': 'El', 't': 1.0, 'x': 0.5, 'y': 0.5235},
+                                                                       {'rol': 'main', 'texto': '96%', 't': 1.2, 'x': 0.5, 'y': 0.5803, 'estilo': 17, 'zoom': 1.1}]}
+
+    def persona(coronilla, ancho):
+        """Un busto: una cabeza (con su pelo) de `ancho` (fracción del cuadro) y los hombros."""
+        yy, xx = np.mgrid[0:512, 0:288] / np.array([512.0, 288.0])[:, None, None]
+        a = (((xx - 0.5) / (ancho / 2)) ** 2 + ((yy - coronilla - 0.13) / 0.13) ** 2 < 1) | ((yy > coronilla + 0.2) & (abs(xx - 0.5) < 0.4))
+        c = a[::4, ::4]
+        ys, xs = np.nonzero(c)
+        caja = (xs.min() / 72, ys.min() / 128, (xs.max() + 1) / 72, (ys.max() + 1) / 128)
+        q = {'bbox': caja, 'area': 0.3, 'puntos': [(0.5, coronilla + 0.12)], 'cabeza': {'alto': 0.2, 'ancho': ancho}, 'silueta': PE._silueta(a.astype(np.float32), c, 4, caja)}
+        esperar(abs(PE.silueta(q).mean() - a[int(caja[1] * 512):, int(caja[0] * 288):int(caja[2] * 288)].mean()) < 0.02, 'la silueta guardada es la de la persona')
+        json.dumps(q)                                                          # (va a la caché en disco)
+        return {'personas': [q], 'arriba': caja[1], 'abajo': 1.0, 'izq': caja[0], 'der': caja[2]}
+    info = {'fps': 30.0, 'inicio': 0, 'v1': [{'ini': 0, 'fin': 300, 'izq': 0, 'ruta': 'v.mp4', 'fps': 30.0, 'res': f'{W}x{H}'}]}
+    try:
+        (casa / 'cues.json').write_text(json.dumps({'cues': [cue]}), encoding='utf-8')
+        (casa / 'm.json').write_text(json.dumps({'tracks': [{'style': 'guion', 'language': 'es', 'data_path': str(casa / 'cues.json'), 'plantilla': {'pack': 'Referencia'}}]}), encoding='utf-8')
+        with parches((EP, 'MANIFIESTO', casa / 'm.json')):
+            b, = EP._bloques_captions()
+
+            def va(coronilla, ancho, sin_silueta=False):
+                det = persona(coronilla, ancho)
+                if sin_silueta:
+                    det['personas'][0].pop('silueta')
+                with parches((EP, '_personas', lambda r, t: det)):
+                    e, motivo = EP._detras_bloque(b, info, 'v.mp4', W, H, EP.INTENSIDAD_DETRAS['media'], None, [], False)
+                    with parches((EP, 'VISIBLE_DETRAS', 0.0), (EP, 'LETRA_DETRAS', 0.0)):
+                        antes, _m = EP._detras_bloque(b, info, 'v.mp4', W, H, EP.INTENSIDAD_DETRAS['media'], None, [], False)
+                return e, motivo, antes
+            tinta = EP._tinta_de_bloque(b, W, H)
+            lee = lambda e, *p: EP.se_ve_detras(tinta, [EP._persona_en_cuadro(persona(*p), tinta[2], tinta[3])], 0.0, -e['subir'])
+            e, _m, antes = va(0.30, 0.12)                                      # (cabeza estrecha: la media ya valía, pero el 6 no se veía)
+            conjunto, letra = lee(antes, 0.30, 0.12)
+            esperar(conjunto >= 0.65 and letra < 0.3 and e and lee(e, 0.30, 0.12)[1] >= 0.45, f'de cada letra tiene que verse la parte de arriba: {conjunto} {letra} {e and lee(e, 0.30, 0.12)}')
+            e, _m, antes = va(0.30, 0.42)                                      # (una melena más ancha que «96%»: sube, y sigue detrás)
+            esperar(antes['se_ve'] < 0.6, f'la medida no ve el problema: {antes["se_ve"]}')
+            esperar(e and e['subir'] > antes['subir'] + 0.005 and 0.65 <= e['se_ve'] < 0.95 and lee(e, 0.30, 0.42)[1] < 0.8 and b['arriba'] - e['subir'] >= 0.13 - 0.005,
+                    f'melena: {e and (e["subir"], e["se_ve"])} (antes {antes["subir"]:.3f}, {antes["se_ve"]})')
+            e, motivo, antes = va(0.19, 0.42)                                  # (y con la cabeza arriba, no hay sitio para subir: delante, y se dice)
+            esperar(antes and e is None and motivo == EP.MOTIVOS_DETRAS['tapado'], f'sin sitio: {e and (e["subir"], e["se_ve"])} {motivo}')
+            e, motivo, _a = va(0.30, 0.42, sin_silueta=True)                   # (una detección sin silueta: con la caja de la cara)
+            esperar(motivo == EP.MOTIVOS_DETRAS['tapado'] or e['se_ve'] >= 0.65, f'sin silueta: {e} {motivo}')
+        # de paso: el emoji de un caption no se monta en el calendario que hay a su lado (horizontal)
+        calendario = {'pieza': 'plantilla', 'capa': 'delante', 'ini': 1.0, 'fin': 3.0, 'alto': 0.22, 'valores': {'x': 74, 'y': 38, 'escala': 0.85}}
+        bloque = {'ini': 2.0, 'fin': 4.0, 'arriba': 0.607, 'abajo': 0.8, 'xs': [0.45, 0.55], 'letras': (0.297, 0.705)}      # (el de la prueba)
+        (_i, _f, caja), = EP._estorbos_emoji([calendario, dict(calendario, capa='subs')], 1920, 1080)
+        solo, junto = (EP._sitio_emoji(bloque, 0.0, [], 0.16, 0.09, 'lado', 1920, 1080, x) for x in ((), [caja]))
+        esperar(EP._choca(*solo, 0.09, 0.16, caja) and not EP._choca(*junto, 0.09, 0.16, caja), f'el emoji: {solo} → {junto}, calendario {caja}')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+def _voz_de(texto, paso=0.32):
+    """Las palabras de un texto con sus tiempos (0,32 s cada una; 0,35 s de aire tras cada punto)."""
+    t, out = 0.2, []
+    for w in texto.split():
+        out.append({'word': w, 'start': round(t, 3), 'end': round(t + paso - 0.04, 3)})
+        t += paso + (0.35 if w[-1] in '.?!' else 0.0)
+    return out
+
+
+def _bloques_de_voz(voz, n=4):
+    out = []
+    for k in range(0, len(voz), n):
+        g = voz[k:k + n]
+        out.append({'ini': g[0]['start'], 'fin': (voz[k + n]['start'] if k + n < len(voz) else g[-1]['end'] + 0.4), 'arriba': 0.5, 'abajo': 0.6, 'xs': [0.5],
+                    'palabras': [(p['word'], p['start']) for p in g]})
+    return out
+
+
+@caso('Edición PRO')
+def el_motion_cae_en_su_palabra_y_dice_lo_que_se_dice():
+    """v6.14: una cifra, unos pasos, un antes y un ahora… y el golpe, en el instante en que se DICE su palabra (no al empezar la frase). «Dos, corta» no es una cifra."""
+    import edicion_pro_unisono as UN
+    voz = _voz_de('El noventa y seis por ciento de las personas te busca. Logramos vender $2,500 en una semana. Primero graba el video. Segundo corta lo aburrido. '
+                  'Tercero publica siempre. Antes tardaba seis horas ahora tardo diez minutos. Escribe la palabra guía en los comentarios.')
+    mo = {m['tipo']: m for m in UN.momentos(voz, 'es')}
+    esperar({'porcentaje', 'dinero', 'pasos', 'tiempo', 'cta'} <= set(mo), f'solo salen {sorted(mo)}')
+    dicho = {p['word'].strip('.,').lower(): p['start'] for p in reversed(voz)}
+    esperar(abs(mo['porcentaje']['t'][0] - dicho['noventa']) < 0.01 and abs(mo['tiempo']['t'][1] - dicho['diez']) < 0.01, 'el golpe no cae en su palabra')
+    esperar(float(mo['dinero']['numero']) == 2500.0, f"«$2,500» leído como {mo['dinero']['numero']}")
+    esperar(len(mo['pasos']['t']) == 3 and 'guia' in UN.plegar(mo['cta']['motivo']), f"pasos {mo['pasos']['t']}, llamada {mo['cta']['motivo']}")
+
+
+@caso('Edición PRO')
+def sobrio_medio_y_espectaculo_se_notan_y_no_se_pisan():
+    """v6.14: más motions cuanta más densidad; ninguno monta a otro ni cae donde ya hay algo (una pieza de tema); en un video largo no se quedan a medias."""
+    import edicion_pro_unisono as UN
+    base = ('El noventa por ciento de la gente te busca. Antes tardaba seis horas ahora tardo diez minutos. Es imposible sin ayuda. Logramos vender tres mil dólares. '
+            'Conecta WhatsApp Instagram y tu página web. ¿Qué prefieres la opción A o la opción B? Primero graba. Segundo corta. Tercero publica. Comenta la palabra guía. ')
+    voz = _voz_de(base * 4)
+    bl, fin = _bloques_de_voz(voz), voz[-1]['end'] + 1
+    n = {}
+    for d in ('sobria', 'media', 'espectaculo'):
+        van = sorted(UN.elegir(voz, bl, 'es', fin, d, vetado=[(0.0, 6.0)]), key=lambda m: m['ini'])
+        n[d] = len(van)
+        esperar(all(a['fin'] <= b['ini'] + 1e-6 for a, b in zip(van, van[1:])), f'{d}: dos a la vez')
+        esperar(all(m['ini'] >= 6.0 for m in van), f'{d}: cae encima de lo que ya había')
+        esperar(all(m['ini'] - 0.35 <= m['t'][0] <= m['fin'] for m in van), f'{d}: un golpe fuera de su pieza')
+    esperar(n['sobria'] < n['media'] < n['espectaculo'], f'no se nota la diferencia: {n}')
+    esperar(UN.elegir([], [], 'es', 5, 'media') == [] and UN.elegir(voz, [], 'es', 5, 'media') == [], 'sin voz o sin captions tiene que quedar vacío')
+
+
+@caso('Edición PRO')
+def si_el_motion_no_sale_su_caption_vuelve():
+    """v6.14: el caption que va DENTRO de su motion se apaga; si ese clip no se grababa (Chrome sin memoria), el video se quedaba sin esas palabras."""
+    import edicion_pro as EP
+    a = {'pieza': 'unisono', 'ini': 1.0, 'fin': 3.0, '_bloques': [1.0], '_archivo': 'a.mov'}
+    b = {'pieza': 'unisono', 'ini': 5.0, 'fin': 7.0, '_bloques': [5.0], '_archivo': 'b.mov'}
+    otra = {'pieza': 'pildora', 'ini': 8.0, 'fin': 9.0}
+    plan, sin_c, sin_e = {'piezas': [a, b, otra]}, [[29, 89], [149, 209]], [[29, 89], [149, 209]]
+    n = EP._devolver_captions(plan, [{'ini': 30, 'archivo': 'C:/x/a.mov'}], sin_c, sin_e, 30.0)
+    esperar(n == 1 and sin_c == [[29, 89]] and sin_e == [[29, 89]] and plan['piezas'] == [a, otra], f'{n} {sin_c} {sin_e}')
+    esperar(EP._devolver_captions(plan, [{'ini': 30, 'archivo': 'C:/x/a.mov'}], sin_c, sin_e, 30.0) == 0, 'la segunda vez no tiene nada que hacer')
+
+
+@caso('Edición PRO')
+def cada_pieza_dice_cuando_aterriza_y_lo_generico_cede_al_tema():
+    """v6.14: 'golpe' en todas las piezas (el sonido lo necesita) y, donde hay un motion del tema del que se habla, ninguno genérico encima."""
+    import edicion_pro as EP
+    voz = _voz_de('Mira esta casa nueva. Es enorme.')
+    plan = {'_voz': voz, 'piezas': [{'pieza': 'kit', 'capa': 'delante', 'ini': 0.2, 'fin': 2.0, 'motivo': '«casa»'}, {'pieza': 'emoji', 'capa': 'iconos', 'ini': 4.0, 'fin': 5.0},
+                                    {'pieza': 'tema', 'capa': 'delante', 'ini': 0.6, 'fin': 2.4, 'golpe': 0.84}, {'pieza': 'kit', 'capa': 'delante', 'ini': 0.5, 'fin': 1.0, '_marca': True}]}
+    EP.poner_golpes(plan)
+    esperar([round(p['golpe'], 2) for p in plan['piezas']] == [0.84, 4.25, 0.84, 0.75], f"{[p['golpe'] for p in plan['piezas']]}")
+    esperar(EP._sitio_al_tema(plan) == [(0.6, 2.4)] and [p['pieza'] for p in plan['piezas']] == ['emoji', 'tema', 'kit'], f"{[p['pieza'] for p in plan['piezas']]}")
+
+
+@caso('Edición PRO')
+def un_remotion_mudo_se_corta_y_no_espera_un_cuarto_de_hora():
+    """v6.14: Chrome abierto y sin contestar dejaba el GO 15 minutos esperando. La vigía lo corta tras un rato sin señales, y dice por qué."""
+    import subprocess
+    import edicion_pro_tiras as TI
+    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], stdout=subprocess.PIPE)
+    with parches((TI, 'SILENCIO_S', 0.3)):
+        t0 = time.monotonic()
+        v = TI.vigia(p, 50)
+        p.wait(timeout=20)
+        for _ in range(40):
+            if v['motivo']:
+                break
+            time.sleep(0.05)
+    esperar(time.monotonic() - t0 < 20 and 'sin dar señales' in v['motivo'], f'motivo: {v["motivo"]!r}')
+
+
+@caso('Edición PRO')
+def el_estilo_1_no_se_pisa_y_remata_sin_alargar_el_video():
+    """v6.14 (video real, cuerpo entero): un bloque se iba cuando el siguiente ya entraba, los cortos no se leían, y el cierre morado tapaba a la persona y sumaba 1,2 s."""
+    import kit_neon as KN
+    import kit_neon_motions as KM
+    voz = _voz_de('Hola mi nombre es Isabel Palma de Guaráz. Estudio la carrera de Ingeniería Ambiental y lo que yo haría para aplicar todos los conocimientos es generar '
+                  'más puentes de información en temas de justicia social y así expandir toda la data que está dentro de Wikipedia.')
+    dur = voz[-1]['end'] + 1.5
+    escena = KN.escena_captions(voz, 'es', fin_video=dur)
+    for e, sig in zip(escena, escena[1:]):
+        esperar(e['a']['tout'] + e['a']['dout'] <= sig['t0'] + 0.03, f"{e['a']['items'][0]['txt']!r} aún se va cuando entra {sig['a']['items'][0]['txt']!r}")
+        esperar(e['a']['tout'] - e['t0'] >= 0.75, f"{e['a']['items'][0]['txt']!r} dura {e['a']['tout'] - e['t0']:.2f} s")
+    esperar(all(it['size'] >= 30 for e in escena for it in e['a']['items']), 'una línea demasiado pequeña')
+    KN.colocar(escena, None, base=1440.0)
+    fondos = [KN._tinta(e['a'])[3] for e in escena]
+    esperar(max(fondos) <= 1441 and min(fondos) >= 1380, f'las alturas bailan: {[round(x) for x in fondos]}')
+    mo = KM.escena_motions(voz, 'es', dur, cortes=[], video=None, usuario=None)
+    esperar(all(m['fin'] <= dur + 0.01 for m in mo), f"un motion alarga el video: {[(m['fn'], m['fin']) for m in mo]}")
+    ult = KM.ajustar_captions(escena, mo)[-1]
+    esperar(any(m.get('cierre') for m in mo) and ult['a'].get('vive') and ult['a']['tout'] >= dur and not any(p['motivo'] == 'motion neón «remate»' for p in KM.piezas(mo)), 'no hay remate')
+
+
+@caso('Edición PRO')
+def la_primera_palabra_tras_un_silencio_entra_cuando_suena():
+    """v6.14: «Hola» sonaba en 1,0 s y venía marcada en 1,3: su caption salía tarde. Las que van seguidas no se tocan."""
+    import wave
+    import numpy as np
+    import tiempos_voz
+    with tempfile.TemporaryDirectory() as base:
+        d = pathlib.Path(base)
+        x = np.random.default_rng(3).normal(0, 20, 16000 * 4)
+        for a, b in ((1.0, 1.25), (1.32, 2.2)):
+            x[int(a * 16000):int(b * 16000)] += 9000 * np.sin(np.arange(int(b * 16000) - int(a * 16000)) * 0.12)
+        with wave.open(str(d / 'v.wav'), 'wb') as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(np.clip(x, -32000, 32000).astype('<i2').tobytes())
+        voz = [{'word': 'Hola', 'start': 1.32, 'end': 1.6}, {'word': 'amigos', 'start': 1.6, 'end': 2.2}]
+        s = tiempos_voz.afinar(voz, d / 'v.wav')
+        esperar(abs(s[0]['start'] - 1.0) < 0.05 and s[1]['start'] == 1.6 and voz[0]['start'] == 1.32, f'{s}')
+    esperar(tiempos_voz.afinar(voz, 'no_existe.wav') == voz, 'sin audio tiene que devolver lo mismo')
+
+
+@caso('Edición PRO')
+def en_el_cuadro_cero_se_ve_a_la_persona():
+    """v6.14: el primer cuadro es la miniatura en una red social: la luz del gancho lo tapaba con una mancha lisa."""
+    import numpy as np
+    import intros_gancho as IG
+    n = np.ones((40, 24), np.float32)
+    with parches((IG, '_luz', lambda nombre: [(n, n * 0.5)] * 40)):
+        cuadros = IG.colorear({'id': 'x', 'luz': 'x', 'fogonazo': 0.95}, {'acento': '#33AAFF'}, 54, 96, 30.0)
+    esperar(np.percentile(cuadros[0].max(axis=2), 60) < 0.15 * 255, f'el cuadro 0 sale tapado ({np.percentile(cuadros[0].max(axis=2), 60) / 255:.0%})')
+    esperar(max(np.percentile(c.max(axis=2), 60) for c in cuadros) < 0.68 * 255, 'la luz llega a tapar del todo a la persona')
+
+
+@caso('Edición PRO')
+def la_mezcla_no_pasa_de_menos_uno_y_la_voz_no_se_toca():
+    """v6.14: el golpe del gancho a tope llevaba la mezcla a +2,3 dBTP y el MP4 bajaba TODO el video. Ahora se recoge solo ese instante."""
+    import numpy as np
+    import render_sin_resolve as RSR
+    t = np.arange(RSR.SR * 2) / RSR.SR
+    voz = np.stack([0.4 * np.sin(2 * np.pi * 220 * t)] * 2).astype(np.float32)
+    x = voz.copy()
+    x[:, 2000:6000] += (1.1 * np.sin(2 * np.pi * 11987 * t[:4000] + 0.7)).astype(np.float32)
+    y = RSR.limitar_pico(x)
+    f = np.fft.rfft(y[0])
+    real = np.fft.irfft(np.concatenate([f, np.zeros(len(f) * 7)]), len(y[0]) * 8) * 8          # el pico verdadero, a 8 veces la frecuencia
+    esperar(np.abs(real).max() <= 10 ** (-1.0 / 20) + 1e-3, f'pico verdadero {20 * np.log10(np.abs(real).max()):.2f} dBTP')
+    esperar(np.array_equal(y[:, 8000:], voz[:, 8000:]), 'la voz de después del golpe cambió')
+
+
+@caso('Edición PRO')
+def los_motions_de_siempre_llevan_el_material_de_su_estilo():
+    """v6.14: la píldora, la lista… eran iguales en los nueve estilos. Con el estilo en Automático llevan su piel y aterrizan en su palabra; una variante elegida por el
+    usuario se respeta, y tachado, persianas y texto mixto ya no se eligen solos."""
+    import estilos_pro as EST
+    import motions_estilo as ME
+    piel = {'c1': '#C8FF1E', 'c2': '#FF3FC0', 'acabado': 'neon'}
+    def plan():
+        return {'piezas': [{'pieza': 'acomp', 'remotion': 'AcompananteT5', 'ini': 2.0, 'fin': 4.0, 'valores': {'tipo': 'cifra', 'y': 66}}, {'pieza': 'kit', 'remotion': 'ListaRazonesK', 'ini': 5.0, 'fin': 8.0, 'valores': {'n': 3}},
+                           {'pieza': 'kit', 'remotion': 'MixtoK', 'ini': 9.0, 'fin': 11.0, 'valores': {}}, {'pieza': 'persianas', 'remotion': 'Persianas', 'ini': 12.0, 'fin': 13.0, 'valores': {}, '_marca': True}]}
+    with parches((EST, 'resolver', lambda clave, op=None, est=None: (None, {'acento': '#FF0000'} if clave == 'kit' else {}))):
+        p = ME.fuera_los_viejos(plan(), {})
+        n = ME.vestir(p, {}, piel)
+        antes = p['piezas'][0]['ini']
+        ME.vestir(p, {}, piel)                                         # (otro destino con el mismo plan)
+        esperar(p['piezas'][0]['ini'] == antes, 'vestida dos veces, la píldora se adelantó dos veces')
+    a, b = p['piezas'][0], p['piezas'][1]
+    esperar(n == 2 and [x['remotion'] for x in p['piezas']] == ['AcompananteT5', 'ListaRazonesK', 'Persianas'], f"{n} {[x['remotion'] for x in p['piezas']]}")
+    esperar(a['valores']['pielE']['c1'] == '#C8FF1E' and b['valores']['pielE']['c1'] == '#FF0000' and abs(a['golpe'] - a['ini'] - a['valores']['golpe']) < 1e-6, f"{a['golpe']} {a['ini']} {b['valores']['pielE']}")
+    with parches((EST, 'resolver', lambda clave, op=None, est=None: ({'id': 'blanca'}, {}))):
+        esperar(ME.vestir(plan(), {}, piel) == 0, 'la variante que eligió el usuario se cambió')
+
+
+@caso('Edición PRO')
+def cada_motion_se_puede_dibujar_solo_en_su_trozo_del_cuadro():
+    """v6.14: Chrome tarda según lo grande que es el lienzo; pero cada tamaño distinto es otra tira. Todos con el mismo, y solo si hay bastante que dibujar."""
+    import motions_estilo as ME
+    base = {'_ancho': 1080, '_alto': 1920, '_fps': 30, '_dur': 3.0}
+    def pildora(k, y=66):
+        return {'id': 'AcompananteT5', 'props': dict(base, pielE={'acabado': 'neon'}, y=y), 'salida': f'x/{k}.mov'}
+    vieja = {'id': 'AcompananteT5', 'props': dict(base, y=66), 'salida': 'x/b.mov'}
+    titulo = {'id': 'TituloNeonK', 'props': dict(base, pielE={'acabado': 'neon'}, y=30), 'salida': 'x/t.mov'}
+    esperar(ME.chicos([pildora(k) for k in range(9)]) == [], 'está apagado de fábrica')
+    with parches((ME, 'A_TROZOS', True)):
+        esperar(ME.chicos([pildora(0), vieja]) == [], 'con un clip suelto no compensa')
+        r = ME.chicos([pildora(k, 40 + 4 * k) for k in range(6)] + [vieja, titulo])
+    esperar(len(r) == 6 and len({(c['props']['_ancho'], c['props']['_alto']) for _t, c, _d in r}) == 1, f'{len(r)} clips, tamaños {({(c["props"]["_ancho"], c["props"]["_alto"]) for _t, c, _d in r})}')
+    for t, c, (x, y) in r:
+        p, medio = c['props'], t['props']['y'] * 19.2
+        esperar(p['_vista'] == [1080, 1920, x, y] and c['salida'] != t['salida'] and y <= medio - 170 and y + p['_alto'] >= medio + 100, f'la píldora se corta: {medio} en {y} + {p["_alto"]}')
+    hook = {'top': 1150, 'items': [{'k': 'esp', 'txt': 'es generar más', 't': 0.2, 'size': 44}, {'k': 'big', 'txt': 'información', 't': 0.6, 'size': 120}], 'deco': [], 'tout': 2.0}
+    c = ME.caja({'id': 'KitNeon', 'props': dict(base, escena=[{'fn': 'hook', 'a': hook}])})
+    esperar(c and c[1] <= 1060 and c[1] + c[3] >= 1440 and c[3] < 700, f'la franja del caption: {c}')
+    esperar(ME.caja({'id': 'KitNeon', 'props': dict(base, escena=[{'fn': 'barrido', 'args': [1.0]}])}) is None, 'la cortinilla ocupa todo el cuadro')
+
+
+@caso('Edición PRO')
+def la_silueta_de_la_persona_se_hace_una_vez_para_todo_el_video():
+    """v6.14: cada motion que pasa por detrás recortaba a la persona por su cuenta (minutos por clip). Ahora, por segundos y guardada: la segunda vez no se calcula."""
+    import av
+    import numpy as np
+    import edicion_pro_persona as PE
+    veces = []
+    def forma(rgb):
+        veces.append(1)
+        return np.full((36, 20), 0.5, np.float32)
+    with tempfile.TemporaryDirectory() as base:
+        d = pathlib.Path(base)
+        with av.open(str(d / 'v.mp4'), 'w') as o:
+            s = o.add_stream('mpeg4', rate=10)
+            s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = 72, 128, 'yuv420p'
+            for k in range(40):
+                for q in s.encode(av.VideoFrame.from_ndarray(np.full((128, 72, 3), k * 6, np.uint8), format='rgb24')):
+                    o.mux(q)
+            for q in s.encode():
+                o.mux(q)
+        with parches((PE, 'MASCARAS', d / 'm'), (PE, '_forma_persona', forma)):
+            fps, a = PE.siluetas(d / 'v.mp4', 1.2, 2.6)
+            una = len(veces)
+            _f, b = PE.siluetas(d / 'v.mp4', 1.0, 3.0)
+    esperar(abs(fps - 10) < 0.01 and 13 <= len(a) <= 16 and 19 <= len(b) <= 21, f'{fps} {len(a)} {len(b)}')
+    esperar(una <= 11 and len(veces) == una, f'se recortó de más: {una} y luego {len(veces) - una}')
+    esperar(a[0].dtype == np.uint8 and 126 <= int(a[0].mean()) <= 129, 'la silueta no es la que dio el modelo')
+
+
+@caso('Edición PRO')
+def los_sonidos_de_los_motions_nuevos_caen_cuando_se_mueven():
+    """v6.14: al rehacer los motions cambiaron sus tiempos: motions_estilo.gestos dice cuándo hace cada uno lo suyo (la caja que se abre, el botón que se pulsa)."""
+    import motions_estilo as ME
+    import sonido_motions as SM
+    def g(que, **v):
+        return ME.gestos({'remotion': que, 'ini': 10.0, 'fin': 14.0, 'valores': dict({'pielE': {'c1': '#C8FF1E'}, 'golpe': 0.3}, **v)})
+    esperar(ME.gestos({'remotion': 'MisterioK', 'ini': 10.0, 'valores': {'n': 3}}) is None, 'sin piel va la de siempre, con sus sonidos de siempre')
+    esperar([round(x[0], 2) for x in g('MisterioK', n=3, revelar=2)] == [10.3, 10.48, 10.66, 11.21], f"{g('MisterioK', n=3, revelar=2)}")
+    esperar([round(x[0], 2) for x in g('AcompananteT5', tipo='redes')] == [10.3, 10.72], f"{g('AcompananteT5', tipo='redes')}")
+    esperar(len(g('ListaRazonesK', items='Idea|Equipo|Clientes|Caja', n=3)) == 4, 'una por fila que se ve')
+    for que in ME.CON_PIEL:
+        for t, gesto, _db, _q in g(que, numero='3', subtitulo='x', n=3, revelar=1):
+            esperar(10.0 <= t < 14.0 and gesto in SM.PRO_LINEA, f'{que}: {t} {gesto}')
+
+
+@caso('Edición PRO')
+def si_remotion_no_saca_los_clips_se_dice_y_no_se_culpa_a_resolve():
+    """GO acababa «con Edición PRO» sin ninguna animación; y un «Timed out» del motor de animaciones se explicaba como «Resolve está ocupado»."""
+    with _pro_de_mentira(con_clips=False) as (_casa, _video, _cues, preparar, avisos):
+        pro = preparar(pro_motions_completo=False)
+        dichos = [m for n, m in avisos if n == 'aviso']
+        esperar(any('2 de 2 animaciones no salieron' in m for m in dichos) and 'Remotion' in ' '.join(pro.faltan), f'{dichos} {pro.faltan}')
+    tira = 'Remotion: un trozo de la tira falló (Timed out after 30000ms while setting up the headless browser.); esos clips se hacen de uno en uno.'
+    casos = [('PRO', tira, 'ninguno'), ('edición pro', dichos[0], 'parcial'), ('motions', 'Motions completo: Remotion no pudo hacer el video de motions.', 'parcial')]
+    for origen, mensaje, impacto in casos:
+        a = registro_ayuda.explicar(types.SimpleNamespace(nivel='aviso', mensaje=mensaje, origen=origen, detalle=''))
+        esperar(a.impacto == impacto and 'nimaciones' in a.titulo and not any('Resolve' in p for p in a.pasos), f'{mensaje[:40]} → {a}')
+
+
+@caso('Edición PRO')
+def un_mp4_sin_subtitulos_no_se_da_por_bueno():
+    """Un MP4 salió «Listo» sin una sola letra: un error al dibujar (memoria, una letra que no abre) se callaba palabra a palabra."""
+    import render_sin_resolve as RSR
+    import render_temas as RT
+    bien, vistas, avisos = RT.texto, set(), []
+    cues = [{'start': 0.2, 'end': 2.8, 'caja': [0.5, 0.6], 'runs': [{'rol': 'main', 'texto': t, 'x': 0.5, 'y': y, 't': 0.2, 'estilo': 1} for t, y in (('Hola', 0.5), ('Ana', 0.6))]}]
+    estilo = {'tipo': 'guion', 'pack': 'Tema6'}
+
+    def siempre(*_a, **_k):
+        raise MemoryError()
+
+    def una_punta(txt, *a, **k):
+        if txt not in vistas:
+            vistas.add(txt)
+            raise MemoryError()
+        return bien(txt, *a, **k)
+
+    def una_letra(txt, *a, **k):
+        if 'ana' in str(txt).lower():
+            raise OSError('cannot open resource')
+        return bien(txt, *a, **k)
+    with parches((registro, 'anotar', lambda n, m, origen='', detalle='': avisos.append(str(m))), (RSR, '_PERDIDAS_DICHAS', set())):
+        with parches((RT, 'texto', una_punta)):
+            esperar(len(RSR.preparar(cues, 270, 480, estilo=estilo)) == 2 and not avisos, f'una punta de memoria se repite sola: {avisos}')
+        with parches((RT, 'texto', una_letra)):
+            esperar(len(RSR.preparar(cues, 270, 480, estilo=estilo)) == 1 and 'na»' in ' '.join(avisos), f'la palabra que falta se dice: {avisos}')
+        with parches((RT, 'texto', siempre)):
+            try:
+                RSR.exigir_letras(RSR.preparar(cues, 270, 480, estilo=estilo), cues)
+            except RuntimeError as e:
+                a = registro_ayuda.explicar(types.SimpleNamespace(nivel='error', mensaje=f'No pude grabar el video: RuntimeError: {e}', origen='GO', detalle=''))
+                esperar('subtítulos' in a.titulo and a.impacto == 'bloquea', f'{a}')
+            else:
+                raise AssertionError('sin una sola letra y GO lo daba por bueno')
+    texto = open(os.path.join(CODIGO, 'render_sin_resolve.py'), encoding='utf-8').read()
+    esperar(texto.count('        exigir_letras(capas, cues)') == 2, 'lo miran el MP4 y la capa de Premiere')
+
+
+@caso('Edición PRO')
+def el_motor_de_personas_que_se_cae_sigue_en_la_cpu():
+    """La tarjeta gráfica tumbaba el motor (DirectML: el proceso muere sin mensaje), cada consulta lo reabría y lo perdía, y la PRO tapaba caras."""
+    import numpy as np
+    import queue
+    import motor_compat as MO
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_motor_'))
+    pedidos = []
+
+    class Cpu:
+        def pedir(self, op, datos, on_linea=None, **_k):
+            pedidos.append((op, os.environ.get('CINECAPTIONS_MATE_CPU')))
+            np.save(datos['salida'], np.ones((4, 4), np.float32))
+    caido = object.__new__(MO._Servidor)                    # el de verdad, con su tubería cerrada y Windows diciendo aún que vive
+    caido.p = types.SimpleNamespace(stdin=io.BytesIO(), poll=lambda: None)
+    caido.lineas, caido.errores, caido.pedido, caido.cerrado = queue.Queue(), [], threading.Lock(), False
+    caido.lineas.put(None)
+    servidor = {'s': caido}
+    antes = os.environ.pop('CINECAPTIONS_MATE_CPU', None)
+    try:
+        with parches((MO, '_SERVIDOR', servidor), (MO, 'instalado', lambda: True), (MO, 'carpeta', lambda: casa), (MO, '_servidor', lambda: servidor['s'] or Cpu())):
+            esperar(MO.mate(np.zeros((8, 8, 3), np.uint8)).shape == (4, 4) and pedidos == [('mate', '1')] and servidor['s'] is None, f'{pedidos} {servidor}')
+        W = _cargar_archivo('worker_cpu', '2_recursos', 'motor_compat', 'worker.py')
+        ort = types.SimpleNamespace(SessionOptions=types.SimpleNamespace, get_available_providers=lambda: ['DmlExecutionProvider', 'CPUExecutionProvider'],
+                                    InferenceSession=lambda _r, sess_options=None, providers=None: providers)
+        esperar(W._sesion_mate(ort, 'modnet.onnx', 512, 288) == ['CPUExecutionProvider'], 'el motor nuevo volvía a la tarjeta')
+    finally:
+        os.environ.pop('CINECAPTIONS_MATE_CPU', None)
+        if antes:
+            os.environ['CINECAPTIONS_MATE_CPU'] = antes
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Edición PRO')
+def el_emoji_no_tapa_letras_y_la_pildora_no_lo_repite():
+    """El emoji caía sobre la «I» de «Instagram»; la píldora repetía su dibujo o la palabra grande («LUGAR · Editar»), o decía «# 6» a secas."""
+    import numpy as np
+    import edicion_pro as EP
+    import edicion_pro_temas as TM
+    import edicion_pro_tema5_acomp as AC
+    import render_sin_resolve as RSR
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_emoji_'))
+    W, H = 1080, 1920
+    cue = {'start': 1.0, 'end': 2.6, 'estilo': 3, 'caja': [0.4957, 0.6243], 'runs': [
+        {'rol': 'complement', 'texto': 'Instagram', 't': 1.0, 'x': 0.4356, 'y': 0.5112}, {'rol': 'context', 'texto': 'y tu', 't': 1.3, 'x': 0.692, 'y': 0.5112},
+        {'rol': 'main', 'texto': 'Página', 't': 1.5, 'x': 0.5, 'y': 0.5754, 'estilo': 3, 'salto': 0.2}]}
+    try:
+        (casa / 'cues.json').write_text(json.dumps({'cues': [cue]}), encoding='utf-8')
+        (casa / 'm.json').write_text(json.dumps({'tracks': [{'style': 'guion', 'language': 'es', 'data_path': str(casa / 'cues.json'), 'plantilla': {'pack': 'Referencia'}}]}), encoding='utf-8')
+        with parches((EP, 'MANIFIESTO', casa / 'm.json'), (EP, '_assets_emoji', lambda eid, variante: {'src': 'x'})):
+            bloques = EP._bloques_captions()
+            (emoji,), _v = EP._emojis_pro(bloques, [], {}, {}, W, H, {'pro_emojis': True, 'pro_emoji_intensidad': 'media', 'pro_estilos': {}})
+            v, tapa = emoji['valores'], 0
+            lado = 0.82 * v['tamano'] / 100.0 * W                                  # (el dibujo ocupa ~82 % de su caja)
+            x0, y0 = v['x'] / 100.0 * W - lado / 2, v['y'] / 100.0 * H - lado / 2
+            for c in RSR.preparar([cue], W, H, estilo={'tipo': 'guion', 'pack': 'Referencia'}):
+                a = np.asarray(c['a'])[..., 0] > 0.4
+                tapa += int(a[max(0, int(y0 - c['y'])):max(0, int(y0 + lado - c['y'])), max(0, int(x0 - c['x'])):max(0, int(x0 + lado - c['x']))].sum())
+            esperar(tapa == 0, f'el emoji tapa {tapa} px de letra')
+            pildoras = TM.piezas({}, '', 'es', W, H, 30.0, [], {'piezas': [emoji], 'opciones': {}}, con_emojis=True)
+            esperar(not [p for p in pildoras if p.get('pieza') == 'acomp'], f'píldora a la vez que el emoji: {pildoras}')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+    def dicen(*bloques):
+        bl = [{'ini': 2.0 * n, 'fin': 2.0 * n + 1.9, 'palabras': [{'texto': w.strip('*'), 't': 0.3 * i, 'grande': '*' in w} for i, w in enumerate(b.split())]} for n, b in enumerate(bloques)]
+        return [(c['valores']['tipo'], c['valores'].get('valor') or c['valores'].get('texto'), c['valores'].get('unidad')) for c in AC.acompanantes(bl, 'es', dur=60, con_emojis=True)]
+    esperar(dicen('Antes tardaba 6', 'horas en total')[:1] == [('tiempo', '6', 'horas')], f"{dicen('Antes tardaba 6', 'horas en total')}")
+    esperar(not dicen('Antes tardaba 6') and not dicen('en *Editar* un'), f"{dicen('Antes tardaba 6')} {dicen('en *Editar* un')}")
+    esperar(dicen('en el Centro Intercultural')[:1] == [('sticker', 'Centro Intercultural', None)], 'el sitio de verdad se queda sin píldora')
+
+
+@caso('Edición PRO')
+def el_blanco_y_negro_solo_con_el_kit_de_motions():
+    """Con solo la píldora encendida, el video se ponía en blanco y negro al decir «errores» o «terrible»: nada en el menú lo nombraba."""
+    import edicion_pro as EP
+    import edicion_pro_planificador as PL
+    menu = []
+    with parches((EP, 'opciones_menu', lambda op: dict(op, _menu=list(menu), pro_ia_local=False)), (EP, 'medir', lambda v: (108, 192, 9.0, 30.0)), (EP, 'hay_motions', lambda op=None: False),
+                 (EP, 'soltar_gpu', lambda *a, **k: None), (EP, '_referencias', lambda plan: None), (PL, 'planificar', lambda *a, **k: {'piezas': [], 'gris': [(4.0, 5.6)]})):
+        for encendido, sale in (('pildora', []), ('kit', [(4.0, 5.6)])):
+            menu[:] = [encendido]
+            gris = EP.planificar('', [], 9.0, opciones={})['gris']
+            esperar(gris == sale, f'solo «{encendido}»: {gris}')
+
+
+@caso('Apariencia')
+def el_guion_de_la_animacion_encola_los_pasos_y_espera_al_final():
+    """v6.14: un GO de 2 segundos (todo en caché) o uno con pasos saltados: la animación los cuenta TODOS, de uno en uno, y solo entonces enseña su final. Un error corta ya; cancelar
+    la deja en reposo."""
+    from go_vivo import motor as M
+    g, t, visto = M.Guion(('Listo',)), [0.0], []
+
+    def corre(s):
+        for _ in range(int(s * 60)):
+            t[0] += 1 / 60
+            e = g.estado(t[0])
+            if not visto or visto[-1] != (e['modo'], e['k']):
+                visto.append((e['modo'], e['k']))
+        return e
+    corre(0.5)
+    g.empezar()
+    g.paso('timeline')
+    g.paso('ia')                                               # (la voz, de la caché: GO se la salta)
+    e = corre(0.2)
+    g.terminar(True)
+    esperar(e['modo'] == 'trabaja' and e['k'] == 0, 'el primer paso no se ve entero')
+    e = corre(1.0)
+    esperar(e['modo'] == 'trabaja', 'el final se comió los pasos que faltaban')
+    e = corre(6.0)
+    esperar(e['modo'] == 'final' and e['pct'] == 100, f"sin final: {e['modo']} {e['pct']} %")
+    esperar([k for m, k in visto if m == 'trabaja'] == [0, 1, 2, 3, 4, 5], f'pasos vistos: {visto}')
+    g.reposo()
+    esperar(corre(0.1)['modo'] == 'reposo', 'cancelar no la deja en reposo')
+    g.empezar()
+    g.avance(0.4)
+    corre(1.0)
+    g.terminar(False)
+    e = corre(0.1)
+    esperar(e['modo'] == 'error' and e['pct'] < 100, f"el error no corta: {e['modo']} {e['pct']} %")
+
+
+@caso('Apariencia')
+def animacion_rota_pasa_a_su_version_ligera():
+    """v6.14: sin OpenGL 3.3, con un shader que no compila o con cualquier error, Inicio pasa a la versión ligera de la MISMA apariencia (nunca al astrolabio oscuro: quedaba un parche
+    negro en la página amarilla), también a mitad de un GO y por donde iba; se anota UNA vez y no se vuelve a intentar hasta reiniciar."""
+    app = _qapp()
+    from PySide6.QtWidgets import QWidget
+    import ajustes_ui
+    import escena_go
+    import go_ligero
+    import go_vivo_proceso
+    import go_vivo_ui as G
+    import registro
+    import un_clic_ui
+    fondo = QWidget()
+    fondo.resize(1200, 760)
+    pagina = QWidget(fondo)
+    pagina.resize(1200, 760)
+    panel = un_clic_ui.PanelGo(padre=pagina)
+    panel.setGeometry(20, 100, 1160, 640)
+    v = types.SimpleNamespace(fondo=fondo, go_panel=panel, escena_go=escena_go.EscenaGo(fondo), _paginas={'inicio': pagina}, _pagina_actual='inicio')
+    panel.conectar_escena(v.escena_go)
+    dicho = []
+    with parches((ajustes_ui, 'leer_prefs', lambda *a, **k: {'go_estilo': 'plano'}), (go_vivo_proceso, 'PRUEBA', 'rota'), (G, '_ROTAS', {}),
+                 (registro, 'info', lambda m, *a: dicho.append(m))):
+        esperar(G.elegida() == 'plano', 'no lee la apariencia guardada')
+        fondo.show()
+        G.montar(v)
+        esperar(panel.viva is not None and panel.boton.isHidden() and not v.escena_go.isVisible(), 'no puso la animación grande')
+        panel.empezar()
+        panel.paso('voz')
+        t0 = time.time()
+        while type(panel.viva) is not go_ligero.VistaLigera and time.time() - t0 < 30:
+            app.processEvents()
+            time.sleep(0.02)
+        ligera = panel.viva
+        esperar(type(ligera) is go_ligero.VistaLigera and ligera.clave == 'plano', f'la animación rota se quedó puesta: {type(ligera).__name__}')
+        esperar(panel.boton.isHidden() and not v.escena_go.isVisible() and ligera.isVisible(), 'salió la escena de siempre')
+        esperar(panel.boton.estado == 'trabajando' and ligera.hace == 'trabaja' and ligera._e['k'] == 1, 'el GO en marcha se perdió')
+        G.montar(v)
+        esperar(panel.viva is ligera and G.elegida() is None and len(dicho) == 1, f'lo volvió a intentar o lo dijo {len(dicho)} veces')
+        fin = []
+        ligera.en_final.connect(lambda: fin.append(1))
+        ligera.terminar(True)
+        esperar(_hasta(lambda: fin, 12), 'la ligera no llega a su final')
+    panel.reposo('', forzar=True)
+    fondo.hide()
+    G.cerrar_todo()
+    esperar(not G._VIVOS and not G._LIBRES, 'quedó un proceso de la animación en marcha')
+    fondo.deleteLater()
+
+
+def _hasta(f, s=30.0):
+    """Atiende la ventana hasta que se cumpla (o pasen s segundos)."""
+    app, t0 = _qapp(), time.time()
+    while not f() and time.time() - t0 < s:
+        app.processEvents()
+        time.sleep(0.01)
+    return bool(f())
+
+
+@caso('Apariencia')
+def las_diez_apariencias_tienen_su_go_ligero():
+    """v6.14: Plano es la de fábrica, también para quien no tiene tarjeta gráfica: cada apariencia con animación se dibuja sin OpenGL en reposo, trabajando, al final y al fallar, sobre
+    su propio fondo y con un sitio donde pulsar."""
+    app = _qapp()
+    import apariencias
+    import go_ligero
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QColor, QImage
+    foto = QImage(576, 1024, QImage.Format.Format_RGB32)
+    foto.fill(QColor(10, 200, 30))
+    for a in apariencias.TODAS.values():
+        if not a.animacion:
+            continue
+        vistos = []
+        for modo in ('reposo', 'trabaja', 'final', 'error'):
+            v = go_ligero.VistaLigera(a.animacion, None)
+            v.resize(960, 600)
+            v._pedir_lienzo()
+            v._tener_lienzo(v._pedido, go_ligero.F._componer(v.m, 960, 600, 1.0, ''))
+            v._entra = 1.0
+            if modo != 'reposo':
+                v.empezar()
+                v.palabras(['así', 'de', 'fácil'])
+                v.foto(foto)
+                v.avance(0.47)
+                v.paso('voz')
+                for _ in range(40):
+                    v._t0 -= 0.1
+                    v._estado()
+                if modo != 'trabaja':
+                    v.terminar(modo == 'final')
+                    for _ in range(90):
+                        v._t0 -= 0.1
+                        v._estado()
+                esperar(v._e['modo'] == modo, f"{a.clave}: se queda en {v._e['modo']}")
+            im = QImage(960, 600, QImage.Format.Format_RGB32)
+            v.render(im)
+            vistos.append(bytes(im.copy(300, 120, 360, 360).constBits()))
+            esperar(v.camino(960, 600).contains(QPointF(480, 295)) and not v.camino(960, 600).contains(QPointF(60, 60)), f'{a.clave}: no se sabe dónde pulsar')
+            v.cerrar()
+        esperar(len(set(vistos)) == 4, f'{a.clave}: dos momentos salen iguales')
+    app.processEvents()
+
+
+@caso('Apariencia')
+def el_proceso_de_la_animacion_se_lanza_al_abrir():
+    """v6.14: se lanza antes que nada, con la animación elegida (Plano, de fábrica), para que compile mientras se abre el programa. Si ya se vio que no hay OpenGL 3.3, ni se intenta;
+    a las dos semanas o con otra versión, se vuelve a probar."""
+    import json
+    import tempfile
+    from pathlib import Path
+
+    import go_vivo_proceso as P
+    from version import APP_VERSION
+    with tempfile.TemporaryDirectory() as casa:
+        prefs = Path(casa) / 'DaVinciSubtitles' / 'preferencias.json'
+        prefs.parent.mkdir()
+
+        def con(**k):
+            prefs.write_text(json.dumps(k), encoding='utf-8')
+            with parches((Path, 'home', classmethod(lambda cls: Path(casa)))):
+                return P._apariencia()
+        esperar(con() == 'plano' and con(go_estilo='una-que-no-existe') == 'plano', 'no lanza la de fábrica')
+        esperar(con(go_estilo='astrolabio_vivo') == 'astrolabio', 'no lanza la elegida')
+        esperar(con(go_sin_grafica={'version': APP_VERSION, 'cuando': time.time() - 60}) is None, 'la lanza sin tarjeta gráfica')
+        esperar(con(go_sin_grafica={'version': APP_VERSION, 'cuando': time.time() - 15 * 86400}) == 'plano', 'no vuelve a probar nunca')
+        esperar(con(go_sin_grafica={'version': '6.0', 'cuando': time.time()}) == 'plano', 'no vuelve a probar con otra versión')
+
+
+@caso('Apariencia')
+def la_animacion_se_dibuja_en_otro_proceso():
+    """v6.14: con el motor en un hilo de la app, alguna vez se congelaba el programa entero. Vive en un proceso hijo: órdenes por una tubería e imágenes por memoria compartida. Parada
+    no dibuja; el proceso se aprovecha para la siguiente; al salir no queda ninguno."""
+    import go_vivo_proceso as P
+    import go_vivo_ui as G
+    from PySide6.QtGui import QColor, QImage
+    foto = QImage(576, 1024, QImage.Format.Format_RGB32)
+    foto.fill(QColor(10, 20, 30))
+    with parches((P, 'PRUEBA', 'falso')):
+        t = G.Taller('plano', ventana=(640, 360), arranque=0)
+        t.marcha(60)
+        esperar(_hasta(lambda: t.cuadros > 3), 'no llega ninguna imagen')
+        pid = t.pid_hijo
+        esperar(pid and pid != os.getpid(), 'dibuja en el proceso de la app')
+        esperar((t.imagen.width(), t.imagen.height()) == (640, 360) and t.estado['modo'] == 'reposo', f'{t.imagen.width()} px, {t.estado}')
+        t.pedir('empezar')
+        t.pedir('foto', foto)
+        t.medir(800, 600)
+        esperar(_hasta(lambda: t.estado['modo'] == 'trabaja' and t.imagen.width() == 800 and t.imagen.pixelColor(5, 5).blue() == 200), 'no le llegan las órdenes o la foto')
+        esperar(not t._fotos, 'la memoria de la foto se queda ocupada')
+        t.marcha(0)
+        _hasta(lambda: False, 0.4)
+        n = t.cuadros
+        _hasta(lambda: False, 0.4)
+        esperar(t.cuadros == n, 'parada sigue dibujando')
+        t.cerrar()
+        u = G.Taller('metal', ventana=(320, 200), tope=(480, 270), adaptar=False, arranque=0)
+        u.marcha(30)
+        esperar(_hasta(lambda: u.cuadros > 1) and u.pid_hijo == pid, 'no aprovecha el proceso que ya estaba en marcha')
+        ultima = u.imagen
+        hijo = u._hijo
+        G.cerrar_todo()
+        esperar(ultima.pixelColor(3, 3).alpha() == 255, 'la última imagen de una tarjeta se fue con su taller')
+        esperar(hijo.esperar(5) and not G._VIVOS and not G._LIBRES, 'el proceso sigue vivo al salir')
+
+
+@caso('Apariencia')
+def si_el_proceso_de_la_animacion_cae_se_relanza_una_vez():
+    """v6.14: si se cierra solo o deja de dar imágenes, se lanza otro y se le cuenta por dónde iba el GO; a la segunda, se rinde (Inicio vuelve al Astrolabio) sin esperar a nadie."""
+    import go_vivo_proceso as P
+    import go_vivo_ui as G
+    import registro
+    for prueba in ('muere', 'colgada'):
+        dicho, mal = [], []
+        with parches((P, 'PRUEBA', prueba), (G, 'CALLADO_S', 1.0), (registro, 'info', lambda m, *a: dicho.append(m))):
+            t = G.Taller('plano', ventana=(320, 200), arranque=0)
+            t.fallo.connect(mal.append)
+            t.marcha(60)
+            t.pedir('empezar')
+            t.pedir('paso', 'ia')
+            esperar(_hasta(lambda: t._caidas == 1), f'{prueba}: no se entera')
+            esperar(t.imagen is not None and [x[0] for x in t._guion] == ['empezar', 'paso'], f'{prueba}: se queda sin imagen o sin saber por dónde iba')
+            esperar(_hasta(lambda: mal, 40), f'{prueba}: a la segunda no se rinde')
+            esperar(len(mal) == 1 and len(dicho) == 1 and 'se lanza otro' in dicho[0] and not t.vivo(), f'{prueba}: {mal} {dicho}')
+        G.cerrar_todo()
+
+
+@caso('Apariencia')
+def el_go_desde_resolve_usa_el_clip_que_ya_conoce():
+    """v6.14: con el timeline de Resolve no hay archivo del usuario, pero la detección del audio ya trae la ruta del clip principal: de ahí sale la foto del final. La de otro GO, no."""
+    import tempfile
+
+    import go_vivo_ui as G
+    import resolve_bridge
+    ahora = time.time()
+    with tempfile.NamedTemporaryFile(suffix='.mp4') as v:
+        d = {'clip_principal': v.name, 'detectado_en': int(ahora)}
+        with parches((resolve_bridge, 'video_detectado', lambda: d), (G, 'sacar_foto', lambda r, al=None: ('foto', r))):
+            esperar(G.foto_del_timeline(ahora) == ('foto', v.name), 'no usa el clip principal')
+            esperar(G.foto_del_timeline(ahora + 60) is None, 'usa el clip de un GO anterior')
+            d['clip_principal'] = None                          # (clip compuesto o multicámara)
+            esperar(G.foto_del_timeline(ahora) is None, 'sin clip principal')
+
+
+@caso('Apariencia')
+def las_palabras_del_final_salen_de_su_video():
+    """v6.14: de 2 a 4 palabras seguidas y cortas, con la principal de su bloque; sin transcripción, ninguna (la animación usa «Listo»)."""
+    import go_vivo_ui as G
+    bloque = lambda *l: {'lines': [{'role': r, 'text': t} for r, t in l]}
+    p = G.palabras_de([bloque(('context', 'esto es una cosa'), ('complement', 'cualquiera')), bloque(('context', 'así de'), ('main', '¡FÁCIL!'))])
+    esperar(p == ['así', 'de', 'FÁCIL'], f'{p}')
+    esperar(G.palabras_de([bloque(('main', 'electroencefalografista supercalifragilístico'))]) == [] and G.palabras_de(None) == [], 'palabras que no caben')
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ v6.14: las IA locales pequeñas
+def _ia_extra():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('ia_extra_prueba', os.path.join(RAIZ, '2_recursos', 'motor_compat', 'ia_extra.py'))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def _wav48(ruta, x):
+    import wave
+    with wave.open(str(ruta), 'wb') as f:
+        f.setnchannels(len(x))
+        f.setsampwidth(2)
+        f.setframerate(48000)
+        f.writeframes((x.T * 32767).astype('<i2').tobytes())
+    return str(ruta)
+
+
+@caso('IA local')
+def la_voz_se_limpia_solo_con_ruido_de_verdad():
+    """AUTO: con música, con gente de fondo, sin voz o ya limpia, no se toca; con ruido se baja solo lo que falta y nunca a cero; las risas se quedan."""
+    import numpy as np
+    import voz_limpia as V
+    base = {'voz': 0.7, 'antes': 12.0, 'despues': 40.0, 'musica': 0.0, 'gente': 0.1, 'publico': []}
+    esperar(V.decidir(base)[0] == 20.0, f'{V.decidir(base)}')
+    for cambio in ({'musica': 0.9}, {'gente': 1.0}, {'voz': 0.05}, {'antes': 34.0}, {'antes': None}, {'despues': 14.0}):
+        esperar(V.decidir({**base, **cambio})[0] == 0.0, f'con {cambio} se limpia')
+    esperar(V.decidir({**base, 'antes': -3.0})[0] == 24.0 and V.decidir({**base, 'antes': 23.0})[0] == 9.0, 'los topes')
+    esperar(V.decidir({**base, 'musica': 0.9}, 'si')[0] > 0 and V.decidir(base, 'no')[0] == 0.0, '«siempre» y «nunca»')
+    x, limpia = np.ones((1, 48000 * 4), np.float32) * 0.1, np.zeros((1, 48000 * 4), np.float32)
+    y = V.mezclar(x, limpia, 20.0, [2.0])
+    esperar(abs(float(y[0, 100]) - 0.01) < 1e-4 and abs(float(y[0, int(2.4 * 48000)]) - 0.1) < 1e-4 and y.shape == x.shape, 'queda un resto de ruido y las risas enteras')
+    # medir: voz a −20 dB y fondo a −35 dB en los huecos (tonos: 440 Hz la voz)
+    t = np.arange(48000 * 8) / 48000.0
+    habla = (t % 2.0) < 1.2
+    voz, ruido = 0.14 * np.sin(2 * np.pi * 440 * t) * habla, 0.14 * 10 ** (-15 / 20.0) * np.sin(2 * np.pi * 900 * t)
+    p = [1.0 if (k * 0.032) % 2.0 < 1.2 else 0.0 for k in range(250)]
+    m = V.medir((voz + ruido).astype(np.float32), voz.astype(np.float32), p, 0.032)
+    esperar(m['antes'] is not None and abs(m['antes'] - 15.0) < 1.5, f'{m}')
+
+
+@caso('IA local')
+def la_voz_limpia_no_se_desfasa_y_llega_a_resolve_premiere_y_mp4():
+    """El filtro de ia_extra con una red que no toca nada devuelve la MISMA señal (0 muestras de desfase); y el WAV va al MP4, a «AI VOICE» (Free y Studio) y al panel de Premiere."""
+    import types
+    import numpy as np
+    import director_sonido
+    import motor_compat
+    import premiere
+    import render_sin_resolve as RSR
+    import voz_activa
+    import voz_limpia as V
+    X, carpeta = _ia_extra(), pathlib.Path(tempfile.mkdtemp(prefix='cc_voz_'))
+    modelo = pathlib.Path(RAIZ) / '2_recursos' / 'edicion_pro' / 'modelos' / 'deepfilternet3'
+
+    class Red:
+        def run(self, _que, e):
+            n = e['feat_erb'].shape[2]
+            c = np.zeros((1, 5, n, 96, 2), np.float32)
+            c[0, 2, :, :, 0] = 1.0
+            return np.ones((1, 1, n, 32), np.float32), c
+    w = types.SimpleNamespace(_sesion_cpu=lambda *_a: Red(), progreso=lambda *_a: None)
+    x = np.random.default_rng(3).standard_normal((2, 48000 * 33 + 77)).astype(np.float32) * 0.1
+    np.save(carpeta / 'e.npy', x)
+    X.voz_limpia({'entrada': carpeta / 'e.npy', 'salida': carpeta / 's.npy', 'modelo': modelo}, w)
+    y = np.load(carpeta / 's.npy')
+    esperar(y.shape == x.shape and float(np.abs(y - x).max()) < 1e-4, f'el filtro cambia o corre la señal: {float(np.abs(y - x).max()):.4f}')
+    ruido = np.random.default_rng(4).standard_normal(48000 * 6).astype(np.float32) * 0.05
+    voz = (0.3 * np.sin(2 * np.pi * 300 * np.arange(48000 * 6) / 48000.0) * ((np.arange(48000 * 6) / 48000.0 % 2.0) < 1.2)).astype(np.float32)
+    ruta = _wav48(carpeta / 'v.wav', np.stack([voz + ruido] * 2))
+    p = [1.0 if (k * 0.032) % 2.0 < 1.2 else 0.0 for k in range(188)]
+    notas = {g: [0.0] * 12 for g in ('voz', 'risa', 'canto', 'aplauso', 'publico', 'musica')}
+    with parches((V, 'CARPETA', carpeta), (V, 'modo', lambda: 'auto'), (voz_activa, 'probabilidad', lambda *_a, **_k: (p, 0.032)), (motor_compat, 'sonidos', lambda *_a: notas),
+                 (motor_compat, 'voz_limpia', lambda x, *_a, **_k: np.repeat(voz[None], len(x), 0)), (director_sonido, '_pistas_propias', lambda: ['SFX'])):
+        antes, mp4 = RSR._leer_audio(ruta), RSR.mezclar_audio(ruta, [], 6.0)
+        hueco = slice(int(1.4 * 48000), int(1.9 * 48000))
+        esperar(float(np.std(mp4[0, hueco])) < 0.35 * float(np.std(antes[0, hueco])), 'el MP4 sigue con ruido')
+        c = np.correlate(mp4[0, 48000:52000], antes[0, 47900:52100], 'valid')
+        esperar(int(np.argmax(c)) == 100, f'desfase de {int(np.argmax(c)) - 100} muestras')
+        plan = V.al_plan({'eventos': [{'tipo': 'corte'}]}, ruta, {'segmentos': [(0.0, 2.0), (3.0, 5.5)]})
+        e = plan['eventos'][-1]
+        esperar(e['tipo'] == 'voz_ai' and abs(e['dur'] - 4.5) < 0.001 and pathlib.Path(e['archivo']).is_file() and plan['eventos'][0] == {'tipo': 'corte'}, f'{e}')
+        ya = {'eventos': [{'tipo': 'voz_ai', 'archivo': 'x'}]}
+        esperar(V.al_plan(ya, ruta) is ya, 'el AI Sound Director ya puso la suya')
+        pedido = premiere.armar_pedido(ruta, {'ruta': ruta}, [], voz=V.archivo(ruta))
+        esperar(pathlib.Path(pedido['voz']['ruta']).is_file() and 'voz' not in premiere.armar_pedido(ruta, {'ruta': ruta}, [], secuencia={'id_secuencia': '1'}, voz='x.wav'), 'el pedido a Premiere')
+        with parches((V, 'modo', lambda: 'no')):
+            esperar(np.array_equal(V.para_mp4(ruta, antes), antes) and V.al_plan(None, ruta) is None and V.archivo(ruta) is None, 'apagada cambia algo')
+    jsx = open(os.path.join(RAIZ, '2_recursos', 'premiere', 'com.cinecaptions.premiere', 'jsx', 'colocar.jsx'), encoding='utf-8').read()
+    esperar('CC.ponerVoz = function' in jsx and 'res.voz = CC.ponerVoz(' in jsx and 'setMute(1)' in jsx, 'el panel de Premiere no la pone')
+
+
+@caso('IA local')
+def las_pausas_cortan_donde_calla_la_voz():
+    """Los tiempos de la IA de voz se estiran o llegan tarde: con los tramos de Silero no se corta una sílaba, se quita más aire y no se pierde ninguna palabra."""
+    import pausas
+    import voz_activa as A
+    ps = [('Compra', 0.80, 1.20), ('la', 1.20, 1.35), ('luz', 1.35, 3.30), ('Hola', 3.62, 3.90), ('mi', 3.90, 4.00), ('gente', 4.00, 4.30), ('fin', 6.60, 6.90)]
+    ps = [{'word': w, 'start': a, 'end': b} for w, a, b in ps]
+    tramos = [(0.70, 1.70), (3.32, 4.55), (6.50, 6.95)]                     # «luz» acaba en 1,70 y «Hola» empieza en 3,32
+    q = A.corregir(ps, tramos)
+    esperar([p['word'] for p in q] == [p['word'] for p in ps] and q[2]['end'] <= 1.81 and q[3]['start'] == 3.32 and q[0]['start'] == 0.70 and q[5]['end'] == 4.55, f'{q}')
+    esperar(all(a['end'] <= b['start'] + 0.021 for a, b in zip(q, q[1:])) and ps[2]['end'] == 3.30, 'orden y copia')
+    antes, ahora = pausas.calcular(ps, 8.0, 30, 'normal'), pausas.calcular(ps, 8.0, 30, 'normal', voz=tramos)
+    dentro = lambda info, t: any(a <= t <= b for a, b in info['segmentos'])      # noqa: E731
+    esperar(ahora['quitado'] > antes['quitado'] and all(dentro(ahora, t) for a, b in tramos for t in (a + 0.01, b - 0.01)), f'{antes} → {ahora}')
+    esperar(len(pausas.remapear_palabras(ahora['palabras'], ahora['segmentos'])) == len(ps), 'se pierde una palabra')
+    esperar(A.corregir(ps, []) == ps and 'palabras' not in antes, 'sin Silero, lo de siempre')
+    esperar(A.en_tramos([0.0, 0.4, 0.9, 0.9, 0.9, 0.2, 0.2, 0.8, 0.9, 0.9, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 0.0], 0.032) == [(0.032, 0.32)], 'une huecos cortos y no se fía de un chasquido')
+
+
+@caso('IA local')
+def el_sentido_de_la_frase_manda_sobre_la_palabra_suelta():
+    """semantica.afinar con vectores inventados: fuera el motion que la frase no apoya, dentro el que nadie nombró; nunca en un dicho, en un «no» ni cambiando uno bueno."""
+    import motions_tema as M
+    import semantica as SE
+    n = {'luna': 0.09, 'calendario': 0.01, 'casa': 0.0}
+    esperar(SE.elegir(n, [('calendario', True)]) == (set(), 'luna', 0.09), f"{SE.elegir(n, [('calendario', True)])}")
+    esperar(SE.elegir(n, [('calendario', False)], hecha=True)[1] == '' and SE.elegir(n, [], ['luna'])[1] == '', 'dichos y negaciones')
+    esperar(SE.elegir({'casa': 0.04, 'plano': 0.2}, [('casa', False)]) == ({'casa'}, '', 0.0), 'el diccionario manda')
+    for nota, comun, queda in ((0.022, False, True), (0.0, False, False), (0.045, True, True), (0.029, True, False)):      # (Apple Silicon mueve la nota ±0,004; los extremos, ±0,01)
+        for ruido in (-0.005, 0.0, 0.005):
+            esperar(('casa' in SE.elegir({'casa': nota + ruido}, [('casa', comun)])[0]) == queda, f'con {nota + ruido} cambia de idea')
+    voz = [{'word': w, 'start': k * 0.4, 'end': k * 0.4 + 0.3} for k, w in enumerate('Duermo mal desde hace semanas'.split())]
+    crudos = M.momentos(voz, 'es')
+    import numpy as np
+    with parches((SE, 'disponible', lambda: True), (SE, 'parecidos', lambda fr: [n for _f in fr]), (SE, 'catalogo', lambda: (['luna'], np.eye(1, 4, dtype=np.float32), None)),
+                 (SE, 'vectores', lambda ts, para='query': np.array([[1.0 if t.startswith('duerm') else 0.1, 0, 0, 0] for t in ts], np.float32))):
+        r = SE.afinar([dict(m) for m in crudos], voz, 'es')
+    esperar([(m['objeto'], m['i']) for m in r if m.get('sentido')] == [('luna', 0)] and not any(m['objeto'] == 'calendario' for m in r), f'{r}')
+    esperar(all(k in r[0] for k in ('t', 'dicho', 'peso', 'k', 'tema', 'comun')), 'le falta algo que planear usa')
+
+
+@caso('IA local')
+def sin_los_modelos_todo_sigue_igual():
+    """Ni un cambio en el MP4, en el plan de Resolve, en las pausas ni en los motions si los archivos de las IA no están; y ningún error."""
+    import numpy as np
+    import edicion_pro_persona as PE
+    import motions_tema as M
+    import registro
+    import render_sin_resolve as RSR
+    import semantica as SE
+    import voz_activa as A
+    import voz_limpia as V
+    carpeta, mal = pathlib.Path(tempfile.mkdtemp(prefix='cc_sin_ia_')), []
+    x = np.random.default_rng(1).standard_normal((2, 48000 * 2)).astype(np.float32) * 0.05
+    ruta = _wav48(carpeta / 'a.wav', x)
+    with parches((V, 'CARPETA', carpeta), (V, 'modelo', lambda: None), (V, 'modo', lambda: 'auto'), (A, 'CARPETA', carpeta), (PE, 'ruta_modelo_detector', lambda _n: None),
+                 (SE, 'CARPETA', carpeta), (registro, 'excepcion', lambda *a, **k: mal.append(k))):
+        antes = RSR._leer_audio(ruta)
+        esperar(np.array_equal(RSR.mezclar_audio(ruta, [], 2.0)[:, :antes.shape[1]], antes), 'cambia el audio')
+        esperar(V.al_plan(None, ruta) is None and V.archivo(ruta) is None and A.tramos(ruta) == [], 'inventa algo')
+        c = M.momentos([{'word': w, 'start': k * 0.4, 'end': k * 0.4 + 0.3} for k, w in enumerate('compramos una casa nueva'.split())], 'es')
+        esperar(not SE.disponible() and SE.afinar(c, [{'word': 'casa', 'start': 0.0}], 'es') is c and SE.parecidos(['hola']) == [{}], 'los motions')
+    esperar(not mal, f'{mal}')
+
+
+@caso('IA local')
+def las_ia_pequenas_viajan_enteras_y_con_su_licencia():
+    """El motor sabe hacer lo que motor_compat le pide, los modelos y sus licencias están, el catálogo de motions tiene sus vectores y lo que pesa más de 100 MB va por descarga con huella."""
+    import motions_tema_lexico as LX
+    import motor_compat
+    import semantica as SE
+    X, modelos = _ia_extra(), pathlib.Path(RAIZ) / '2_recursos' / 'edicion_pro' / 'modelos'
+    s = open(os.path.join(RAIZ, '2_recursos', 'motor_compat', 'worker.py'), encoding='utf-8').read()
+    for op in X.OPERACIONES:
+        esperar(f"'{op}'" in s and hasattr(motor_compat, op), f'{op}: no llega al motor')
+    for f in ('deepfilternet3/deepfilter.onnx', 'deepfilternet3/deepfilter-auxiliary.bin', 'silero_vad.onnx', 'LICENCIA_deepfilternet3.txt', 'LICENCIA_silero_vad.txt'):
+        esperar((modelos / f).is_file(), f'falta {f}')
+    esperar(all(p.stat().st_size < 100 * 1024 * 1024 for p in modelos.rglob('*') if p.is_file()), 'un modelo no cabe en GitHub')
+    esperar(all(len(sha) == 64 and tam > 0 for _n, _r, tam, sha in SE.ARCHIVOS) and '/resolve/main/' not in SE.BASE, 'descarga sin huella o sin versión fija')
+    v = SE._leer(modelos.parent / 'motions_vectores.npz')
+    viejos = [n for n, f in LX.OBJETOS.items() if n not in v or v[n][0] != SE._huella(SE._textos(n, f))]
+    esperar(len(viejos) <= len(LX.OBJETOS) // 4, f'vectores del catálogo sin rehacer (herramientas_dev/hacer_vectores_motions.py): {viejos[:12]}')
+    if viejos:
+        AVISOS.append(f'{len(viejos)} motions sin su vector al día: python 1_codigo/herramientas_dev/hacer_vectores_motions.py')
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------
+# v6.14, rapidez de las IAs: la prioridad de los motores, la IA de texto que se prepara en la RAM mientras habla la voz, el aparcado entre GO y GO, el paso
+# grabado que falla y el motor que se queda sin programa. Con un motor falso que habla el mismo protocolo (sin torch, sin tarjeta).
+# ---------------------------------------------------------------------------------------------------------------------------------------
+MOTOR_FALSO = r'''
+import json, sys, time
+def di(x): sys.stdout.write(x + '\n'); sys.stdout.flush()
+modelo = sys.argv[sys.argv.index('--modelo') + 1]; espera = '--espera' in sys.argv
+visto = ['espera' if espera else 'tarjeta']
+di('LISTA|x')
+for l in sys.stdin:
+    l = l.strip()
+    if l == 'salir': break
+    if l == 'aparcar': visto.append('aparcar'); di('APARCADA|0.60')
+    elif l == 'tarjeta': visto.append('tarjeta'); time.sleep(0.6); di('OCUPADA|')
+    elif l:
+        d = json.loads(l); visto.append('pedido')
+        if modelo == 'gemma4' and 'SIN SITIO' in open(d['entrada'], encoding='utf-8').read(): di('ERROR|OutOfMemoryError: CUDA out of memory'); continue
+        json.dump({'modelo': modelo, 'visto': visto, 'correcciones': {}, 'pesos': {}, 'emojis': {}}, open(d['salida'], 'w', encoding='utf-8')); di('LISTO|' + d['salida'])
+di('FIN|')
+'''
+
+
+@contextlib.contextmanager
+def motores_falsos(modelo='gemma4', libre=12.0, total=16.0, ram=32.0):
+    carpeta = tempfile.mkdtemp(prefix='cc_motor_')
+    guion = pathlib.Path(carpeta, 'motor.py')
+    guion.write_text(MOTOR_FALSO, encoding='utf-8')
+    antes = ia_texto._SRV['s'], motor_voz._SRV_VOZ['s'], dict(motor_voz._LIBRE)
+    ia_texto._SRV['s'] = motor_voz._SRV_VOZ['s'] = None
+    with parches((motor_voz, 'python_motor', lambda: sys.executable), (motor_voz, 'carpeta', lambda: pathlib.Path(carpeta)), (motor_voz, 'esperar_puesta_al_dia', lambda *a, **k: None),
+                 (motor_voz, 'vram_total_gb', lambda: total), (motor_voz, 'vram_libre_gb', lambda: libre), (motor_voz, 'ram_libre_gb', lambda: ram), (motor_voz, 'resolve_abierto', lambda: True),
+                 (motor_voz, 'modelo_texto', lambda *a, **k: modelo), (motor_voz, 'modelos_texto_descargados', lambda: ['gemma4', '1.7B']), (motor_voz, 'info_instalado', lambda: {'modelo_texto': 'gemma4'}),
+                 (motor_voz, 'ES_MAC', False), (ia_texto, 'script', lambda: guion), (motor_voz, 'script_motor', lambda: guion), (ia_texto, '_leer_cache', lambda c: None),
+                 (ia_texto, '_guardar_cache', lambda c, d: None), (ia_texto, '_reg', lambda: None)):
+        ia_texto._PREFERIDO['m'], ia_texto._QUIERE_VER[0], ia_texto._SIN_PRECARGA[0], ia_texto._RETENIDA[0] = None, False, False, False
+        ia_texto._FALLOS.update(n=0, avisado=False)
+        try:
+            yield
+        finally:
+            for s in (ia_texto._SRV['s'], motor_voz._SRV_VOZ['s']):
+                if s is not None:
+                    s.cerrar()
+            ia_texto._SRV['s'], motor_voz._SRV_VOZ['s'] = antes[0], antes[1]
+            motor_voz._LIBRE.update(antes[2])
+            ia_texto._PREFERIDO['m'], ia_texto._QUIERE_VER[0] = None, False
+            ia_texto._FALLOS.update(n=0, avisado=False)
+            shutil.rmtree(carpeta, ignore_errors=True)
+
+
+@caso('IA de texto')
+def ia_se_prepara_en_la_ram_mientras_habla_la_voz_y_se_aparca_entre_go_y_go():
+    with motores_falsos():
+        esperar(ia_texto.preparar() and not ia_texto._dentro(ia_texto._SRV['s']), 'preparar() tiene que arrancar sin tocar la tarjeta')
+        esperar(ia_texto._cargada() is None and motor_voz.vram_para_ia_gb() == 12.0, 'lo que espera en la RAM no cuenta como sitio que se pueda soltar')
+        proceso = ia_texto._SRV['s'].p.pid
+        ia_texto.precargar()
+        esperar(ia_texto._cargada() == 'gemma4', 'al acabar la voz sube a la tarjeta')
+        d, motivo = ia_texto._consulta({'modo': 'x'}, 'x', '')
+        esperar(d and d['visto'] == ['espera', 'tarjeta', 'pedido'], f'{d} {motivo}')
+        ia_texto.liberar()
+        s = ia_texto._SRV['s']
+        esperar(s is not None and s.vivo() and not ia_texto._dentro(s), 'soltar la tarjeta no cierra el proceso: queda aparcado')
+        d, _m = ia_texto._consulta({'modo': 'x'}, 'x', '')
+        esperar(d['visto'][-2:] == ['aparcar', 'pedido'] and ia_texto._SRV['s'].p.pid == proceso, f'el GO siguiente usa el mismo proceso: {d}')
+        ia_texto.liberar(cerrar=True)
+        esperar(ia_texto._SRV['s'] is None and not s.vivo(), 'cerrar=True lo cierra del todo')
+    with motores_falsos(libre=11.2):                                        # la voz aparcada retiene 0,6 GB: con ellos la grande cabe (pide 11,5), sin ellos no
+        motor_voz._SRV_VOZ['s'] = voz = motor_voz._ServidorVoz('1.7B')
+        ia_texto._QUIERE_VER[0] = True
+        ia_texto._SRV['s'] = grande = ia_texto._Servidor('gemma4', espera=True)
+        motor_voz.liberar()
+        esperar(voz.vivo() and not voz.ocupa and motor_voz.retenido_gb(voz) == 0.6 and motor_voz.vram_para_ia_gb() > 11.7, 'aparcada dice lo que retiene, y cuenta como recuperable')
+        ia_texto.precargar()
+        esperar(ia_texto._SRV['s'] is grande and grande.vivo() and motor_voz._SRV_VOZ['s'] is None and not voz.vivo(),
+                'si a la grande le falta lo que retiene la voz, se cierra la voz: antes se tiraba la grande y entraba la ligera')
+    with motores_falsos(total=8.0, libre=6.0, modelo='1.7B'):              # (en una tarjeta pequeña hasta el resto del proceso estorba a Resolve)
+        ia_texto.precargar()
+        s = ia_texto._SRV['s']
+        ia_texto.liberar()
+        esperar(ia_texto._SRV['s'] is None and not s.vivo(), 'con 8 GB se cierra, como siempre')
+
+
+@caso('IA de texto')
+def ia_que_ya_no_cabe_al_volver_de_la_ram_cae_a_la_ligera():
+    with motores_falsos():
+        ia_texto.preparar()
+        d, _m = ia_texto._consulta({'modo': 'x', 'texto': 'SIN SITIO'}, 'x', '')
+        esperar(d and d['modelo'] == '1.7B' and ia_texto._PREFERIDO['m'] == '1.7B', f'sin memoria para la grande tiene que contestar la ligera: {d}')
+    with motores_falsos(modelo='1.7B', libre=5.0):                          # la grande esperaba en la RAM y al acabar la voz solo cabe la ligera
+        ia_texto._SRV['s'] = grande = ia_texto._Servidor('gemma4', espera=True)
+        ia_texto.precargar()
+        esperar(ia_texto._cargada() == '1.7B' and not grande.vivo(), 'la que no cabe se cierra y sube la que sí')
+
+
+@caso('IA de texto', solo_windows=True)
+def motores_con_prisa_en_go_y_sin_prisa_al_elegir_video():
+    import ctypes
+    k = ctypes.WinDLL('kernel32')
+    k.GetPriorityClass.argtypes = [ctypes.c_void_p]
+    clase = lambda s: k.GetPriorityClass(int(s.p._handle))         # noqa: E731
+    with motores_falsos():
+        with parches((motor_voz, '_leer_preferencia', lambda: 'qwen3'), (motor_voz, 'instalado', lambda: True), (motor_voz, 'falta_de_voz', lambda: []),
+                     (motor_voz, 'poniendo_al_dia', lambda: False), (motor_voz, 'modelo_voz_para_ahora', lambda: '1.7B')):
+            esperar(motor_voz.preparar(), 'al elegir un video, el motor de voz se prepara')
+            s = motor_voz._SRV_VOZ['s']
+            esperar(clase(s) == 0x4000 and not s.en_tarjeta, 'sin prisa y sin tocar la tarjeta: Resolve puede estar usándola')
+            motor_voz.precargar()
+            esperar(motor_voz._SRV_VOZ['s'] is s and s.en_tarjeta and clase(s) == 0x20, 'al pulsar GO, el mismo motor sube a la tarjeta con prioridad normal (con el PC ocupado no le tocaba turno)')
+            esperar(not s.ocupa and not motor_voz._otro_mejor(s, '0.6B') and motor_voz.vram_para_ia_gb() == 12.0,
+                    'mientras sube, su memoria aún no es «liberable»: contándola, GO creía que cabía otro modelo y tiraba el que acababa de preparar')
+            fin = time.time() + 10
+            while not s.ocupa and time.time() < fin:
+                time.sleep(0.05)
+            esperar(s.ocupa and motor_voz.vram_para_ia_gb() > 12.0 and motor_voz._otro_mejor(s, '0.6B'), 'cuando confirma que está en la tarjeta, sí cuenta')
+            ia_texto.precargar()
+            esperar(clase(ia_texto._SRV['s']) == 0x20, 'la IA de texto, también')
+
+
+@caso('IA de texto')
+def motor_texto_sin_programa_se_cierra_y_sin_paso_grabado_sigue():
+    carpeta = os.path.join(RAIZ, '2_recursos', 'motor_qwen')
+    muerto = subprocess.Popen([sys.executable, '-c', 'pass'])
+    muerto.wait()
+    t0 = time.time()
+    p = subprocess.run([sys.executable, '-B', '-c', 'import sys, time; sys.path.insert(0, sys.argv[1]); import motor_texto; motor_texto.vigilar_padre(); time.sleep(25); print("sigo")', carpeta],
+                       env=dict(os.environ, CINECAPTIONS_PADRE=str(muerto.pid)), capture_output=True, text=True, timeout=60)
+    esperar('sigo' not in p.stdout and time.time() - t0 < 24, 'si el programa se cerró mientras el motor arrancaba, el motor también')
+    motor = importlib.util.spec_from_file_location('motor_texto_prueba', os.path.join(carpeta, 'motor_texto.py'))
+    mt = importlib.util.module_from_spec(motor)
+    motor.loader.exec_module(mt)
+    mt.decir = lambda *a: None
+
+    class Ids:
+        shape = (1, 2)
+
+        def __getitem__(self, _i):
+            return [9, 9]
+    class Salida:                                                   # noqa: E301
+        def __getitem__(self, corte):
+            return ['generate()', corte[1].start]
+    modelo = types.SimpleNamespace(generate=lambda **k: Salida())
+    tok = types.SimpleNamespace(pad_token_id=0, eos_token_id=1)
+    torch = types.SimpleNamespace(inference_mode=contextlib.nullcontext)
+    apagado = []
+
+    def grabado(e):
+        def generar(*a, **k):
+            raise e
+        return types.SimpleNamespace(sirve=lambda m: True, generar=generar, apagar=lambda: apagado.append(1))
+    antes = {n: sys.modules.get(n) for n in ('torch', 'pasos_grabados')}
+    try:
+        sys.modules['torch'], sys.modules['pasos_grabados'] = torch, grabado(ValueError('no se dejó grabar'))
+        esperar(mt._escribir_respuesta(modelo, tok, {'input_ids': Ids()}, 5) == ['generate()', 2] and apagado, 'si el paso no se graba, generate() como siempre')
+        sys.modules['pasos_grabados'] = grabado(RuntimeError('CUDA out of memory'))
+        try:
+            mt._escribir_respuesta(modelo, tok, {'input_ids': Ids()}, 5)
+            esperar(False, 'la falta de memoria tiene que llegar a responder(), que parte el lote')
+        except RuntimeError:
+            pass
+    finally:
+        for n, m in antes.items():
+            sys.modules.pop(n, None) if m is None else sys.modules.__setitem__(n, m)
+
+
+@caso('IA de texto')
+def motores_en_espera_no_tocan_la_tarjeta_hasta_que_se_lo_digan():
+    """Los dos servidores de verdad con la carga sustituida: en un equipo donde no se puede preparar en la RAM (una tarjeta sin bf16), esperar es ESPERAR: subían a la tarjeta
+    a la vez que la voz."""
+    carpeta = os.path.join(RAIZ, '2_recursos', 'motor_qwen')
+    comun = 'import sys, time, types\nsys.path.insert(0, %r)\ntorch = types.ModuleType("torch"); torch.get_num_threads = lambda: 4; torch.set_num_threads = lambda n: None; sys.modules["torch"] = torch\n' % carpeta
+    texto = ('import motor_texto as m\nm.adelantar_pesos = lambda c: None\nm.cargar = lambda p, en_ram=False: None if en_ram else (m.decir("ESTADO", "EN_TARJETA"), (None, object(), "repo", "cuda:0"))[1]\n'
+             'm.calentar = lambda t, mo: None\nm.analizar_con = lambda *a: m.decir("LISTO", "x")\nm.servidor("1.7B", 3, True)\n')
+    voz = ('import motor_qwen as q\nclass M: sitio = None\ndef cargar(a, b, en_ram=False):\n    if en_ram: raise q.SinRam()\n    q.decir("ESTADO", "EN_TARJETA"); return M(), "cuda:0", "1.7B"\n'
+           'q.cargar_modelo = cargar; q.calentar = lambda *a: None; q.transcribir_con = lambda *a, **k: q.decir("LISTO", "x")\nq.servidor("1.7B", "auto", 3, True)\n')
+    for nombre, guion, pedido in (('texto', texto, '{"entrada":"a","salida":"b"}'), ('voz', voz, '{"audio":"a","salida":"b"}')):
+        p = subprocess.Popen([sys.executable, '-B', '-u', '-c', comun + guion], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        lineas = []
+        h = threading.Thread(target=lambda: [lineas.append(x.strip()) for x in p.stdout], daemon=True)
+        h.start()
+        fin = time.time() + 60
+        while not any(x.startswith('LISTA|') for x in lineas) and p.poll() is None and time.time() < fin:
+            time.sleep(0.05)
+        time.sleep(0.4)
+        antes = list(lineas)
+        try:
+            p.stdin.write('tarjeta\n' + pedido + '\nsalir\n')
+            p.stdin.flush()
+        except OSError:
+            pass
+        p.wait(timeout=60)
+        h.join(5)
+        esperar(any(x.startswith('LISTA|') for x in antes) and 'ESTADO|EN_TARJETA' not in antes, f'{nombre}: esperando no puede ocupar la tarjeta: {antes} {p.stderr.read()[-600:]}')
+        i = lineas.index('ESTADO|EN_TARJETA') if 'ESTADO|EN_TARJETA' in lineas else -1
+        esperar(i >= 0 and lineas.count('ESTADO|EN_TARJETA') == 1 and 'OCUPADA|' in lineas[i:] and 'LISTO|x' in lineas[i:], f'{nombre}: cuando se lo dicen, sube una vez y contesta: {lineas}')
+
+
+@caso('IA de texto')
+def ias_se_preparan_para_solo_el_ultimo_video_y_no_durante_un_go():
+    import preparar_ias as PI
+    hechas = []
+    with parches((PI, 'ESPERA_S', 0.05), (PI, '_quiere', lambda: True), (PI, '_ojos', lambda: False), (motor_voz, 'motor_para', lambda c: 'qwen3'), (motor_voz, 'preparar', lambda: hechas.append('voz')),
+                 (ia_texto, 'preparar', lambda ojos=False, prisa=True: hechas.append(('texto', ojos, prisa))), (ia_texto, 'precargar', lambda: hechas.append('tarjeta')),
+                 (motor_voz, 'modo_gpu', lambda: 'secuencial')):
+        for h in [PI.al_elegir_video(v) for v in ('a.mp4', 'b.mp4', 'c.mp4')]:
+            h.join(10)
+        esperar(hechas == ['voz', ('texto', False, False)], f'pasar de un video a otro prepara las IAs una sola vez: {hechas}')
+        hechas.clear()
+        PI.al_elegir_video('d.mp4', ocupado=lambda: True).join(10)
+        PI.al_elegir_video('d.mp4', con_texto=lambda: False).join(10)
+        esperar(hechas == ['voz'], f'con un GO en marcha nada, y sin IA de texto en ese GO solo la voz: {hechas}')
+        hechas.clear()
+        PI.texto_en_go()
+        with parches((motor_voz, 'modo_gpu', lambda: 'residente')):
+            PI.texto_en_go()
+        esperar(hechas == [('texto', False, True), 'tarjeta'], f'al pulsar GO: en la RAM si la tarjeta es de la voz, directa si caben las dos: {hechas}')
+
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import casos_sonido  # noqa: E402,F401 (el grupo «Sonido»)
+import casos_todo  # noqa: E402,F401 (el grupo «Todo por ti»)
+import casos_montaje  # noqa: E402,F401 (el grupo «Montaje»)
+import casos_planos  # noqa: E402,F401 (los 15 planos propios, también en «Montaje»)
+import casos_instalador  # noqa: E402,F401 (lo que viaja en el programa y qué IA se baja: en «Código»)
+
+
+def _video_de_prueba(ruta, cuadro, segundos, fps=30, w=96, h=160):
+    """Un MP4 con lo que devuelva cuadro(t) (alto, ancho, 3)."""
+    import av
+    import numpy as np
+    with av.open(str(ruta), 'w') as c:
+        s = c.add_stream('libx264', rate=fps)
+        s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = w, h, 'yuv420p'
+        s.codec_context.options = {'crf': '10'}
+        for k in range(int(segundos * fps)):
+            for p in s.encode(av.VideoFrame.from_ndarray(np.ascontiguousarray(cuadro(k / fps)), format='rgb24')):
+                c.mux(p)
+        for p in s.encode(None):
+            c.mux(p)
+    return str(ruta)
+
+
+@caso('IA local')
+def el_pulso_sigue_a_la_musica_y_el_golpe_cae_en_el_compas():
+    """ritmo.py: con los golpes de verdad (también si la canción cambia de velocidad) y el gancho en el primer tiempo; sin ritmo o sin modelo, bpm.py como siempre."""
+    import bpm
+    import edicion_pro_persona as PE
+    import ritmo
+    golpes, t = [], 0.4
+    while t < 30:
+        golpes.append(t)
+        t += 0.5 + 0.02 * (t / 30.0)                                         # (se va frenando: un tempo fijo acabaría a contratiempo)
+    i = ritmo.resumir(golpes, golpes[::4])
+    esperar(i and 112 < i['bpm'] < 120 and i['ia'], f'{i and i["bpm"]}')
+    g = bpm.golpes_hasta(i, 40.0, 1.0)
+    esperar(all(abs(a - (b - 1.0)) < 0.002 for a, b in zip(g, golpes[2:])) and g[-1] > 39.0, 'no son los de la música o no sigue después del último')
+    d = bpm.desplazamiento_para(i, 2.7)
+    esperar(any(abs(c - d - 2.7) < 0.002 for c in golpes[::4]) and d >= 0, f'el gancho no cae en un primer tiempo: {d}')
+    esperar(ritmo.resumir([0.5, 1.7, 1.9, 4.0, 4.2, 7.0, 7.1, 8.0, 9.9], []) is None, 'una voz no es un ritmo')
+    fijo = {'bpm': 120.0, 'periodo': 0.5, 'fase': 0.25, 'beats': [], 'confianza': 1.0}
+    esperar(bpm.golpes_hasta(fijo, 1.3) == [0.25, 0.75, 1.25] and bpm.desplazamiento_para(fijo, 1.0) == 0.25, 'lo de antes ha cambiado')
+    with parches((PE, 'ruta_modelo_detector', lambda _n: None)):
+        esperar(ritmo.afinar('x.mp3', fijo) is fijo and ritmo.del_video('x.mp4', {'musica': True}) == {}, 'sin modelo')
+
+
+@caso('IA local')
+def la_camara_lenta_no_toca_la_voz_ni_la_duracion_y_es_un_clip_para_todos():
+    """camara_lenta.py: solo en un hueco sin voz, con movimiento y sin corte de plano; empieza y acaba en su cuadro; un .mov ya hecho, debajo de los captions; si el equipo es lento, nada."""
+    import av
+    import numpy as np
+    import camara_lenta as C
+    import edicion_pro_fuera as FUERA
+    import motor_compat
+    esperar(abs(C.curva(0.0)) < 1e-9 and abs(C.curva(1.0) - 1.0) < 1e-9 and all(C.curva(k / 200) < C.curva((k + 1) / 200) for k in range(200)), 'la curva vuelve atrás')
+    esperar((C.curva(0.51) - C.curva(0.49)) / 0.02 < 0.45 and (C.curva(0.01) - C.curva(0.0)) / 0.01 < 1.1, 'no frena en el centro o sale de golpe')
+    ps = [{'word': 'uno', 'start': 0.2, 'end': 2.0}, {'word': 'dos', 'start': 3.4, 'end': 5.0}, {'word': 'tres', 'start': 7.0, 'end': 8.0}]
+    h = C.huecos(ps, 8.0, [(6.6, 8.0)])
+    esperar(h == [(2.08, 3.32), (5.08, 6.52)], f'{h}')
+    corte = lambda a, b: [(a + k * 0.1, 40.0 if k == 6 and a > 4 else 5.0) for k in range(12)]      # noqa: E731
+    r = C.elegir(h, corte, 8.0)
+    esperar(len(r) == 1 and 2.08 <= r[0]['t0'] < r[0]['t1'] <= 3.32, f'{r}')
+    esperar(C.elegir(h, lambda a, b: [(a + k * 0.1, 0.4) for k in range(12)], 8.0) == [] and C.elegir(h, corte, 8.0, [(2.0, 3.4)]) == [], 'sin movimiento o en un sitio ocupado')
+    carpeta = pathlib.Path(tempfile.mkdtemp(prefix='cc_lenta_'))
+
+    def bola(t):
+        a = np.full((160, 96, 3), 30, np.uint8)
+        x = int(10 + 25 * t)
+        a[70:86, x:x + 10] = (250, 250, 250)
+        return a
+    v, hechos = _video_de_prueba(carpeta / 'v.mp4', bola, 3.0), []
+
+    def falso(cuadros, pares, _m, progreso=None):
+        hechos.extend(pares)
+        return np.stack([(cuadros[i] * (1 - t) + cuadros[i + 1] * t).astype(np.uint8) for i, t in pares]), True
+    with parches((C, 'modelo', lambda: 'rife'), (motor_compat, 'intermedios', falso)):
+        sal = C.grabar(v, 1.0, 2.0, 96, 160, 30.0, carpeta)
+        esperar(sal is not None and hechos, 'no sale el clip')
+        with av.open(str(sal)) as c:
+            xs = [float((f.to_ndarray(format='rgb24')[78, :, 0] > 140).nonzero()[0].mean()) for f in c.decode(video=0)]
+        esperar(len(xs) == 30 and abs(xs[0] - 39.5) < 2 and abs(xs[-1] - 63.6) < 3 and all(b >= a - 0.6 for a, b in zip(xs, xs[1:])), f'{len(xs)} cuadros: {xs[0]} → {xs[-1]}')
+        esperar(xs[16] - xs[13] < 0.6 * (xs[8] - xs[5]), 'no se frena en el centro')
+        with parches((C, 'TOPE_CUADRO_S', -1.0)):
+            esperar(C.grabar(v, 0.5, 1.7, 96, 160, 30.0, carpeta) is None and not list(carpeta.glob('*.tmp.mov')), 'en un equipo lento debe dejarlo')
+    esperar(FUERA.ORDEN['fondo'] < FUERA.ORDEN['subs'] and C.en_el_plan({}, {}, {}, v, 96, 160, carpeta) == [], 'capa y apagada')
+    lua = open(os.path.join(RAIZ, '2_recursos', 'resolve_scripts', 'CineCaptions_EdicionPro.lua'), encoding='utf-8').read()
+    esperar('fondo = "PRO-FONDO"' in lua, 'Resolve no conoce esa capa')
+
+
+@caso('IA local')
+def lo_pegado_sigue_al_punto_y_no_salta():
+    """seguimiento.py: el clip queda centrado en el punto en cada cuadro, no tiembla ni salta si el punto se pierde y va horneado (vale en los cuatro destinos)."""
+    import av
+    import numpy as np
+    import edicion_pro_fuera as FUERA
+    import seguimiento as S
+    t = [k * 0.05 for k in range(24)]
+    c = S.limpiar({'t': t, 'x': [0.3 + 0.35 * k for k in t], 'y': [0.4 + 0.1 * np.sin(4 * k) for k in t], 'visto': [0.9] * 24})
+    roto = S.limpiar({'t': t, 'x': [0.3] * 10 + [0.95] * 2 + [0.32] * 12, 'y': [0.4] * 24, 'visto': [0.9] * 24})
+    esperar(max(roto['x']) < 0.4 and S.limpiar({'t': t, 'x': t, 'y': t, 'visto': [0.1] * 24}) is None, 'un salto imposible o un punto que nunca se ve')
+    carpeta = pathlib.Path(tempfile.mkdtemp(prefix='cc_pegado_'))
+    etiqueta = np.zeros((24, 40, 4), np.uint8)
+    etiqueta[4:20, 4:36] = 255
+    from fractions import Fraction
+    FUERA._grabar_alfa(carpeta / 'e.mov', iter([etiqueta] * 3), 40, 24, Fraction(30))
+    g = S.grafico(carpeta / 'e.mov', c, 200, 320, 30.0, carpeta)
+    esperar(g and g['capa'] == 'delante' and g['ini'] == 0 and g['frames'] == 34, f'{g}')
+    peor = 0.0
+    with av.open(g['archivo']) as v:
+        for k, f in enumerate(v.decode(video=0)):
+            ys, xs = (f.to_ndarray(format='rgba')[..., 3] > 128).nonzero()
+            x, y, _v = S.donde(c, k / 30.0)
+            peor = max(peor, abs(xs.mean() + 0.5 - x * 200), abs(ys.mean() + 0.5 - y * 320))
+    esperar(peor < 1.2, f'se separa {peor:.1f} px del punto')
+    with parches((S, 'CARPETA', carpeta)):
+        esperar(not S.disponible() and S.seguir('x.mp4', 0, 1, 0.5, 0.5) is None, 'sin modelo')
+
+
+@caso('IA local')
+def los_captions_y_los_motions_no_pisan_el_texto_que_ya_trae_el_video():
+    """textos_imagen: distingue sus subtítulos, un rótulo clavado y un letrero de la calle; los nueve estilos van a otra altura solo si así se pisan menos MIENTRAS se ven los dos, y «Todo por ti» sabe que ya viene subtitulado."""
+    import types
+    import numpy as np
+    import edicion_pro_persona as PE
+    import letra_al_video as L
+    import motions_tema as M
+    import motor_compat
+    import textos_imagen as TI
+    X = _ia_extra()
+    p = np.zeros((1, 1, 960, 544), np.float32)
+    p[0, 0, 100:120, 50:250], p[0, 0, 600:630, 100:400], p[0, 0, 800:803, 10:13] = 0.9, 0.95, 0.9      # dos líneas y una mota
+    p[0, 0, 300:320, 50:250] = 0.4                                             # (pasa el corte de 0,3 pero no es segura)
+    red = types.SimpleNamespace(run=lambda *_a: [p], get_inputs=lambda: [types.SimpleNamespace(name='x')])
+    ruta = pathlib.Path(tempfile.mkdtemp(prefix='cc_txt_')) / 'e.npy'
+    np.save(ruta, np.zeros((960, 540, 3), np.uint8))
+    r = X.textos({'entrada': ruta, 'modelo': 'm'}, types.SimpleNamespace(_sesion_cpu=lambda *_a: red))['textos']
+    esperar(len(r) == 2 and r[0][1] < 100 / 960 and r[0][3] > 120 / 960 and r[1][0] < 100 / 544, f'{r}')
+    fotos = [(k, [[0.5 - a, 0.62, 0.5 + a, 0.66], [0.05, 0.9, 0.25, 0.93], [0.6 + 0.02 * k, 0.1, 0.9 + 0.02 * k, 0.14]]) for k, a in enumerate((0.1, 0.3, 0.2, 0.35, 0.15, 0.25))]
+    c = TI.clasificar(fotos)
+    esperar(c['captions'] and c['captions'][1] < 0.62 and c['captions'][3] > 0.66 and c['fijos'] == [[0.05, 0.9, 0.25, 0.93]] and len(c['escena']) == 6, f'{c}')
+    esperar(TI.clasificar([(k, [[0.3, 0.62, 0.7, 0.66]]) for k in range(5)])['captions'] is None, 'un rótulo quieto no son subtítulos')
+    with parches((TI, 'modelo', lambda: 'm'), (motor_compat, 'textos', lambda *_a: [[0.4, 0.3, 0.6, 0.4, 0.9], [0.2, 0.8, 0.6, 0.83, 0.9], [0.2, 0.84, 0.7, 0.87, 0.9], [0.1, 0.1, 0.13, 0.11, 0.9]])):
+        esperar(TI.de_foto(np.zeros((960, 540, 3), np.uint8), [[0.35, 0.25, 0.65, 0.45]]) == [[0.2, 0.8, 0.7, 0.87]], 'lo de la cara y lo diminuto, fuera; dos líneas, un bloque')
+    cues = [{'start': k, 'end': k + 1.0, 'caja': [0.60, 0.68], 'runs': []} for k in range(4)]
+    visto = {'fondo': [(k + 0.5, np.full((96, 54, 3), 90, np.uint8)) for k in range(4)], 'estorbos': [(k + 0.5, [[0.35, 0.2, 0.65, 0.4]], []) for k in range(4)], 'escrito': {}}
+    antes = L._altura(cues, visto)
+    suyos = lambda y0, y1, ts=(0.5, 1.5, 2.5, 3.5): {'captions': [0.15, y0, 0.85, y1], 'fijos': [], 'vistos': [[t, [0.2, y0, 0.8, y1]] for t in ts]}      # noqa: E731
+    d = L._altura(cues, dict(visto, escrito=suyos(0.58, 0.72)))
+    esperar(antes == 0.0 and (0.68 + d <= 0.585 or 0.60 + d >= 0.715), f'{antes} → {d}')
+    esperar(L._altura(cues, dict(visto, escrito=suyos(0.58, 0.72)), 0.02) == d, 'el estilo que va abajo no sube lo que hace falta')
+    esperar(L._altura(cues, dict(visto, escrito=suyos(0.58, 0.72)), quieto=True) == d and L._altura(cues, visto, quieto=True) == 0.0, 'el Estilo 3 solo se mueve por esos subtítulos')
+    esperar(L._altura(cues, dict(visto, escrito=suyos(0.70, 0.78))) == antes, 'no se tocan: se queda donde estaba')
+    esperar(L._altura(cues, dict(visto, escrito=suyos(0.0, 1.0))) == antes, 'no hay sitio libre: moverse no mejora nada')
+    # el caso del dueño: en el video hay una línea alta y otra baja, pero mientras se ve cada caption nuestro no se tocan
+    turnos = {'captions': [0.2, 0.5, 0.8, 0.8], 'fijos': [], 'vistos': [[0.5, [0.2, 0.50, 0.8, 0.59]], [1.5, None], [2.5, [0.2, 0.70, 0.8, 0.80]], [3.5, None]]}
+    esperar(L._altura(cues, dict(visto, escrito=turnos)) == antes and TI.solape([(0.60, 0.68, 0.0, 1.0)], turnos['vistos']) == 0.0, 'se mueve sin que se pisen')
+    esperar(abs(TI.solape([(0.60, 0.68, 0.0, 1.0), (0.60, 0.68, 2.0, 3.0)], [[0.5, [0.2, 0.64, 0.8, 0.80]], [2.5, None]]) - 0.25) < 0.01, 'la media de lo que se pisan')
+    import kit_neon as KN
+    v = pathlib.Path(tempfile.mkdtemp(prefix='cc_txt1_')) / 'v.mp4'
+    v.write_bytes(b'x')
+    escena = [{'fn': 'hook', 't0': float(k), 'a': {'top': 1100, 'items': [1], 'tout': k + 0.9}} for k in range(4)]
+    alturas = []
+    for escrito in ({}, suyos(0.55, 0.75), suyos(0.0, 1.0)):
+        KN._SITIOS.clear()
+        with parches((KN, '_estorbos', lambda _v, ts: [(t, [], []) for t in ts]), (KN, '_tinta', lambda _a: (200.0, 1100.0, 880.0, 1280.0)), (TI, 'del_video', lambda *_a, e=escrito, **_k: e)):
+            alturas.append(KN.base_de(escena, str(v)))
+    KN._SITIOS.clear()
+    esperar(alturas[0] == alturas[2] and (alturas[1] <= 0.56 * 1920 or alturas[1] - 180 >= 0.74 * 1920), f'el Estilo 1: {alturas}')
+    import mirada as MI
+    import todo_por_ti as TT
+    con = lambda hay: {'captions': [0.2, 0.7, 0.8, 0.8], 'vistos': [[k * 0.5, [0.2, 0.7, 0.8, 0.8] if k < hay else None] for k in range(20)]}      # noqa: E731
+    voz = [{'word': 'a', 'start': 0.0, 'end': 4.5}]
+    for hay, entero in ((20, True), (10, True), (5, False)):                   # (callado, sus captions no están: cuenta lo que se habla)
+        with parches((MI, '_con_imagen', lambda _v: True), (TI, 'del_video', lambda *_a, h=hay, **_k: con(h))):
+            m = {'subtitulos': MI._subtitulos('v.mp4', voz)}
+        esperar(MI.trae_subtitulos(m) is entero and TT._ya_subtitulado(m) is entero and m['subtitulos']['altura'] == 'abajo', f'{hay}: {m}')
+    esperar(not MI.trae_subtitulos({}) and not TT._ya_subtitulado(None), 'sin saberlo no se dice nada')
+    libre, ocupado = (M.sitio('palabra', 1, 8, 10, [], [(0.38, 0.27, 0.62, 0.42)], 1080, 1920, evita=e) for e in ((), [(0.16, 0.44, 0.85, 0.66)]))
+    y0, y1 = ocupado[0][1] / 1920, (ocupado[0][1] + ocupado[0][3]) / 1920
+    x0, x1 = ocupado[0][0] / 1080, (ocupado[0][0] + ocupado[0][2]) / 1080
+    esperar(libre[0] != ocupado[0] and not (x0 < 0.85 and x1 > 0.16 and y0 < 0.66 and y1 > 0.44), f'{ocupado}')
+    with parches((PE, 'ruta_modelo_detector', lambda _n: None)):
+        esperar(TI.del_video('x.mp4', visto['fondo']) == {} and TI.intocables('x.mp4') == [] and L._escrito('x.mp4', visto['fondo']) == {}, 'sin modelo')
+
+
+@caso('IA local')
+def un_fundido_es_un_cambio_de_plano_y_un_destello_no():
+    """planos.py: lo que dice TransNetV2 en cortes secos, fundidos y pasos a negro; el destello que tomaba por corte el detector de siempre se va; sin la red, lo de siempre."""
+    import numpy as np
+    import cortes_cache as CC
+    import efectos_visuales as EV
+    import motor_compat
+    import planos as PL
+    n = 300
+    corte, trans, luz, ts = np.zeros(n), np.zeros(n), np.full(n, 90.0), np.arange(n) / 30.0
+    corte[59], trans[59] = 0.9, 0.9                                            # seco: el plano nuevo empieza en el 60
+    corte[118:121], trans[110:130] = 0.8, 0.9                                  # fundido
+    corte[198:200], trans[190:200], luz[195:206] = 0.9, 0.9, 3.0               # se apaga…
+    corte[206:208], trans[204:215] = 0.9, 0.9                                  # …y se enciende
+    secos, t = PL.leer(corte, trans, luz, ts)
+    esperar(secos == [2.0] and [x[2] for x in t] == ['fundido', 'negro'] and t[0][:2] == (3.667, 4.333) and t[1][:2] == (6.333, 7.167), f'{secos} {t}')
+    casa, veces = pathlib.Path(tempfile.mkdtemp(prefix='cc_planos_')), []
+    video = casa / 'v.mp4'
+    video.write_bytes(b'x' * 500)
+
+    class Cuadro:
+        width, height = 48, 27
+
+    def lee(_v, por_fotograma=None):
+        veces.append(1)
+        for k in range(n):
+            por_fotograma(None if k == 7 else Cuadro(), k / 30.0)
+        return [(2.0, 44.0), (8.0, 60.0)]                                      # (el de 8,0 es un destello)
+    import types
+    import av.video.reformatter as AR
+    falso = types.SimpleNamespace(reformat=lambda *_a, **_k: types.SimpleNamespace(to_ndarray=lambda: np.zeros((27, 48, 3), np.uint8)))
+    p = [0.0] * (n - 1)
+    p[58] = 0.9
+    with parches((CC, 'CARPETA', casa / 'cache'), (EV, 'detectar_cortes', lee), (EV, 'duracion_video', lambda _v: 10.0), (AR, 'VideoReformatter', lambda: falso)):
+        with parches((PL, 'modelo', lambda: None)):
+            esperar(CC.cortes(video) == [(2.0, 44.0), (8.0, 60.0)] and CC.planos(video)['transiciones'] == [] and len(veces) == 1, 'sin la red cambia algo')
+        with parches((PL, 'modelo', lambda: 'm'), (motor_compat, 'cortes', lambda *_a, **_k: (p, p))):
+            r = CC.planos(video)
+            esperar(r['ia'] and r['cortes'] == [(2.0, 44.0)] and CC.limites(video) == [(2.0, 44.0)] and len(veces) == 2, f'{r} ({len(veces)} lecturas)')
+        video.write_bytes(b'x' * 501)
+        with parches((PL, 'modelo', lambda: 'm'), (motor_compat, 'cortes', lambda *_a, **_k: None)):
+            esperar(CC.cortes(video) == CC.cortes(video) == [(2.0, 44.0), (8.0, 60.0)] and len(veces) == 3, 'sin tarjeta y con mucho que mirar: lo de siempre, y una sola lectura')
+
+
+@caso('IA local')
+def dos_personas_dos_colores_iguales_en_todos_los_destinos():
+    """quien_habla: solo con dos caras fijas; bloque a bloque; el color del estilo para quien más habla; con las pausas quitadas mira el segundo bueno; apagado de fábrica."""
+    import numpy as np
+    import letra_al_video as L
+    import mirada
+    import motor_compat
+    import quien_habla as Q
+    izq, der = [0.2, 0.2, 0.35, 0.45], [0.65, 0.2, 0.8, 0.45]
+    esperar(len(Q.personas([[izq, der]] * 5)) == 2 and Q.personas([[izq]] * 5) == [] and Q.personas([[izq, der]] + [[izq]] * 5) == [], 'cuántas personas')
+    mirado = []
+
+    def bocas(_v, t0, t1, *_a):
+        mirado.append((t0, t1))
+        return np.full((2, int(round((t1 - t0) * 25)), 1, 1), len(mirado))
+
+    def habla(_voz, b, _m):
+        t0, _t1 = mirado[-1]
+        ts = t0 + np.arange(b.shape[1]) / 25.0
+        return [list(np.where(ts < 6.0, 2.0, -1.0)), list(np.where(ts < 6.0, -1.0, 2.0))]      # (hasta el segundo 6 del video, la de la izquierda)
+    cues = [{'start': float(k), 'end': k + 0.9, 'caja': [0.6, 0.7], 'runs': [{'txt': 'a', 'letra': None}]} for k in range(9)]
+    sombra = {'sombra': 0.3}
+    for c in cues:
+        c['runs'][0]['letra'] = sombra                                         # (la misma para todas, como la deja letra_al_video)
+    with parches((Q, 'modelo', lambda: 'm'), (Q, '_bocas', bocas), (motor_compat, 'habla', habla), (mirada, 'leer_audio', lambda *_a, **_k: np.zeros(16000 * 12, np.float32))):
+        r = Q.voces('v.mp4', cues, [[izq, der]] * 4)
+        esperar([f['persona'] for f in r] == [0] * 6 + [1] * 3, f'{r}')
+        esperar(Q.pintar(cues, r, 'Tema8') == 3 and 'color' not in sombra and [bool(c['runs'][0]['letra'].get('color')) for c in cues] == [False] * 6 + [True] * 3, 'se pintan todas')
+        r = Q.voces('v.mp4', cues[:6], [[izq, der]] * 4, [(0.0, 2.0), (6.0, 11.0)])
+        esperar([f['persona'] for f in r] == [1, 1, 0, 0, 0, 0], f'con las pausas quitadas: {r}')
+        with parches((Q, 'activo', lambda: True)):
+            esperar(Q.en_go(cues, 'Tema4', 'v.mp4') == 0, 'un estilo en el que no se vería igual en los cuatro')
+    esperar(Q.activo() is False and Q.en_go(cues, 'Tema8', 'v.mp4') == 0, 'encendido de fábrica')
+    esperar(set(Q.ESTILOS) >= set(L._COLOR), 'los que ya cambian de color')
+
+
+@caso('IA local')
+def la_cancion_del_video_se_baja_o_se_quita_sin_otra_ia():
+    """voz_limpia con `pro_musica_video`: solo si oye música; sin ella manda la opción de la voz; apagadas las dos, ni se mira."""
+    import ajustes_ui
+    import voz_limpia as V
+    base = {'voz': 0.7, 'antes': 12.0, 'despues': 40.0, 'musica': 0.9, 'gente': 0.1, 'publico': []}
+    esperar(V.decidir(base, 'no+bajar')[0] == 12.0 and V.decidir(base, 'auto+quitar')[0] == 45.0, 'con música')
+    esperar(V.decidir(dict(base, musica=0.1), 'no+quitar')[0] == 0.0 and V.decidir(dict(base, musica=0.1), 'auto+bajar')[0] == 20.0, 'sin música')
+    for prefs, sale in (({}, 'no'), ({'pro_voz_limpia': 'auto'}, 'auto'), ({'pro_musica_video': 'bajar'}, 'no+bajar'), ({'pro_voz_limpia': 'si', 'pro_musica_video': 'quitar'}, 'si+quitar'), ({'pro_musica_video': 'x'}, 'no')):
+        with parches((ajustes_ui, 'leer_prefs', lambda *_a, p=prefs, **_k: p)):
+            esperar(V.modo() == sale, f'{prefs} → {V.modo()}')
 
 
 def main():

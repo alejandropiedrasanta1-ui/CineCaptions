@@ -6,6 +6,8 @@
 //   SeleccionK   la palabra clave «seleccionada» como en el iPhone: resalte, tiradores y el menú Copiar / Seleccionar todo / Compartir
 //   CalendarioK  el calendario de «DÍA N» que va arrancando hojas hasta el número que se dice (cuenta atrás o reto de N días)
 //   RedNeonK     las redes de neón conectadas a «TÚ» y el interruptor que pasa de CONSUMIENDO (rojo) a CREANDO (verde)
+import { Vista } from './estilo/comun';
+import { CalendarioE, RecorteE, RedE, SeleccionE, tieneObjeto } from './estilo/Kit8';
 import { AbsoluteFill, Img, staticFile, useVideoConfig } from 'remotion';
 import { FAMILIA, clamp, useFuentes, useResorte, useU } from './comun';
 import { EmojiAnimado } from './Emoji';
@@ -21,7 +23,7 @@ const rgba = (h: string, a: number) => {
 
 /* ------------------------------------------------------------------------------------------------ RecorteK */
 export type RecorteProps = Base & { icono?: string; palabra?: string };
-export const RecorteK: React.FC<RecorteProps> = ({ icono = 'light_bulb', palabra = '', x = 50, y = 40, escala = 1, salida = 0.35, variante = 'trama', acento }) => {
+const RecorteKV: React.FC<RecorteProps> = ({ icono = 'light_bulb', palabra = '', x = 50, y = 40, escala = 1, salida = 0.35, variante = 'trama', acento }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
   const U = useU() * escala, S = useResorte();
@@ -93,7 +95,7 @@ export const RecorteK: React.FC<RecorteProps> = ({ icono = 'light_bulb', palabra
 const MENU: Record<string, string[]> = { es: ['Copiar', 'Seleccionar todo', 'Compartir'], en: ['Copy', 'Select All', 'Share'], pt: ['Copiar', 'Selecionar tudo', 'Compartilhar'],
                                           fr: ['Copier', 'Tout sélectionner', 'Partager'], it: ['Copia', 'Seleziona tutto', 'Condividi'], de: ['Kopieren', 'Alles auswählen', 'Teilen'] };
 export type SeleccionProps = Base & { arriba?: string; palabra?: string; abajo?: string; idioma?: string };
-export const SeleccionK: React.FC<SeleccionProps> = ({ arriba = 'La acción crea', palabra = 'claridad.', abajo = '', idioma = 'es', x = 50, y = 46, escala = 1, salida = 0.35,
+const SeleccionKV: React.FC<SeleccionProps> = ({ arriba = 'La acción crea', palabra = 'claridad.', abajo = '', idioma = 'es', x = 50, y = 46, escala = 1, salida = 0.35,
                                                        variante = 'azul', acento }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -185,7 +187,7 @@ const ESTILO_CAL: Record<string, { cuerpo: string; cabeza: string; numero: strin
   papel: { cuerpo: '#F4EFE6', cabeza: '#1D1D21', numero: '#1D1D21', etiqueta: '#F4EFE6', anillas: '#8A8378' },
 };
 export type CalendarioProps = Base & { desde?: number; hasta?: number; etiqueta?: string; final?: string };
-export const CalendarioK: React.FC<CalendarioProps> = ({ desde = 10, hasta = 1, etiqueta = 'DÍA', final = 'check', x = 50, y = 40, escala = 1, salida = 0.35,
+const CalendarioKV: React.FC<CalendarioProps> = ({ desde = 10, hasta = 1, etiqueta = 'DÍA', final = 'check', x = 50, y = 40, escala = 1, salida = 0.35,
                                                          variante = 'rojo', acento }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -276,7 +278,7 @@ const Logo: React.FC<{ red: string; lado: number }> = ({ red, lado }) => (
   </svg>
 );
 export type RedNeonProps = Base & { centro?: string; izq?: string; der?: string; redes?: string };
-export const RedNeonK: React.FC<RedNeonProps> = ({ centro = 'TÚ', izq = 'CONSUMIENDO', der = 'CREANDO', redes = 'facebook,instagram,youtube,tiktok', x = 50, y = 40, escala = 1,
+const RedNeonKV: React.FC<RedNeonProps> = ({ centro = 'TÚ', izq = 'CONSUMIENDO', der = 'CREANDO', redes = 'facebook,instagram,youtube,tiktok', x = 50, y = 40, escala = 1,
                                                   salida = 0.35, variante = 'interruptor' }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -352,3 +354,9 @@ export const RedNeonK: React.FC<RedNeonProps> = ({ centro = 'TÚ', izq = 'CONSUM
     </AbsoluteFill>
   );
 };
+
+// v6.14: con `pielE` (la piel del estilo de captions; la pone motions_estilo.py) sale la versión de estilo/Kit8.tsx; sin ella, la de siempre
+export const RecorteK: React.FC<any> = (p) => (p.pielE && tieneObjeto(p.icono) ? <Vista v={p._vista}><RecorteE {...p} /></Vista> : <RecorteKV {...p} />);
+export const SeleccionK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><SeleccionE {...p} /></Vista> : <SeleccionKV {...p} />);
+export const CalendarioK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><CalendarioE {...p} /></Vista> : <CalendarioKV {...p} />);
+export const RedNeonK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><RedE {...p} /></Vista> : <RedNeonKV {...p} />);

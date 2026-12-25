@@ -22,9 +22,10 @@ tema4_planificador.CENTRO_CAP, medido). Las animaciones de los macros de Fusion 
 v5.55: estilo['ajustes'] (opcional, el de «Crea tu estilo») = la letra y los colores elegidos, pintados como en el pack derivado (ajustes_por_rol).
 """
 import math
+import threading
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import guion_captions as GC
 
@@ -73,6 +74,16 @@ SOMBRA_ANCHA = (0.30, 0.10, 0.30)
 BRILLO_GUION = {'Referencia': (0.16, 0.32), 'Tema4': (0.16, 0.40), 'Tema5': (0.14, 0.30), 'Tema6': (0.14, 0.30)}
 
 
+# v6.13: los principales Amro del Estilo 2 como los dibuja Resolve (medido en guia_estilo/crea/p_t2_*.mp4 y en la tarjeta): letra blanca que se apaga
+# hacia abajo, tal cual se escribe (sin pasar a mayúsculas). Antes salía «LISTO» naranja liso, sin pastilla ni raya.
+AMRO_BLANCO = [(0.0, (0.80, 0.80, 0.82)), (0.55, (0.98, 0.98, 0.98)), (1.0, (1.0, 1.0, 1.0))]
+AMRO_FUEGO = [(0.0, (0.72, 0.10, 0.02)), (0.5, (0.93, 0.25, 0.05)), (1.0, (1.0, 0.45, 0.14))]
+AMRO_CAJA = {3: dict(color=(0.96, 0.68, 0.08), pad_x=0.27, arriba=0.876, abajo=0.197, radio=0.15, degradado=((1.0, 0.75, 0.12), (0.84, 0.54, 0.04))),
+             7: dict(color=(0.80, 0.0, 0.0), pad_x=0.30, arriba=0.32, abajo=-0.13, radio=0.05, encima=True),
+             8: dict(color=(0.05, 0.86, 0.0), pad_x=0.045, arriba=-0.045, abajo=0.22, radio=0.05)}
+AMRO_EM = 137.0                    # px de letra de la pastilla (3) a zoom 1; las demás salen de GC.AFINADO['amro_k']
+
+
 # ------------------------------------------------------------------------------------------------------------------ utilidades
 def _rgb255(c):
     """'#rrggbb' o (r, g, b) en 0–1 -> (r, g, b) en 0–255."""
@@ -84,6 +95,22 @@ def _rgb255(c):
 
 def _fuente(par, px):
     return GC._fuente(tuple(par), max(4, int(round(px))))
+
+
+_FINAS = threading.local()
+
+
+def _fuente_fina(par, px):
+    """v6.13: la misma letra a su tamaño EXACTO (cuartos de px), por hilo. Con el tamaño entero de _fuente, 20,4 px se dibujaba a 20 y 26,5 a 27."""
+    import fuentes_sistema
+    cache = getattr(_FINAS, 'f', None)
+    if cache is None:
+        cache = _FINAS.f = {}
+    clave = (tuple(par), max(16, int(round(px * 4))), fuentes_sistema.ALFABETO)
+    if clave not in cache:
+        ruta = fuentes_sistema.ruta_de_fuente(par[0], par[1])
+        cache[clave] = ImageFont.truetype(str(ruta), clave[1] / 4.0) if ruta else None
+    return cache[clave]
 
 
 def _max_cuadrado(masc, k):
@@ -160,7 +187,7 @@ def _relleno(mascara, base_y, alto_tinta, color=None, degradado=None):
 
 
 def texto(txt, par, em, color=(1, 1, 1), degradado=None, esp=1.0, contorno=0.0, color_contorno=(0, 0, 0), sombra=None, halo=None, inclinacion=0.0,
-          caja=None, apretar=0.0, brillo=None, sombra2=None, solo_caja=False, dura=None, solo_efectos=None):
+          caja=None, apretar=0.0, brillo=None, sombra2=None, solo_caja=False, dura=None, solo_efectos=None, grosor=0.0):
     """El sprite de una palabra. em = letra en px; esp = espaciado de letras (× avance); contorno = grosor (× em); sombra = (opacidad, bajada × em,
     desenfoque × em); halo = (radio × em, intensidad); inclinacion = cursiva sintética (× alto); caja = dict(color, pad_x, arriba, abajo (× em),
     punteada, dy (× em, + = arriba), degradado (clara, honda)). Ancla: centro del avance en x, línea de base en y.
@@ -168,18 +195,23 @@ def texto(txt, par, em, color=(1, 1, 1), degradado=None, esp=1.0, contorno=0.0, 
     [, color]) del color de la letra (con degradado, el de su mitad); sombra2 = la sombra ancha («B · Premium»), como `sombra`.
     v5.55: solo_caja = solo la caja, en el mismo lienzo y con el mismo anclaje que la palabra (la vista anima la caja del «select» aparte);
     el sprite lleva `total` = el avance de la palabra en px.
+    v6.14: `sombra` y `sombra2` admiten un cuarto número: cuánto engorda la letra (× em) antes de difuminarse (letra_al_video.sombras).
     v5.78: dura = (derecha × em, bajada × em, color): la sombra DURA del Estilo 7 (la letra con su contorno, desplazada y sin difuminar).
+    v6.14: grosor = lo que engorda la letra por cada lado (× em), de su propio color: una serif fina que no trae otro peso (Estilo 6).
     v5.97: solo_efectos = {'sombra', 'sombra2', 'dura', 'brillo', 'halo'}: SOLO esos efectos, sin contorno ni letra (Premiere: lo que su texto
     no lleva va en una imagen debajo, en el mismo lienzo y anclaje)."""
     em = float(em)
-    f = _fuente(par, em)
+    f = _fuente_fina(par, em)
     if f is None:
         return None
-    avances = [f.getlength(ch) * esp for ch in txt]
-    if apretar and len(txt) > 1:
+    # v6.13: los avances se miden a 400 px y se reducen. A 20-30 px Pillow redondea cada letra a píxeles enteros: la palabra salía hasta un 12 % más ancha
+    # que en el planificador (y que en Resolve) y se pegaba a la de al lado («Cuántocuesta», «requiereelectro…»)
+    f_m, k_m = _fuente(par, 400), em / 400.0
+    avances = [f_m.getlength(ch) * k_m * esp for ch in txt]
+    if len(txt) > 1:
         # el ancho que mide el planificador (guion_captions.ancho_px: la palabra entera, con su kerning, menos el Character Spacing): letra a letra
         # sin kerning salía más ancha y las palabras se pegaban en la vista
-        k = (f.getlength(txt) * esp - apretar * (len(txt) - 1)) / max(1.0, sum(avances))
+        k = (f_m.getlength(txt) * k_m * esp - apretar * (len(txt) - 1)) / max(1e-6, sum(avances))
         avances = [a * k for a in avances]
     total = sum(avances)
     asc, desc = f.getmetrics()
@@ -190,11 +222,11 @@ def texto(txt, par, em, color=(1, 1, 1), degradado=None, esp=1.0, contorno=0.0, 
     d = ImageDraw.Draw(masc)
     x = float(pad)
     for ch, a in zip(txt, avances):
-        d.text((x, base), ch, font=f, fill=255, anchor='ls')
+        d.text((x, base), ch, font=f, fill=255, anchor='ls', stroke_width=grosor * em)
         x += a
     cap = em * 0.72
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    if caja:
+    if caja and (solo_caja or not caja.get('encima')):
         cx0, cx1 = pad - caja.get('pad_x', 0.3) * em, pad + total + caja.get('pad_x', 0.3) * em
         dy = caja.get('dy', 0.0) * em
         cy0, cy1 = base - caja.get('arriba', 1.0) * em - dy, base + caja.get('abajo', 0.3) * em - dy
@@ -218,6 +250,10 @@ def texto(txt, par, em, color=(1, 1, 1), degradado=None, esp=1.0, contorno=0.0, 
             fila = np.stack([np.interp(p, [0.0, 0.5, 1.0], cols[:, k]) for k in range(3)], axis=1)
             ancho_c = max(1, int(round(cx1 - cx0)))
             banda = Image.fromarray(np.ascontiguousarray(np.broadcast_to(fila[:, None, :], (alto_c, ancho_c, 3)).astype(np.uint8)), 'RGB').convert('RGBA')
+            if caja.get('radio'):                                    # v6.13: la pastilla del Estilo 2: degradado con las esquinas redondas
+                m_c = Image.new('L', (ancho_c * 2, alto_c * 2), 0)
+                ImageDraw.Draw(m_c).rounded_rectangle([0, 0, ancho_c * 2 - 1, alto_c * 2 - 1], radius=caja['radio'] * alto_c * 2, fill=255)
+                banda.putalpha(m_c.resize((ancho_c, alto_c), Image.LANCZOS))
             img.alpha_composite(banda, (int(round(cx0)), int(round(cy0))))
         elif caja.get('radio'):                                      # v5.75: la caja redondeada del Tema 3 (radio × alto de la caja)
             dc.rounded_rectangle([cx0, cy0, cx1, cy1], radius=caja['radio'] * (cy1 - cy0), fill=col)
@@ -231,8 +267,9 @@ def texto(txt, par, em, color=(1, 1, 1), degradado=None, esp=1.0, contorno=0.0, 
     for nombre_s, sm in (('sombra2', sombra2), ('sombra', sombra)):
         if not sm or not quiere(nombre_s):
             continue
-        op, baja, blur = sm
-        s = masc.filter(ImageFilter.GaussianBlur(max(1.0, blur * em))).point(lambda v, op=op: int(v * op))
+        op, baja, blur = sm[:3]
+        engorda = int(round(sm[3] * em)) if len(sm) > 3 else 0        # v6.14: la letra engordada antes de difuminarla (una letra fina casi no daba sombra)
+        s = (_max_cuadrado(masc, 2 * engorda + 1) if engorda > 0 else masc).filter(ImageFilter.GaussianBlur(max(1.0, blur * em))).point(lambda v, op=op: int(v * op))
         capa_s = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         capa_s.putalpha(s)
         desplazada = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -258,6 +295,9 @@ def texto(txt, par, em, color=(1, 1, 1), degradado=None, esp=1.0, contorno=0.0, 
         img.alpha_composite(_relleno(borde, base, cap, color=color_contorno))
     if solo_efectos is None:
         img.alpha_composite(_relleno(masc, base, cap, color=color, degradado=degradado))
+        if caja and caja.get('encima'):                              # v6.13: el tachado cruza la letra por delante
+            ImageDraw.Draw(img).rounded_rectangle([pad - caja['pad_x'] * em, base - caja['arriba'] * em, pad + total + caja['pad_x'] * em,
+                                                   base + caja['abajo'] * em], radius=caja.get('radio', 0.0) * em, fill=_rgb255(caja['color']) + (255,))
     ax = pad + total / 2.0
     if inclinacion:
         k = float(inclinacion)
@@ -268,6 +308,8 @@ def texto(txt, par, em, color=(1, 1, 1), degradado=None, esp=1.0, contorno=0.0, 
     sp.total = total
     # v5.85 (el usuario: «quiero los textos que se vayan armando en la línea de tiempo» de Premiere): la ficha de la palabra, para que
     # premiere_textos la ponga como un texto editable de Premiere en vez del dibujo (no cambia nada de lo que se dibuja)
+    if grosor and not contorno:                                  # (en Premiere, un trazo del color de la letra)
+        contorno, color_contorno = grosor, min(degradado, key=lambda pc: abs(float(pc[0]) - 0.5))[1] if degradado else color
     sp.espec = dict(txt=txt, par=tuple(par), em=em, color=color, degradado=degradado, esp=esp, contorno=contorno, color_contorno=color_contorno,
                     sombra=sombra, halo=halo, inclinacion=inclinacion, caja=caja, apretar=apretar, brillo=brillo, sombra2=sombra2, dura=dura)
     return sp
@@ -492,15 +534,20 @@ def _variantes(pack):
 _CACHE_VAR = {}
 
 
+def variantes(pack):
+    """_variantes(pack), leídas una vez."""
+    if pack not in _CACHE_VAR:
+        _CACHE_VAR[pack] = _variantes(pack)
+    return _CACHE_VAR[pack]
+
+
 def _elemento_guion(estilo, cue, r, s, aj=None):
     """(sprite, centro en el diseño) de una palabra de un pack «guion» (Temas 2, 4, 5, 6). aj (v5.55): la letra y el color elegidos para su rol."""
     pack = estilo.get('pack') or 'Tema4'
-    if pack not in _CACHE_VAR:
-        _CACHE_VAR[pack] = _variantes(pack)
-    variantes = _CACHE_VAR[pack]
+    por_estilo = variantes(pack)
     rol = r.get('rol') if r.get('rol') in ('main', 'context', 'complement') else 'context'
     n = r.get('estilo') or cue.get('estilo') or 1
-    roles = variantes.get(int(n)) or next(iter(variantes.values()), {})
+    roles = por_estilo.get(int(n)) or next(iter(por_estilo.values()), {})
     d = roles.get(rol) or roles.get('main') or {}
     par = tuple(d.get('f1') or ('Poppins', 'Bold'))
     if d.get('f1') is None and rol == 'main':
@@ -515,7 +562,11 @@ def _elemento_guion(estilo, cue, r, s, aj=None):
     except Exception:
         T4, dis, esp = None, None, 1.0
     txt = str(r.get('texto') or '')
-    if d.get('mayus'):
+    try:
+        amro_n = int(n) if (rol == 'main' and (GC.datos_variantes(pack).get(int(n)) or {}).get('amro')) else 0
+    except Exception:
+        amro_n = 0
+    if d.get('mayus') and not amro_n:
         txt = txt.upper()
 
     def _em(p):
@@ -528,6 +579,8 @@ def _elemento_guion(estilo, cue, r, s, aj=None):
             f100 = _fuente(p, 100)
             if f100 is not None and f100.getlength(txt) > 0:
                 k_amro = GC.AFINADO['amro_k'].get(int(n)) if (GC.datos_variantes(pack).get(int(n)) or {}).get('amro') else None
+                if amro_n == 3:                                    # v6.13: la pastilla, a su tamaño real
+                    e = AMRO_EM * float(r.get('zoom') or 1.0)
                 if k_amro:                                         # Amro (Tema 2): el ancho que midió el planificador (k × Inter Black a 100 px)
                     e = 100.0 * k_amro * f100.getlength(str(r.get('texto') or '')) * float(r.get('zoom') or 1.0) / f100.getlength(txt)
                 e = min(e, 100.0 * 0.92 * 1080.0 / (f100.getlength(txt) * esp))     # nunca más ancha que el cuadro
@@ -536,10 +589,15 @@ def _elemento_guion(estilo, cue, r, s, aj=None):
     if par != tuple(par_tema):                                     # v5.55: la letra elegida no ocupa más que la del tema (no pisa a sus vecinas)
         em_tema = _em(tuple(par_tema))
         em *= factor_encaje(par_tema, em_tema, par, em, txt)
+    letra = (r.get('letra') or {}) if not amro_n else {}
+    if letra.get('peso') and par == tuple(par_tema):
+        par = par_tema = (par[0], str(letra['peso']))
     color = d.get('color') or '#FFFFFF'
     # v5.54 «B · Premium» (lo que diga el .variantes.json del pack): la principal con el degradado de su color y su brillo; todas con la sombra ancha
     premium = bool((roles.get('main') or {}).get('degradado'))
     degradado = [(float(p), c) for p, c in d['degradado']] if (rol == 'main' and d.get('degradado')) else None
+    if letra.get('color') and not (aj or {}).get('color'):          # v6.14: el que se lee sobre lo que este video tiene detrás (letra_al_video)
+        color, degradado = tuple(letra['color']), None
     if (aj or {}).get('color'):
         try:                                                       # v5.55: los principales Amro (Tema 2) conservan su color (pack_personalizado)
             amro = rol == 'main' and bool((GC.datos_variantes(pack).get(int(n)) or {}).get('amro'))
@@ -551,13 +609,31 @@ def _elemento_guion(estilo, cue, r, s, aj=None):
     extra = dict(degradado=degradado, brillo=brillo, sombra2=SOMBRA_ANCHA if premium else None)
     if pack == 'Tema4':
         sp = texto(txt, par, em * s, color=color, esp=esp, halo=(0.14, 0.7), **extra)            # el de siempre: blanco con halo suave
+    elif dis and (r.get('letra') or {}):                       # v6.14: el Estilo 6: la serif un punto más gruesa y la sombra en dos capas (letra_al_video)
+        import letra_al_video as LV
+        pegada, ancha = LV.sombras(LV.fuerza_de(r), em)
+        sp = texto(txt, par, em * s, color=color, esp=esp, grosor=float(r['letra'].get('grosor') or 0.0), **dict(extra, sombra=pegada, sombra2=ancha))
     elif dis:
         sp = texto(txt, par, em * s, color=color, esp=esp, sombra=(0.6, 0.04, 0.22), halo=(0.10, 0.25), **extra)   # Temas 5/6: la sombra de Remotion y el halo suave del pack
     else:
         # Tema 2 (sombra firme): las letras tan juntas como las deja el Character Spacing del pack en Fusion (lo que mide el planificador,
         # guion_captions.ancho_px). v5.54: sin eso las palabras salían pegadas en la vista («delreconocido»), no en Resolve.
         apretar = (1.0 - GC.AFINADO['espaciado']) * GC.AFINADO['k_espaciado'] * em * s
-        sp = texto(txt, par, em * s, color=color, esp=esp, sombra=(0.75, 0.05, 0.08), apretar=apretar, **extra)
+        if amro_n:                                                 # v6.13: pastilla (3), fuego (6), tachado (7) y subrayado (8), como en Resolve
+            fuego = amro_n == 6
+            suya = dict(sombra=(0.35, 0.05, 0.08))
+            if (r.get('letra') or {}).get('sombra') is not None:       # v6.14: también estas, con la fuerza que pide el video (en la pastilla, solo la pegada)
+                import letra_al_video as LV
+                pegada, ancha = LV.sombras(LV.fuerza_de(r), em)
+                suya = dict(sombra=pegada) if amro_n == 3 else dict(sombra=pegada, sombra2=ancha)
+            sp = texto(txt, par, em * s, degradado=AMRO_FUEGO if fuego else AMRO_BLANCO, esp=esp, **suya, apretar=0.03 * em * s,
+                       caja=AMRO_CAJA.get(amro_n), brillo=(0.12, 0.30, (1.0, 0.30, 0.05)) if fuego else None)
+        elif letra:
+            import letra_al_video as LV
+            pegada, ancha = LV.sombras(LV.fuerza_de(r), em)
+            sp = texto(txt, par, em * s, color=color, esp=esp, apretar=apretar, **dict(extra, sombra=pegada, sombra2=ancha))
+        else:
+            sp = texto(txt, par, em * s, color=color, esp=esp, sombra=(0.75, 0.05, 0.08), apretar=apretar, **extra)
     _anotar(sp, par_tema, em_tema, par, em, txt)
     return sp, em, _centro(par)
 
@@ -589,6 +665,9 @@ def _elemento_kinetic(r, s, aj=None):
     txt = KC.texto_visible(k, str(r.get('texto') or ''))
     em_tema = em
     em *= factor_encaje(e['par'], em, par, em, txt)               # v5.55: la letra elegida no ocupa más que la del tema
+    # v6.14: la sombra de CONTACTO de los clips del kit (estilos.ts, --contacto), suave y en px de 1080: sin ninguna, el texto se perdía sobre la ropa. No es
+    # la de la v5.56, firme y oscura, que el usuario mandó quitar. Para apagarla: contacto = None (y allí, none)
+    contacto = (0.36, 5.0 / max(1.0, em), 12.0 / max(1.0, em))
     if tipo == 'cinta':
         caja_c, texto_c = CINTA_K.get(var, CINTA_K['amarillo'])
         clara, honda = PAL_K.cinta_degradado(caja_c)
@@ -613,15 +692,15 @@ def _elemento_kinetic(r, s, aj=None):
             base = _base_de(paradas)
             paradas, medio = degradado_usuario(paradas, nuevo), _derivar(base, medio, nuevo, brillo=True)
         sp = texto(txt, par, em * s, degradado=paradas, esp=e.get('esp', 1.0),
-                   contorno=0.02 if var == 'blanco' else 0.0, halo=None, brillo=(0.13, PAL_K.BRILLO_HEROE[0], medio))
+                   contorno=0.02 if var == 'blanco' else 0.0, halo=None, brillo=(0.13, PAL_K.BRILLO_HEROE[0], medio), sombra=(0.2, 3.0 / max(1.0, em), 7.0 / max(1.0, em)))
     elif k.startswith('k serif'):
         grad = GRADIENTES_K['serif']
-        sp = texto(txt, par, em * s, degradado=degradado_usuario(grad, nuevo) if nuevo else grad, contorno=0.03)
+        sp = texto(txt, par, em * s, degradado=degradado_usuario(grad, nuevo) if nuevo else grad, contorno=0.03, sombra=contacto)
     elif k.startswith('k script'):
         grad = GUION_K.get(var, GUION_K['amarillo'])
-        sp = texto(txt, par, em * s, degradado=degradado_usuario(grad, nuevo) if nuevo else grad, contorno=0.0 if k.startswith('k script yt') else 0.03)
+        sp = texto(txt, par, em * s, degradado=degradado_usuario(grad, nuevo) if nuevo else grad, contorno=0.0 if k.startswith('k script yt') else 0.03, sombra=contacto)
     else:                                                          # k sup / k label: blanco con contorno oscuro
-        sp = texto(txt, par, em * s, color=_rgb01(nuevo) if nuevo else (1, 1, 1), esp=e.get('esp', 1.0), contorno=0.04)
+        sp = texto(txt, par, em * s, color=_rgb01(nuevo) if nuevo else (1, 1, 1), esp=e.get('esp', 1.0), contorno=0.04, sombra=contacto)
     _anotar(sp, e['par'], em_tema, par, em, txt)
     return sp, em, _centro(par)
 
@@ -641,7 +720,7 @@ def _elemento_viral(r, s, aj=None):
         em_tema = em
         em *= factor_encaje(par_tema, em, par, em, txt)           # (la letra elegida no ocupa más que la Anton)
         activa = base.startswith('v rojo activa')
-        color = _rgb01(nuevo) if nuevo else (ROJO_V if activa else (0.98, 0.98, 0.98))
+        color = _rgb01(nuevo) if nuevo else ((r.get('letra') or {}).get('color') or ROJO_V) if activa else (0.98, 0.98, 0.98)
         # contorno negro (Thickness 0,035 ≈ 0,052 em, como la línea: 0,03 → 0,045) y la sombra dura: Offset = Size × (0,022; 0,030) del ANCHO
         k_off = 1080.0 / LP.ROJO['k_px']
         sp = texto(txt, par, em * s, color=color, esp=1.0, contorno=0.052, color_contorno=(0.0, 0.0, 0.0),
@@ -656,24 +735,30 @@ def _elemento_viral(r, s, aj=None):
         lima = base in ('v pila', 'v pila lima')
         color = _rgb01(nuevo) if nuevo else ((0.878, 0.984, 0.345) if lima else (1.0, 1.0, 0.973))
         e_ = max(1.0, em)
-        sp = texto(txt, par, em * s, color=color, esp=1.0, apretar=(1.0 - esp) * K_ESP_TEXTPLUS * em * s, sombra=(0.55, 5.0 / e_, 12.0 / e_),
-                   halo=(22.0 / e_, 0.44) if lima else None)
+        import letra_al_video as LV                                # v6.14: la sombra en dos capas; cuanto más hace falta, menos brillo lima (aclara lo de alrededor)
+        fuerza = LV.fuerza_de(r)
+        pegada, ancha = LV.sombras(fuerza, em)
+        sp = texto(txt, par, em * s, color=color, esp=1.0, apretar=(1.0 - esp) * K_ESP_TEXTPLUS * em * s, sombra=pegada, sombra2=ancha,
+                   halo=(22.0 / e_, LV.brillo_lima(fuerza)) if lima else None)
         _anotar(sp, par_tema, em_tema, par, em, txt)
         return sp, em, _centro(par)
     if base.startswith(('v ambar', 'v edi')):                      # v5.80: los Estilos 8 (comp_ambar) y 9 (comp_edi): su em por Size, el de su planificador
         import ambar_planificador as AP
         import editorial_planificador as EDP
+        import letra_al_video as LV                                # v6.14: la sombra en dos capas con la fuerza que pide el video
         ambar = base.startswith('v ambar')
+        if (r.get('letra') or {}).get('peso') and par == par_tema:
+            par = par_tema = (par[0], str(r['letra']['peso']))
         em = float(r.get('size') or 0.06) * (AP.K_PX if ambar else EDP.K_PX[par_tema])
         txt = str(r.get('texto') or '')
         em_tema = em
         em *= factor_encaje(par_tema, em, par, em, txt)
+        pegada, ancha = LV.sombras(LV.fuerza_de(r), em)
         if ambar:                                                  # ámbar claro / la clave ámbar, sombra suave (comp_ambar: 0,45, 8)
-            color = _rgb01(nuevo) if nuevo else ((0.965, 0.722, 0.337) if base == 'v ambar clave' else (0.949, 0.761, 0.459))
-            sp = texto(txt, par, em * s, color=color, esp=1.0, sombra=(0.45, 0.04, 0.18))
+            color = _rgb01(nuevo) if nuevo else ((r.get('letra') or {}).get('color') or ((0.965, 0.722, 0.337) if base == 'v ambar clave' else (0.949, 0.761, 0.459)))
+            sp = texto(txt, par, em * s, color=color, esp=1.0, sombra=pegada, sombra2=ancha)
         else:                                                      # blanca con la sombra ancha y la corta (comp_edi)
-            sp = texto(txt, par, em * s, color=_rgb01(nuevo) if nuevo else (1.0, 1.0, 1.0), esp=1.0, sombra=(0.45, 0.03, 0.10),
-                       sombra2=(0.70, 0.04, 0.40))
+            sp = texto(txt, par, em * s, color=_rgb01(nuevo) if nuevo else (1.0, 1.0, 1.0), esp=1.0, sombra=pegada, sombra2=ancha)
         _anotar(sp, par_tema, em_tema, par, em, txt)
         return sp, em, _centro(par)
     if base.startswith('v linea'):                                 # v5.75: el Tema 3 de una línea (otra letra: su em por Size es el de linea_planificador)
@@ -779,7 +864,9 @@ def _capas_tipo(r, s, dx, dy, ini, fin, aj, pack):
     color = _rgb01(aj['color']) if (aj or {}).get('color') else (1.0, 1.0, 1.0)
     t_clip = max(ini, float(r.get('t', ini)))
     t_fin = float(r['fin']) if isinstance(r.get('fin'), (int, float)) and float(r['fin']) > t_clip else fin
-    todo = TV.dibujar(texto, W, H, None, color)
+    import letra_al_video as LV
+    fuerza = LV.fuerza_de(r)                                    # v6.14: la sombra en dos capas, con la fuerza que pide el video
+    todo = TV.dibujar(texto, W, H, None, color, fuerza)
     caja = todo.getchannel('A').getbbox()
     if not caja:
         return []
@@ -814,7 +901,7 @@ def _capas_tipo(r, s, dx, dy, ini, fin, aj, pack):
         lineas_tipo = []
     capas = []
     for n, e in enumerate(estados):
-        img = TV.dibujar(texto, W, H, e, color).crop(caja)
+        img = TV.dibujar(texto, W, H, e, color, fuerza).crop(caja)
         if not img.getchannel('A').getbbox():
             continue
         rgb, a = _a_rgba(img, img.getchannel('A'))
@@ -822,12 +909,13 @@ def _capas_tipo(r, s, dx, dy, ini, fin, aj, pack):
         capas.append({'rgb': rgb, 'a': a, 'x': int(round(dx + caja[0])), 'y': int(round(dy + caja[1])), 't0': t_clip + e, 't1': max(t_clip + e + 0.02, t1),
                       'entrada': 0.08 if not capas else 0.0, 'sube': 0.0, 'seco': n + 1 < len(estados),
                       'tipo': 'viral', 'k': 'v tipo', 'rol': 'main', 'pack': pack, 'em': 60.0 * s, 'cue_t0': ini,
-                      'tipo_lineas': lineas_tipo, 'tipo_fin': t_fin, 'tipo_color': color, 'tipo_alto': H, 'tipo_ancho': W})
+                      'run': r, 'tipo_sombra': LV.sombra_tipo(texto, fuerza), 'tipo_lineas': lineas_tipo, 'tipo_fin': t_fin, 'tipo_color': color, 'tipo_alto': H, 'tipo_ancho': W})
     return capas
 
 
-def capas_de_cue(estilo, cue, s, dx, dy):
-    """Las capas (sprites listos para componer) de los elementos de un cue, en coordenadas del video."""
+def capas_de_cue(estilo, cue, s, dx, dy, perdidas=None):
+    """Las capas (sprites listos para componer) de los elementos de un cue, en coordenadas del video. `perdidas` (v6.14): lista donde se apuntan
+    (palabra, error) las que no se pudieron dibujar: antes se saltaban calladas y un MP4 podía salir «Listo» sin un solo subtítulo."""
     tipo = (estilo or {}).get('tipo') or 'guion'
     s, dx, dy = float(s), float(dx), float(dy)                 # (un número de numpy rompe los filtros de Pillow)
     ini, fin = float(cue.get('start') or 0.0), float(cue.get('end') or 0.0)
@@ -846,8 +934,9 @@ def capas_de_cue(estilo, cue, s, dx, dy):
         if tipo == 'viral' and r.get('k') == 'v tipo':             # v5.76: el bloque del Tema 5 (todas sus líneas en un clip): una capa por estado
             try:
                 capas += _capas_tipo(r, s, dx, dy, ini, fin, aj, (estilo or {}).get('pack'))
-            except Exception:
-                pass
+            except Exception as e:
+                if perdidas is not None:
+                    perdidas.append((str(r.get('texto') or ''), f'{type(e).__name__}: {e}'))
             continue
         try:
             if tipo == 'kinetic':
@@ -858,7 +947,9 @@ def capas_de_cue(estilo, cue, s, dx, dy):
                 if not str(r.get('texto') or '').strip():
                     continue
                 sp, em, c = _elemento_guion(estilo, cue, r, s, aj)
-        except Exception:
+        except Exception as e:
+            if perdidas is not None:
+                perdidas.append((str(r.get('texto') or ''), f'{type(e).__name__}: {e}'))
             continue
         if sp is None:
             continue
@@ -874,7 +965,7 @@ def capas_de_cue(estilo, cue, s, dx, dy):
                 'entrada': ENTRADA_S, 'sube': SUBE_EM * em * s,
                 # v5.5.10: qué es cada capa, para que la vista de Creativo (vista_tema.py) la anime como su macro (el MP4 no lo usa)
                 'tipo': tipo, 'k': str(r.get('k') or ''), 'rol': r.get('rol'), 'pack': (estilo or {}).get('pack'), 'em': em * s,
-                'cue_t0': ini,
+                'cue_t0': ini, 'run': r,
                 # v5.85: la ficha del texto (None en aros, rayas y trazos) y su giro: premiere_textos lo pone como texto de Premiere
                 'espec': getattr(sp, 'espec', None), 'rot': getattr(sp, 'rot', 0.0)}
         if capa['k'].startswith(('v linea activa', 'v rojo')):     # v5.75: la caja del Tema 3 salta de palabra en palabra (corte seco, como el clip); v5.78: el Estilo 7, corte seco

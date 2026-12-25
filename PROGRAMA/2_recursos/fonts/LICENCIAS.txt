@@ -224,6 +224,19 @@ Anton-Regular.ttf   (158 KB)  — la letra de los captions del Estilo 7 (pack «
   URL       : https://scripts.sil.org/OFL
 ------------------------------------------------------------------
 
-En la ventana del instalador (3_compilar/instalador_piezas/letras.resources, no se instalan):
+En las apariencias del programa (2_recursos/go_vivo, no se instalan en el sistema):
+clash.ttf   (86 KB)  — los títulos y el GO de Plano, Agujero negro, Metal líquido, Enjambre, Autopista, Cristal y Garganta
+  Es        : ClashDisplay-Variable.ttf, versión 1.001, tal como la reparte Fontshare (sin recortar ni modificar)
+  Copyright : Copyright 2021 Indian Type Foundry. All rights reserved. «Clash» es una marca de Indian Type Foundry.
+  Licencia  : ITF Free Font License, versión 2.0 (https://www.fontshare.com/licenses/itf-ffl): uso personal y comercial gratuito, también dentro
+              de una aplicación. No se puede vender ni repartir el archivo por separado, tenerlo en un repositorio o servidor público, ni modificarlo.
+poppins-semibold.ttf   (152 KB)  — los títulos de otras apariencias, y la suplente de Clash Display si falta
+  Copyright : Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+  Licencia  : SIL Open Font License, Version 1.1 (https://openfontlicense.org)
+------------------------------------------------------------------
+
+En la ventana del instalador (no se instalan en el sistema; 3_compilar/preparar_letras.py las junta al compilar en letras.resources, que no está en el
+repositorio porque lleva Clash Display):
   Clash Display  — Indian Type Foundry, ITF Free Font License (https://fontshare.com/terms)
-  Poppins SemiBold y Medium  — SIL Open Font License 1.1
+  Poppins SemiBold y Medium  — Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins), SIL Open Font License 1.1
+                               (Medium: 3_compilar/instalador_piezas/poppins-medium.ttf; sin Clash Display, lo grande va en Poppins Bold)

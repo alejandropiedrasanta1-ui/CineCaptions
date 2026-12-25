@@ -21,6 +21,29 @@ _REGLAS = [
     # v5.5: «el script de Resolve corrió pero NO colocó nada» (colocacion.CAUSAS): GO deja la marca [causa:clave] en el detalle del error
     (r'\[causa:' + clave + r'\]', titulo, que, pasos, 'bloquea') for _p, clave, titulo, que, pasos, _r in __import__('colocacion').CAUSAS
 ] + [
+    # v6.14: el motor de animaciones (Remotion) y el dibujo de los subtítulos: un tiempo agotado al abrirlo («Timed out…») salía como «Tardó demasiado…
+    # si Resolve está ocupado», y una letra sin dibujar, como falta de memoria del modelo de voz. Nada de esto es de Resolve
+    (r'clips se hacen de uno en uno',
+     'Las animaciones tardaron en arrancar',
+     'El motor que anima los gráficos de la Edición PRO no abrió a tiempo porque el equipo estaba muy ocupado. Esos gráficos se hacen después, uno por uno: '
+     'el video sale igual, solo tarda más.',
+     ['No hace falta hacer nada.'], 'ninguno'),
+    (r'animaciones no salieron|Remotion no pudo hacer',
+     'Faltan animaciones de la Edición PRO',
+     'El motor que anima los gráficos no pudo terminar algunos y el video va sin ellos; los subtítulos están completos. No tiene que ver con DaVinci '
+     'Resolve ni con Premiere Pro.',
+     ['Cierra otros programas pesados y pulsa GO otra vez.',
+      'Si se repite, pulsa «Enviar informe» en el Registro.'], 'parcial'),
+    (r'no pude dibujar los subtítulos',
+     'No se pudieron dibujar todos los subtítulos',
+     'Faltó memoria o no se pudo abrir la letra del estilo al dibujarlos.',
+     ['Cierra otros programas pesados y pulsa GO otra vez.',
+      'Si se repite, pulsa «Enviar informe» en el Registro.'], 'bloquea'),
+    (r'no se pudieron dibujar',
+     'No se pudieron dibujar todos los subtítulos',
+     'Faltó memoria o no se pudo abrir la letra del estilo al dibujarlos.',
+     ['Cierra otros programas pesados y pulsa GO otra vez.',
+      'Si se repite, pulsa «Enviar informe» en el Registro.'], 'parcial'),
     # v5.82 (informe de un cliente de Mac con la 5.78): lo que pasó en la sesión ANTERIOR (registro._revisar_cierre_anterior). Caía en la última
     # regla por la palabra «sesión» («El programa arrancó · CineCaptions se abrió correctamente», en un Error) o, si el corte fue en el paso
     # «timeline», en «No pude traer el audio del timeline»

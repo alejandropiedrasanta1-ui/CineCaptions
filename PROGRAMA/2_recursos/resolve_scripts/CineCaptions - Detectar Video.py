@@ -44,7 +44,7 @@ import os
 import time
 from pathlib import Path
 
-VERSION = "6.13 (detectar video)"
+VERSION = "6.14 (detectar video)"
 
 # Archivo de control que lee la ventana. Es un .json de unos pocos bytes, por
 # eso sigue viviendo en la carpeta compartida junto a los .srt y las marcas.
@@ -521,6 +521,36 @@ def video_fuente_del_timeline(timeline):
     return ruta, len(items)
 
 
+def clips_de_v1(timeline, fps_tl):
+    """v6.14: los clips de V1 (hasta 12) con su archivo y el segundo en que
+    empieza, para que «Todo por ti» vea el timeline abierto. Lo mismo que
+    escribe el gemelo .lua en "v1". Lista vacia si algo falla."""
+    salen = []
+    try:
+        items = [it for it in (timeline.GetItemListInTrack("video", 1) or [])
+                 if it]
+        if len(items) > 12:
+            return []
+        for it in items:
+            fila = {"inicio": int(it.GetStart()), "dur": int(it.GetDuration()),
+                    "nombre": str(it.GetName())[:40]}
+            try:
+                mp = it.GetMediaPoolItem()
+                fila["res"] = str(mp.GetClipProperty("Resolution") or "")
+                ruta = mp.GetClipProperty("File Path")
+                fps_c = float(mp.GetClipProperty("FPS") or 0) or fps_tl
+                if ruta and fps_c > 0:
+                    fila["ruta"] = str(ruta)
+                    fila["desde"] = round(
+                        float(it.GetLeftOffset() or 0) / fps_c, 3)
+            except Exception:
+                pass
+            salen.append(fila)
+    except Exception:
+        return []
+    return salen
+
+
 def desde_del_clip(timeline, marca):
     """v5.23: el segundo del ARCHIVO del clip principal de V1 que suena en el
     primer instante del audio renderizado (con el clip recortado o con zona
@@ -655,6 +685,9 @@ def main():
         desde = desde_del_clip(timeline, marca)
         if desde is not None:
             datos["clip_principal_desde"] = desde
+        clips = clips_de_v1(timeline, datos["fps"])
+        if clips:
+            datos["v1"] = clips
 
     SHARED_FOLDER.mkdir(parents=True, exist_ok=True)
     SALIDA_PATH.write_text(

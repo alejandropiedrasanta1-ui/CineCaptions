@@ -275,7 +275,44 @@ def _buscar(indice, familia, estilo, exacto=False):
             return next(iter(estilos.values()), None)
 def ruta_de_fuente(familia, estilo='Regular', extras=()):
     """La ruta al .ttf/.otf de esa familia+estilo, o None si no esta.\n\n    Mira las del sistema Y las que viajan dentro del programa. Es lo que\n    hay que usar para MEDIR y DIBUJAR (Pillow abre un archivo y le da igual\n    de donde salga). Para saber si Resolve la va a poder usar, no sirve:\n    para eso esta esta_en_el_sistema().\n    """
-    return _buscar(_indice(extras), familia, estilo)
+    ruta = _buscar(_indice(extras), familia, estilo)
+    return _con_alfabeto(ruta, familia, estilo, extras) if (ALFABETO and ruta) else ruta
+# v6.13: el alfabeto de lo que se va a escribir. Con ruso, griego, japonés… las letras de los estilos no tienen esos signos y salían cuadritos en el
+# MP4, en la vista y en Premiere. fijar_alfabeto() lo apunta (el planificador y el render lo llaman con el texto) y ruta_de_fuente devuelve entonces
+# la suplente más parecida que SÍ los dibuja. Con texto latino ALFABETO es '' y todo va como siempre.
+ALFABETO = ''
+_SUPLENTES = {}
+_OTROS_ALFABETOS = [('Yu Gothic', 'Bold'), ('Meiryo', 'Bold'), ('Microsoft YaHei', 'Bold'), ('Malgun Gothic', 'Bold'), ('Nirmala UI', 'Bold'), ('Leelawadee UI', 'Bold'),
+                    ('Segoe UI', 'Bold'), ('Hiragino Sans', 'W6'), ('Hiragino Sans GB', 'W6'), ('PingFang SC', 'Semibold'), ('Apple SD Gothic Neo', 'Bold'),
+                    ('Kohinoor Devanagari', 'Bold'), ('Thonburi', 'Bold'), ('Arial Unicode MS', 'Regular')]
+def fijar_alfabeto(texto):
+    global ALFABETO
+    raras = {c for c in str(texto or '') if ord(c) > 0xFF and c.isalpha()}
+    raras |= {m for c in raras for m in c.upper() + c.lower() if ord(m) > 0xFF}
+    ALFABETO = ''.join(sorted(raras))
+def _con_alfabeto(ruta, familia, estilo, extras=()):
+    def dibuja(r):
+        llave = str(r)
+        if llave not in _CACHE_CMAP:
+            _CACHE_CMAP[llave] = _codigos_de_cmap(r)
+        return _CACHE_CMAP[llave] is None or all(ord(c) in _CACHE_CMAP[llave] for c in ALFABETO)
+    clave = (familia, estilo, ALFABETO)
+    if clave not in _SUPLENTES:
+        elegida = ruta
+        if not dibuja(ruta):
+            nombre, est = str(familia).lower(), str(estilo).lower()
+            fina = not any(p in est for p in ('bold', 'black', 'heavy', 'ultra')) and 'anton' not in nombre
+            if 'serif' in nombre or 'garamond' in nombre:
+                lista = [('Georgia', 'Italic' if 'italic' in est else 'Regular'), ('Times New Roman', 'Italic' if 'italic' in est else 'Regular')]
+            else:
+                lista = [('Montserrat', 'Regular'), ('Inter 18pt', 'Regular'), ('Arial', 'Regular')] if fina else [('Montserrat', 'ExtraBold'), ('Inter 28pt', 'ExtraBold'), ('Arial', 'Bold')]
+            for fam, e in lista + _OTROS_ALFABETOS:
+                r = _buscar(_indice(extras), fam, e)
+                if r and _CACHE_CMAP.setdefault(str(r), _codigos_de_cmap(r)) and dibuja(r):
+                    elegida = r
+                    break
+        _SUPLENTES[clave] = elegida
+    return _SUPLENTES[clave]
 def esta_en_el_sistema(familia, estilo='Regular', exacto=False):
     """True si esa familia+estilo esta instalada en el SISTEMA operativo.\n\n    Deliberadamente ignora la carpeta \'fonts/\' del programa. Fusion resuelve\n    las tipografias por el registro del sistema, no por una carpeta suelta:\n    una fuente que solo esta en nuestro bundle se dibuja bien en la vista\n    previa y Resolve la sustituye igual. Dar por \"instalada\" una de esas\n    seria mentir en el unico aviso que el usuario tiene para enterarse.\n\n    \'exacto\' exige ESE estilo (v2.0.6). Por defecto basta la familia (otro\n    corte instalado cuenta), y eso es lo correcto para el aviso de Arial\n    (plantillas._fuentes_respaldo: Fusion cae dentro de la familia y no se\n    pisa una fuente variable) — pero era FALSO para decidir que instalar:\n    con cualquier otro corte de «Inter 24pt» en el sistema, la Bold se\n    daba por instalada y el instalador no la copiaba nunca. La Mac de\n    el usuario siguio sin Inter 24pt Bold tras dos versiones «ofreciendola»\n    (reporte 14-09: «sigue sin reconocerlo en la Mac»).\n    """
     return _buscar(_indice(incluidas=False), familia, estilo, exacto=exacto) is not None

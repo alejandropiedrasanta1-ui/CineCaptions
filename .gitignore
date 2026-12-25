@@ -13,6 +13,10 @@ PROGRAMA/1_codigo/remotion/node_modules/
 PROGRAMA/1_codigo/remotion/out/
 PROGRAMA/1_codigo/remotion/public/
 PROGRAMA/2_recursos/edicion_pro/remotion/runtime/
+# v6.14: la letra Clash Display (ITF Free Font License 2.0) puede ir dentro del programa, pero no repartirse en un repositorio público: la pone
+# 3_compilar/preparar_letras.py al compilar
+PROGRAMA/2_recursos/go_vivo/clash.ttf
+PROGRAMA/3_compilar/instalador_piezas/letras.resources
 
 # v5.5.7: datos del certificado de firma (no van al repositorio)
 PROGRAMA/3_compilar/firma.json
@@ -51,7 +55,3 @@ CLAUDE.md
 # 2026-12-18 (pedido del usuario): copia en E: de lo que el programa usa del disco C: (modelos, DaVinciSubtitles con licencia y
 # preferencias, memoria de Claude) para que formatear Windows no lo borre. Datos personales y ~7 GB: NUNCA a Git.
 PROGRAMA/8_respaldo_pc/
-
-# La letra Clash Display (ITF Free Font License) puede ir dentro del programa, pero no en un repositorio publico
-PROGRAMA/3_compilar/instalador_piezas/letras.resources
-PROGRAMA/2_recursos/go_vivo/clash.ttf

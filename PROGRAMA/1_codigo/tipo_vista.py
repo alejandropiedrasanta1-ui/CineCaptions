@@ -41,8 +41,10 @@ def _visibles(linea, t):
     return txt if f >= 1.0 else txt[:int(f * len(txt) + 1e-6)].rstrip()
 
 
-def dibujar(texto, ancho, alto, t=None, color=(1.0, 1.0, 1.0)):
+def dibujar(texto, ancho, alto, t=None, color=(1.0, 1.0, 1.0), fuerza=None):
+    """`fuerza` (v6.14): la de la sombra en dos capas (letra_al_video.sombras); None = la suave de siempre."""
     lineas = TP.decodificar(texto)
+    em_s = 0.0
     grande = Image.new('L', (ancho, alto), 0)
     serif = Image.new('L', (ancho, alto), 0)
     hueco = Image.new('L', (ancho, alto), 0)
@@ -62,6 +64,7 @@ def dibujar(texto, ancho, alto, t=None, color=(1.0, 1.0, 1.0)):
             em_g = max(em_g, em)
             ImageDraw.Draw(grande).text((x, base), vis, font=f, fill=255, anchor='ls')
         else:
+            em_s = max(em_s, em)
             ImageDraw.Draw(serif).text((x, base), vis, font=f, fill=255, anchor='ls')
             ImageDraw.Draw(hueco).text((x, base), vis, font=f, fill=255, anchor='ls', stroke_width=max(1, int(round(HUECO_EM * em))), stroke_fill=255)
     cajas = [c for c in (grande.getbbox(), serif.getbbox()) if c]
@@ -71,8 +74,13 @@ def dibujar(texto, ancho, alto, t=None, color=(1.0, 1.0, 1.0)):
     # tardaba 28 s en preparar Premiere/«Video sin editores», el 90 % aquí); fuera del margen todo era 0, así que el cuadro sale igual
     radio = max(1.0, BISEL[0] * (em_g or 0.15 * ancho))
     op, baja, difu = SOMBRA
-    dy = int(round(baja * alto))
-    m = int(4 * max(radio, difu * ancho)) + 8
+    capas_s = [(op, baja * alto, difu * ancho, 0.0)]
+    if fuerza is not None:
+        import letra_al_video as LV
+        e = em_s or 0.45 * em_g
+        capas_s = [(o, b * e, max(0.6, f * e), g * e) for o, b, f, g in LV.sombras(fuerza, e * 1080.0 / ancho)]
+    dy = int(round(max(b for _o, b, _f, _g in capas_s)))
+    m = int(max(4 * radio, max(3 * f + g for _o, _b, f, g in capas_s))) + 8
     x0, y0 = max(0, min(c[0] for c in cajas) - m), max(0, min(c[1] for c in cajas) - m)
     x1, y1 = min(ancho, max(c[2] for c in cajas) + m), min(alto, max(c[3] for c in cajas) + m + max(0, dy))
     caja = (x0, y0, x1, y1)
@@ -92,10 +100,14 @@ def dibujar(texto, ancho, alto, t=None, color=(1.0, 1.0, 1.0)):
     cara = base_c + luz * BISEL[1] * (1.0 - base_c) - sombra * BISEL[2] * (base_c - TONO_SOMBRA[None, None, :])
     cara = np.clip(cara, 0, 1)
     # la sombra suave debajo
-    sa = Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(1.0, difu * ancho)))
-    sa = np.asarray(sa, np.float32) / 255.0 * op
-    if dy:
-        sa = np.vstack([np.zeros((dy, ancho_c), np.float32), sa[:-dy]])
+    sa, mancha = np.zeros(a.shape, np.float32), Image.fromarray((np.maximum(a, np.asarray(hueco, np.float32) / 255.0 if fuerza is not None else 0.0) * 255).astype(np.uint8))
+    for o, b, f, engorda in capas_s:
+        r = int(round(engorda))
+        s = (mancha.filter(ImageFilter.MaxFilter(2 * r + 1)) if r else mancha).filter(ImageFilter.GaussianBlur(max(1.0, f) if fuerza is None else f))
+        s, b = np.asarray(s, np.float32) / 255.0 * o, int(round(b))
+        if b:
+            s = np.vstack([np.zeros((b, ancho_c), np.float32), s[:-b]])
+        sa = sa + s * (1.0 - sa)
     # cara encima de la sombra (alfa no premultiplicado)
     a_tot = a + sa * (1.0 - a)
     rgb = (cara * a[..., None]) / np.maximum(a_tot, 1e-6)[..., None]

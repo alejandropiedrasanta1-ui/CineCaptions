@@ -16,7 +16,7 @@ Si el render falla, cae al plan B: el archivo del clip mas largo de la
 pista de video 1.
 ]]
 
-local VERSION = "6.13 (detectar video)"
+local VERSION = "6.14 (detectar video)"
 
 -- La ENTREGA del Puente (v1.0.43): el resolve validado llega como
 -- argumento del chunk, porque las globales del Puente NO cruzan el
@@ -1126,8 +1126,19 @@ local function main()
             for _, it in ipairs(clips_v1) do
                 local res = ""
                 pcall(function() res = it:GetMediaPoolItem():GetClipProperty("Resolution") or "" end)
-                filas[#filas + 1] = string.format('{"inicio": %d, "dur": %d, "res": %s, "nombre": %s}',
-                    math.floor(tonumber(it:GetStart()) or 0), math.floor(tonumber(it:GetDuration()) or 0), json_str(tostring(res)), json_str(tostring(it:GetName()):sub(1, 40)))
+                -- v6.14: su archivo y el segundo en que empieza, para que «Todo por ti» vea el timeline abierto (hasta 12 clips: la linea no puede ser larga)
+                local mas = ""
+                if #clips_v1 <= 12 then
+                    pcall(function()
+                        local mp = it:GetMediaPoolItem()
+                        local arch, fps_c = mp:GetClipProperty("File Path") or "", tonumber(mp:GetClipProperty("FPS")) or fps_tl
+                        if arch ~= "" and fps_c > 0 then
+                            mas = string.format(', "ruta": %s, "desde": %.3f', json_str(arch), (tonumber(it:GetLeftOffset()) or 0) / fps_c)
+                        end
+                    end)
+                end
+                filas[#filas + 1] = string.format('{"inicio": %d, "dur": %d, "res": %s, "nombre": %s%s}',
+                    math.floor(tonumber(it:GetStart()) or 0), math.floor(tonumber(it:GetDuration()) or 0), json_str(tostring(res)), json_str(tostring(it:GetName()):sub(1, 40)), mas)
             end
             partes[#partes + 1] = '"v1": [' .. table.concat(filas, ", ") .. ']'
         end

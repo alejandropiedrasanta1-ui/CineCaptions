@@ -62,6 +62,7 @@ def abortar():
     s = _SRV.get('s')
     if s is not None and s.vivo():
         try:
+            motor_voz.dar_prisa(s.p)           # (v6.14: matado con prioridad baja y el PC ocupado, tardaba en devolver la memoria)
             s.p.kill()
             return True
         except Exception:
@@ -114,8 +115,13 @@ def cabe_ahora():
 # el servidor (un proceso con el modelo cargado)
 # ---------------------------------------------------------------------------
 class _Servidor:
-    def __init__(self, modelo):
+    en_tarjeta = ocupa = True          # (v6.14: ver motor_voz._ServidorVoz)
+    retiene = 0.0
+
+    def __init__(self, modelo, espera=False, prisa=True):
+        """v6.14: `prisa` = el usuario está esperando (prioridad normal). `espera` = que prepare los pesos en la RAM sin tocar la tarjeta (la está usando la voz) hasta a_la_tarjeta() o el primer pedido."""
         self.modelo = modelo
+        self.en_tarjeta, self.ocupa, self.aparcada = not espera, not espera, threading.Event()         # (ver motor_voz._ServidorVoz)
         entorno = dict(os.environ)
         entorno['PYTHONIOENCODING'] = 'utf-8'
         entorno['PYTHONUNBUFFERED'] = '1'
@@ -124,9 +130,9 @@ class _Servidor:
         motor_voz._sin_dyld(entorno).pop('PYTHONHOME', None)        # (v5.86: en la Mac, sin las DYLD_* del programa empaquetado)
         motor_voz.esperar_puesta_al_dia()      # v5.72: no arrancar mientras pip pone al día sus librerías
         self.p = subprocess.Popen([str(motor_voz.python_motor()), '-s', '-u', str(script()), '--servidor',
-                                   '--modelo', modelo, '--inactivo', str(INACTIVO_S)],
+                                   '--modelo', modelo, '--inactivo', str(INACTIVO_S)] + (['--espera'] if espera else []),
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                  env=entorno, creationflags=getattr(motor_voz, 'SERVIDOR', motor_voz.SIN_VENTANA), cwd=str(motor_voz.carpeta()))
+                                  env=entorno, creationflags=motor_voz.CON_PRISA if prisa else motor_voz.SERVIDOR, cwd=str(motor_voz.carpeta()))
         self.lineas = queue.Queue()
         self.errores = []
         threading.Thread(target=self._leer, daemon=True, name='ia-texto-out').start()
@@ -134,7 +140,16 @@ class _Servidor:
 
     def _leer(self):
         for linea in iter(self.p.stdout.readline, b''):
-            self.lineas.put(linea.decode('utf-8', 'replace').rstrip())
+            texto = linea.decode('utf-8', 'replace').rstrip()
+            if texto.startswith('APARCADA|'):              # (porque se lo pedimos o porque lleva un rato sin trabajo)
+                self.en_tarjeta = self.ocupa = False
+                self.retiene = motor_voz._retiene(texto)
+                self.aparcada.set()
+                continue
+            if texto.startswith('OCUPADA|'):
+                self.en_tarjeta = self.ocupa = True
+                continue
+            self.lineas.put(texto)
         self.lineas.put(None)
 
     def _leer_err(self):
@@ -145,9 +160,30 @@ class _Servidor:
     def vivo(self):
         return self.p.poll() is None
 
+    def _hacer_sitio(self):
+        """v6.14: va a subir desde la RAM: si le falta lo poco que retiene la voz aparcada, la voz se cierra del todo (Gemma no cabía por décimas y entraba la ligera)."""
+        voz = motor_voz._SRV_VOZ.get('s')
+        if self.en_tarjeta or not motor_voz.retenido_gb(voz):
+            return
+        necesita = next((n for c, _r, _m, n, _u in motor_voz.MODELOS_TEXTO if c == self.modelo), 0.0)
+        motor_voz._LIBRE['t'] = 0.0
+        if (motor_voz.vram_libre_gb() or 0.0) + motor_voz.retenido_gb(self) < necesita:
+            motor_voz.liberar(cerrar=True)
+
+    def a_la_tarjeta(self):
+        """v6.14: la voz ya terminó: que suba los pesos y se caliente (no espera a que acabe)."""
+        self._hacer_sitio()
+        self.en_tarjeta = True
+        motor_voz.dar_prisa(self.p)
+        self.p.stdin.write(b'tarjeta\n')
+        self.p.stdin.flush()
+
     def pedir(self, entrada, salida, linea_cb, timeout=900, sin_senal=SIN_SENAL_S):
         """v5.11: `sin_senal` = segundos sin ninguna línea del modelo tras los que se da por colgado, se mata y se devuelve el fallo (antes esperaba
         hasta 15 min con el candado tomado)."""
+        self._hacer_sitio()
+        self.en_tarjeta = True
+        motor_voz.dar_prisa(self.p)
         self.p.stdin.write((json.dumps({'entrada': entrada, 'salida': salida}) + '\n').encode('utf-8'))
         self.p.stdin.flush()
         inicio = ultima = avance = time.time()
@@ -198,12 +234,16 @@ class _Servidor:
 
     def cerrar(self):
         try:
+            if not self.ocupa:                     # v6.14: preparándose o aparcado en la RAM: no tiene nada que soltar y puede tardar en leer «salir» (GO esperaba 8 s)
+                raise InterruptedError
             self.p.stdin.write(b'salir\n')
             self.p.stdin.flush()
             self.p.wait(timeout=8)
         except Exception:
             try:
+                motor_voz.dar_prisa(self.p)    # (v6.14: como en motor_voz)
                 self.p.kill()
+                self.p.wait(timeout=1)
             except Exception:
                 pass
         try:                                   # (v5.5.17: como motor_voz: sin «Exception ignored… Errno 22» al recoger la tubería)
@@ -218,13 +258,32 @@ _USADO = {'m': None}          # v6.13: a nombre de qué modelo va la última res
 _LOCK = threading.Lock()
 
 
-def liberar():
-    """Descarga el modelo (deja la GPU para el motor de voz o para Resolve)."""
+_RETENIDA = [False]
+
+
+def retener(si):
+    """v6.14: con «Todo por ti» y sin Resolve de por medio (MP4, Premiere), la IA que ve se queda entre pensar la edición y repasarla: nadie más quiere la tarjeta y
+    volver a cargarla son 16 GB. Lo quita todo_por_ti.terminar, pase lo que pase."""
+    _RETENIDA[0] = bool(si)
+    if not si:
+        _QUIERE_VER[0] = False                               # (el GO terminó: el siguiente dirá si mira el video)
+
+
+def liberar(forzar=False, cerrar=False):
+    """Descarga el modelo (deja la GPU para el motor de voz o para Resolve). v6.14: si se puede, el proceso se queda aparcado en la RAM con la tarjeta libre
+    (motor_voz.aparcar) y el siguiente GO no lo arranca de cero; sin trabajo se cierra solo a los INACTIVO_S. `cerrar=True` = cerrarlo del todo."""
+    if _RETENIDA[0] and not forzar:
+        return
     with _LOCK:
-        s, _SRV['s'] = _SRV['s'], None
-    if s is not None:
-        s.cerrar()
-        motor_voz._LIBRE['t'] = 0.0         # v6.13: la memoria libre está memorizada 5 s: lo que se mida ahora, ya sin este modelo
+        s = _SRV['s']
+        if s is None:
+            return
+        if not cerrar and motor_voz.aparcar(s):
+            motor_voz._LIBRE['t'] = 0.0
+            return
+        _SRV['s'] = None
+    s.cerrar()
+    motor_voz._LIBRE['t'] = 0.0             # v6.13: la memoria libre está memorizada 5 s: lo que se mida ahora, ya sin este modelo
 
 
 def _rango(modelo):
@@ -252,10 +311,62 @@ def hace_falta():
     return not _SIN_PRECARGA[0]
 
 
+def _dentro(s):
+    """¿Ese servidor tiene sus pesos en la tarjeta (o subiendo)?"""
+    return getattr(s, 'en_tarjeta', True)
+
+
+_QUIERE_VER = [False]              # v6.14: este GO va a mirar el video («Todo por ti»): la que hace falta es la que ve, aunque para lo demás bastara la ligera
+
+
+def _la_que_toca():
+    """La IA de texto para lo que viene: la que ve si este GO la necesita y cabe (con el sitio prestado de Resolve: ve()), o la de siempre."""
+    if _QUIERE_VER[0] and _PREFERIDO['m'] in (None, 'gemma4') and 'gemma4' in motor_voz.modelos_texto_descargados():
+        necesita = next(n for c, _r, _m, n, _u in motor_voz.MODELOS_TEXTO if c == 'gemma4')
+        if (motor_voz.vram_libre_gb() or 0.0) + _nuestro() >= necesita:
+            return 'gemma4'
+    return motor_voz.modelo_texto(motor_voz.info_instalado() or {})
+
+
+def _nuestro():
+    """Los GB de tarjeta que ocupan ahora nuestros motores (se sueltan cuando hace falta)."""
+    v, t = motor_voz._SRV_VOZ.get('s'), _SRV.get('s')
+    gb = motor_voz.retenido_gb(v) + motor_voz.retenido_gb(t)
+    if v is not None and v.vivo() and getattr(v, 'ocupa', True) and '@cpu' not in str(v.modelo or ''):
+        gb += motor_voz.VOZ_PICO_GB.get(str(v.modelo or '1.7B'), 6.0)
+    if t is not None and t.vivo() and getattr(t, 'ocupa', True):
+        gb += next((usa for c, _r, _m, _n, usa in motor_voz.MODELOS_TEXTO if c == str(t.modelo)), 4.0)
+    return gb
+
+
+def preparar(ojos=False, prisa=True):
+    """v6.14: GO acaba de empezar (o se eligió un video: `prisa=False`) y la tarjeta es de la voz: la IA de texto arranca YA, pero en la RAM (importar torch y abrir los pesos era lo más largo de su
+    espera y no necesita la tarjeta); precargar() la sube cuando la voz termina. `ojos` = este GO va a mirar el video. En un hilo (llama a nvidia-smi).
+    True si quedó en marcha. Sin tarjeta NVIDIA o con poca RAM no hace nada: precargar() la carga después de la voz, como siempre."""
+    _QUIERE_VER[0] = bool(ojos)
+    try:
+        if _SIN_PRECARGA[0] or not activa() or motor_voz.ES_MAC or not motor_voz.vram_total_gb() or (motor_voz.ram_libre_gb() or 0.0) < 6.0:
+            return False
+        quiero = _la_que_toca()
+        if not _LOCK.acquire(blocking=False):
+            return True
+        try:
+            s = _SRV['s']
+            if s is None or not s.vivo():
+                _SRV['s'] = _Servidor(quiero, espera=True, prisa=prisa)
+            elif prisa:
+                motor_voz.dar_prisa(s.p)
+            return True
+        finally:
+            _LOCK.release()
+    except Exception:
+        return False
+
+
 def precargar():
     """v5.3: arranca la IA de texto EN SEGUNDO PLANO (modelo + calentamiento) sin bloquear a nadie. Se llama al pulsar GO
     (mientras la voz trabaja) o al terminar la voz: cuando llegan las palabras, el modelo ya esta listo. True si quedo en
-    marcha o ya estaba."""
+    marcha o ya estaba. v6.14: si esperaba en la RAM (preparar, o aparcada del GO anterior), sube a la tarjeta."""
     try:
         if not disponible() or _SIN_PRECARGA[0]:
             return False
@@ -263,13 +374,14 @@ def precargar():
             return True
         try:
             s = _SRV['s']
-            info = motor_voz.info_instalado() or {}
-            quiero = motor_voz.modelo_texto(info)
-            if s is not None and s.vivo() and _rango(quiero) < _rango(s.modelo):
-                s.cerrar()                         # v5.5.17: ahora cabe una mejor (p. ej. GO sin Resolve): se cambia mientras la voz trabaja
+            quiero = _la_que_toca()
+            if s is not None and s.vivo() and _rango(quiero) != _rango(s.modelo) and (_rango(quiero) < _rango(s.modelo) or not _dentro(s)):
+                s.cerrar()                         # v5.5.17: ahora cabe una mejor (p. ej. GO sin Resolve), o la que esperaba en la RAM ya no cabe
                 s = None
             if s is None or not s.vivo():
                 _SRV['s'] = _Servidor(quiero)
+            elif not _dentro(s):
+                s.a_la_tarjeta()
             return True
         finally:
             _LOCK.release()
@@ -280,7 +392,7 @@ def precargar():
 
 # v5.4.25: el resultado de la IA se guarda por huella (palabras + idioma + modo + modelo + motor): volver a pulsar GO sobre el mismo video (probar otro tema) no vuelve a correr el modelo
 # (7 s con la GPU libre, hasta 2 min cuando hay otras cosas usándola) y deja el mismo resultado. Se guarda con archivos_seguros; se conservan las últimas 80.
-_CACHE_MAX = 80
+_CACHE_MAX = 160          # (v6.14: «Todo por ti» guarda hasta 4 más por video: lo que mira, lo que oye, lo que decide y su repaso)
 
 
 def _carpeta_cache():
@@ -434,6 +546,8 @@ def analizar(palabras, idioma='es', progreso=None, estado=None, modo=None):
         for k, m in enumerate(modelos):
             with _LOCK:
                 s = _SRV['s']
+                if s is not None and s.vivo() and not _dentro(s) and _rango(s.modelo) < _rango(m):
+                    s.cerrar()                             # v6.14: la que esperaba en la RAM ya no cabe en la tarjeta: la que sí
                 if s is None or not s.vivo() or (k and getattr(s, 'modelo', None) != m):
                     if estado:
                         estado('Cargando la IA de texto (la primera vez tarda unos segundos)…' if not k else 'La IA de texto falló; pruebo con la de respaldo…')
@@ -476,20 +590,27 @@ def analizar(palabras, idioma='es', progreso=None, estado=None, modo=None):
                 pass
 
 
-def _consulta(datos, nombre, cargando, estado=None, timeout=600):
+def _consulta(datos, nombre, cargando, estado=None, timeout=600, ojos=False):
     """v6.12: un pedido a la IA de texto en uno de sus modos (escenas, revisar, perfil, motions): → (respuesta, '') o (None, motivo). Lo que cada uno
     repetía por su lado y, sobre todo, lo que solo hacía analizar(): si el modelo grande falla (memoria, archivo dañado) prueba con el ligero antes de
-    rendirse, y si fallan todos cuenta como fallo (dos seguidos = reglas en lo que queda de sesión, en vez de esperar 100 s en cada paso de la PRO)."""
+    rendirse, y si fallan todos cuenta como fallo (dos seguidos = reglas en lo que queda de sesión, en vez de esperar 100 s en cada paso de la PRO).
+    v6.14: `ojos` = solo lo sabe hacer el modelo que ve y oye (Gemma): no se prueba con el ligero, y si dice que no pudo pero sigue vivo no se cierra ni
+    cuenta como fallo (lo demás del video aún lo necesita: volver a cargar 16 GB para corregir el texto costaría más que lo que se pierde)."""
     fd, entrada = tempfile.mkstemp(prefix=f'cinecaptions_{nombre}_', suffix='.json')
     os.close(fd)
     salida = entrada[:-5] + '.out.json'
     motivo = ''
     try:
         Path(entrada).write_text(json.dumps(datos, ensure_ascii=False), encoding='utf-8')
-        modelo = _PREFERIDO['m'] or motor_voz.modelo_texto()
-        for k, m in enumerate([modelo] + _respaldos(modelo)):
+        modelo = 'gemma4' if ojos else _PREFERIDO['m'] or motor_voz.modelo_texto()
+        for k, m in enumerate([modelo] + ([] if ojos else _respaldos(modelo))):
             with _LOCK:
                 s = _SRV['s']
+                if ojos and s is not None and s.vivo() and s.modelo != 'gemma4':
+                    s.cerrar()                             # (la ligera, precargada: no ve; la que ve corrige el texto igual o mejor)
+                    s = None
+                if s is not None and s.vivo() and not _dentro(s) and _rango(s.modelo) < _rango(m):
+                    s.cerrar()                             # (v6.14: como en analizar)
                 if s is None or not s.vivo():
                     if estado:
                         estado(cargando if not k else 'La IA de texto falló; pruebo con la de respaldo…')
@@ -499,6 +620,8 @@ def _consulta(datos, nombre, cargando, estado=None, timeout=600):
                 except Exception as e:
                     ok, motivo = False, f'{type(e).__name__}: {e}'
                 if not ok:
+                    if ojos and s.vivo():
+                        return None, str(motivo)[:200]
                     s.cerrar()
                     _SRV['s'] = None
             if ok:
@@ -517,6 +640,75 @@ def _consulta(datos, nombre, cargando, estado=None, timeout=600):
             except OSError:
                 pass
     return None, str(motivo)[:200]
+
+
+_PRESTADA = [False]                # la IA que ve está cargada en el sitio que luego querrá Resolve (devolver)
+
+
+def _cargada():
+    s = _SRV['s']
+    return s.modelo if s is not None and s.vivo() and _dentro(s) else None          # (v6.14: aparcada en la RAM no cuenta: para subir tiene que caber)
+
+
+def ve():
+    """v6.14: ¿puede contestar ahora la IA que VE y OYE (Gemma 4 E4B)? Sí si ya está cargada o si cabe. A GO, que abre Resolve, se le reservan 7 GB y con ellos
+    no cabría nunca en una tarjeta de 16: para mirar (medio minuto, mientras Resolve aún no coloca nada) se usa también esa reserva y luego se devuelve."""
+    if not activa() or _PREFERIDO['m'] not in (None, 'gemma4') or 'gemma4' not in motor_voz.modelos_texto_descargados():
+        return False
+    if _cargada() == 'gemma4':
+        return True
+    if not motor_voz.vram_total_gb():
+        return False
+    if motor_voz.modelo_texto() == 'gemma4':
+        return cabe_ahora()
+    necesita = next(n for c, _r, _m, n, _u in motor_voz.MODELOS_TEXTO if c == 'gemma4')
+    libre = (motor_voz.vram_libre_gb() or 0.0) + (4.0 if _cargada() else 0.0)
+    _PRESTADA[0] = not motor_voz.ES_MAC and libre >= necesita
+    return _PRESTADA[0]
+
+
+def devolver(minimo_gb=3.0):
+    """Suelta la IA que ve si estaba de prestado y a Resolve le queda poco sitio (con sitio de sobra se queda: corrige el texto y elige los motions)."""
+    if _PRESTADA[0]:
+        _PRESTADA[0] = False
+        motor_voz._LIBRE['t'] = 0.0
+        if (motor_voz.vram_libre_gb() or 0.0) < minimo_gb:
+            liberar()
+
+
+def preguntar(modo, datos, huella, campo, cargando='', estado=None, timeout=300, ojos=False, idioma='es', decir=''):
+    """v6.14: un pedido a la IA en uno de sus modos nuevos (mirar, escuchar, repaso, director), con caché por huella como los demás: la respuesta entera
+    (un dict que trae `campo`) o None si no hay IA, no ve (`ojos`) o falla. `huella` = lo que hace distinta a esta pregunta (textos, la firma de las
+    imágenes…); `datos`, lo que se le manda (o una función que lo prepara: con la respuesta ya guardada no hace falta). Llama a nvidia-smi: nunca desde el hilo de la interfaz."""
+    if _FALLOS['n'] >= FALLOS_SEGUIDOS_MAX or not disponible():
+        return None
+    modelo = _PREFERIDO['m'] or motor_voz.modelo_texto()
+
+    def archivo(m):
+        return _carpeta_cache() / (f'{modo}_' + _clave_cache([str(x) for x in huella], idioma, modo, m) + '.json')
+    if ojos:
+        modelo = 'gemma4'                                  # (lo que ya miró otro día vale aunque hoy no quepa)
+    try:
+        import archivos_seguros
+        guardado = archivos_seguros.leer_json(archivo(modelo), None)
+        if isinstance(guardado, dict) and campo in guardado:
+            return guardado
+    except Exception:
+        pass
+    if not (ve() if ojos else _cargada() or cabe_ahora()):
+        return None
+    r = _reg()
+    respuesta, motivo = _consulta(dict(datos() if callable(datos) else datos, modo=modo, idioma=idioma), modo, cargando, estado, timeout, ojos=ojos)
+    if respuesta is None:
+        if r:
+            r.aviso(f'La IA no pudo {decir or modo}: {motivo}; sigo con lo que se puede medir.', 'IA de texto')
+        return None
+    if campo not in respuesta:                             # (contestó un modelo sin ojos)
+        return None
+    _guardar_modo(archivo(_otro_modelo(modelo) or modelo), respuesta)
+    if r and decir:
+        r.info(f"IA local: terminó de {decir} en {respuesta.get('segundos')} s ({respuesta.get('modelo')}).", 'IA de texto')
+    return respuesta
 
 
 def escenas(bloques, idioma='es', estado=None):

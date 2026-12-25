@@ -11,8 +11,11 @@
 //   TituloNeonK    número gigante con brillo + título y subtítulo («8 LECCIONES NO OBVIAS»)
 //   ConceptoK      placa con icono + palabra («ÉXITO», «FRACASO») y la gráfica de neón que sube o baja
 //   MixtoK         tipografía mixta: una línea en cursiva serif + otra en negrita con la palabra clave en color y aberración cromática
+import { AbanicoE, RuedaE } from './estilo/Kit8';
+import { Vista } from './estilo/comun';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FAMILIA, clamp, useFuentes, useResorte, useU } from './comun';
+import { ConceptoE, ListaE, MisterioE, RutaE, TituloE } from './estilo/Kit';
 import { EmojiAnimado } from './Emoji';
 
 export type Paleta = { a: string; b: string; glow: string; texto: string; punto: string; carta: [string, string]; placa: string; suave: string };
@@ -100,7 +103,7 @@ const Encabezado: React.FC<{ numero?: string; titulo?: string; subtitulo?: strin
 
 /* ------------------------------------------------------------------------------------------------ ListaRazonesK */
 export type ListaRazonesProps = Base & { items?: string; n?: number; prefijo?: string; actual?: number; cada?: number };
-export const ListaRazonesK: React.FC<ListaRazonesProps> = ({ items = '', n = 3, prefijo = 'RAZÓN', actual = 0, cada = 0.22, x = 50, y = 62, escala = 1, tema = 'neon',
+const ListaRazonesKV: React.FC<ListaRazonesProps> = ({ items = '', n = 3, prefijo = 'RAZÓN', actual = 0, cada = 0.22, x = 50, y = 62, escala = 1, tema = 'neon',
                                                              salida = 0.35, variante = 'pildora', acento, acento2 }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -161,7 +164,7 @@ export const ListaRazonesK: React.FC<ListaRazonesProps> = ({ items = '', n = 3, 
 
 /* ------------------------------------------------------------------------------------------------ MisterioK */
 export type MisterioProps = Base & { n?: number; revelar?: number; texto?: string };
-export const MisterioK: React.FC<MisterioProps> = ({ n = 3, revelar = 0, texto = '', x = 50, y = 58, escala = 1, tema = 'neon', salida = 0.35,
+const MisterioKV: React.FC<MisterioProps> = ({ n = 3, revelar = 0, texto = '', x = 50, y = 58, escala = 1, tema = 'neon', salida = 0.35,
                                                      variante = 'esferas', acento, acento2 }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -208,7 +211,7 @@ export const MisterioK: React.FC<MisterioProps> = ({ n = 3, revelar = 0, texto =
 
 /* ------------------------------------------------------------------------------------------------ RuedaK */
 export type RuedaProps = Base & { n?: number; actual?: number; titulo?: string; subtitulo?: string };
-export const RuedaK: React.FC<RuedaProps> = ({ n = 7, actual = 0, titulo = 'CONVIERTE 1 IDEA', subtitulo = 'EN 7 HOOKS', x = 50, y = 56, escala = 1, tema = 'neon',
+const RuedaKV: React.FC<RuedaProps> = ({ n = 7, actual = 0, titulo = 'CONVIERTE 1 IDEA', subtitulo = 'EN 7 HOOKS', x = 50, y = 56, escala = 1, tema = 'neon',
                                                  salida = 0.35, variante = 'rueda', acento, acento2 }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -273,7 +276,7 @@ export const RuedaK: React.FC<RuedaProps> = ({ n = 7, actual = 0, titulo = 'CONV
 
 /* ------------------------------------------------------------------------------------------------ AbanicoK */
 export type AbanicoProps = Base & { n?: number; iconos?: string; numero?: string; titulo?: string; subtitulo?: string; actual?: number };
-export const AbanicoK: React.FC<AbanicoProps> = ({ n = 3, iconos = '', numero = '', titulo = '', subtitulo = '', actual = 0, x = 50, y = 56, escala = 1, tema = 'neon',
+const AbanicoKV: React.FC<AbanicoProps> = ({ n = 3, iconos = '', numero = '', titulo = '', subtitulo = '', actual = 0, x = 50, y = 56, escala = 1, tema = 'neon',
                                                    salida = 0.35, variante = 'abanico', acento, acento2 }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -363,7 +366,7 @@ const muestrear = (forma: string, cw: number, ch: number, por = 60) => {
   return { pts, acum, largo: acum[acum.length - 1] };
 };
 export type RutaProps = Base & { n?: number; forma?: string; numero?: string; titulo?: string; subtitulo?: string };
-export const RutaK: React.FC<RutaProps> = ({ n = 4, forma: forma0 = 'gancho', numero = '4', titulo = 'ERRORES', subtitulo = '', x = 50, y = 58, escala = 1, tema = 'azul',
+const RutaKV: React.FC<RutaProps> = ({ n = 4, forma: forma0 = 'gancho', numero = '4', titulo = 'ERRORES', subtitulo = '', x = 50, y = 58, escala = 1, tema = 'azul',
                                                salida = 0.35, variante = '', acento, acento2 }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -419,7 +422,7 @@ export const RutaK: React.FC<RutaProps> = ({ n = 4, forma: forma0 = 'gancho', nu
 
 /* ------------------------------------------------------------------------------------------------ TituloNeonK */
 export type TituloNeonProps = Base & { numero?: string; titulo?: string; subtitulo?: string };
-export const TituloNeonK: React.FC<TituloNeonProps> = ({ numero = '8', titulo = 'LECCIONES NO OBVIAS', subtitulo = 'para crecer de 0 a 250.000', x = 50, y = 30, escala = 1,
+const TituloNeonKV: React.FC<TituloNeonProps> = ({ numero = '8', titulo = 'LECCIONES NO OBVIAS', subtitulo = 'para crecer de 0 a 250.000', x = 50, y = 30, escala = 1,
                                                          tema = 'neon', salida = 0.35, variante = 'neon', acento, acento2 }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -471,7 +474,7 @@ const Icono: React.FC<{ tipo: string; lado: number; P: Paleta; U: number }> = ({
   );
 };
 export type ConceptoProps = Base & { palabra?: string; sub?: string; icono?: string; grafica?: string; tarjeta?: boolean };
-export const ConceptoK: React.FC<ConceptoProps> = ({ palabra = 'ÉXITO', sub = '', icono = 'diamante', grafica = 'sube', tarjeta: conTarjeta = true, x = 50, y = 50, escala = 1,
+const ConceptoKV: React.FC<ConceptoProps> = ({ palabra = 'ÉXITO', sub = '', icono = 'diamante', grafica = 'sube', tarjeta: conTarjeta = true, x = 50, y = 50, escala = 1,
                                                      tema = 'rojo', salida = 0.35, variante = 'tarjeta', acento, acento2 }) => {
   useFuentes();
   const { width: W, height: H } = useVideoConfig();
@@ -571,3 +574,13 @@ export const MixtoK: React.FC<MixtoProps> = ({ linea1 = 'No es decoración,', li
     </AbsoluteFill>
   );
 };
+
+// v6.14: con `pielE` (la piel del estilo de captions; la pone motions_estilo.py) sale la versión de estilo/Kit.tsx; sin ella, la de siempre: la variante que el
+// usuario eligió en Efectos
+export const ListaRazonesK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><ListaE {...p} /></Vista> : <ListaRazonesKV {...p} />);
+export const MisterioK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><MisterioE {...p} /></Vista> : <MisterioKV {...p} />);
+export const RutaK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><RutaE {...p} /></Vista> : <RutaKV {...p} />);
+export const TituloNeonK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><TituloE {...p} /></Vista> : <TituloNeonKV {...p} />);
+export const ConceptoK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><ConceptoE {...p} /></Vista> : <ConceptoKV {...p} />);
+export const RuedaK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><RuedaE {...p} /></Vista> : <RuedaKV {...p} />);
+export const AbanicoK: React.FC<any> = (p) => (p.pielE ? <Vista v={p._vista}><AbanicoE {...p} /></Vista> : <AbanicoKV {...p} />);

@@ -17,6 +17,23 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         crear_piezas_instalador.py
             dibuja 3_compilar/instalador_piezas (el retrato, el logo y las letras de la ventana del instalador).
         desktop.ini
+    fondos_apariencia\   (17 archivos)
+        antes\   (7 archivos)
+        modelos\   (2 archivos)
+        ap_cristal_claro.jpg
+        del_go.py
+            v6.14: un cuadro grande (1920x1200) de una animación de go_vivo sin su «GO»:  del_go.py cristal|helice salida.png
+        hornear.py
+            v6.14: de los cuadros grandes (carpeta g/), las placas de 2_recursos/fondos_estilos/ap_*.jpg: la luz con tope para que las letras se lean.
+        modelos_ha.py
+        placa1.py
+            v6.14: un cuadro grande (1920x1200) de una propuesta sin sus letras:  placa1.py salida.png NN segundo modo.
+        placas.py
+            v6.14: carga una propuesta de ../propuestas_go (p01…p10.py) y le quita letras y texturas.
+        sprites.py
+            v6.14: las letras infladas de «Fábrica de palabras» (PNG con alfa), a partir de las mallas de 2_recursos/go_vivo.
+        tranquilos.py
+            v6.14 («Escenario»): los fondos de las páginas, tranquilos; el lujo va en el pedestal.
     icono\   (5 archivos)  — crear_icono.py + logo_original.jpg: crean 2_recursos/logo_cinecaptions.png y .ico
         .cf\   (1 archivos)
         crear_icono.py
@@ -36,6 +53,9 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         .cf\   (1 archivos)
         desktop.ini
         LEEME.txt
+    pieles\   (2 archivos)
+        exporta.py
+        gl_piezas.py
     plantilla_base_cinema\   (37 archivos)
     plantillas_virales\   (27 archivos)  — cómo y con qué se hicieron los packs «Plantillas virales cinema» (scripts, calibración, vistas)
         .cf\   (1 archivos)
@@ -81,4 +101,36 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         B_sonido_nuevo_modo_avanzado.png
         C_sonido_nuevo_pantalla_pequena_1600.png
         desktop.ini
+    propuestas_go\   (16 archivos)
+        ENCARGO.md
+        estudio.py
+        LAMINA_10.jpg
+        letras_b.py
+        motor_b.py
+        p01.py
+        p02.py
+        p03.py
+        p04.py
+        p05.py
+        p06.py
+        p07.py
+        p08.py
+        p08_mascara.png
+        p09.py
+        p10.py
+    sonidos_estilos\   (7 archivos)
+        construir.py
+            hornea los sonidos de los nueve estilos y de los motions en 2_recursos/biblioteca_sonido (v6.14).
+        dsp.py
+            las herramientas con las que se hacen los sonidos de los estilos y de los motions (solo numpy + PyAV).
+        escenas.py
+            planos de cada estilo, transiciones con dirección, ambientes y la sala de cada estilo (v6.14).
+        foley.py
+            el sonido propio de cada «motion del tema» (motions_tema.OBJETOS): lo que ese objeto HACE (v6.14).
+        gestos.py
+            lo que HACE cada motion de la Edición PRO y de «Motions completo», en sonido (v6.14). Los hornea construir.py.
+        juegos.py
+            la familia sonora de cada uno de los nueve estilos (v6.14). Se hornean con construir.py.
+        paleta_piloto.py
+            la paleta del piloto del Estilo 1 (v6.14): los sonidos que nombra montaje_pro.SONIDO. Sin su música.
     desktop.ini

@@ -72,6 +72,7 @@ def _nombre_ps(ruta):
 
 
 _FUENTES = {}
+_CON_ALFABETO = []                # (v6.13) si el GO anterior fue en otro alfabeto
 
 
 def fuente_de(par):
@@ -333,7 +334,7 @@ def _sombra(e):
         if sm:
             op, baja, blur = sm[:3]
             return {'color': [0, 0, 0], 'opacidad': max(0, min(100, round(float(op) * 100))), 'angulo': 180.0,
-                    'distancia': float(baja) * em, 'desenfoque': float(blur) * em, 'tamano': 0.0}
+                    'distancia': float(baja) * em, 'desenfoque': float(blur) * em, 'tamano': (float(sm[3]) if len(sm) > 3 else 0.0) * em}
     brillo = e.get('brillo') or e.get('halo')
     if brillo:
         radio, fuerza = brillo[:2]
@@ -739,6 +740,7 @@ def _lineas_tipo(c, faltan, ancho_cuadro):
         op, baja, difu = tipo_vista.SOMBRA
     except Exception:
         op, baja, difu = 0.40, 0.003, 0.012
+    op, baja, difu = c.get('tipo_sombra') or (op, baja, difu)              # v6.14: con la fuerza que pide el video (letra_al_video)
     salida = []
     for ln in c['tipo_lineas']:
         if not str(ln.get('txt') or '').strip():
@@ -746,6 +748,8 @@ def _lineas_tipo(c, faltan, ancho_cuadro):
         em = float(ln['em'])
         e = {'txt': ln['txt'], 'par': tuple(ln['par']), 'em': em, 'color': c.get('tipo_color') or (1.0, 1.0, 1.0),
              'sombra': (op, baja * float(c.get('tipo_alto') or 1920) / em, difu * float(c.get('tipo_ancho') or 1080) / em)}
+        if not ln.get('grande') and any(x.get('grande') for x in c['tipo_lineas']):
+            e.update(contorno=0.055, color_contorno=(0.09, 0.09, 0.11))      # v6.13: el hueco de la serif (tipo_vista.HUECO_EM), aquí con un contorno oscuro
         cx = c['x'] + ln['rx']
         ficha = _ficha_texto(e, cx, c['y'] + ln['ry'], 0.0,
                              {'t0': ln['t'], 't1': c.get('tipo_fin') or c['t1'], 'entrada': 0.08, 'k': 'v tipo', 'rol': 'main' if ln.get('grande') else None})
@@ -762,6 +766,7 @@ def _lineas_tipo(c, faltan, ancho_cuadro):
         if not ficha['archivo_fuente']:
             faltan.add('%s %s' % tuple(e['par'][:2]))
         salida.append(ficha)
+    salida.sort(key=lambda f: f.get('rol') != 'main')        # v6.13: la grande, en el carril de abajo (el orden es el de apilado: tapaba la serif de encima)
     return salida
 
 
@@ -791,7 +796,7 @@ def preparar(video, cues, carpeta=None, emoji_arriba=True, estilo=None, cancelad
         casa = RSR.carpeta_de_respaldo()                 # (v6.04: Videos › CineCaptions o, si Windows la protege, Descargas)
         destino = casa / (RSR.nombre_que_cabe(casa, video.stem, hueco) + CARPETA_SUFIJO)
         destino.mkdir(parents=True, exist_ok=True)
-    capas = RSR.preparar(cues, ancho, alto, emoji_arriba=emoji_arriba, estilo=estilo)
+    capas = RSR.preparar(cues, ancho, alto, emoji_arriba=emoji_arriba, estilo=estilo, guardadas=True)     # (v6.14: se abren de una en una)
     fps = float(m['fps'])
     _PREMIERE_DESDE[:] = [_premiere_abierto_desde()]
     try:
@@ -801,11 +806,16 @@ def preparar(video, cues, carpeta=None, emoji_arriba=True, estilo=None, cancelad
         _PREMIERE_CORRE[:] = [False]
     _SIN_VER.clear()
     _FAMILIAS.clear()
+    import fuentes_sistema
+    if fuentes_sistema.ALFABETO or _CON_ALFABETO:            # v6.13: con otro alfabeto las letras son otras
+        _FUENTES.clear()
+        _CON_ALFABETO[:] = [1] if fuentes_sistema.ALFABETO else []
     textos, imagenes, faltan = [], [], set()
     bloques_tipo = set()
     for c in capas:
         if cancelado and cancelado():
             return {'ok': False, 'cancelado': True}
+        c = RSR._abrir(c)
         if c.get('k') == 'v tipo' and c.get('tipo_lineas'):
             # Estilo 5 (la máquina de escribir): un texto por línea, que entra con su primera palabra (en vez de una imagen por estado)
             if id(c['tipo_lineas']) not in bloques_tipo:

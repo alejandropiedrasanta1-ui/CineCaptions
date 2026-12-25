@@ -53,10 +53,13 @@ DISENOS = {
     'Tema5': {'estilo': 'skill', 'sans': ('Inter 18pt', 'Medium'), 'serif': ('DM Serif Text', 'Italic'), 'S': 0.035, 'K': 2.4, 'y': 0.56,
               'alto_serif': 0.98, 'alto_sans': 1.32, 'tam_sans': 0.065, 'tam_serif': 0.15, 'esp_sans': 0.995, 'esp_serif': 0.99,
               'variantes': ('azul', 'ambar', 'lima', 'lila')},              # = edicion_pro_tema5.ACENTOS (el de acento_de_video)
-    'Tema6': {'estilo': 'editorial', 'sans': ('Instrument Serif', 'Regular'), 'serif': ('Instrument Serif', 'Regular'), 'S': 0.048, 'K': 2.3,
-              'y': 0.52, 'alto_serif': 0.9, 'alto_sans': 1.18, 'tam_sans': 0.085, 'tam_serif': 0.19, 'esp_sans': 0.985, 'esp_serif': 0.985,
+    # v6.14 (los nueve estilos sobre el mismo video real: el 6 «se pierde en la ropa y en las manos»): lo pequeño de 52 a 74 px de letra a 1080, con 28 letras por línea
+    # en vez de 34 (así cabe sin achicarse), y la serif un punto más gruesa ('grosor': no trae otro peso). La clave, los mismos ~140 px
+    'Tema6': {'estilo': 'editorial', 'sans': ('Instrument Serif', 'Regular'), 'serif': ('Instrument Serif', 'Regular'), 'S': 0.0685, 'K': 1.95,
+              'letras': 28, 'junto': 1.45, 'grosor': (0.012, 0.008), 'y': 0.52, 'alto_serif': 0.9, 'alto_sans': 1.18, 'tam_sans': 0.085, 'tam_serif': 0.19, 'esp_sans': 0.985, 'esp_serif': 0.985,
               'variantes': ('lima', 'blanco')},                             # = edicion_pro_tema6.LIMA / BLANCO (color_clave)
 }
+PACK_DE = {'skill': 'Tema5', 'editorial': 'Tema6'}
 HUECO_SKILL = 0.27                        # hueco entre palabras (× la letra de la palabra que sigue), como Subtitulo.tsx
 MAX_ANCHO_SKILL = 0.86                    # la línea más ancha cabe en el 86 % del ancho
 LETRAS_SANS = 34                          # una línea de la letra pequeña lleva ~34 letras
@@ -403,13 +406,17 @@ def planificar(palabras, idioma='es', pack=PACK, ancho_tl=1080, ancla='medio', m
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- Temas 5 y 6
-def _lineas_skill(ps):
+def _lineas_skill(ps, maximo=LETRAS_SANS):
     """Las líneas de Subtitulo.tsx: [antes] [frase clave] [después]; lo de antes sube a la línea de la clave si son 1-2 palabras cortas.
     -> [(índices, es_la_de_la_clave)]"""
     def sans(desde, hasta):
         ls, letras = [], 0
+        todas = sum(len(ps[i]['texto']) + 1 for i in range(desde, hasta))
+        if maximo < LETRAS_SANS and todas > maximo:                 # v6.14: en líneas parejas (llenando la primera, un «de» suelto se quedaba con una línea entera)
+            corte = min(range(desde + 1, hasta), key=lambda j: abs(todas / 2.0 - sum(len(ps[i]['texto']) + 1 for i in range(desde, j))), default=hasta)
+            return sans(desde, corte) + sans(corte, hasta) if desde < corte < hasta else [(list(range(desde, hasta)), False)]
         for i in range(desde, hasta):
-            if not ls or letras + len(ps[i]['texto']) > LETRAS_SANS:
+            if not ls or letras + len(ps[i]['texto']) > maximo:
                 ls.append(([], False))
                 letras = 0
             ls[-1][0].append(i)
@@ -430,15 +437,26 @@ def _disponer_skill(ps, D):
     """Posición y tamaño de cada palabra como en Subtitulo.tsx (px de 1080×1920; x, y = centro del Text+): [{'x','y','em','clave'}] y la caja
     (arriba, abajo) en px. Cada palabra se mide con SU tipografía (la pequeña o la de la clave)."""
     S = D['S'] * min(ANCHO, ALTO)
-    lineas = _lineas_skill(ps)
+    lineas = _lineas_skill(ps, D.get('letras', LETRAS_SANS))
     fuente = [D['serif'] if w.get('clave') else D['sans'] for w in ps]
     rel = [D['K'] if w.get('clave') else 1.0 for w in ps]
     anchos = [_ancho_em(w['texto'], fuente[i], D['esp_serif'] if w.get('clave') else D['esp_sans']) for i, w in enumerate(ps)]
+    for idx, es_clave in lineas:                                 # v6.14: la palabrita que abre la línea de la clave («el conocimiento»), a media altura entre las dos
+        for i in idx if es_clave else ():
+            if not ps[i].get('clave'):
+                rel[i] = D.get('junto', 1.0)
 
     def ancho_linea(idx, s):
         return sum(anchos[i] * rel[i] * s + (HUECO_SKILL * rel[i] * s if n else 0.0) for n, i in enumerate(idx))
-    mayor = max(ancho_linea(idx, S) for idx, _c in lineas)
     tope = ZS.ancho(MAX_ANCHO_SKILL) * ANCHO                     # v5.76: nunca más ancha que la zona segura (los iconos del reel)
+    if D.get('letras'):                                          # v6.14: si la que no cabe es la clave, se achica ELLA: lo pequeño no baja de su tamaño
+        for idx, es_clave in lineas:
+            f = tope / ancho_linea(idx, S)
+            if es_clave and f < 1.0:
+                for i in idx:
+                    if ps[i].get('clave'):
+                        rel[i] = max(1.15, rel[i] * f)
+    mayor = max(ancho_linea(idx, S) for idx, _c in lineas)
     if mayor > tope:
         S *= tope / mayor
     altos = [max(rel[i] for i in idx) * S * D['alto_serif'] if es_clave else S * D['alto_sans'] for idx, es_clave in lineas]
@@ -533,6 +551,10 @@ def _planificar_skill(pal, bloques, D, forzados, fin_video, video):
             z = d['em'] / ((D['tam_serif'] if clave else D['tam_sans']) * GC.K_PX * _calibrado(fuente)['em'])
             if abs(z - 1.0) > 0.005:
                 r['zoom'] = round(z, 3)
+            if D.get('grosor'):
+                import letra_al_video
+                r['letra'] = {'grosor': D['grosor'][1 if clave else 0]}
+                r['fusion'] = letra_al_video.fusion(PACK_DE[D['estilo']], dict(r, estilo=estilo))
             runs.append(r)
         cue = {'start': round(max(0.0, t0), 3), 'end': round(t1, 3), 'estilo': estilo, 'runs': runs, 'caja': [round(caja[0] / ALTO, 4), round(caja[1] / ALTO, 4)]}
         cues.append(cue)

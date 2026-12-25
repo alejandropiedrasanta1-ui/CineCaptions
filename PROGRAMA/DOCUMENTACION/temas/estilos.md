@@ -70,6 +70,8 @@ sesión) = `hacer_vista_slider.generar` dos veces por tema (`CINECAPTIONS_PRO` 0
 
 **Guardas:** la autoprueba «Estilos de fábrica» del instalador falla si una letra de un estilo de fábrica no viene en `fonts/`; el banco (`simular_equipos`: `tipografias_de_los_estilos_viajan_todas`, `tipografias_que_faltan_se_instalan_al_abrir`) lo comprueba también y que cada una tenga su licencia en `LICENCIAS.txt`.
 
+**Otros alfabetos (v6.14):** el ruso y el ucraniano están entre los idiomas frecuentes, pero las letras de los Estilos 1, 2, 3, 5, 6, 7 y 9 no tienen esos signos: el MP4, la vista y Premiere enseñaban cuadritos. `fijar_alfabeto(texto)` (lo llaman `guion_planificador._preparar` y `render_sin_resolve.preparar`) apunta los signos raros y `ruta_de_fuente` devuelve la suplente parecida que sí los dibuja (Montserrat o Inter, Georgia para las serif, las del sistema para japonés, chino, coreano…). Los planificadores miden con ella, así que todo cabe. Con texto latino `ALFABETO` es '' y nada cambia. Sin resolver: en Resolve la letra va dentro del clip; el árabe necesita unir sus letras y Pillow aquí no lo hace. Caso `otro_alfabeto_lleva_letra_suplente`.
+
 ## generador-packs — Generador de packs (.drb con Luxe)
 
 **Qué:** Packs nuevos (.drb con Luxe Shine)
@@ -241,6 +243,8 @@ con los clips ya nombrados (principal, arriba 2…) y su Tilt; y 🗑 (los packs
 
 **Probado (sin Resolve):** la vista real de la app (`vista_tema.Cuadros`) con la voz de la previa: reproduce los bloques aprobados («Ventas … para clientes / Especiales / especiales», «y por eso / Ebenecer Auto», «está … en el / Presente / Knockout», «el … más grande / Evento / de autos», «en / Puerto Rico») y la tinta (con brillo y sombra) queda dentro de la zona segura en todos; GO sin Resolve (`herramientas_dev/probar_go_sin_resolve.py --tema Tema4`, copia con otro nombre para no pisar las marcas del usuario) en 39 s. Muestras del slider (`vistas_slider/Tema4*.mp4/.jpg`, con las marcas del usuario) y de Crea (`p_t4.mp4`, «Se ven / Increíbles / hoy») hechas sin Resolve. Falta un GO real en Resolve (el usuario usa Resolve a la vez) y los motions de la referencia en la Edición PRO.
 
+**Horizontal como el MP4 (v6.14):** en un timeline 16:9 de Resolve los Estilos 4, 8 y 9 calculaban su letra con `alto × 9/16` y salían a 1/2,4 del tamaño del MP4 (el 8, a 22 px en 1080p: no se leía). `viral_captions.ancho_de_diseno` usa el encaje de `render_sin_resolve` (×2,4 en horizontal; en 4:5 y cuadrado, el ancho entero). En vertical no cambia. Caso `estilos_4_8_y_9_en_horizontal_como_el_mp4`.
+
 ## tema4-recuadro — El Estilo 4 de antes «Captions limpios» (v5.4.33–5.81); su planificador sigue para el Estilo 6
 
 **Ya no es el Estilo 4:** desde la 5.82 el Estilo 4 es la pila (tema `tema4`). `tema4_planificador` sigue vivo: el Estilo 6 (y el diseño de antes del Tema 5) arman sus bloques con él (`DISENOS`, `guion_planificador.cues_de`), y `render_sin_resolve` lo usa como diseño de reserva. Lo que sigue es como era.
@@ -300,6 +304,26 @@ el `estilo` de cada cue la del video (`acento_de_video`, en caché por ruta y fe
 
 **Habla rápida (v6.10, Estilos 4, 5, 8 y 9):** los cuatro encadenaban los bloques como el Estilo 7 (cada uno al menos `MINIMO`, el siguiente retrasado si la voz ya iba por él): 0,54 s tarde a ~5 palabras por segundo y 1,1 s a ~7. `tipo_planificador.juntar_rapidos(pal, trozos, tope, minimo)` (lo llaman tipo_, ambar_, editorial_ y pila_planificador tras `_sin_colgantes`) usa `linea_planificador.juntar_si_se_atrasa`: junta un bloque con el anterior cuando fuera a entrar más de 0,3 s tarde y juntos no pasan del `MAX_PALABRAS` del estilo (5; el Estilo 4, 7): la maqueta no cambia. Resultado: 0,24 s a ~5 palabras por segundo (Estilo 4: 0) y 0,56 s a ~7; a ritmo normal, los mismos bloques.
 
+**La Ñ y las tildes se leen (v6.14):** la serif de encima muerde el 20 % de arriba de la grande, justo donde van la virgulilla y las tildes: «NIÑOS» se leía «NINOS» y «FÁCIL», «FACIL». `maquetar` mira con `_alto_bajo` qué letras tiene debajo: con una tilde, la serif va encima de ella; si no, muerde como siempre, y una serif pequeña muerde menos (como mucho 0,55 de su «x»: entera dentro de la grande no se leía). Caso `estilo5_no_pierde_la_enie_ni_las_tildes`.
+
+**Habla rápida, segunda parte (v6.14, Estilos 3, 4, 5, 7, 8 y 9):** juntar bloques no bastaba cuando ya no cabían más palabras: a ~7 por segundo el Estilo 3 acababa 4,3 s tarde, el 7, 2,5 s, y el 5, 8 y 9, 1,2 s. `linea_planificador.minimo_a_tiempo` deja el mínimo de siempre (0,6 s) salvo que el siguiente fuera a entrar más de 0,3 s tarde: entonces dura lo justo (no menos de 0,30 s; 0,45 s en el 5, que entra y sale con fundido). Ninguno pasa de 0,4 s ni a 8 palabras por segundo; a ritmo normal, los mismos bloques. Caso `estilos_a_7_palabras_por_segundo_sin_retraso`.
+
+**Cuadrado y horizontal en Resolve (v6.14):** va por `formato_cuadro` (tema `guion-planificador`): se planifica a 1080×1920 y se reescriben el tamaño y el centro de sus tres líneas dentro de `codigo`.
+
+## letra-al-video — El mismo estilo a la altura, con la sombra y con el color que ESE video deja leer (v6.14, Estilos 2 y 4 a 9)
+
+**Por qué:** los nueve estilos sobre el mismo video real (una persona de cuerpo entero, camisa roja, pared azul): el 8 y el 6 no se veían, el rojo del 7 se perdía en la camisa, el azul del 2 en la pared, y casi todos caían sobre las manos.
+
+**Qué hace:** `letra_al_video.adaptar(cues, pack, video)` termina los cues que ya hizo el planificador. (1) `_altura`: UNA altura para todo el video, la que menos tapa la cara, el cuello y las manos (subir cuesta más que bajar; el 7, el 8 y el 9 casi no suben: van abajo). No toca nada si el usuario eligió otra altura en Ajustes, ni en horizontal. (2) `_poner_sombras`: dos capas difusas con la forma de la letra (`sombras(n, em)`), con la fuerza que pide cada bloque según el contraste contra los tres fotogramas más cercanos. (3) `_COLOR`: Estilo 7, la palabra que suena en LIMA si hay rojo detrás; Estilo 2, el azul pasa a rosa (o al revés) si choca, y a su tono claro si solo falta luz.
+
+**Un dato para los tres destinos:** `r['letra']` = {sombra, color, peso, grosor} lo dibuja `render_temas` (vista, MP4 y Premiere) y `r['fusion']` = {campo del Text+: valor} lo escribe el colocador en el clip (`poner_letra` en `CineCaptions.py` y su gemela `COLORES_CC.letra` del .lua; «Nodo.Campo» = otro nodo del clip). Los packs `.drb` no cambian. Los pesos que no vienen en ellos (Montserrat SemiBold, Inter 18pt Medium, Poppins Regular) van en `letra_al_video.PESOS` y `plantillas.fuentes` los pide para instalarlos.
+
+**Quién la llama:** `vista_tema.planificar` (Corrector y Creativo) y `_letra_al_video` del script principal (GO, guion y viral). `lectura.nota` planifica con `al_video=False`: puntúa el estilo a secas. Lo que aún no llegue lo sigue midiendo `lectura.py` bloque a bloque al grabar.
+
+**Mirar el video:** solo los fotogramas clave (7 a 24) y caras y manos en 6; si «Todo por ti» ya lo miró (`mirada._ADELANTO`), se usan sus medidas. Lo encontrado queda guardado por video.
+
+**Límites:** la pastilla naranja del Estilo 2 (preset de Amro, letra blanca) se queda en ~2-3:1: su color va dentro del preset. La mezcla de estilos de «Crea tu estilo» lleva los tamaños y la sombra base, pero no la altura ni el color del video. En Resolve real falta verlo.
+
 ## zona-segura — Zona segura del reel: ningún caption bajo la interfaz de TikTok / Reels / Shorts (v5.76)
 
 **Qué:** el usuario (con la captura de un reel): «APLICA ZONA SEGURA PARA TODOS LOS ESTILOS Y AL CREAR ESTILO, PARA QUE CUANDO SE CREE RESPETE ESAS ZONAS». En un 9:16 la interfaz tapa arriba la barra de estado y la de búsqueda, a la derecha la columna de iconos y abajo el nombre, la descripción, la música y los comentarios. Eligió la propuesta A (ejemplos con el video de autos y la interfaz encima): zona CENTRADA, 13 % libre arriba, 25 % abajo y 16 % a cada lado; los captions siguen centrados (como el Estilo 2, que va siempre en el centro) y los anchos se achican o se parten. «No tienes que mostrar la zona segura: es solo referencia para los estilos»: no se dibuja en ninguna pantalla (tampoco en la previa de «Crea tu estilo»). Solo en vertical; en horizontal todo sigue como antes.
@@ -317,6 +341,8 @@ el `estilo` de cada cue la del video (`acento_de_video`, en caché por ruta y fe
 **Kit neón con sus adornos (v5.84, prueba de los 9 estilos):** el Estilo 1 neón (GO sin editores y la PRO, clips de Remotion) dejaba fuera 6 de 13 bloques YA QUIETOS: `kit_neon.bloque_hook` encaja con el alto de las líneas (`_alto`) y el ancho de su texto, pero el kit dibuja más: el aro ~34 px a cada lado de su palabra (el lazo ~48) con el centro ~9 px a la derecha y girado −4° (el lazo −8°), la cinta ~0,36 de su letra de relleno por lado y girada, las versalitas su avance + espaciado (~12 % más que `ancho()`), la serif cursiva hasta ~0,97 de su letra bajo su centro, la letra a mano con su giro y el subrayado ~36 px bajo su línea (medido en los .mov con alfa de Remotion, alfa > 50 %, 30 bloques). Antes: x hasta 0,860 (aros de «PRODUCTO», «VENTILADOR»), y hasta 0,779 (cinta «APRENDIÓ», «la luz» a mano). `kit_neon._bloque_en_zona` (al final de `escena_captions`, y otra vez al final de `kit_neon_motions.ajustar_captions` para los bloques que la PRO recoloca: órbita, tarjetas, cierre) estima esa tinta (`_medio_ancho`, `_bajo`), achica la línea (o la palabra con aro) que se saldría por los lados y sube el bloque (sin pasar de `TECHO`) si algo bajaría de `SUELO`; solo toca `size` y `top`, y solo en esos bloques (algo por exceso: como mucho ~20 px más arriba de lo justo). El Estilo 1 de Fusion (Resolve sin la PRO) no cambia: usa `bloque_hook`/`maqueta` pero encaja con su `en_zona`. Probado con GO sin Resolve sobre tres transcripciones (MP4 restado del original, 10 cuadros/s, tolerancia 0,012): 6 / 6 / 9 bloques fuera → 0 (x 0,164–0,846, y hasta 0,752); los otros 8 estilos ya estaban dentro (x 0,158–0,845, y 0,465–0,736). Arnés en el scratchpad de la sesión a1b6dd5a (`go_estilo.py`, `zona_mp4.py`, `medir_neon.py`).
 
 ## tema6 — Tema 6 «Editorial»
+
+**Se lee (v6.14):** lo pequeño de 52 a 74 px (28 letras por línea, en líneas parejas), la palabrita que abre la línea de la clave a 1,45 veces eso (`junto`), la serif un punto más gruesa con un trazo de su color (`grosor`: Instrument Serif no trae otro peso) y, si la clave no cabe, se achica ELLA, no todo el bloque.
 
 `edicion_pro_tema6`: el motor del Tema 5 con `estilo='editorial'` y el look del reel de referencia del usuario: serif alta y fina (Instrument
 Serif) con la frase clave en lima (`color_clave`) o blanco, escenas melocotón con cartas blancas y destello, y los elementos de Remotion
@@ -356,8 +382,11 @@ verdad). `REVISION_BIN` 'T5 2' / 'T6 2'.
 
 **Pruebas:** vista del móvil con y sin ajustes, derivado de Crea (letra en las dos, amarillo en la roja, cian en las blancas, contorno y sombra negros), mezcla t7 sola y con t4, y GO de punta a punta sin Resolve (`probar_go_sin_resolve.py --tema Tema7`). Sin GO real en Resolve todavía.
 
+**Sin bloque encima del siguiente (v6.14):** las blancas no llevaban `sin_cola` y el colocador las alargaba 0,05 s (y hasta 0,45 s las cortas): con el corte seco, 1-2 fotogramas con dos bloques a la vez en casi cada cambio. Ahora la blanca acaba con su bloque, como la roja. Los retrasos con habla rápida, en `tema5-tipo`.
 
 ## tema8 — Estilo 8 «Ámbar elegante» (v5.80)
+
+**Más grande y en dos líneas (v6.14):** 45 → 80 px de letra (`AMPLIA` 1,78), lo dicho en SemiBold y el mismo ámbar con más luz (#FFE2AD y #FFBD49). Lo que no cabe en una línea va en dos parejas (tres si en dos habría que achicarlo), con la última siempre en su base (`_partir`).
 
 **Qué:** el usuario, con un TikTok de referencia (una línea pequeña y elegante; «crea el estilo 8»; eligió la A, fiel; «acuérdate de la zona segura»): cada bloque es UNA línea centrada de Montserrat Regular ámbar claro (#F2C275) con la palabra clave en Montserrat ExtraBold ámbar (#F6B856), colores medidos en la referencia. Cada palabra entra cuando se dice, subiendo un poco, enfocándose y apareciendo en 7 fotogramas; todas se van a la vez.
 
@@ -369,11 +398,16 @@ verdad). `REVISION_BIN` 'T5 2' / 'T6 2'.
 
 ## tema9 — Estilo 9 «Editorial cursiva» (v5.80)
 
+**Pequeñas más firmes (v6.14):** palo seco de 60 a 70 px en Medium, la serif pequeña de 74 a 86; más aire con la grande (`CHOQUE` −0,04).
+
 **Qué:** el usuario, con un TikTok de referencia («Polish your *reels* before *posting*»; eligió la A y «el estilo 9 debe estar centrado y abajo», dentro de la zona segura): tres líneas centradas, lo de antes de la clave en Inter Regular fina, la CLAVE grande en DM Serif Text Italic montada sobre la de arriba, y lo de después en Inter con su última palabra en serif cursiva pequeña si dice algo. Blanco con sombra ancha y suave (abajo suele haber fondos claros). Cada palabra entra con un fundido de 8 fotogramas al decirse.
 
 **Planificador:** `editorial_planificador` (mismos bloques y clave que el 8). Maqueta aprobada a 1080 de ancho: palo seco 60 px de em, la grande 172, la serif pequeña 74; la base de la GRANDE es fija (la pila no salta de un bloque a otro) y la línea de abajo acaba justo encima del borde inferior de la zona segura. Lo que no cabe a lo ancho se achica. K_PX: Inter 691, DM Serif 627,8 (medidos en Resolve).
 
 **Pack y colocador:** pack `Tema9` (`pack_viral.py --tema9`) con «v edi» / «v edi serif» (`viral_elementos.comp_edi`); `sin_cola` como el 8; `REVISION_BIN` «T9 1». El resto, como el Estilo 8 (`p_t9` «Serif cursiva» en Crea). Falta un GO real en Resolve.
+
+**La línea de arriba no pisa las tildes (v6.14):** iba siempre a 0,68 em de la grande y se montaba en la Ñ, las tildes y las letras altas («Sí según García / Núñez»). `editorial_planificador._base_arriba` mide las dos tintas columna a columna (`pila_planificador._perfil`) y la sube solo lo que falta (~17 px); sin choque, donde siempre.
+
 ## temas-ligero — Temas 1–4: pase ligero sin la Edición PRO
 
 `edicion_pro_temas.piezas` (v5.4.51): sin activar la PRO, los captions Text+ de los Temas 1–4 se ven mejor: velo oscuro suave detrás de cada

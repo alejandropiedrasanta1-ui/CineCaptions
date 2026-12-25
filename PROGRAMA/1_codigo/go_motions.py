@@ -11,6 +11,7 @@ repetía lo mismo con letras. Ahora, donde iba la lista, se ve lo que está haci
     timeline  los clips entran en su pista          voz      la onda de la voz se vuelve palabras
     ia        una lupa corrige y elige la palabra   diseno   la misma palabra prueba estilos
     sfx       cada palabra hace saltar su sonido    resolve  los bloques caen en la línea de tiempo
+    descarga  las piezas llenan su bandeja          corregir la palabra arreglada cae en su sitio (no son pasos de GO: motion_ui)
 
     dibujar(p, rect, pasos, t, acento, quieto)      lo llama EscenaGo en cada cuadro; `pasos` es su lista (clave, estado, aterrizo)
     pictograma(p, clave, rect, t, color)            el mismo dibujo dentro de cualquier hueco (Ajustes, Corrector…)
@@ -22,14 +23,17 @@ import math
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 
+import vestido
+
 ANCHO, ALTO = 400.0, 104.0               # el lienzo de cada animación, con el 0,0 en el centro
 CLARO = '#EAF2FF'
-COLOR = {'timeline': '#4FD8FF', 'voz': '#5B9BFF', 'ia': '#FFD166', 'diseno': '#C79BFF', 'sfx': '#FF8AD8', 'resolve': '#5CF2A8', 'grabar': '#4FD8FF'}
+COLOR = {'timeline': '#4FD8FF', 'voz': '#5B9BFF', 'ia': '#FFD166', 'diseno': '#C79BFF', 'sfx': '#FF8AD8', 'resolve': '#5CF2A8', 'grabar': '#4FD8FF',
+         'descarga': '#5CF2A8', 'corregir': '#4FD8FF'}
 CAMBIO = 0.4                             # lo que tarda un paso en dar paso al siguiente
 
 
 def _c(color, a=1.0):
-    c = QColor(color)
+    c = QColor(vestido.motion(color) if vestido.AP is not None and isinstance(color, str) else color)      # (v6.14: en la familia de la apariencia)
     c.setAlphaF(max(0.0, min(1.0, a)))
     return c
 
@@ -264,11 +268,79 @@ def _grabar(p, t, color):
     _pas(p, -7, -52, 14, 104, color, 0.16 + 0.08 * math.sin(t * 7), 7)
 
 
-PASOS = {'timeline': _timeline, 'voz': _transcribir, 'ia': _ia, 'diseno': _diseno, 'sfx': _sonido, 'resolve': _colocar, 'grabar': _grabar}
+def _descargar(p, t, color, f=None):
+    """Las piezas caen y encajan en su bandeja: tantas como lleva la descarga (`f`, 0..1). Sin `f`, se llena y vuelve a empezar."""
+    columnas, filas = 12, 2
+    total = columnas * filas
+    fuera = 0.0
+    if f is None:
+        ciclo = 4.6
+        f = _lim((t % ciclo) / 3.9)
+        fuera = _lim((t % ciclo - ciclo + 0.35) / 0.35)
+    n = min(total, int(f * total + 0.001))
+    _pas(p, -176, -6, 352, 54, color, 0.10, 12)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(_c(color, 0.45), 1.6))
+    p.drawRoundedRect(QRectF(-176, -6, 352, 54), 12, 12)
+
+    def pieza(i, sube=0.0, a=1.0):
+        fila, col = divmod(i, columnas)
+        tono = (color, '#4FD8FF', color, CLARO, color)[(i * 7) % 5]
+        _pas(p, -170 + col * 28.5, 24 - fila * 24 - sube, 26, 19, tono, a * (1 - fuera), 5)
+
+    for i in range(n):
+        pieza(i)
+    if n < total:                                                             # la que está cayendo ahora
+        s = (t % 0.95) / 0.95
+        alto = 1.0 - (s / 0.5) ** 2 if s < 0.5 else 0.12 * math.sin((s - 0.5) / 0.3 * math.pi) if s < 0.8 else 0.0
+        pieza(n, 78 * max(0.0, alto), _lim(s * 6) * (1 - _lim((s - 0.88) / 0.12)))
 
 
-def pictograma(p, clave, rect, t, color=None, a=1.0):
-    """La animación de ese paso, encajada en `rect`."""
+def _corregir(p, t, color):
+    """La palabra mal escrita se endereza, cae a la línea de tiempo y ocupa el sitio de la vieja."""
+    ciclo = 3.0
+    f = t % ciclo
+    sale = _lim((f - ciclo + 0.3) / 0.3)
+    entra = _lim(f / 0.2) * (1 - sale)
+    arriba, xs = (54, 74, 40, 62), []
+    x = -(sum(arriba) + 27) / 2
+    for w in arriba:
+        xs.append(x)
+        x += w + 9
+    _pas(p, -190, 16, 380, 28, color, 0.09, 8)                                # la pista, con el hueco de la palabra
+    y0, y1 = -44.0, 20.0
+    bien = _bota((f - 0.55) / 0.5) if f > 0.55 else 0.0
+    cae = _lim((f - 1.15) / 0.75)
+    alto = 1.0 - (cae / 0.5) ** 2 if cae < 0.5 else 0.10 * math.sin((cae - 0.5) / 0.3 * math.pi) if cae < 0.8 else 0.0
+    for i, w in enumerate(arriba):
+        _pas(p, xs[i], y1, w, 20, color, (0.55 if i != 1 else 0.20 * (1 - _lim((cae - 0.4) / 0.1))) * entra, 6)
+        if i != 1:
+            _pas(p, xs[i], y0, w, 20, CLARO, 0.55 * entra, 6)
+    x, w = xs[1], arriba[1]
+    y = y0 if f < 1.15 else y1 + (y0 - y1) * max(0.0, alto)
+    k = 1 + 0.12 * math.sin(math.pi * _lim((f - 0.55) / 0.3))
+    _pas(p, x + w * (1 - k) / 2, y + 10 * (1 - k), w * k, 20 * k, '#5CF2A8' if bien > 0.3 else CLARO, entra, 6)
+    if f < 1.0:                                                               # la raya roja que se endereza
+        linea = QPainterPath(QPointF(x + 2, y0 + 27))
+        for j in range(1, 13):
+            linea.lineTo(QPointF(x + 2 + j * (w - 4) / 12, y0 + 27 + (3.2 if j % 2 else -3.2) * (1 - _lim(bien))))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(_c('#5CF2A8' if bien > 0.5 else '#FF6B6B', entra * (1 - _lim((f - 0.85) / 0.15))), 2.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawPath(linea)
+    u = _lim((cae - 0.48) / 0.5)
+    if 0 < u < 1:
+        _pas(p, x - 7 * u, 43, w + 14 * u, 2.6, '#5CF2A8', 0.9 * (1 - u))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(_c('#5CF2A8', 0.7 * (1 - u)), 2.0))
+        p.drawRoundedRect(QRectF(x - 9 * u, y1 - 9 * u, w + 18 * u, 20 + 18 * u), 8, 8)
+
+
+PASOS = {'timeline': _timeline, 'voz': _transcribir, 'ia': _ia, 'diseno': _diseno, 'sfx': _sonido, 'resolve': _colocar, 'grabar': _grabar, 'descarga': _descargar,
+         'corregir': _corregir}
+
+
+def pictograma(p, clave, rect, t, color=None, a=1.0, fraccion=None):
+    """La animación de ese paso, encajada en `rect`. `fraccion` (0..1): cuánto lleva la descarga."""
     f = PASOS.get(clave)
     if f is None or a <= 0.004 or rect.width() < 8:
         return
@@ -278,7 +350,10 @@ def pictograma(p, clave, rect, t, color=None, a=1.0):
     p.translate(rect.center())
     p.scale(k, k)
     p.setOpacity(p.opacity() * a)
-    f(p, t, color or COLOR[clave])
+    if clave == 'descarga':
+        f(p, t, color or COLOR[clave], fraccion)
+    else:
+        f(p, t, color or COLOR[clave])
     p.restore()
 
 

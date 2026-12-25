@@ -1,49 +1,43 @@
 # CineCaptions · By Cinema Productions
-# 1_codigo/actualizar_ui.py — la ventana «Actualizando CineCaptions» (v5.49, propuesta A + B elegida por el usuario; pulida: «más profesional,
-# iconos y animaciones»): anillo con degradado y destello, versión vieja → nueva, datos de la descarga con iconos, los pasos como línea de
-# tiempo con su icono, las novedades de la versión con el suyo y «Cancelar».
+# 1_codigo/actualizar_ui.py — la ventana de la actualización: el programa nuevo se arma pieza a pieza junto al viejo y, al instalar, lo quita de su sitio.
 """
 PanelActualizacion(version_vieja, version_nueva, notas, al_cancelar)
-    poner_descarga(hechos, total)   bytes descargados / total (calcula la velocidad de los últimos ~4 s y el tiempo que falta)
+    poner_descarga(hechos, total)   bytes descargados / total (calcula el tiempo que falta con la velocidad de los últimos ~4 s)
     poner_fase(k)                   0 descargar · 1 comprobar · 2 instalar · 3 todo hecho
-    terminar(texto)                 el anillo se cierra con ✓ (con rebote) y el botón se apaga
+    terminar(texto)                 el icono nuevo queda en el centro con su ✓ y el botón se apaga
+
+v6.13 (el usuario: «menos texto, motion graphics»; antes: anillo + tres fichas + tres pasos + novedades + una nota). Ahora se ve el viaje:
+    descargar   el icono nuevo se arma con piezas que caen y encajan, tantas como lleva la descarga; el viejo espera a su izquierda
+    comprobar   una luz lo recorre y le sale el escudo
+    instalar    coge impulso, empuja al viejo fuera y se queda con su sitio
+De letra solo queda la versión de cada uno, el % y lo que falta. Las novedades están en Ajustes › Notas de la versión.
 Todo va pintado en un solo QWidget (sin efectos Qt sobre la página: reglas de rendimiento), con un reloj de 16 ms solo mientras se ve.
-Animaciones: entrada escalonada de las secciones, destello que recorre el anillo, cifras que suben suaves, barrido de luz en el paso activo,
-✓ que aparece con rebote, línea de los pasos que se llena de verde.
 """
 import math
 import re
 import time
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QConicalGradient, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
-from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QVBoxLayout, QWidget
+from PySide6.QtGui import QFontMetricsF, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
+from PySide6.QtWidgets import QAbstractButton, QVBoxLayout, QWidget
 
+import movimiento as mov
 import qt_kit as ui
+from go_motions import CLARO, _c, _pas
 from i18n import tr
-from qt_kit import QColor, fuente
+import vestido
+from qt_kit import QColor, QColorReal, fuente
 
-VERDE = QColor(ui.VERDE)
-AGUA = QColor('#7AF0C2')
-PASOS = (('Descargar la versión nueva', 'ph.cloud-arrow-down'), ('Comprobar que es auténtica', 'ph.shield-check'),
-         ('Instalarla y volver a abrir', 'ph.rocket-launch'))
-# icono y color de cada novedad según de qué hable (la primera regla que encaje)
-TEMAS_NOVEDAD = ((r'sonido|m[uú]sica|audio', 'ph.music-notes', '#B388FF'), (r'n[uú]mero|moneda|cantidad|\$', 'ph.currency-dollar', '#F5B84B'),
-                 (r'tema|caption|texto|l[ií]nea|palabra', 'ph.text-aa', '#4589FF'), (r'r[aá]pid|veloc', 'ph.lightning', '#00C8FF'),
-                 (r'.', 'ph.sparkle', '#24D18F'))
+VERDE = '#5CF2A8' if vestido.AP is None else vestido.AP.acento_claro      # (v6.14: el acento de la apariencia elegida)
+FASES = 3
+LADO = 6                                  # el icono son 6 × 6 piezas
+ORDEN = [f * LADO + (c * 5 + f * 2) % LADO for f in range(LADO - 1, -1, -1) for c in range(LADO)]        # de abajo arriba, salteadas en cada fila
 
 
 def novedades(notas, maximo=3):
     """Las novedades en frases cortas: las notas del manifiesto vienen en un párrafo («Tema 2 renovado…: … . Página Sonido…»)."""
     frases = [f.strip(' .') for f in re.split(r'(?<=[.!?])\s+', str(notas or '').strip()) if f.strip(' .')]
     return frases[:maximo]
-
-
-def _icono_de(frase):
-    for patron, icono, color in TEMAS_NOVEDAD:
-        if re.search(patron, frase, re.I):
-            return icono, color
-    return 'ph.sparkle', ui.VERDE
 
 
 def _mb(n):
@@ -62,294 +56,200 @@ def _suave(x):
     return 1.0 - (1.0 - x) ** 3
 
 
-def _rebote(x):
-    """0 → 1 con un poco de pasada (el ✓ y los iconos que aparecen)."""
-    x = max(0.0, min(1.0, x))
-    return 1.0 + 2.2 * (x - 1.0) ** 3 + 1.2 * (x - 1.0) ** 2 if x < 1.0 else 1.0
-
-
 class _Lienzo(QWidget):
-    """Todo lo que no es el botón: cabecera con anillo, datos, pasos y novedades."""
-    SECCIONES = 4
+    """El viejo, el nuevo que se arma y lo que pasa entre los dos."""
 
     def __init__(self, panel):
         super().__init__(panel)
         self.p = panel
-        self._f_titulo, self._f_dato, self._f_pct = fuente(19, True), fuente(15, True), fuente(18, peso='extra')
-        self._f_texto, self._f_chico, self._f_paso, self._f_paso_a = fuente(13), fuente(11), fuente(13), fuente(13, True)
-        self._f_cab, self._f_mini = fuente(11, True), fuente(9)
-        self._pix = {}
+        self._f_pct, self._f_ver, self._f_chico = fuente(38 if vestido.PIEL is None else 64, peso='extra'), fuente(14, True), fuente(12)
+        self._icono = None                                                    # (lado en px, el nuevo, el viejo apagado)
+        self._cae = [None] * (LADO * LADO)                                      # cuándo empezó a caer cada pieza
+        self._ultima = -9.0
 
-    def _icono(self, nombre, color, lado):
-        clave = (nombre, color, lado)
-        if clave not in self._pix:
-            ic = ui.icono_linea(nombre, color)
-            # (Qt 6: QIcon.pixmap(lado) ya sale a la escala de la pantalla; pedirlo × dpr lo inflaba 1,5× a 150 %)
-            self._pix[clave] = ic.pixmap(lado, lado) if ic is not None else None
-        return self._pix[clave]
+    def _iconos(self, s):
+        px = max(8, int(round(s * self.devicePixelRatioF())))
+        if self._icono is None or self._icono[0] != px:
+            im = QImage()
+            try:
+                import sfx_rules
+                im = QImage(str(sfx_rules.base_recursos() / 'logo_cinecaptions.png'))
+            except Exception:
+                pass
+            if im.isNull():                                                   # sin el archivo: las cuatro barras del logo, dibujadas
+                im = QImage(512, 512, QImage.Format.Format_ARGB32_Premultiplied)
+                im.fill(Qt.GlobalColor.transparent)
+                q = QPainter(im)
+                q.setRenderHint(QPainter.RenderHint.Antialiasing)
+                _pas(q, 2, 2, 508, 508, '#FFFFFF', 1.0, 110)
+                for i, col in enumerate(('#2F63DB', '#10D9EE', '#EA4418', '#8A2BD0')):
+                    _pas(q, 52 if i % 2 == 0 else 125, 90 + i * 88, 335, 67, col)
+                q.end()
+            im = im.scaled(px, px, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            im = im.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+            viejo = im.copy()
+            q = QPainter(viejo)
+            q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceAtop)
+            q.fillRect(viejo.rect(), QColorReal(38, 52, 82, 176))
+            q.end()
+            self._icono = (px, QPixmap.fromImage(im), QPixmap.fromImage(viejo))
+        return self._icono
 
-    def _poner_icono(self, p, nombre, color, cx, cy, lado):
-        pm = self._icono(nombre, color, lado)
-        if pm is not None and not pm.isNull():
-            p.drawPixmap(QPointF(cx - lado / 2.0, cy - lado / 2.0), pm)
-
-    def _entrada(self, p, i):
-        """Entrada escalonada: cada sección aparece y sube 8 px un poco después de la anterior."""
-        a = _suave((self.p._t - 0.06 * i) / 0.38)
-        p.setOpacity(a)
-        p.translate(0, 8.0 * (1.0 - a))
-
-    # ------------------------------------------------------------------------------------------------ anillo
-    def _anillo(self, p, cx, cy, r):
+    def _soltar_piezas(self, t):
+        """Las piezas que tocan según la descarga, de una en una (si llega todo de golpe, caen en cascada)."""
         P = self.p
-        halo = QRadialGradient(cx, cy, r * 1.38)
-        halo.setColorAt(0.0, QColor(36, 209, 143, 46 if not P._fin else 70))
-        halo.setColorAt(1.0, QColor(36, 209, 143, 0))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(halo)
-        p.drawEllipse(QPointF(cx, cy), r * 1.38, r * 1.38)
-        caja = QRectF(cx - r, cy - r, 2 * r, 2 * r)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor('#131D31'), 8.0))
-        p.drawEllipse(QPointF(cx, cy), r, r)
-        prog = 1.0 if P._fin else max(0.015, P._prog)
-        barrido = 360.0 * prog
-        grad = QConicalGradient(cx, cy, 90.0)
-        grad.setColorAt(0.0, AGUA)
-        grad.setColorAt(max(0.02, 1.0 - prog), QColor('#1FB6A6'))
-        grad.setColorAt(1.0, AGUA)
-        for ancho, alfa in ((16.0, 26), (12.0, 40)):                    # brillo alrededor del arco (barato: dos trazos anchos y tenues)
-            p.setPen(QPen(QColor(36, 209, 143, alfa), ancho, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawArc(caja, 90 * 16, -int(barrido * 16))
-        p.setPen(QPen(grad, 8.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        p.drawArc(caja, 90 * 16, -int(barrido * 16))
-        if not P._fin:
-            ang = math.radians(90.0 - barrido)                              # la punta del arco, con luz
-            hx, hy = cx + math.cos(ang) * r, cy - math.sin(ang) * r
-            luz = QRadialGradient(hx, hy, 10.0)
-            luz.setColorAt(0.0, QColor(255, 255, 255, 230))
-            luz.setColorAt(0.4, QColor(122, 240, 194, 120))
-            luz.setColorAt(1.0, QColor(122, 240, 194, 0))
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(luz)
-            p.drawEllipse(QPointF(hx, hy), 10.0, 10.0)
-            a0 = (P._t * 140.0) % 360.0                                     # destello que recorre la pista
-            dest = QConicalGradient(cx, cy, -a0)
-            dest.setColorAt(0.0, QColor(255, 255, 255, 0))
-            dest.setColorAt(0.06, QColor(255, 255, 255, 70))
-            dest.setColorAt(0.12, QColor(255, 255, 255, 0))
-            dest.setColorAt(1.0, QColor(255, 255, 255, 0))
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(dest, 8.0))
-            p.drawEllipse(QPointF(cx, cy), r, r)
-            p.setFont(self._f_pct)
-            p.setPen(QColor(ui.TEXT_COLOR))
-            p.drawText(QRectF(cx - r, cy - r - 6, 2 * r, 2 * r), int(Qt.AlignmentFlag.AlignCenter), f'{round(P._prog * 100)}%')
-            p.setFont(self._f_mini)
-            p.setPen(QColor(ui.TEXT_MUTED))
-            p.drawText(QRectF(cx - r - 12, cy + 6, 2 * r + 24, 16), int(Qt.AlignmentFlag.AlignCenter),
-                       (tr('descargando'), tr('comprobando'), tr('instalando'), '')[min(3, P._fase)])
-        else:
-            k = _rebote((P._t - (P._t_fin or 0.0)) / 0.45)
-            p.save()
-            p.translate(cx, cy)
-            p.scale(k, k)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(36, 209, 143, 40))
-            p.drawEllipse(QPointF(0, 0), r * 0.62, r * 0.62)
-            v = QPainterPath()
-            v.moveTo(-r * 0.3, 0.5)
-            v.lineTo(-r * 0.07, r * 0.24)
-            v.lineTo(r * 0.34, -r * 0.24)
-            p.setPen(QPen(QColor('#FFFFFF'), 4.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawPath(v)
-            p.restore()
+        n = LADO * LADO
+        deben = n if P._fase >= 1 or P._fin else min(n, int(P._descargado() * n))
+        caidas = sum(1 for c in self._cae if c is not None)
+        if caidas < deben and t - self._ultima > (0.028 if deben - caidas > 3 else 0.09):
+            self._cae[ORDEN[caidas]] = t
+            self._ultima = t
 
-    # ------------------------------------------------------------------------------------------------ todo
+    def armado(self, t):
+        return all(c is not None for c in self._cae) and t - self._ultima > 0.6
+
     def paintEvent(self, _e):
         P = self.p
+        t = P._t
+        self._soltar_piezas(t)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        w = self.width()
-        suave, texto = QColor(ui.TEXT_MUTED), QColor(ui.TEXT_COLOR)
-        # ── 0 · cabecera
-        p.save()
-        self._entrada(p, 0)
-        self._anillo(p, 48.0, 48.0, 34.0)
-        x0 = 106.0
-        p.setFont(self._f_titulo)
-        p.setPen(texto)
-        p.drawText(QRectF(x0, 12, w - x0, 28), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-                   tr('Listo para instalar') if P._fin else tr('Actualizando CineCaptions'))
-        x, yb = x0, 60.0
-        if P._vieja:
-            p.setFont(self._f_texto)
-            p.setPen(suave)
-            fm = QFontMetricsF(self._f_texto)
-            ancho = fm.horizontalAdvance(P._vieja)
-            p.drawText(QPointF(x, yb + 4), P._vieja)
-            p.drawLine(QPointF(x, yb - 0.5), QPointF(x + ancho, yb - 0.5))
-            self._poner_icono(p, 'ph.arrow-right', ui.TEXT_MUTED, x + ancho + 13, yb, 14)
-            x += ancho + 26
-        chip = f'v{P._nueva}'
-        fm = QFontMetricsF(self._f_cab)
-        rc = QRectF(x, yb - 11, fm.horizontalAdvance(chip) + 34, 22)
-        g = QLinearGradient(rc.topLeft(), rc.topRight())
-        g.setColorAt(0.0, QColor(36, 209, 143, 40))
-        g.setColorAt(1.0, QColor(122, 240, 194, 18))
-        p.setPen(QPen(QColor(36, 209, 143, 120), 1.0))
-        p.setBrush(g)
-        p.drawRoundedRect(rc, 11, 11)
-        self._poner_icono(p, 'ph.sparkle-fill', ui.VERDE, rc.left() + 13, rc.center().y(), 12)
-        p.setFont(self._f_cab)
-        p.setPen(VERDE)
-        p.drawText(rc.adjusted(22, 0, 0, 0), int(Qt.AlignmentFlag.AlignCenter), chip)
-        p.restore()
-        # ── 1 · datos con icono
-        y = 100.0
-        p.save()
-        self._entrada(p, 1)
-        datos = (('ph.download-simple', f'{_mb(P._ver_hechos)} / {_mb(P._total)} MB' if P._total else f'{_mb(P._ver_hechos)} MB', tr('descargado'), '#4589FF'),
-                 ('ph.gauge', (f'{P._ver_vel / 1048576:.1f} MB/s'.replace('.', ',') if P._ver_vel > 1 else '—') if P._fase == 0 else '—', tr('velocidad'), '#00C8FF'),
-                 ('ph.timer', tr('listo') if P._fase >= 1 else _tiempo(P._quedan), tr('quedan'), '#B388FF'))
-        hueco = 8.0
-        ancho = (w - 2 * hueco) / 3.0
-        for i, (icono, valor, rotulo, color) in enumerate(datos):
-            rc = QRectF(i * (ancho + hueco), y, ancho, 56)
-            g = QLinearGradient(rc.topLeft(), rc.bottomLeft())
-            g.setColorAt(0.0, QColor('#101B2F'))
-            g.setColorAt(1.0, QColor(ui.CARD_COLOR))
-            p.setPen(QPen(QColor(ui.BORDER_COLOR), 1.0))
-            p.setBrush(g)
-            p.drawRoundedRect(rc.adjusted(0.5, 0.5, -0.5, -0.5), 11, 11)
-            c = QColor(color)
-            tile = QRectF(rc.left() + 10, rc.top() + 13, 30, 30)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(c.red(), c.green(), c.blue(), 34))
-            p.drawRoundedRect(tile, 8, 8)
-            self._poner_icono(p, icono, color, tile.center().x(), tile.center().y(), 17)
-            p.setFont(self._f_dato)
-            p.setPen(texto)
-            fmd = QFontMetricsF(self._f_dato)
-            p.drawText(QRectF(tile.right() + 9, rc.top() + 9, rc.right() - tile.right() - 14, 22),
-                       int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-                       fmd.elidedText(valor, Qt.TextElideMode.ElideRight, rc.right() - tile.right() - 14))
-            p.setFont(self._f_chico)
-            p.setPen(suave)
-            p.drawText(QRectF(tile.right() + 9, rc.top() + 30, rc.right() - tile.right() - 14, 16),
-                       int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), rotulo)
-        p.restore()
-        # ── 2 · pasos (línea de tiempo)
-        y += 70
-        p.save()
-        self._entrada(p, 2)
-        paso_h = 38.0
-        icx = 22.0
-        for j in range(len(PASOS) - 1):                                     # la línea que une los iconos y se llena de verde
-            ya, yb2 = y + j * paso_h + paso_h / 2 + 14, y + (j + 1) * paso_h + paso_h / 2 - 14
-            p.setPen(QPen(QColor('#22304A'), 2.0))
-            p.drawLine(QPointF(icx, ya), QPointF(icx, yb2))
-            lleno = 1.0 if (j + 1 < P._fase or P._fin) else (P._llenado[j] if j < len(P._llenado) else 0.0)
-            if lleno > 0:
-                p.setPen(QPen(VERDE, 2.0))
-                p.drawLine(QPointF(icx, ya), QPointF(icx, ya + (yb2 - ya) * lleno))
-        for j, (nombre, icono) in enumerate(PASOS):
-            rc = QRectF(0, y + j * paso_h, w, paso_h - 4)
-            activo = j == P._fase and not P._fin
-            hecho = j < P._fase or P._fin
-            if activo:
-                p.setPen(QPen(QColor('#1D3352'), 1.0))
-                p.setBrush(QColor('#0F1B2E'))
-                p.drawRoundedRect(rc.adjusted(0.5, 0.5, -0.5, -0.5), 10, 10)
-                fase = (P._t * 0.55) % 1.0                                   # barrido de luz que cruza el paso activo
-                bx = rc.left() - 120 + (rc.width() + 240) * fase
-                barr = QLinearGradient(bx - 90, 0, bx + 90, 0)
-                barr.setColorAt(0.0, QColor(36, 209, 143, 0))
-                barr.setColorAt(0.5, QColor(36, 209, 143, 30))
-                barr.setColorAt(1.0, QColor(36, 209, 143, 0))
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(barr)
-                p.drawRoundedRect(rc.adjusted(1, 1, -1, -1), 9, 9)
-            icy = rc.center().y()
-            if hecho:
-                k = _rebote((P._t - P._t_hecho[j]) / 0.4) if P._t_hecho[j] is not None else 1.0
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(36, 209, 143, 40))
-                p.drawEllipse(QPointF(icx, icy), 13.0 * k, 13.0 * k)
-                p.setBrush(VERDE)
-                p.drawEllipse(QPointF(icx, icy), 10.0 * k, 10.0 * k)
-                v = QPainterPath()
-                v.moveTo(icx - 4.3 * k, icy + 0.3)
-                v.lineTo(icx - 1.2 * k, icy + 3.4 * k)
-                v.lineTo(icx + 4.6 * k, icy - 3.3 * k)
-                p.setPen(QPen(QColor('#05080E'), 2.3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-                p.setBrush(Qt.BrushStyle.NoBrush)
-                p.drawPath(v)
-            else:
-                p.setPen(QPen(QColor('#2A3650') if not activo else QColor(36, 209, 143, 90), 1.5))
-                p.setBrush(QColor('#0D1627') if not activo else QColor(36, 209, 143, 26))
-                p.drawEllipse(QPointF(icx, icy), 13.0, 13.0)
-                if activo:
-                    pulso = 1.0 + 0.06 * math.sin(P._t * 5.0)
-                    p.setPen(QPen(VERDE, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-                    p.setBrush(Qt.BrushStyle.NoBrush)
-                    p.drawArc(QRectF(icx - 16 * pulso, icy - 16 * pulso, 32 * pulso, 32 * pulso), int(-(P._t * 280) % 360) * 16, 100 * 16)
-                self._poner_icono(p, icono, ui.VERDE if activo else '#5C6B88', icx, icy, 15)
-            p.setFont(self._f_paso_a if activo else self._f_paso)
-            p.setPen(texto if activo else (suave if hecho else QColor('#C9D6EC')))
-            p.drawText(rc.adjusted(48, 0, -96, 0), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), tr(nombre))
-            dur = P._duracion(j)
-            if dur:
-                p.setFont(self._f_chico)
-                p.setPen(VERDE if activo else suave)
-                p.drawText(rc.adjusted(0, 0, -12, 0), int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), dur)
-        p.restore()
-        # ── 3 · novedades de la versión
-        if P._novedades:
-            y += 3 * paso_h + 8
+        W, H = float(self.width()), float(self.height())
+        s = min(138.0, W * 0.27, H * 0.46)
+        cy = H * 0.40
+        xa, xb, xc = W / 2 - s * 1.12, W / 2 + s * 1.12, W / 2
+        px, nuevo, viejo = self._iconos(s)
+        ti = None if P._t_inst is None else t - P._t_inst                      # segundos desde que empieza a instalar
+        # la luz de fondo, donde está el nuevo
+        x = xb
+        choque = 0.0
+        if ti is not None:
+            toma = mov.suave(ti / 0.20) * (1 - mov.lim((ti - 0.22) / 0.08))
+            va = mov.lim((ti - 0.22) / 0.26) ** 2
+            x = xb + 14 * toma + (xa + s - xb) * va
+            if ti > 0.48:
+                x = xa + s + (xc - xa - s) * mov.sale((ti - 0.48) / 0.40)
+                choque = ti - 0.48
+        halo = QRadialGradient(QPointF(x, cy), s * 1.25)
+        halo.setColorAt(0.0, _c(VERDE, 0.24 if P._fin else 0.10 + 0.10 * P._prog))
+        halo.setColorAt(1.0, _c(VERDE, 0.0))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(halo)
+        p.drawEllipse(QPointF(x, cy), s * 1.25, s * 1.25)
+        # el viejo: cae a su sitio al abrir; al instalar, el nuevo lo saca de ahí
+        entra = t / 0.60
+        if choque <= 0 or choque < 0.75:
+            u = choque
             p.save()
-            self._entrada(p, 3)
-            fm = QFontMetricsF(self._f_texto)
-            anch_txt = w - 70
-            cajas = [fm.boundingRect(QRectF(0, 0, anch_txt, 1000), int(Qt.TextFlag.TextWordWrap), f).height() for f in P._novedades]
-            alto = min(self.height() - y, 42 + sum(max(26.0, c) for c in cajas) + 10 * (len(cajas) - 1) + 14)
-            rc = QRectF(0, y, w, alto)
-            g = QLinearGradient(rc.topLeft(), rc.bottomRight())
-            g.setColorAt(0.0, QColor('#0F1C31'))
-            g.setColorAt(1.0, QColor(ui.CARD_COLOR))
-            p.setPen(QPen(QColor(ui.BORDER_COLOR), 1.0))
-            p.setBrush(g)
-            p.drawRoundedRect(rc.adjusted(0.5, 0.5, -0.5, -0.5), 13, 13)
-            self._poner_icono(p, 'ph.sparkle-fill', ui.VERDE, rc.left() + 24, rc.top() + 21, 14)
-            p.setFont(self._f_cab)
-            p.setPen(VERDE)
-            p.drawText(QRectF(rc.left() + 38, rc.top() + 12, w, 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-                       tr('QUÉ TRAE LA {v}', v=P._nueva))
-            yy = rc.top() + 42
-            for i, (frase, caja) in enumerate(zip(P._novedades, cajas)):
-                if yy + caja > rc.bottom() - 6:
-                    break
-                a = _suave((P._t - 0.35 - 0.12 * i) / 0.4)                  # cada novedad entra un poco después
-                p.save()
-                p.setOpacity(p.opacity() * a)
-                p.translate(10.0 * (1.0 - a), 0)
-                icono, color = _icono_de(frase)
-                c = QColor(color)
-                tile = QRectF(rc.left() + 14, yy, 26, 26)
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(c.red(), c.green(), c.blue(), 38))
-                p.drawRoundedRect(tile, 7, 7)
-                self._poner_icono(p, icono, color, tile.center().x(), tile.center().y(), 15)
-                p.setFont(self._f_texto)
-                p.setPen(QColor('#C9D6EC'))
-                p.drawText(QRectF(tile.right() + 12, yy + max(0.0, (26 - caja) / 2), anch_txt, caja + 2),
-                           int(Qt.TextFlag.TextWordWrap), frase)
-                p.restore()
-                yy += max(26.0, caja) + 10
+            p.translate(xa - 230 * u, cy - 60 * (0.0 if P.quieto else mov.caida(entra)) + 620 * u * u - 90 * u)
+            p.rotate(-70 * u)
+            p.setOpacity(mov.lim(t / 0.15) * (1 - mov.lim((u - 0.35) / 0.4)))
+            p.drawPixmap(QRectF(-s / 2, -s / 2, s, s), viejo, QRectF(viejo.rect()))
+            self._version(p, 0, s / 2 + 24, P._vieja, ui.TEXT_MUTED)
             p.restore()
+        # del viejo al nuevo
+        if ti is None:
+            a = mov.lim((t - 0.3) / 0.3)
+            for i in range(3):
+                k = (t * 0.9 - i * 0.20) % 1.0
+                p.setPen(QPen(_c(VERDE, 0.9 * a * math.sin(math.pi * k)), 4.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                q = xc + (i - 1) * 17 + 5 * k
+                p.drawPolyline([QPointF(q - 4, cy - 8), QPointF(q + 4, cy), QPointF(q - 4, cy + 8)])
+        # el nuevo
+        golpe = mov.lim(1 - choque / 0.18) if choque > 0 else 0.0
+        p.save()
+        p.translate(x, cy)
+        p.scale(1 - 0.10 * golpe, 1 + 0.07 * golpe)
+        armado = self.armado(t)
+        if not armado:
+            trazo = QPen(_c(VERDE, 0.55 * mov.lim((t - 0.15) / 0.3)), 1.8)
+            trazo.setDashPattern([5, 4])
+            trazo.setDashOffset(-t * 7)
+            p.setPen(trazo)
+            p.setBrush(_c(CLARO, 0.03))
+            p.drawRoundedRect(QRectF(-s / 2, -s / 2, s, s), s * 0.22, s * 0.22)
+            lado = s / LADO
+            for i, t0 in enumerate(self._cae):
+                if t0 is not None:
+                    f, c = divmod(i, LADO)
+                    k = (t - t0) / 0.55
+                    p.setOpacity(mov.lim(k * 6))
+                    y = -s / 2 + f * lado - (0.0 if P.quieto else mov.caida(k)) * (s * 0.85 + f * lado)
+                    corte = QRectF(c * px / LADO, f * px / LADO, px / LADO, px / LADO)
+                    p.drawPixmap(QRectF(-s / 2 + c * lado, y, lado + 0.4, lado + 0.4), nuevo, corte)
+            p.setOpacity(1.0)
+        else:
+            p.drawPixmap(QRectF(-s / 2, -s / 2, s, s), nuevo, QRectF(nuevo.rect()))
+        self._version(p, 0, s / 2 + 24, P._nueva, VERDE)
+        # comprobar: la luz que lo recorre y el escudo
+        if P._fase == 1 and armado:
+            k = 0.5 + 0.5 * math.sin(t * 3.4)
+            luz = QLinearGradient(0, -s / 2 + s * k - 16, 0, -s / 2 + s * k + 16)
+            luz.setColorAt(0.0, _c(VERDE, 0.0))
+            luz.setColorAt(0.5, _c(VERDE, 0.65))
+            luz.setColorAt(1.0, _c(VERDE, 0.0))
+            corte = QPainterPath()
+            corte.addRoundedRect(QRectF(-s / 2, -s / 2, s, s), s * 0.22, s * 0.22)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(luz)
+            p.drawPath(corte)
+        p.restore()
+        # instalando: un aro que gira a su alrededor · terminado: dos ondas y la palomita
+        if choque > 0.35 and not P._fin:
+            r = s * 0.86
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(_c(VERDE, 0.14), 4.0))
+            p.drawEllipse(QPointF(x, cy), r, r)
+            p.setPen(QPen(_c(VERDE, 0.95 * mov.lim((choque - 0.35) / 0.2)), 4.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawArc(QRectF(x - r, cy - r, 2 * r, 2 * r), int(-(t * 260) % 360) * 16, int((70 + 40 * math.sin(t * 3)) * 16))
+        if P._fin:
+            tf = t - (P._t_fin or 0.0)
+            for i in range(2):
+                u = (tf - 0.12 * i) / 0.8
+                if 0 < u < 1:
+                    p.setBrush(Qt.BrushStyle.NoBrush)
+                    p.setPen(QPen(_c(VERDE, (1 - u) ** 1.5), 1 + 6 * (1 - u)))
+                    r = s * (0.55 + 0.75 * mov.sale(u))
+                    p.drawEllipse(QPointF(x, cy), r, r)
+            k = mov.bota(tf / 0.5)
+            p.save()
+            p.translate(x + s * 0.44, cy - s * 0.44)
+            p.scale(k, k)
+            _pas(p, -19, -19, 38, 38, '#0A1424')
+            _pas(p, -16, -16, 32, 32, VERDE)
+            p.setPen(QPen(_c('#04110F' if vestido.AP is None else vestido.AP.sobre_acento), 4.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawPolyline([QPointF(-6.5, 0.5), QPointF(-2, 5), QPointF(7, -5)])
+            p.restore()
+        # las cifras
+        a = mov.lim((t - 0.2) / 0.3) * (1.0 if not P._fin else 1 - mov.lim((t - (P._t_fin or 0.0)) / 0.2))
+        yb = cy + s / 2 + 50
+        if a > 0:
+            if vestido.PIEL is not None:                   # (v6.14: las cifras se relevan como las mueve la piel)
+                if getattr(self, '_cifras', None) is None:
+                    import vida_ui
+                    self._cifras = vida_ui.Cifras(self, 0.38)
+                self._cifras.pintar(p, QRectF(0, yb - 14, W, 74), f'{round(P._prog * 100)}%', self._f_pct, _c(ui.TEXT_COLOR, a), int(Qt.AlignmentFlag.AlignCenter))
+            else:
+                p.setFont(self._f_pct)
+                p.setPen(_c(ui.TEXT_COLOR, a))
+                p.drawText(QRectF(0, yb, W, 46), int(Qt.AlignmentFlag.AlignCenter), f'{round(P._prog * 100)}%')
+            if P._fase == 0 and P._total:
+                dato = f'{_mb(P._ver_hechos)} / {_mb(P._total)} MB' + (f'  ·  {_tiempo(P._quedan)}' if P._quedan is not None else '')
+                p.setFont(self._f_chico)
+                p.setPen(_c(ui.TEXT_MUTED, a))
+                p.drawText(QRectF(0, yb + 46, W, 20), int(Qt.AlignmentFlag.AlignCenter), dato)
         p.end()
+
+    def _version(self, p, cx, cy, texto, color):
+        if texto:
+            p.setFont(self._f_ver)
+            w = QFontMetricsF(self._f_ver).horizontalAdvance(texto) + 22
+            _pas(p, cx - w / 2, cy - 12, w, 24, color, 0.16)
+            p.setPen(_c(color))
+            p.drawText(QRectF(cx - w / 2, cy - 12, w, 24), int(Qt.AlignmentFlag.AlignCenter), texto)
 
 
 class BotonPildora(QAbstractButton):
@@ -394,6 +294,14 @@ class BotonPildora(QAbstractButton):
         p.translate(-self.width() / 2.0, -self.height() / 2.0)
         r = QRectF(self.rect()).adjusted(3.5, 3.5, -3.5, -3.5)
         radio = r.height() / 2.0
+        if vestido.PIEL is not None:                                 # (v6.14: el botón de la piel; al señalarlo, el de peligro)
+            import piel_ui
+            t = piel_ui.dibujar_boton(p, self.rect(), 'peligro' if h > 0.5 else 'neutro', h, k)
+            p.setFont(self._f)
+            p.setPen(QColorReal(t.color))
+            p.drawText(piel_ui.hueco(QRectF(self.rect()), 'boton').translated(t.dx, t.dy), int(Qt.AlignmentFlag.AlignCenter), self.text())
+            p.end()
+            return
         # v5.49 (pedido: «el botón en verde y rojo al cancelar»): VERDE en reposo y ROJO con el ratón encima / al pulsar (= vas a cancelar)
         rojo = max(h, k)
         def mezcla(a, b):
@@ -482,53 +390,60 @@ class PanelActualizacion(QWidget):
         self._sin_marco = sin_marco
         self._arrastre = None
         self._vieja, self._nueva = str(version_vieja or ''), str(version_nueva or '')
-        self._novedades = novedades(notas)
         self._hechos = self._total = 0
         self._ver_hechos = 0.0                               # lo que se ENSEÑA: sube suave hacia el valor real
-        self._vel = self._ver_vel = 0.0
+        self._vel = 0.0
         self._quedan = None
         self._muestras = []
         self._fase = 0
-        self._inicio_fase = [time.perf_counter(), None, None, None]
-        self._t_hecho = [None] * len(PASOS)
-        self._llenado = [0.0] * (len(PASOS) - 1)
-        self._fin = False
+        self._t_inst = None                                  # cuándo empezó a instalarse (en el reloj del panel)
+        self._fin = self._acabado = False
         self._t = 0.0
         self._t_fin = None
         self._prog = 0.0
         self._ult = time.perf_counter()
         v = QVBoxLayout(self)
-        v.setContentsMargins(22, 18, 22, 16)
-        v.setSpacing(12)
+        v.setContentsMargins(0, 0, 0, 16)                     # el lienzo llega al borde: el viejo sale por la ventana, no por un margen
+        v.setSpacing(0)
         self.lienzo = _Lienzo(self)
         v.addWidget(self.lienzo, 1)
-        pie = QHBoxLayout()
-        pie.setSpacing(10)
-        escudo = ui.Etiqueta('', 11)
-        ic = ui.icono_linea('ph.shield-check', ui.TEXT_MUTED)
-        if ic is not None:
-            escudo.setPixmap(ic.pixmap(16, 16))
-        pie.addWidget(escudo, 0, Qt.AlignmentFlag.AlignVCenter)
-        nota = ui.Etiqueta(tr('Tu proyecto de Resolve no se toca. CineCaptions se cierra y se vuelve a abrir solo.'), 11, color=ui.TEXT_MUTED)
-        nota.setWordWrap(True)
-        pie.addWidget(nota, 1)
         self.boton = BotonPildora(tr('Cancelar'), 'ph.x', al_cancelar)
-        pie.addWidget(self.boton, 0, Qt.AlignmentFlag.AlignVCenter)
-        v.addLayout(pie)
+        politica = self.boton.sizePolicy()
+        politica.setRetainSizeWhenHidden(True)
+        self.boton.setSizePolicy(politica)
+        v.addWidget(self.boton, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._escena = None
+        if vestido.PIEL is not None:                         # v6.14: debajo de las cifras, la miniescena de la piel: baja, instala, lista
+            import vida_ui
+            self._escena = vida_ui.EscenaViva('descarga', 168, self)
         self.cerrar = BotonCerrar(al_cancelar, self) if sin_marco else None
         self._reloj = ui.QTimer(self)
-        self._reloj.setInterval(16)
+        self.quieto = mov.quieto()
+        self._reloj.setInterval(120 if self.quieto else 16)
         self._reloj.setTimerType(Qt.TimerType.PreciseTimer)
         self._reloj.timeout.connect(self._tic)
-        self.setMinimumSize(480, 520)
+        self.setMinimumSize(480, 400)
 
     def resizeEvent(self, e):
         if self.cerrar is not None:
             self.cerrar.move(self.width() - self.cerrar.width() - 12, 12)
         super().resizeEvent(e)
+        if self._escena is not None:
+            arriba, abajo = int(self.height() * 0.5 + 82), self.height() - 74           # (entre las cifras y el botón; si no cabe, no está)
+            lado = max(96, min(168, abajo - arriba + 12))
+            a = self._escena.AIRE = 44
+            self._escena.setFixedSize(lado + 2 * a, lado + 2 * a)
+            self._escena.setVisible(abajo - arriba >= 84)
+            self._escena.move((self.width() - lado) // 2 - a, (arriba + abajo - lado) // 2 - a)
+
+    def _contar(self):
+        """La miniescena sigue lo que de verdad pasa: baja · instala · lista."""
+        if self._escena is not None and self._escena.isVisible():
+            self._escena.poner('hecho' if self._acabado else 'actualizacion' if self._fase > 0 else 'descarga')
+            self._escena.valor(self._prog if self._fase == 0 and not self._acabado else None)
 
     def paintEvent(self, _e):
-        if not self._sin_marco:
+        if not self._sin_marco and vestido.PIEL is None:
             return
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -538,6 +453,14 @@ class PanelActualizacion(QWidget):
         g.setColorAt(1.0, QColor(ui.BG_COLOR))
         p.setPen(QPen(QColor('#24304A'), 1.0))
         p.setBrush(g)
+        if vestido.PIEL is not None:                   # (v6.14: la pieza `dialogo` de la piel)
+            import piel_ui
+            if not self._sin_marco:                    # (con el marco del sistema: la página de la apariencia, y encima la pieza)
+                p.fillRect(self.rect(), QColorReal(vestido.fondo_ventana()))
+                r = r.adjusted(6, 6, -6, -6)
+            vestido.PIEL.dialogo(p, piel_ui.hueco(r, 'dialogo'), piel_ui.Estado(t=self._t, nivel=1))
+            p.end()
+            return
         p.drawRoundedRect(r, 14, 14)
         p.end()
 
@@ -577,47 +500,38 @@ class PanelActualizacion(QWidget):
             self._quedan = (self._total - self._hechos) / self._vel if self._total and self._vel else None
 
     def poner_fase(self, k):
-        k = max(0, min(len(PASOS), int(k)))
-        ahora = time.perf_counter()
-        for j in range(self._fase, k):
-            if self._t_hecho[j] is None:
-                self._t_hecho[j] = self._t
-        for j in range(self._fase + 1, k + 1):
-            self._inicio_fase[j] = ahora
-        self._fase = max(self._fase, k)
+        self._fase = max(self._fase, max(0, min(FASES, int(k))))
 
     def terminar(self, _texto=''):
-        self.poner_fase(len(PASOS))
-        self._fin = True
-        self._t_fin = self._t
+        self.poner_fase(FASES)
+        self._acabado = True                                 # la palomita sale cuando el nuevo ya está en su sitio (_tic)
         self.boton.setEnabled(False)
 
-    def _duracion(self, j):
-        """El tiempo que tardó un paso hecho, o lo que falta del que está en marcha (la descarga)."""
-        if j < self._fase and j < len(PASOS) - 1 and self._inicio_fase[j] and self._inicio_fase[j + 1]:
-            return _tiempo(self._inicio_fase[j + 1] - self._inicio_fase[j])
-        if j == self._fase == 0 and self._quedan is not None:
-            return tr('quedan {t}', t=_tiempo(self._quedan))
-        return ''
+    def _descargado(self):
+        return (self._ver_hechos / self._total) if self._total else 0.0
 
     def _meta(self):
-        if self._fin:
+        if self._acabado:
             return 1.0
         descarga = (self._hechos / self._total) if self._total else 0.0
         return min(0.99, (0.9 * descarga) if self._fase == 0 else (0.92 if self._fase == 1 else 0.97))
 
     def _tic(self):
+        self._contar()
         ahora = time.perf_counter()
-        dt = min(0.05, ahora - self._ult)
+        dt = min(0.2 if self.quieto else 0.05, ahora - self._ult)
         self._ult = ahora
         self._t += dt
         k = min(1.0, dt * 5.0)
         self._prog += (self._meta() - self._prog) * k
         self._ver_hechos += (self._hechos - self._ver_hechos) * k
-        self._ver_vel += (self._vel - self._ver_vel) * k
-        for j in range(len(self._llenado)):                     # la línea entre pasos se llena cuando el de abajo empieza
-            meta = 1.0 if (j + 1 <= self._fase or self._fin) else 0.0
-            self._llenado[j] += (meta - self._llenado[j]) * min(1.0, dt * 6.0)
+        # lo que se ve va por su orden aunque lo de verdad corra más: primero se arma, luego empuja al viejo y al final la palomita
+        if self._fase >= 2 and self._t_inst is None and self.lienzo.armado(self._t):
+            self._t_inst = self._t
+        if self._acabado and self._t_inst is not None and self._t - self._t_inst > 1.0 and not self._fin:
+            self._fin = True
+            self._t_fin = self._t
+            self.boton.hide()
         self.lienzo.update()
         self.boton.avanzar(dt)
         if self.cerrar is not None:

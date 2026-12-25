@@ -46,9 +46,12 @@ class TarjetaEfecto(QWidget):
     cambio = Signal(str, bool)               # (ident, activo) — solo en los packs de iconos
     ANCHO = 156
     ALTO_IMAGEN = int((ANCHO - 16) * 16 / 9)
+    dibujo = None                            # v6.14: el de motions_opciones, en la que no pone nada
 
-    def __init__(self, ident, nombre, detalle, previa=None, poster=None, ninguna=False, pack=False, padre=None):
+    def __init__(self, ident, nombre, detalle, previa=None, poster=None, ninguna=False, pack=False, padre=None, ancho=None):
         super().__init__(padre)
+        if ancho:                                 # v6.13: pocas opciones a todo el ancho (Ritmo): tarjetas más grandes
+            self.ANCHO, self.ALTO_IMAGEN = int(ancho), int((ancho - 16) * 16 / 9)
         self.ident = ident
         self.nombre = nombre
         self.detalle = detalle
@@ -64,7 +67,7 @@ class TarjetaEfecto(QWidget):
         if previa:
             import vistas_slider
             self._reprod = vistas_slider.Reproductor(previa)
-        self.setFixedSize(self.ANCHO, self.ALTO_IMAGEN + 84 + (40 if pack else 0))
+        self.setFixedSize(self.ANCHO, self.ALTO_IMAGEN + (84 if detalle or pack else 48) + (40 if pack else 0))     # (sin detalle, sin su hueco)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMouseTracking(True)
         Tooltip(self, detalle)
@@ -148,9 +151,14 @@ class TarjetaEfecto(QWidget):
         p.setClipPath(camino)
         if self._ninguna:
             p.fillRect(rect, QColor('#0B1424'))
-            p.setPen(QColor(TEXT_MUTED))
-            p.setFont(ui.fuente(34))
-            p.drawText(rect, int(Qt.AlignmentFlag.AlignCenter), '∅')
+            if self.dibujo:                                                  # v6.14: el video tal cual (Ritmo «No quitar»: la aguja pasa también por los silencios)
+                import opciones_ui
+                k = min(rect.width(), rect.height()) * 0.78
+                opciones_ui.pintar_en(p, self, self.dibujo, QRectF(rect.center().x() - k / 2, rect.center().y() - k / 2, k, k))
+            else:
+                p.setPen(QColor(TEXT_MUTED))
+                p.setFont(ui.fuente(34))
+                p.drawText(rect, int(Qt.AlignmentFlag.AlignCenter), '∅')
         else:
             img = self._reprod.imagen() if self._reprod is not None else None
             self._img_pintada = img
@@ -186,7 +194,7 @@ class FilaCartas(QWidget):
     """Una fila de TarjetaEfecto (cada una con su ejemplo animado) de la que se elige UNA: «sin efecto» (∅) y cada variante. Es como la intro: se ve cómo queda antes de elegirlo.
     Las vistas previas son `previas/<tipo>_<clave>.mp4` (hacer_previas_efectos.py / hacer_previas_nuevas.py). `opciones` = [(clave, nombre, detalle[, ninguna])]; `al_elegir(clave)`."""
 
-    def __init__(self, tipo, opciones, actual, al_elegir=None, padre=None):
+    def __init__(self, tipo, opciones, actual, al_elegir=None, padre=None, ancho=None):
         super().__init__(padre)
         self.tipo = tipo
         self._al_elegir = al_elegir
@@ -204,8 +212,10 @@ class FilaCartas(QWidget):
                 m, j = carpeta / f'{tipo}_{clave}.mp4', carpeta / f'{tipo}_{clave}.jpg'
                 previa = m if m.is_file() else None
                 poster = j if j.is_file() else None
-            c = TarjetaEfecto(clave, nombre, detalle, previa, poster, ninguna=ninguna)
+            c = TarjetaEfecto(clave, nombre, detalle, previa, poster, ninguna=ninguna, ancho=ancho)
             c.clic.connect(self._tocar)
+            if ninguna and tipo == 'pausas':
+                c.dibujo = 'ritmo_igual'
             capa.addWidget(c)
             self.tarjetas.append(c)
             self._por_clave[clave] = c
@@ -237,7 +247,7 @@ class DialogoPalabras(Dialogo):
         capa.setContentsMargins(22, 20, 22, 18)
         capa.setSpacing(12)
         capa.addWidget(Etiqueta(tr('Palabras de «{n}»', n=nombre), 20, peso='extra', color='#FFFFFF'))
-        capa.addWidget(Etiqueta(tr('El icono sale en el momento en que se dice una de estas palabras. Escríbelas separadas por comas (también valen frases cortas, como «no lo hagas»). Si la lista queda vacía, este pack solo sale en las frases importantes.'),
+        capa.addWidget(Etiqueta(tr('Separadas por comas · vacía: solo en frases importantes'),
                                 13, color='#B4C0D6', envolver=True))
         self._caja = QPlainTextEdit()
         self._caja.setFont(ui.fuente(14))
@@ -315,7 +325,7 @@ class DialogoVistaPrevia(Dialogo):
         self._lienzo.reprod = self._reprod
         self._reprod.arrancar()
         self._reloj.start(33)
-        self._nota.configure(text=tr('El zoom, el temblor y las transiciones que mueven el video se ven aquí de forma aproximada; en Resolve salen con la calidad completa.'))
+        self._nota.configure(text=tr('Vista aproximada'))
 
     def cerrar(self):
         if self._reprod is not None:
@@ -351,6 +361,15 @@ class _Lienzo(QWidget):
 
 
 # ====================================================================================== la página
+def crear(padre=None, al_cambiar=None, por_partes=False):
+    """La página Efectos: con piel (las apariencias nuevas), el Escenario; con las tres de siempre, la de columnas."""
+    import vestido
+    if vestido.PIEL is not None:
+        from efectos_escena import PaginaEscena
+        return PaginaEscena(padre, al_cambiar, por_partes)
+    return PaginaEfectos(padre, al_cambiar, por_partes)
+
+
 class PaginaEfectos(QWidget):
     TIC_MS = 40
 
@@ -390,8 +409,22 @@ class PaginaEfectos(QWidget):
         raiz.setSpacing(14)
         self._tira_pest = Tarjeta(self, espacio=0, margenes=(20, 10, 20, 8))
         self._barra = TiraTiempo()
-        self._barra.elegida.connect(self._seleccionar)
-        self._tira_pest.capa.addWidget(self._barra)
+        self._barra.elegida.connect(self._elegir_seccion)
+        import sonido_caracter_ui                             # v6.14: el carácter del sonido (vale para todo el video): siempre a la vista, al lado de la tira
+        fila_t, ct0 = caja_h(espacio=20)
+        ct0.addWidget(self._barra, 1)
+        caja_s = QWidget()
+        caja_s.setFixedWidth(252)
+        cs0 = QVBoxLayout(caja_s)
+        cs0.setContentsMargins(0, 0, 0, 0)
+        cs0.setSpacing(6)
+        cs0.addStretch(1)
+        cs0.addWidget(Etiqueta(tr('Carácter del sonido').upper(), 10.5, peso='negrita', color='#6F7E98'))
+        self._caracter = sonido_caracter_ui.SelectorCaracter(lado=42, tam=11.5)
+        cs0.addWidget(self._caracter)
+        cs0.addStretch(1)
+        ct0.addWidget(caja_s)
+        self._tira_pest.capa.addWidget(fila_t)
         raiz.addWidget(self._tira_pest)
         self._cuerpo = QStackedWidget(self)                   # (la página PRO en tres columnas · Ritmo a todo el ancho; sin hoja de estilo:
         # «background: transparent» sin selector se hereda a TODOS los hijos y dejaba sin fondo el botón verde «Usar …»)
@@ -400,10 +433,35 @@ class PaginaEfectos(QWidget):
         hp = QHBoxLayout(self._pag_pro)
         hp.setContentsMargins(0, 0, 0, 0)
         hp.setSpacing(20)
+        # v6.14 (el usuario: «agrega un botón en la barra lateral que diga todo por ti»): arriba de la columna izquierda. Puesto, no hay nada que
+        # elegir: la escena que cuenta lo que hace la IA ocupa el sitio de las opciones
+        import todo_ui
+        self._lateral = QWidget()
+        cl0 = QVBoxLayout(self._lateral)
+        cl0.setContentsMargins(0, 0, 0, 0)
+        cl0.setSpacing(14)
+        self._b_todo = todo_ui.BotonTodo(self._cambio_todo)
+        self._b_todo.setVisible(todo_ui.disponible())
+        cl0.addWidget(self._b_todo)
+        import opciones_ui
+        import propuestas_motion                              # noqa: F401  (trae su dibujo)
+        self._b_prop = opciones_ui.en_boton(Boton(tr('Tus tres propuestas'), self._ver_propuestas, alto=44, tam=14, negrita=True), 'tres_propuestas', 28)
+        self._b_prop.hide()                                   # v6.14: sale si «Todo por ti» ya dejó las suyas para este video
+        self._sesion = None
+        cl0.addWidget(self._b_prop)
+        import mejoras_ui as MJ                               # v6.14: voz, canción, cámara lenta y color por persona; valen también con «Todo por ti»
+        self._b_mejoras = opciones_ui.en_boton(Boton(tr('Mejoras'), lambda: MJ.menu(self._b_mejoras, self._pintar_mejoras), alto=44, tam=14, negrita=True), 'mejoras', 28)
+        cl0.addWidget(self._b_mejoras)
+        self._pintar_mejoras()
+        MJ.mirar(self, self._pintar_mejoras)
         self._izq = Tarjeta(self._pag_pro, espacio=0, margenes=(0, 0, 0, 0))
         self._pila_info = QStackedWidget()
         self._izq.capa.addWidget(self._pila_info)
-        hp.addWidget(self._izq)
+        cl0.addWidget(self._izq, 1)
+        self._resto_lateral = QWidget()                        # (con la escena puesta, el botón se queda arriba)
+        self._resto_lateral.hide()
+        cl0.addWidget(self._resto_lateral, 1)
+        hp.addWidget(self._lateral)
         self._centro = QWidget()
         self._centro.setProperty('entra_con_tarjetas', True)   # v5.99: el ejemplo entra con las tarjetas (salía solo, antes que ellas)
         cc = QVBoxLayout(self._centro)
@@ -417,6 +475,9 @@ class PaginaEfectos(QWidget):
         self._pila_opc = QStackedWidget()
         self._der.capa.addWidget(self._pila_opc)
         hp.addWidget(self._der, 1)
+        self._escena_todo = todo_ui.EscenaTodo()
+        self._escena_todo.hide()
+        hp.addWidget(self._escena_todo, 1)
         self._cuerpo.addWidget(self._pag_pro)
         self._paginas_sec = {}                                 # clave → (columna izquierda, columna derecha)
         self._actual = None
@@ -532,11 +593,11 @@ class PaginaEfectos(QWidget):
         t4.hide()
         yield
         # ---- ritmo: quitar pausas (jump cuts) y zoom alterno
-        t5 = self._tarjeta(tr('Ritmo: quitar pausas'), tr('GO corta los silencios del video en Resolve (los tramos con voz quedan pegados) ANTES de poner los captions, que ya salen con los tiempos nuevos. Solo en el video que sueltas en Inicio: nunca toca un timeline tuyo.'))
-        self._f_pausas = self._fila(t5.capa, 'pausas', tr('Quitar pausas'), tr('Los silencios se cortan y los tramos con voz quedan pegados (en el ejemplo, las pausas rojas de la línea de tiempo se cierran).'),
-                                    [('no', tr('No quitar'), tr('El video queda tal cual.')), ('suave', tr('Pocas pausas'), tr('Solo las pausas más largas.'), False),
-                                     ('normal', tr('Normal'), tr('Las pausas normales y largas.'), False), ('fuerte', tr('Todas'), tr('Todas las pausas, sin respirar.'), False)], op.get('fx_pausas'), 'fx_pausas')
-        self._f_saltos = self._fila(t5.capa, 'saltos', tr('Zoom alterno en cada corte'), tr('Con las pausas quitadas, el cuadro se acerca en un tramo sí y en el siguiente no, para que el corte seco parezca intencionado.'),
+        t5 = self._tarjeta(tr('Ritmo: quitar pausas'), tr('Solo el video que sueltas en Inicio; tus timelines no se tocan.'))
+        self._f_pausas = self._fila(t5.capa, 'pausas', '', '',
+                                    [('no', tr('No quitar'), ''), ('suave', tr('Pocas pausas'), '', False),
+                                     ('normal', tr('Normal'), '', False), ('fuerte', tr('Todas'), '', False)], op.get('fx_pausas'), 'fx_pausas', ancho=216)
+        self._f_saltos = self._fila(t5.capa, 'saltos', tr('Zoom alterno en cada corte'), '',
                                     self._niveles(tr('Sin zoom'), tr('Todos los tramos igual.'), tr('Un acercamiento discreto.'), tr('Un acercamiento claro.'), tr('Un acercamiento grande.')), op.get('fx_zoom_saltos'), 'fx_zoom_saltos')
         t5.capa.addStretch(1)                            # v5.99: lo que sobra de alto, abajo (antes se repartía entre los textos: huecos enormes)
         self._env_ritmo = self._envolver(self._cuerpo, t5)   # v5.93: «Ritmo» con su pestaña, a todo el ancho. Los clásicos no: lo que les
@@ -610,8 +671,25 @@ class PaginaEfectos(QWidget):
         try:                                             # v5.99: la tira enseña el video de Inicio (sus fotogramas, en un hilo)
             import posiciones_pro as POS
             self._barra.poner_video(POS.video_actual())
+            import propuestas_ui
+            propuestas_ui.buscar(self, POS.video_actual(), self._hay_propuestas)
         except Exception:
             pass
+
+    def _pintar_mejoras(self):
+        import mejoras_ui as MJ
+        n = MJ.puestas()
+        self._b_mejoras.setText(tr('Mejoras') + (f'  ·  {n}' if n else ''))
+        self._b_mejoras.setAccessibleDescription(MJ.resumen())
+
+    def _hay_propuestas(self, s):
+        self._sesion = s
+        self._b_prop.setVisible(s is not None)
+
+    def _ver_propuestas(self):
+        if self._sesion is not None:
+            import propuestas_ui
+            propuestas_ui.abrir(self.window(), self._sesion)
 
     def hideEvent(self, e):
         super().hideEvent(e)
@@ -641,6 +719,7 @@ class PaginaEfectos(QWidget):
         ai, ac = (440, 380) if a >= 2000 else (400, 330) if a >= 1650 else (340, 290) if a >= 1350 else (300, 250)
         if izq.width() != ai:
             izq.setFixedWidth(ai)
+            self._lateral.setFixedWidth(ai)
         if centro.width() != ac:
             centro.setFixedWidth(ac)
         QTimer.singleShot(0, self._ajustar_rejillas)   # (tras colocar las columnas: el alto que tienen las opciones)
@@ -669,6 +748,28 @@ class PaginaEfectos(QWidget):
         pila.addWidget(env)
         return env
 
+    def _pintar_todo(self):
+        """«Todo por ti» puesto o no: la escena en lugar de las opciones."""
+        si = self._b_todo.isVisibleTo(self._lateral) and self._b_todo.puesto()
+        for w in (self._izq, self._centro, self._der):
+            w.setVisible(not si)
+        self._resto_lateral.setVisible(si)
+        self._escena_todo.setVisible(si)
+        if si:
+            self._cuerpo.setCurrentWidget(self._pag_pro)
+            self._vista.tic(False)
+
+    def _cambio_todo(self, _si):
+        self._pintar_todo()
+        self._pintar_mejoras()
+        if self._al_cambiar:
+            self._al_cambiar()
+
+    def _elegir_seccion(self, clave):
+        if self._b_todo.puesto():                    # v6.14: elegir una sección es llevarlo tú: «Todo por ti» se quita
+            self._b_todo.click()
+        self._seleccionar(clave)
+
     def _seleccionar(self, clave):
         """Abre la sección `clave`: sus dos columnas y, en el escenario, su opción en uso (Ritmo, a todo el ancho, sin escenario)."""
         self._actual = clave
@@ -687,6 +788,7 @@ class PaginaEfectos(QWidget):
             self._cuerpo.setCurrentWidget(self._env_ritmo)
             self._env_ritmo.arriba()
             self._vista.tic(False)
+        self._pintar_todo()
 
     def _ver(self, clave, ident):
         if clave != self._actual:
@@ -735,15 +837,15 @@ class PaginaEfectos(QWidget):
     def _niveles(nombre_no, detalle_no, d_suave, d_normal, d_fuerte):
         return [('no', nombre_no, detalle_no), ('suave', tr('Suave'), d_suave, False), ('normal', tr('Normal'), d_normal, False), ('fuerte', tr('Fuerte'), d_fuerte, False)]
 
-    def _fila(self, capa, tipo, titulo, ayuda, opciones, actual, pref, defecto='no', guardar=None):
+    def _fila(self, capa, tipo, titulo, ayuda, opciones, actual, pref, defecto='no', guardar=None, ancho=None):
         """Un ajuste con su ejemplo: título, una línea de ayuda y la fila de tarjetas animadas (una por opción). Lo que se toca se guarda en la preferencia `pref`."""
-        etiquetas = [Etiqueta(titulo, 15, peso='medio', color='#E0EBFB')]
+        etiquetas = [Etiqueta(titulo, 15, peso='medio', color='#E0EBFB')] if titulo else []
         if ayuda:
             etiquetas.append(Etiqueta(ayuda, 12, color=TEXT_MUTED, envolver=True))
         for e in etiquetas:
             capa.addWidget(e)
         validas = {o[0] for o in opciones}
-        fila = FilaCartas(tipo, opciones, actual if actual in validas else defecto, guardar or (lambda k, p=pref: _guardar({p: k})))
+        fila = FilaCartas(tipo, opciones, actual if actual in validas else defecto, guardar or (lambda k, p=pref: _guardar({p: k})), ancho=ancho)
         fila.etiquetas = etiquetas                         # (para esconder el ajuste entero: título, ayuda y tarjetas)
         capa.addWidget(fila)
         self._tarjetas.extend(fila.tarjetas)
@@ -786,6 +888,7 @@ class PaginaEfectos(QWidget):
                                 (self._f_pausas, 'fx_pausas'), (self._f_cortes, 'fx_cortes_cuanto')):
                 fila.poner(op.get(clave))
             self._f_fondo.poner('si' if bool(op.get('fx_fondo', True)) else 'no')
+            self._pintar_mejoras()
             self._v_iconos.set(self._texto_cuanto(op.get('fx_iconos_cuanto'), (('pocos', tr('Pocos')), ('normal', tr('Normales')), ('muchos', tr('Muchos')))))
             self._v_corte_sonido.set(self._texto_cuanto(op.get('fx_sonido_corte') or 'auto', self._sonidos_corte))
             self._intro, self._cortes = op.get('fx_intro') or '', op.get('fx_cortes') or ''
@@ -801,8 +904,10 @@ class PaginaEfectos(QWidget):
             self._mas.refrescar()
             self._motions.refrescar()
             self._estilos_pro.refrescar()
+            self._caracter.refrescar()
             self._aplicar_pro()
             self._pintar_barra()
+            self._b_todo.refrescar()
             if self._actual:
                 self._seleccionar(self._actual)
         except Exception:

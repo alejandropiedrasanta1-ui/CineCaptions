@@ -22,7 +22,7 @@ class DialogoMiRegla(Dialogo):
         capa.setContentsMargins(24, 20, 24, 20)
         capa.setSpacing(12)
         capa.addWidget(Etiqueta(tr('¿Con qué palabras suena?'), 17, peso='medio', color='#FFFFFF'))
-        capa.addWidget(Etiqueta(tr('Sepáralas con comas. También valen frases («gratis hoy») y el asterisco: «vend*» es vender, vendimos, vendedor…'), 13,
+        capa.addWidget(Etiqueta(tr('Separadas por comas · «vend*»: vender, vendedor…'), 13,
                                 color='#A9B4C8', envolver=True))
         self._idioma = ''
         inicial = next((n for n, c in self._codigos.items() if c == next(iter(self._listas), '')), next(iter(self._codigos)))
@@ -105,11 +105,13 @@ class DialogoMisPalabras(Dialogo):
         capa = QVBoxLayout(self)
         capa.setContentsMargins(24, 20, 24, 20)
         capa.setSpacing(12)
-        capa.addWidget(Etiqueta(tr('Elige qué sonido suena cuando dices ciertas palabras.'), 14, color='#DCE6F5', envolver=True))
+        import opciones_ui
+        from PySide6.QtCore import Qt
+        capa.addWidget(opciones_ui.Cartel('mis_palabras', 330, 190, viva=True), 0, Qt.AlignmentFlag.AlignHCenter)      # v6.14: cada palabra, con su sonido
         self._lista = ui.Desplazable()
         capa.addWidget(self._lista, 1)
         fila, cf = caja_h(espacio=10)
-        cf.addWidget(Boton(tr('Añadir palabras'), lambda: self._editar(None), tipo='primario', alto=38, tam=13))
+        cf.addWidget(opciones_ui.en_boton(Boton(tr('Añadir palabras'), lambda: self._editar(None), tipo='primario', alto=38, tam=13), 'mis_palabras', 24))
         cf.addStretch(1)
         cf.addWidget(Boton(tr('Cerrar'), self.cerrar, tipo='neutro', alto=38, ancho=110, tam=13))
         capa.addWidget(fila)

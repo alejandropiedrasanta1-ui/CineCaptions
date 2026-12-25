@@ -19,9 +19,17 @@ from PySide6.QtCore import QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QFontMetricsF, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
+import motions_inicio
+import motions_opciones
+import movimiento as mov
+import opciones_ui
 import qt_kit as ui
+import vestido
+if vestido.AP is not None:
+    import piel_ui
+PIEL = vestido.PIEL                                    # v6.14: quien dibuja las piezas de la apariencia (None con las tres de siempre)
 from i18n import tr
-from qt_kit import Boton, Etiqueta, Interruptor, QColor
+from qt_kit import Boton, Etiqueta, Interruptor, QColor, QColorReal
 
 VERDE = ui.VERDE
 MUT = ui.TEXT_MUTED
@@ -34,6 +42,15 @@ def carpeta_iconos():
         return Path(sfx_rules.base_recursos()) / 'efectos' / 'iconos_ui'
     except Exception:
         return Path(__file__).resolve().parent.parent / '2_recursos' / 'efectos' / 'iconos_ui'
+
+
+def _vestir_icono(pm):
+    """v6.14: los PNG de Higgsfield son verdes: con una apariencia que viste, en su color de «bien» y con su misma forma (con las de siempre, nada)."""
+    if vestido.AP is not None:
+        q = QPainter(pm)
+        q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        q.fillRect(pm.rect(), QColor(VERDE))
+        q.end()
 
 
 def icono_ui(nombre, tam=20):
@@ -51,6 +68,7 @@ def icono_ui(nombre, tam=20):
             if not img.isNull():
                 fis = max(1, int(round(tam * dpr)))
                 pm = img.scaled(fis, fis, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                _vestir_icono(pm)
                 pm.setDevicePixelRatio(dpr)
         except Exception:
             pm = None
@@ -96,6 +114,7 @@ def animacion_ui(nombre, tam=24):
             for k in range(tira.width() // lado if lado else 0):
                 c = tira.copy(k * lado, 0, lado, lado).scaled(fis, fis, Qt.AspectRatioMode.KeepAspectRatio,
                                                               Qt.TransformationMode.SmoothTransformation)
+                _vestir_icono(c)
                 c.setDevicePixelRatio(dpr)
                 cuadros.append(c)
         except Exception:
@@ -192,7 +211,10 @@ class PestanaSeccion(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
-        if self.activa:
+        if PIEL is not None:
+            if self.activa or self._hover:
+                piel_ui.superficie(p, self.rect(), self, encima=self._hover, elegido=self.activa, pieza='opcion')
+        elif self.activa:
             p.setBrush(QColor(46, 211, 155, 26))
             p.setPen(QPen(QColor(46, 211, 155, 105), 1))
             p.drawRoundedRect(r, 13, 13)
@@ -330,7 +352,9 @@ class MarcaSeccion(PestanaSeccion):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         r = QRectF(3.5, 3.5, self.width() - 7, self.height() - 7) if self.activa else QRectF(6.5, 6.5, self.width() - 13, self.height() - 13)
-        if self.activa:
+        if PIEL is not None:
+            tinta = PIEL.cuadro_icono(p, r, piel_ui.estado(self, nivel=2, encima=self._hover, elegido=self.activa))
+        elif self.activa:
             p.setPen(QPen(QColor(46, 211, 155, 55), 4))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawRoundedRect(r.adjusted(-1, -1, 1, 1), 14, 14)
@@ -339,13 +363,22 @@ class MarcaSeccion(PestanaSeccion):
         else:
             p.setBrush(QColor(22, 36, 53, 240) if not self._hover else QColor(34, 52, 72, 250))
             p.setPen(QPen(QColor(255, 255, 255, 55 if self._hover else 28), 1))
-        p.drawRoundedRect(r, 12, 12)
+        if PIEL is None:
+            p.drawRoundedRect(r, 12, 12)
         if self.on and not self.activa:                # (el punto verde: GO la pone, como en las pestañas de antes)
             p.setPen(QPen(QColor('#0B1424'), 2))
             p.setBrush(QColor(VERDE))
             p.drawEllipse(QRectF(r.right() - 6, r.top() - 2, 8, 8))
         lado = 28 if self.activa else 24
         x0, y0 = int(self.width() / 2 - lado / 2), int(self.height() / 2 - lado / 2)
+        dibujo = motions_opciones.SECCION.get(self.clave)
+        if dibujo:                                     # v6.14: lo que hace ese efecto (motions_opciones), en vez del icono verde
+            k = 34.0 if self.activa else 30.0
+            opciones_ui.pintar_en(p, self, dibujo, QRectF((self.width() - k) / 2.0, (self.height() - k) / 2.0, k, k),
+                                  motions_opciones.segun_tinta(tinta.color if tinta is not None else None) if PIEL is not None else None,
+                                  1.0 if self.activa or self._hover or self.on else 0.5)
+            p.end()
+            return
         cuadros = (animacion_ui(self._icono, lado) if self._icono else []) if (self.activa or self._hover) else []
         if cuadros:
             k = min(len(cuadros) - 1, self._cuadro())
@@ -364,7 +397,15 @@ class MarcaSeccion(PestanaSeccion):
     def _cuadros(self):
         return animacion_ui(self._icono, 28 if self.activa else 24) if self._icono else []
 
+    def poner(self, activa=None, estado=None, on=None):
+        dibujo = motions_opciones.SECCION.get(self.clave)
+        if activa and not self.activa and dibujo and self.isVisible():
+            opciones_ui.latido_de(self, dibujo).vuelta()                    # (al abrirla, una vuelta entera)
+        super().poner(activa, estado, on)
+
     def tic(self):
+        if self.clave in motions_opciones.SECCION:
+            return
         k = self._cuadro()
         if k != self._k:
             self._k = k
@@ -433,7 +474,9 @@ class TiraTiempo(QWidget):
         for f in self.filas.values():
             if f.activa or f._hover or f._k > 0:
                 f.tic()
-        if _reloj_ms() - getattr(self, '_t_marca', 0.0) < self.ENTRA_MS + 60:   # (solo mientras entra el tramo: después, quieta)
+        if not self._ruta and not mov.quieto():                # v6.13: sin video, la tira vacía se mueve (motions_inicio.tira_vacia)
+            self.update()
+        elif _reloj_ms() - getattr(self, '_t_marca', 0.0) < self.ENTRA_MS + 60:   # (solo mientras entra el tramo: después, quieta)
             self.update(self._pista().adjusted(-4, -4, 4, 4).toAlignedRect())
 
     # -- el video y dónde va cada efecto
@@ -553,26 +596,22 @@ class TiraTiempo(QWidget):
         x, ancho = 4, self.IZQ - 8
         izq_txt = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap)
         f_enc = self.filas.get(self._encima) if self._encima else None
+        vacia = not self._ruta and f_enc is None
         p.setFont(ui.fuente(10.5, peso='negrita'))
         p.setPen(QColor('#6F7E98'))
         p.drawText(QRectF(x, 6, ancho, 16), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
-                   (tr('Efecto') if f_enc is not None else tr('Tu video')).upper())
+                   '' if vacia else (tr('Efecto') if f_enc is not None else tr('Tu video')).upper())
         p.setFont(ui.fuente(15, peso='negrita'))
         p.setPen(QColor('#FFFFFF'))
         fm = QFontMetricsF(p.font())
-        nombre = f_enc.titulo if f_enc is not None else (Path(self._ruta).name if self._ruta else tr('Sin video'))
+        nombre = f_enc.titulo if f_enc is not None else Path(self._ruta).name if self._ruta else ''
         p.drawText(QRectF(x, 26, ancho, 24), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
                    fm.elidedText(nombre, Qt.TextElideMode.ElideMiddle if f_enc is None else Qt.TextElideMode.ElideRight, ancho))
         p.setFont(ui.fuente(12))
         if f_enc is not None:
             p.setPen(QColor('#5FD9AE') if f_enc.on else QColor('#8592AA'))
-            sub = (f_enc.estado or tr('Activado')) if f_enc.on else tr('Apagado: GO no lo pone.')
-            p.drawText(QRectF(x, 56, ancho, 66), izq_txt, sub + '\n' + tr('Clic para abrirlo.'))
-        else:
-            p.setPen(QColor(MUT))
-            pista_txt = (tr('Cada icono es un efecto, donde GO lo pondrá. Clic en uno para cambiarlo.') if self._ruta else
-                         tr('Suelta un video en Inicio para verlo aquí. Clic en un icono para cambiar ese efecto.'))
-            p.drawText(QRectF(x, 56, ancho, 66), izq_txt, pista_txt)
+            sub = (f_enc.estado or tr('Activado')) if f_enc.on else tr('Apagado')
+            p.drawText(QRectF(x, 56, ancho, 66), izq_txt, sub)
         # ---- la tira de fotogramas (cuadros recortados, con una raya fina entre ellos)
         pista, dur = self._pista(), self._duracion()
         abierta = next((k for k, f in self.filas.items() if f.activa), None)
@@ -600,7 +639,7 @@ class TiraTiempo(QWidget):
             cam_l = QPainterPath()
             cam_l.addRoundedRect(local, 10, 10)
             q.setClipPath(cam_l)
-            q.fillRect(local, QColor('#0A1220'))
+            q.fillRect(local, QColor('#0A1220') if PIEL is None else QColorReal(PIEL.panel2))
             if self._fotos:
                 q.setOpacity(0.5)
                 self._pintar_fotos(q, local, None)
@@ -613,6 +652,8 @@ class TiraTiempo(QWidget):
             q.end()
             self._base_tira = (clave, pm)
         p.drawPixmap(pista.topLeft(), self._base_tira[1])
+        if vacia:
+            motions_inicio.tira_vacia(p, QRectF(0, 0, self.IZQ, self.height()), pista, _reloj_ms() / 1000.0, mov.quieto())
         if self._fotos and tramos:                     # los del tramo de la sección abierta, a todo color (solo esos fotogramas)
             p.save()
             cam_t = QPainterPath()
@@ -747,7 +788,9 @@ class TarjetaVertical(QWidget):
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         h = self._h
         r = QRectF(1, 1, self.width() - 2, self.height() - 2)
-        if self._sel:
+        if PIEL is not None:
+            pass                                       # (el marco lo pone la piel al final, encima del póster)
+        elif self._sel:
             p.setBrush(QColor(46, 211, 155, 18 + int(6 * h)))
             p.setPen(QPen(QColor(46, 211, 155, 150 + int(60 * h)), 1.6))
         elif self._vista:
@@ -756,8 +799,9 @@ class TarjetaVertical(QWidget):
         else:
             p.setBrush(QColor(255, 255, 255, 6 + int(9 * h)))
             p.setPen(QPen(QColor(255, 255, 255, 16 + int(30 * h)), 1))
-        p.drawRoundedRect(r, 14, 14)
-        if self._sel:                                  # el halo de la elegida
+        if PIEL is None:
+            p.drawRoundedRect(r, 14, 14)
+        if self._sel and PIEL is None:                 # el halo de la elegida
             p.setPen(QPen(QColor(46, 211, 155, 30), 3))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawRoundedRect(r.adjusted(-1, -1, 1, 1), 15, 15)
@@ -765,6 +809,9 @@ class TarjetaVertical(QWidget):
         mini = QRectF(borde, borde, self.width() - 2 * borde, self.height() - 2 * borde)
         camino = QPainterPath()
         camino.addRoundedRect(mini, 13, 13)
+        if PIEL is not None:
+            camino = piel_ui.recorte(self.rect())
+            mini = camino.boundingRect()
         p.save()
         p.setClipPath(camino)
         if self._poster is not None and not self._poster.isNull():
@@ -801,9 +848,9 @@ class TarjetaVertical(QWidget):
             tri.lineTo(b.left() + 18, b.center().y())
             tri.lineTo(b.left() + 11, b.center().y() + 4.5)
             tri.closeSubpath()
-            p.setBrush(QColor('#FFFFFF'))
+            p.setBrush(QColorReal('#FFFFFF'))
             p.drawPath(tri)
-            p.setPen(QColor('#FFFFFF'))
+            p.setPen(QColorReal('#FFFFFF'))
             p.drawText(QRectF(b.left() + 24, b.top(), ancho - 26, b.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), texto)
         from PySide6.QtGui import QLinearGradient       # el nombre, sobre un degradado oscuro al pie del póster
         pie = QRectF(mini.left(), mini.bottom() - 62, mini.width(), 62)
@@ -812,13 +859,15 @@ class TarjetaVertical(QWidget):
         g.setColorAt(1.0, QColor(4, 9, 18, 235))
         p.fillRect(pie, g)
         x, ancho = mini.left() + 12, mini.width() - 24
-        p.setPen(QColor('#FFFFFF') if (self._sel or h > 0.5) else QColor('#EDF2FA'))
+        p.setPen(QColorReal('#FFFFFF') if (self._sel or h > 0.5) else QColorReal('#EDF2FA'))
         p.setFont(ui.fuente(13.5, peso='negrita'))
         fm = QFontMetricsF(p.font())
         p.drawText(QRectF(x, mini.bottom() - 32, ancho, 22), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
                    fm.elidedText(self.nombre, Qt.TextElideMode.ElideRight, ancho))
         p.restore()
-        if self._sel:                                  # la que usará GO (al elegirla, el check rebota: 0,55 → 1,08 → 1)
+        if PIEL is not None:
+            piel_ui.marco(p, self.rect(), piel_ui.estado(self, elegido=self._sel or self._vista).elegido, h, piel_ui.semilla(self))
+        if self._sel and PIEL is None:                 # (con piel, el marco ya dice cuál es)                                  # la que usará GO (al elegirla, el check rebota: 0,55 → 1,08 → 1)
             t = min(1.0, (_reloj_ms() - self._t_sel) / self.POP_MS) if self._t_sel else 1.0
             s = 1.70158
             esc = 0.55 + 0.45 * (1 + (s + 1) * (t - 1) ** 3 + s * (t - 1) ** 2)
@@ -840,7 +889,7 @@ class TarjetaVertical(QWidget):
             ch.lineTo(ox + 10.2 * k, oy + 16 * k)
             ch.lineTo(ox + 17.5 * k, oy + 8 * k)
             p.drawPath(ch)
-        if self._sel or self._vista:                   # (el borde, encima del póster)
+        if (self._sel or self._vista) and PIEL is None:                   # (el borde, encima del póster)
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.setPen(QPen(QColor(VERDE) if self._sel else QColor(255, 255, 255, 150), 2))
             p.drawRoundedRect(QRectF(1, 1, self.width() - 2, self.height() - 2), 14, 14)
@@ -957,7 +1006,10 @@ class TarjetaUsara(QWidget):
         else:
             p.setBrush(QColor(255, 255, 255, 8))
             p.setPen(QPen(QColor(255, 255, 255, 22), 1))
-        p.drawRoundedRect(r, 16, 16)
+        if PIEL is not None:
+            piel_ui.superficie(p, self.rect(), self, elegido=self._on)
+        else:
+            p.drawRoundedRect(r, 16, 16)
         mini = QRectF(12, 12, 62, self.height() - 24)
         camino = QPainterPath()
         camino.addRoundedRect(mini, 10, 10)
@@ -1031,7 +1083,10 @@ class LineaDonde(QWidget):
         r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
         p.setBrush(QColor(255, 255, 255, 8))
         p.setPen(QPen(QColor(255, 255, 255, 16), 1))
-        p.drawRoundedRect(r, 12, 12)
+        if PIEL is not None:
+            piel_ui.superficie(p, self.rect(), self)
+        else:
+            p.drawRoundedRect(r, 12, 12)
         pista = QRectF(12, 14, self.width() - 24, 12)
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(255, 255, 255, 16))
@@ -1181,14 +1236,18 @@ class _Pantalla(QWidget):
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         r = self._rect()
         p.setPen(Qt.PenStyle.NoPen)                    # el halo: unas capas suaves alrededor del móvil (dibujadas, sin efectos de Qt)
-        for k in range(6, 0, -1):
+        for k in range(6 if PIEL is None else 0, 0, -1):
             p.setBrush(QColor(70, 200, 210, int(5 + 3 * (6 - k))))
             p.drawRoundedRect(r.adjusted(-2.4 * k, -2.4 * k, 2.4 * k, 2.4 * k), 28 + 2 * k, 28 + 2 * k)
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.setPen(QPen(QColor(255, 255, 255, 34), 1))
-        p.drawRoundedRect(r.adjusted(-0.5, -0.5, 0.5, 0.5), 28, 28)
+        if PIEL is None:
+            p.drawRoundedRect(r.adjusted(-0.5, -0.5, 0.5, 0.5), 28, 28)
         camino = QPainterPath()
         camino.addRoundedRect(r, 28, 28)
+        fuera = r.adjusted(-10, -10, 10, 10)
+        if PIEL is not None:
+            camino = piel_ui.recorte(fuera)
         p.setClipPath(camino)
         ahora = _reloj_ms()
         img = self.reprod.imagen() if self.reprod is not None else None
@@ -1216,21 +1275,24 @@ class _Pantalla(QWidget):
             tri.lineTo(barra.left() + 26, cy)
             tri.lineTo(barra.left() + 16, cy + 6)
             tri.closeSubpath()
-            p.setBrush(QColor('#FFFFFF'))
+            p.setBrush(QColorReal('#FFFFFF'))
             p.drawPath(tri)
             p.setFont(ui.fuente(11))
-            p.setPen(QColor('#E6EDF8'))
+            p.setPen(QColorReal('#E6EDF8'))
             t0, t1 = f'{int(pos) // 60}:{int(pos) % 60:02d}', f'{int(round(dur)) // 60}:{int(round(dur)) % 60:02d}'
             p.drawText(QRectF(barra.left() + 34, barra.top(), 40, barra.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), t0)
             p.drawText(QRectF(barra.right() - 50, barra.top(), 36, barra.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight), t1)
             pista = QRectF(barra.left() + 74, cy - 2, barra.width() - 74 - 58, 4)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(255, 255, 255, 60))
+            p.setBrush(QColorReal(255, 255, 255, 60))
             p.drawRoundedRect(pista, 2, 2)
-            p.setBrush(QColor('#FFFFFF'))
+            p.setBrush(QColorReal('#FFFFFF'))
             p.drawRoundedRect(QRectF(pista.left(), pista.top(), pista.width() * pos / dur, pista.height()), 2, 2)
         if self._t_ok:                                   # «Usar»: el aro y el check se dibujan sobre un velo y se van
             self._pintar_ok(p, r, ahora - self._t_ok)
+        if PIEL is not None:
+            p.setClipping(False)
+            piel_ui.marco(p, fuera, 1.0, 0.0, piel_ui.semilla(self))
         p.end()
 
     def _pintar_ok(self, p, r, t):
@@ -1291,12 +1353,9 @@ class PanelVista(QWidget):
         fila = QHBoxLayout()
         fila.setSpacing(10)
         from PySide6.QtGui import QIcon
-        pm_o, self._ico_ok = icono_ui('b_otra_vez', 18), icono_ui('b_usar', 18)
-        self._ico_ok = QIcon(self._ico_ok) if self._ico_ok is not None else QIcon()
-        self._b_otra = Boton(tr('Ver otra vez'), lambda: self.otra_vez.emit(self.ident), alto=42, tam=13,
-                             icono=QIcon(pm_o) if pm_o is not None else None, lado_icono=18)
-        self._b_usar = Boton('', self._pulsar_usar, tipo='primario', alto=42, tam=13, negrita=True)
-        self._b_usar.setIconSize(QSize(18, 18))
+        self._b_otra = opciones_ui.en_boton(Boton(tr('Ver otra vez'), lambda: self.otra_vez.emit(self.ident), alto=42, tam=13), 'ver_otra_vez', 24)
+        self._b_usar = opciones_ui.en_boton(Boton('', self._pulsar_usar, tipo='primario', alto=42, tam=13, negrita=True), 'usar', 22)
+        self._ico_ok = self._b_usar.icon()
         fila.addWidget(self._b_otra, 1)
         fila.addWidget(self._b_usar, 1)
         capa.addLayout(fila)
@@ -1314,7 +1373,7 @@ class PanelVista(QWidget):
         from PySide6.QtGui import QIcon
         self.ident, self.nombre, self._en_uso = ident, nombre, bool(en_uso)
         self._titulo.setText(nombre)
-        self._sub.setText(detalle or tr('El ejemplo de cómo queda; GO lo adapta a tu video.'))
+        self._sub.hide()
         self._b_usar.setText(tr('En uso') if en_uso else tr('Usar {n}', n=nombre))
         self._b_usar.poner_tipo('secundario' if en_uso else 'primario')
         self._b_usar.setIcon(self._ico_ok if en_uso else QIcon())

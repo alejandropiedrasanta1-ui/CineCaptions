@@ -15,6 +15,8 @@
 import os
 import sys
 from PyInstaller.utils.hooks import collect_data_files
+sys.path.insert(0, os.path.dirname(os.path.abspath(SPEC)))
+import contenido                                      # v6.14: qué viaja, en un solo sitio para Windows y Mac (3_compilar/contenido.py)
 
 FUENTES = os.environ['CINECAPTIONS_FUENTES']
 RECURSOS = os.environ['CINECAPTIONS_RECURSOS']
@@ -23,18 +25,9 @@ AQUI = os.path.dirname(os.path.abspath(SPEC))
 
 # Todo lo que viaja junto al programa y el codigo busca en BASE_RECURSOS
 # (sys._MEIPASS = <instalacion>\_internal).
-datas = []
-for carpeta in ('resolve_scripts', 'locales', 'plantillas_incluidas', 'fonts',
-                'sfx_library', 'sfx_emoji', 'emojis', 'motor_qwen', 'motor_compat', 'guia_estilo', 'generador_packs', 'fondos_estilos', 'vistas_slider', 'efectos', 'edicion_pro',          # v5.4.49: Edición PRO (plantillas OGraf, modelo de recorte, colocador)
-                'motions_resolve', 'creativo',          # v5.5.9: los motions editables de Resolve (Efectos › Títulos › CineCaptions; generador_packs/drfx_motions.py)
-                'biblioteca_sonido',                    # v5.56: los SFX curados del sonido de GO (3_compilar/empaquetar_sonidos.py; sin ellos el Tema 1 salía sin sonidos)
-                'tutoriales',                           # v5.76: los videos de la guía y de Ajustes › Tutoriales (herramientas_dev/hacer_videos_tutorial.py)
-                'premiere',                             # v5.78: el panel CineCaptions de Premiere Pro (premiere.py lo instala)
-                'iconos_programas'):                    # v5.78: los iconos de DaVinci Resolve y Premiere Pro (Ajustes › General)
-    origen = os.path.join(RECURSOS, carpeta)
-    if not os.path.isdir(origen):
-        raise SystemExit(f'Falta {origen}: sin eso el programa queda cojo')
-    datas.append((origen, carpeta))
+# v6.14: TODAS las carpetas de 2_recursos (menos las de contenido.NO_VIAJAN): una nueva entra sola; si falta una de las de siempre, no se compila
+datas = contenido.recursos(RECURSOS)
+datas.append((contenido.licencias(os.path.dirname(FUENTES)), '.'))              # v6.14: LICENCIAS_DE_TERCEROS.txt
 datas.append((os.path.join(RECURSOS, 'logo_cinecaptions.png'), '.'))
 datas.append((os.path.join(RECURSOS, 'logo_cinema_productions.png'), '.'))      # v5.3.5: la marca «CINEMA PRODUCTIONS» (blanca, transparente): Inicio y Ajustes > Acerca de
 # (v5.82: fondo_esfera.jpg ya no va: la escena de Inicio no la usa; leerla al abrir dejó un arranque 46 s parado)
@@ -46,8 +39,8 @@ datas += collect_data_files('qtawesome')           # v5.2: las fuentes de iconos
 
 # Modulos propios: casi todos se importan dentro de funciones y alguno puede
 # escaparse al analisis; se listan todos para no depender de eso.
-propios = sorted(os.path.splitext(n)[0] for n in os.listdir(FUENTES)
-                 if n.endswith('.py') and n != 'CineCaptions (script principal).py')
+# v6.14: y los paquetes (go_vivo, pieles y los que vengan)
+propios = contenido.propios(FUENTES)
 
 hiddenimports = propios + [
     'pynput.keyboard._win32', 'pynput.mouse._win32',
@@ -75,7 +68,7 @@ excludes = [
     # v5.0.0: la interfaz Tk se retiro del todo
     'tkinter', '_tkinter', 'customtkinter', 'darkdetect',
     # piezas de Qt que el programa no usa
-    'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtNetwork', 'PySide6.QtOpenGL',
+    'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtNetwork',
     'PySide6.QtSql', 'PySide6.QtTest', 'PySide6.QtXml', 'PySide6.QtDBus',
     'PySide6.QtConcurrent', 'PySide6.QtPrintSupport',
 ]
@@ -103,7 +96,7 @@ def _sobra(nombre):
     if os.path.basename(n) in ('icuuc.dll', 'icudt78.dll'):
         return True
     # v5.53: chrome-headless-shell deja su chrome_debug.log junto al .exe cuando se usa para capturas: no viaja en el instalador
-    if os.path.basename(n) == 'chrome_debug.log':
+    if contenido.sobra(n):                                           # (v6.14: ni los __pycache__ ni los iconos de carpeta)
         return True
     # v5.53: la descarga de Chrome de Remotion (ensureBrowser) ya va copiada en runtime/chrome: no viaja dos veces
     if '\\node_modules\\.remotion\\' in n:

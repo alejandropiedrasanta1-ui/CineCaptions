@@ -134,7 +134,19 @@ def _foto_pro(plan_pro):
     return {'piezas': piezas, 'tema5': bool(plan_pro.get('tema5')), 'estilo_t5': plan_pro.get('estilo_t5'), 'tema': plan_pro.get('tema'),
             'ligero': bool(plan_pro.get('ligero')), 'genero': plan_pro.get('genero'), 'duracion': plan_pro.get('duracion'),
             'perfil': copy.deepcopy(plan_pro.get('perfil')) if isinstance(plan_pro.get('perfil'), dict) else None,
-            'acento': direccion.get('acento')}
+            'acento': direccion.get('acento'), 'direccion_sonido': _direccion_del_sonido(plan_pro),
+            'sonidos_propios': bool((plan_pro.get('opciones') or {}).get('pro_sonidos', True)),
+            # v6.14: el kit del Estilo 1 (sus motions y sus captions): sin esto el sonido no sabía que existían y los dejaba a los de siempre
+            **{k: copy.deepcopy(plan_pro[k]) for k in ('kitneon_motions', 'kitneon') if isinstance(plan_pro.get(k), list) and plan_pro.get(k)}}
+
+
+def _direccion_del_sonido(plan_pro):
+    """v6.14: la fuerza y el tono del sonido que eligió «Todo por ti» (op['_direccion'])."""
+    try:
+        import sonido_frases
+        return sonido_frases.leer_direccion(plan_pro)
+    except Exception:
+        return None
 
 
 def analizar(ctx, al_estado=None):
@@ -687,6 +699,12 @@ def sonidos_pro(plan, sonidos, fps=30.0):
     kit neón, Motions completo: lo que la PRO arma AL APLICAR y el director no podía ver antes) se REDISEÑAN: el mismo instante y el mismo tipo de
     movimiento, hechos por el director (rediseñar_pro). Si eso fallara, los de la PRO se quitan salvo los de «Motions completo». Sin la marca,
     devuelve la MISMA lista."""
+    try:                                                              # v6.14: cada motion, por lo que HACE (22_MOTIONS); también en Premiere y el MP4
+        import sonido_motions
+        if sonido_motions.manda(plan):
+            return sonido_motions.sonorizar(plan, sonidos or [], fps)
+    except Exception:
+        fallback('sonidos de los motions')
     if not (isinstance(plan, dict) and plan.get('_ai_sound')):
         return sonidos
     try:

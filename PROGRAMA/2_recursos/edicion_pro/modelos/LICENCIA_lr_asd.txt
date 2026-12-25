@@ -1,0 +1,25 @@
+LR-ASD: https://github.com/Junhua-Liao/LR-ASD
+Pesos: weight/finetuning_TalkSet.model (blob 04d79d90609d9168aa5ee1f8ca3f810dbdb734bc), SHA-256 6b4ef53694e874e96cf630198dc479c78aebb3993bbf166aee3d926dfe7d9342
+Conversion a ONNX: CineCaptions (lr_asd.onnx, SHA-256 e831ce56f6c8b654c504035a11f1ea8028d654a216403db9cf2630ed5ae429df); diferencia maxima con PyTorch: 0,000002
+
+MIT License
+
+Copyright (c) 2025 Liao Junhua
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

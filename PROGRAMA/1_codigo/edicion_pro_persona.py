@@ -19,6 +19,11 @@ Coordenadas: fracciones del cuadro con el origen ARRIBA a la izquierda (Fusion l
 """
 from __future__ import annotations
 
+import copy
+import hashlib
+import os
+import threading
+from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
@@ -52,6 +57,7 @@ MODELO_CUERPOS = 'object_detection_nanodet_2022nov.onnx'   # v5.58: NanoDet-Plus
 LADO_CUERPOS = 416                       # (la entrada del modelo: 15-25 ms en la CPU)
 UMBRAL_CUERPO = 0.5
 _AVISOS_DETECTOR = set()
+_DETECTADO = OrderedDict()               # v6.14: lo hallado en cada imagen (la mirada, las letras de detrás, la placa… preguntan por los mismos fotogramas)
 
 
 def ruta_modelo_detector(nombre) -> Path | None:
@@ -77,7 +83,18 @@ def _detectar(img, nombre, lado, umbral, op, sin_el):
         k = min(1.0, lado / float(max(h, w)))
         chica = img if k >= 1.0 else np.asarray(Image.fromarray(img).resize((max(1, int(round(w * k))), max(1, int(round(h * k)))),
                                                                             Image.BILINEAR))
-        return getattr(motor_compat, op)(chica, ruta, umbral=umbral)
+        clave = (op, nombre, umbral, chica.shape, hashlib.blake2b(np.ascontiguousarray(chica), digest_size=16).digest())
+        with _VISTOS_LOCK:
+            if clave in _DETECTADO:
+                _DETECTADO.move_to_end(clave)
+                return copy.deepcopy(_DETECTADO[clave])
+        hallado = getattr(motor_compat, op)(chica, ruta, umbral=umbral)
+        if hallado is not None:
+            with _VISTOS_LOCK:
+                _DETECTADO[clave] = copy.deepcopy(hallado)
+                while len(_DETECTADO) > 400:
+                    _DETECTADO.popitem(last=False)
+        return hallado
     except Exception as e:
         if nombre not in _AVISOS_DETECTOR:
             _AVISOS_DETECTOR.add(nombre)
@@ -137,8 +154,31 @@ def mate(rgb: np.ndarray, alto=None) -> np.ndarray:
     alto = int(alto or ALTO_MODELO)
     return motor_compat.mate(_a_modelo(rgb, alto), alto=alto, modelo=ruta)
 
+_VISTOS, _VISTOS_BYTES, _VISTOS_LOCK = OrderedDict(), 160_000_000, threading.Lock()
+
+
 def fotograma(video, t):
-    """El fotograma del video en el segundo t (RGB uint8) o None."""
+    """El fotograma del video en el segundo t (RGB uint8) o None. v6.14: los últimos se guardan (la cámara, la altura de los captions, los emojis… piden
+    los mismos y cada uno costaba abrir el video y descodificar desde su fotograma clave: ~1 s en un webm)."""
+    try:
+        s = os.stat(str(video))
+        clave = (str(video), s.st_size, s.st_mtime_ns, int(round(float(t) * 25.0)))
+    except (OSError, TypeError, ValueError):
+        return _fotograma(video, t)
+    with _VISTOS_LOCK:
+        if clave in _VISTOS:
+            _VISTOS.move_to_end(clave)
+            return _VISTOS[clave].copy()
+    img = _fotograma(video, t)
+    if img is not None:
+        with _VISTOS_LOCK:
+            _VISTOS[clave] = img.copy()
+            while len(_VISTOS) > 1 and sum(x.nbytes for x in _VISTOS.values()) > _VISTOS_BYTES:
+                _VISTOS.popitem(last=False)
+    return img
+
+
+def _fotograma(video, t):
     import av
     try:
         with av.open(str(video)) as c:
@@ -295,6 +335,35 @@ def _cuerpo_de(c, lista, tope):
     return None
 
 
+def _silueta(a, c, k, caja):
+    """v6.14: la forma de esa persona (la mancha `c` de la rejilla de `k` píxeles, con el borde de la IA `a`), al doble de detalle y recortada a su `caja`
+    (fracciones de la imagen), comprimida para la caché: unos cientos de letras. Con ella se sabe qué parte de un caption le quedaría detrás."""
+    import base64
+    import zlib
+    k2 = max(1, k // 2)
+    fina = a[::k2, ::k2] > 0.5
+    cerca = np.kron(_dilatar(c), np.ones((k // k2, k // k2), bool))[:fina.shape[0], :fina.shape[1]]
+    fina = fina[:cerca.shape[0], :cerca.shape[1]] & cerca
+    h, w = fina.shape
+    x0, y0, x1, y1 = int(caja[0] * w), int(caja[1] * h), int(round(caja[2] * w)), int(round(caja[3] * h))
+    trozo = fina[y0:max(y0 + 1, y1), x0:max(x0 + 1, x1)]
+    return {'forma': [int(n) for n in trozo.shape], 'bits': base64.b85encode(zlib.compress(np.packbits(trozo).tobytes(), 9)).decode('ascii')}
+
+
+def silueta(p):
+    """La silueta de una persona de `personas()` (_silueta) como matriz de sí/no, o None (una detección anterior a la 6.14)."""
+    import base64
+    import zlib
+    s = (p or {}).get('silueta')
+    if not s:
+        return None
+    try:
+        h, w = s['forma']
+        return np.unpackbits(np.frombuffer(zlib.decompress(base64.b85decode(s['bits'])), np.uint8), count=h * w).reshape(h, w).astype(bool)
+    except Exception:
+        return None
+
+
 def personas(video, t, max_personas=4):
     """Las personas del fotograma t: caja, área y tres puntos (cara y hombros) en fracciones del cuadro (origen arriba)."""
     img = fotograma(video, t)
@@ -383,6 +452,7 @@ def personas_de_imagen(img, max_personas=4):
                     puntos.append((round(float(p[0] + 0.5) / gw, 5), round(float(p[1] + 0.5) / gh, 5)))
         if puntos:
             salida.append({'bbox': (round(float(x0) / gw, 4), round(float(y0) / gh, 4), round(float(x1 + 1) / gw, 4), round(float(y1 + 1) / gh, 4)),
+                           'silueta': _silueta(a, c, k, (float(x0) / gw, float(y0) / gh, float(x1 + 1) / gw, float(y1 + 1) / gh)),
                            'area': round(float(c.sum()) / (gh * gw), 4), 'puntos': puntos,
                            'cabeza': {'alto': round(float(cab_alto), 4), 'ancho': round(float(frente) / gw, 4)},
                            'cara': [round(float(x), 4) for x in cara[:5]] if cara else None,
@@ -657,6 +727,10 @@ def _podar_mascaras():
     try:
         import time as _t
         limite = _t.time() - DIAS_MASCARAS * 86400
+        for d in (MASCARAS / 'siluetas').glob('*'):
+            if d.is_dir() and d.stat().st_mtime < limite:
+                import shutil
+                shutil.rmtree(d, ignore_errors=True)
         for f in MASCARAS.glob('*.mov'):
             if f.stat().st_mtime < limite:
                 f.unlink(missing_ok=True)
@@ -703,12 +777,125 @@ def lado_recorte(ancho_tl, alto_tl):
         return 1920
 
 
-def mascara_guardada(video, t0, t1, corte=1.0, al_progreso=None, lado_max=1920):
+SILUETA_ALTO = 720                       # v6.14: la silueta compartida (solo para saber qué tapa la persona): a este alto, en gris
+_SILUETA_LOCK = threading.Lock()
+
+
+def siluetas(video, t0, t1, al_progreso=None):
+    """v6.14: (fps, [silueta uint8 alto × ancho por fotograma]) de quien sale en el video de t0 a t1 (s del archivo). Se hace por SEGUNDOS enteros del video y cada
+    segundo se guarda con la huella del archivo: varios motions que pasan por detrás en el mismo tramo, otro GO u otro estilo la reutilizan. Antes cada clip
+    recortaba a la persona a calidad de entrega (ProRes, dos pasadas): hasta 6 minutos por motion con el equipo cargado. Lanza si no se puede leer."""
+    import hashlib
+    import av
+    import rotacion_video as RV
+    from PIL import Image
+    p = Path(str(video))
+    st = p.stat()
+    casa = MASCARAS / 'siluetas' / hashlib.sha1(f'{p.resolve()}|{st.st_size}|{st.st_mtime_ns}|{SILUETA_ALTO}|v{VERSION_MATTE}'.encode('utf-8')).hexdigest()[:16]
+    pide = list(range(max(0, int(t0)), max(0, int(np.ceil(t1 - 1e-6))) or 1))
+
+    def leer(s):
+        try:
+            with np.load(casa / f'{s:05d}.npz') as d:
+                return d['a']
+        except Exception:
+            return None
+    with _SILUETA_LOCK:                                            # (dos clips a la vez no recortan el mismo segundo)
+        faltan = [s for s in pide if leer(s) is None]
+        hechos = 0
+        while faltan:
+            ini = fin = faltan.pop(0)
+            while faltan and faltan[0] == fin + 1 and fin - ini < 7:      # (los seguidos, de una sola lectura del video; de 8 en 8 por la memoria)
+                fin = faltan.pop(0)
+            casa.mkdir(parents=True, exist_ok=True)
+            todos = []                                              # [segundo, silueta o None]: uno sí y uno no; el de en medio, la media de sus vecinos
+            with av.open(str(p)) as c:
+                vs = c.streams.video[0]
+                vs.codec_context.thread_type = 'AUTO'
+                tb = float(vs.time_base)
+                c.seek(max(0, int((ini - 0.5) / tb)), stream=vs, backward=True, any_frame=False)
+                for f in RV.fotogramas(c, vs):
+                    t = float(f.pts * tb) if f.pts is not None else 0.0      # (el tiempo del archivo, como fotograma() y recorte_prores)
+                    if t < ini - 1e-3:
+                        continue
+                    if t >= fin + 1 - 1e-3:
+                        break
+                    hechos += 1
+                    if len(todos) % 2:
+                        todos.append([min(fin, int(t + 1e-3)), None])
+                        continue
+                    al = min(f.height, 1280)
+                    chico = f.reformat(width=max(2, round(f.width * al / f.height) // 2 * 2), height=al // 2 * 2, format='rgb24').to_ndarray()
+                    a = _forma_persona(RV.derecho_nd(chico, RV.cuartos(f)))
+                    im = Image.fromarray((np.asarray(a, np.float32).clip(0, 1) * 255).astype(np.uint8))
+                    todos.append([min(fin, int(t + 1e-3)), np.asarray(im.resize((max(2, round(im.width * SILUETA_ALTO / im.height)), SILUETA_ALTO), Image.BILINEAR))])
+                    if al_progreso and hechos % 10 == 0:
+                        al_progreso(min(0.99, hechos / max(1.0, len(pide) * float(vs.average_rate or 30))))
+            por = {}
+            for k, (s, a) in enumerate(todos):
+                if a is None:
+                    antes, luego = todos[k - 1][1], todos[k + 1][1] if k + 1 < len(todos) else todos[k - 1][1]
+                    a = ((antes.astype(np.uint16) + luego) // 2).astype(np.uint8)
+                por.setdefault(s, []).append(a)
+            for s in range(ini, fin + 1):
+                tmp = casa / f'{s:05d}.{os.getpid()}.tmp.npz'
+                np.savez_compressed(tmp, a=np.stack(por[s]) if s in por else np.zeros((0, 2, 2), np.uint8))
+                os.replace(tmp, casa / f'{s:05d}.npz')
+    with av.open(str(p)) as c:
+        fps = float(c.streams.video[0].average_rate or 30)
+    out = []
+    for s in pide:
+        a = leer(s)
+        if a is None or not len(a):
+            continue
+        ritmo = len(a) if s + 1 <= pide[-1] else max(1.0, fps)     # (cada segundo reparte los fotogramas que tenga: ritmo variable del móvil)
+        out += [x for k, x in enumerate(a) if t0 - 0.5 / fps <= s + k / float(ritmo) < t1 + 0.5 / fps]
+    if not out:
+        raise ValueError('no hay fotogramas en ese tramo')
+    return fps, out
+
+
+def _mascara_fina(video, t0, t1, corte, al_progreso, lado_max):
+    """v6.14: el recorte fino guardado con su huella, o None (y mascara_guardada sigue con el de siempre)."""
+    import hashlib
+    try:
+        import recorte_sam as RS
+        p, lado_max = Path(str(video)), int(lado_max or 1920)
+        st = p.stat()
+        huella = hashlib.sha1(f'{p.resolve()}|{st.st_size}|{st.st_mtime_ns}|{float(t0):.3f}|{float(t1):.3f}|{float(corte):.3f}|L{lado_max}'
+                              f'|sam{RS.VERSION}'.encode('utf-8')).hexdigest()[:16]
+        destino = MASCARAS / f'{p.stem[:40]}_{huella}.mov'
+        if destino.is_file() and destino.stat().st_size > 1000:
+            os.utime(destino, None)                                    # (en uso: no se poda)
+            if al_progreso:
+                al_progreso(1.0)
+            return destino
+        if not RS.disponible(esperar_s=90):
+            return None
+        MASCARAS.mkdir(parents=True, exist_ok=True)
+        _podar_mascaras()
+        return RS.recorte(video, t0, t1, destino, al_progreso=al_progreso, lado_max=lado_max, corte=corte)
+    except Exception as e:
+        try:
+            import registro
+            registro.aviso(f'El recorte fino falló ({type(e).__name__}: {str(e)[:160]}); sigo con el recorte de siempre.', 'edición pro')
+        except Exception:
+            pass
+        return None
+
+
+def mascara_guardada(video, t0, t1, corte=1.0, al_progreso=None, lado_max=1920, fino=False):
     """v5.31 (el usuario: «guarda la máscara para que siempre quede ahí y no ponga lento nada»): el recorte de la persona de t0 a t1 en la
     carpeta de las máscaras (MASCARAS, fuera de la caché que se limpia: el proyecto de Resolve sigue apuntando a ella), una sola vez por video,
     tramo y versión: volver a pulsar «Listo» o rehacer GO la reutiliza al momento. Devuelve la ruta o None.
-    v5.82: `lado_max` (lado_recorte del timeline) entra en la huella si no es 1920: las guardadas para un timeline 1080 siguen valiendo ahí."""
+    v5.82: `lado_max` (lado_recorte del timeline) entra en la huella si no es 1920: las guardadas para un timeline 1080 siguen valiendo ahí.
+    v6.14: `fino` = el recorte fino (SAM 2.1, recorte_sam.py), que el usuario elige en el menú; tiene su propia huella. Si no se puede (sin
+    tarjeta, sin el modelo) o falla, el de siempre."""
     import hashlib
+    if fino:
+        hecha = _mascara_fina(video, t0, t1, corte, al_progreso, lado_max)
+        if hecha:
+            return hecha
     p = Path(str(video))
     lado_max = int(lado_max or 1920)
     try:
@@ -776,7 +963,7 @@ def recorte_prores(video, t0, t1, destino, al_progreso=None, lado_max=1920, cort
                                 continue
                             if ts >= t1 or fallo:
                                 break
-                            rgb = RV.derecho_nd(f.to_ndarray(format='rgb24'), k)
+                            rgb = RV.derecho_nd(f.to_ndarray(format='rgb24', **RV.sin_matriz(f)), k)
                             forma = _forma_persona(rgb)
                             luz = _luz(rgb, forma.shape, luma)                 # (v5.58: también aquí, fuera del hilo de la pasada fina)
                             luma = luz[0]

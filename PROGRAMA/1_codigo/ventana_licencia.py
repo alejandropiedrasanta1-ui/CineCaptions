@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QDialog, QFrame, Q
 import licencia
 import prueba_gratis
 import qt_kit as ui
+import vestido
 from i18n import tr
 from qt_kit import QColor, QColorReal
 
@@ -128,8 +129,10 @@ class _BotonActivar(QAbstractButton):
         t = time.monotonic() - self._t0
         r = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
         ruta = QPainterPath()
-        ruta.addRoundedRect(r, 20.0, 20.0)
+        ruta.addRoundedRect(r, *(2 * (vestido.radio(20.0, r.height()),)))
         ok = self.modo == 'ok'
+        if vestido.AP is not None:
+            return self._pintar_vestido(p, r, t)
         if not self.isEnabled() and self.modo == 'normal':
             p.setOpacity(0.45)
         g = QLinearGradient(r.topLeft(), r.topRight())
@@ -187,6 +190,43 @@ class _BotonActivar(QAbstractButton):
         p.setPen(blanco)
         p.drawText(QRectF(x0 + ic + 12.0, r.top(), ancho, r.height()),
                    Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text())
+
+
+    def _pintar_vestido(self, p, r, t):
+        """v6.14: el botón con la apariencia elegida: su acento liso (con canto, si es plana), y la llave que se sacude en vez del brillo que cruzaba."""
+        import piel_ui
+        if not self.isEnabled() and self.modo == 'normal':
+            p.setOpacity(0.45)
+        e = piel_ui.estado(self, nivel=1, tipo='exito' if self.modo == 'ok' else 'primario', activo=True, encima=self._hover > 0.5, pulsado=self.isDown())
+        r = piel_ui.hueco(QRectF(self.rect()), 'boton')
+        pide = vestido.PIEL.boton(p, r, e) or piel_ui.Tinta(vestido.PIEL.texto)
+        tinta = QColorReal(pide.color).name()
+        r = r.translated(pide.dx, pide.dy)
+        f = fuente(17, 'negrita')
+        p.setFont(f)
+        ic = 22.0
+        ancho = ic + 12.0 + QFontMetricsF(f).horizontalAdvance(self.text())
+        x0, cy = r.center().x() - ancho / 2.0, r.center().y()
+        c = QPointF(x0 + ic / 2.0, cy)
+        lapiz = QPen(QColorReal(tinta), 3.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+        p.save()
+        p.translate(c)
+        if self.modo == 'ocupado':
+            p.setPen(lapiz)
+            p.drawArc(QRectF(-9.0, -9.0, 18.0, 18.0), int(-t * 540.0 * 16) % 5760, 110 * 16)
+        elif self.modo == 'ok':
+            p.setPen(lapiz)
+            p.drawPolyline(QPolygonF([QPointF(-8.0, 0.0), QPointF(-2.5, 6.0), QPointF(8.5, -6.5)]))
+        else:
+            u = (t % 3.6) / 0.7
+            if u < 1.0:
+                p.rotate(16.0 * math.sin(u * 12.0) * (1.0 - u))
+            pm = pix_icono('ph.key-bold', tinta, int(ic))
+            if pm is not None:
+                p.drawPixmap(QRectF(-ic / 2.0, -ic / 2.0, ic, ic), pm, QRectF(pm.rect()))
+        p.restore()
+        p.setPen(QColorReal(tinta))
+        p.drawText(QRectF(x0 + ic + 12.0, r.top(), ancho, r.height()), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text())
 
 
 class _CapaConfeti(QWidget):
@@ -428,8 +468,8 @@ class VentanaLicencia(QDialog):
                         rnd.random() * 6.28, ('#00C8FF', '#FFD36E', '#B388FF', '#FFFFFF')[i % 4]) for i in range(26)]
         from version import APP_VERSION
         self.version = APP_VERSION
-        self.beneficios = (tr('Subtítulos virales con un clic (GO)'), tr('IA local: voz, palabras clave y emojis'),
-                           tr('Directo a tu timeline de Resolve'))
+        self.beneficios = (tr('GO en un clic'), tr('IA local'),
+                           tr('Directo a Resolve'))
         self.setStyleSheet(ui.traducir_hoja(self.QSS))
         self._construir()
         self.b_x = _BotonCerrar(self)
@@ -458,8 +498,10 @@ class VentanaLicencia(QDialog):
             return l
         self._etiqueta = etiqueta
         self.lbl_tit = etiqueta(tr('Activa tu licencia'), 30, C['texto'], 'extra')
-        self.lbl_sub = etiqueta(tr('Pega la clave que te llegó por correo al comprar. Se activa en esta computadora '
-                                   'en segundos.'), 14, C['suave'], envolver=True)
+        if vestido.PIEL is not None:                             # (v6.14, «Escenario»: el título, gigante; hasta donde quepa en una línea)
+            px = next((t for t in range(46, 30, -1) if QFontMetricsF(fuente(t, 'extra')).horizontalAdvance(self.lbl_tit.text()) <= 372), 30)
+            self.lbl_tit.setFont(fuente(px, 'extra'))
+        self.lbl_sub = etiqueta(tr('Pega la clave que llegó a tu correo.'), 14, C['suave'], envolver=True)
         v.addWidget(self.lbl_tit)
         v.addSpacing(6)
         v.addWidget(self.lbl_sub)
@@ -535,18 +577,15 @@ class VentanaLicencia(QDialog):
         # v6.13 (pedido: «da 3 días de prueba y luego pídeles la licencia o que lo compren»): solo si esta computadora no la ha usado
         self.b_prueba = QPushButton('  ' + tr('Probar {n} días gratis', n=prueba_gratis.DIAS))
         self.b_prueba.setObjectName('btnPrueba')
-        ic = ui.icono_linea('ph.gift-bold', '#24D18F')
-        if ic is not None:
-            self.b_prueba.setIcon(ic)
-            self.b_prueba.setIconSize(QSize(17, 17))
+        import opciones_ui
+        opciones_ui.en_boton(self.b_prueba, 'regalo', 26)               # v6.14: la tapa salta (motions_opciones)
         self.b_prueba.setCursor(Qt.CursorShape.PointingHandCursor)
         self.b_prueba.setVisible(prueba_gratis.disponible())
         v.addWidget(self.b_prueba)
         v.addSpacing(10)
         v.addWidget(self.fila_compra)
         v.addSpacing(6)
-        self.nota_compra = etiqueta(tr('Tu clave de licencia (CC-…) aparece al pagar en cinecaptions.shop y te llega '
-                                        'por correo.'), 12, C['tenue'], envolver=True)
+        self.nota_compra = etiqueta(tr('Al pagar en cinecaptions.shop te llega por correo.'), 12, C['tenue'], envolver=True)
         v.addWidget(self.nota_compra)
         v.addSpacing(12)
         pie = QHBoxLayout()
@@ -560,12 +599,7 @@ class VentanaLicencia(QDialog):
         pie.addWidget(self.lbl_id)
         self.b_copiar = QPushButton()
         self.b_copiar.setObjectName('btnIcono')
-        ic = ui.icono_linea('ph.copy-bold', '#B7C4DA', '#FFFFFF')
-        if ic is not None:
-            self.b_copiar.setIcon(ic)
-            self.b_copiar.setIconSize(QSize(14, 14))
-        else:
-            self.b_copiar.setText('⧉')
+        opciones_ui.en_boton(self.b_copiar, 'copiar', 20)
         self.b_copiar.setCursor(Qt.CursorShape.PointingHandCursor)
         self.b_copiar.setToolTip(tr('Copiar el ID de esta computadora (para soporte)'))
         pie.addWidget(self.b_copiar)
@@ -671,7 +705,13 @@ class VentanaLicencia(QDialog):
         g = QLinearGradient(r.topLeft(), r.bottomRight())
         g.setColorAt(0.0, col('#0D1627'))
         g.setColorAt(1.0, col('#070B13'))
-        p.fillPath(carta, QBrush(g))
+        if vestido.PIEL is None:
+            p.fillPath(carta, QBrush(g))
+        else:                                                   # (v6.14: la ventana es la pieza `dialogo` de la piel; el héroe, dentro)
+            import piel_ui
+            vestido.PIEL.dialogo(p, r, piel_ui.Estado(t=t, nivel=1))
+            carta = QPainterPath()
+            carta.addRoundedRect(r.adjusted(5, 5, -5, -7), *(2 * (max(4.0, min(radio, vestido.PIEL.RADIO)),)))
         hr = self._rect_heroe(r)
         p.save()
         p.setClipPath(carta)
@@ -689,7 +729,8 @@ class VentanaLicencia(QDialog):
             borde = col(C['ok'], 0.55 + 0.35 * math.exp(-(time.monotonic() - self._t_estado) * 1.5))
         p.setPen(QPen(borde, 1.2))
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawPath(carta)
+        if vestido.PIEL is None or self.estado == 'ok':
+            p.drawPath(carta)
 
     def _pintar_heroe(self, p, hr, t):
         g = QLinearGradient(hr.topLeft(), hr.bottomRight())
@@ -698,9 +739,12 @@ class VentanaLicencia(QDialog):
         g.setColorAt(1.0, col('#1C1442'))
         p.fillRect(hr, QBrush(g))
         mov = t if self.animado else 0.0
+        if vestido.AP is not None:                              # v6.14: el héroe es el fondo de la apariencia, con sus piezas flotando
+            import fondos_apariencia
+            fondos_apariencia.en_caja(p, hr, mov, self.devicePixelRatioF())
         for i, (fx, fy, rad, color, vel) in enumerate(((0.25, 0.22, 0.75, '#4589FF', 0.21),
                                                        (0.85, 0.78, 0.80, '#B388FF', 0.17),
-                                                       (0.60, 0.45, 0.55, '#00C8FF', 0.13))):
+                                                       (0.60, 0.45, 0.55, '#00C8FF', 0.13)) if vestido.AP is None else ()):
             cx = hr.left() + hr.width() * (fx + 0.12 * math.sin(mov * vel * 2.0 + i))
             cy = hr.top() + hr.height() * (fy + 0.08 * math.cos(mov * vel * 1.6 + i * 2.0))
             rg = QRadialGradient(QPointF(cx, cy), hr.width() * rad)
@@ -708,7 +752,7 @@ class VentanaLicencia(QDialog):
             rg.setColorAt(1.0, col(color, 0.0))
             p.fillRect(hr, QBrush(rg))
         p.setPen(Qt.PenStyle.NoPen)
-        for fx, fy, rad, vel, fase, color in self._luces:     # luces que suben
+        for fx, fy, rad, vel, fase, color in self._luces if vestido.AP is None else ():     # luces que suben
             k = (fy + mov * vel) % 1.0
             x = hr.left() + hr.width() * fx + 10.0 * math.sin(mov * 0.8 + fase)
             y = hr.bottom() + 20.0 - k * (hr.height() + 40.0)
@@ -724,26 +768,27 @@ class VentanaLicencia(QDialog):
         a1, a2 = fm.horizontalAdvance('Cine'), fm.horizontalAdvance('Captions')
         x0 = hr.center().x() - (a1 + a2) / 2.0
         caja = QRectF(x0, ey + 86.0, a1 + a2 + 4.0, 40.0)
-        p.setPen(col(C['texto']))
+        tinta = (lambda c, a=1.0: col(c, a)) if vestido.AP is None else (lambda c, a=1.0: QColorReal(vestido.AP.sobre_fondo))
+        p.setPen(tinta(C['texto']))
         p.drawText(caja, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, 'Cine')
-        p.setPen(col(C['acento']))
+        p.setPen(tinta(C['acento']))
         p.drawText(caja.adjusted(a1, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, 'Captions')
         centro = Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter
-        p.setPen(col(C['cian'], 0.85))
+        p.setPen(tinta(C['cian'], 0.85))
         p.setFont(fuente(11, 'negrita', 3.0))
         p.drawText(QRectF(hr.left(), ey + 126.0, hr.width(), 20.0), centro, tr('LICENCIA') + '  ·  v%s' % self.version)
         y = hr.bottom() - 40.0 - 34.0 * (len(self.beneficios) - 1)
         for texto in self.beneficios:
             x = hr.left() + (38.0 if hr.width() >= 300 else 24.0)
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(col(C['cian'], 0.18))
+            p.setBrush(col(C['cian'], 0.18) if vestido.AP is None else vestido.col(vestido.AP.sobre_fondo, 44))
             p.drawEllipse(QPointF(x + 10.0, y), 10.0, 10.0)
-            pen = QPen(col(C['cian']), 2.0)
+            pen = QPen(tinta(C['cian']), 2.0)
             pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
             p.setPen(pen)
             p.drawPolyline(QPolygonF([QPointF(x + 5.5, y + 0.5), QPointF(x + 9.0, y + 4.0), QPointF(x + 15.0, y - 3.5)]))
-            p.setPen(col(C['texto'], 0.86))
+            p.setPen(tinta(C['texto'], 0.86))
             ancho = hr.right() - (x + 30.0) - 14.0
             for px in (13, 12, 11):                     # textos largos (alemán...): un poco más chica antes de cortar
                 fb = fuente(px, 'medio')
@@ -782,7 +827,7 @@ class VentanaLicencia(QDialog):
             p.drawPolyline(QPolygonF(dibujo))
 
     def _pintar_llave(self, p, lado):
-        pm = pix_icono('ph.key-fill', '#FFD36E', int(lado))
+        pm = pix_icono('ph.key-fill', '#FFD36E' if vestido.AP is None else vestido.AP.acento2, int(lado))
         if pm is not None:
             p.drawPixmap(QRectF(-lado / 2.0, -lado / 2.0, lado, lado), pm, QRectF(pm.rect()))
             return
@@ -812,7 +857,11 @@ class VentanaLicencia(QDialog):
         halo.setColorAt(1.0, h1)
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QBrush(halo))
-        p.drawEllipse(QPointF(x, y), R * 2.3, R * 2.3)
+        if vestido.PLANO:                                       # (v6.14: el círculo con su canto duro, sin resplandor)
+            p.setBrush(QColorReal(0, 0, 0, 46))
+            p.drawEllipse(QPointF(x, y + 7.0), R, R)
+        else:
+            p.drawEllipse(QPointF(x, y), R * 2.3, R * 2.3)
         p.setBrush(col('#060C18', 0.92))
         p.setPen(QPen(col_fijo('#FFFFFF', 0.10), 1.0))
         p.drawEllipse(QPointF(x, y), R, R)
@@ -903,11 +952,18 @@ class VentanaLicencia(QDialog):
         self.ocupado(False)
         self.estado, self._t_estado = 'error', time.monotonic()
         self.mensaje(texto, tipo)
+        if vestido.PIEL is not None:                             # v6.14: la miniescena de la piel, sobre la llave
+            import vida_ui
+            vida_ui.aviso(self, 'sin_conexion' if tipo == 'aviso' else 'no_valido', donde=self._centro_llave())
         if tipo == 'error':
             self._t_sacudida = time.monotonic()
             self._campo_estado('error')
         self.txt.setFocus()
         self.txt.selectAll()
+
+    def _centro_llave(self):
+        hr = self._rect_heroe()
+        return QPointF(hr.center().x(), hr.top() + 158.0)
 
     def celebrar(self, datos=None, confeti=True):
         self.estado, self._t_estado = 'ok', time.monotonic()
@@ -971,8 +1027,7 @@ class VentanaLicencia(QDialog):
         self.modo_activa = False
         self.estado, self._t_estado = 'normal', time.monotonic()
         self.lbl_tit.setText(tr('Activa tu licencia'))
-        self.lbl_sub.setText(tr('Pega la clave que te llegó por correo al comprar. Se activa en esta computadora '
-                                'en segundos.'))
+        self.lbl_sub.setText(tr('Pega la clave que llegó a tu correo.'))
         self.txt.setEnabled(True)
         self.txt.clear()
         self._campo_estado('')
@@ -1009,6 +1064,12 @@ class VentanaLicencia(QDialog):
         r = self._rect_carta()
         hr = self._rect_heroe(r)
         c = self.boton.mapTo(self, self.boton.rect().center())
+        import momentos
+        if vestido.PIEL is not None:
+            import vida_ui
+            vida_ui.aviso(self, 'activada', donde=self._centro_llave())
+        if momentos.logrado(self):                              # (v6.14: la celebración de la apariencia, en vez del confeti)
+            return
         self.capa.setGeometry(self.rect())
         self.capa.lanzar(c.x(), c.y(), 120, -160.0, -20.0)
         ex, ey = hr.center().x(), hr.top() + 158.0

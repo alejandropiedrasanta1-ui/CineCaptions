@@ -27,9 +27,12 @@ Python con dependencias: `6_compilacion/venv315/Scripts/python.exe`. Con `QT_QPA
 
 **Estilos (v6.10):** grupo «Estilos» de `simular_equipos`: habla rápida (los Estilos 3, 4, 5, 7, 8 y 9: ningún bloque más de 0,4 s tarde ni después del video) y la línea larguísima del Estilo 2 dentro del cuadro (tinta medida con `render_temas.capas_de_cue`). Salieron de un banco de casos difíciles pasado a los 9 estilos sin Resolve (`mezcla_planificador.planificar(palabras, ['tN'])` + `render_temas.capas_de_cue` para la tinta: palabras larguísimas, alemán, números, habla rápida con tiempos proporcionales a las letras, pausas, una palabra, mayúsculas y signos, japonés, ruso, tiempos rotos, tokens vacíos, emojis): ninguno fallaba, perdía palabras ni rompía con tiempos raros; los retrasos y desbordes que encontró están arreglados (temas `tema3-linea`, `tema5-tipo`, `guion-planificador`).
 
+**Auditoría de los 9 estilos (v6.14):** seis casos en «Estilos» y uno en «Premiere» (~3 s): habla a 7 palabras por segundo, Ñ y tildes del 5, tamaño en horizontal, letra suplente en ruso, pastilla del 2, los 9 estilos en cuadrado, 4:5 y 16:9 con las funciones de verdad de la app, y la serif del 5 en Premiere. Los siete fallan con el código de la 6.13.
+
 ## herramientas-dev — Arneses de prueba con Resolve real y de estilos
 
 Viven en `1_codigo/herramientas_dev/` (FUERA de la huella del instalador y del .exe) y calculan sus rutas desde `__file__`. Todos usan el Resolve real del usuario: pedir permiso antes si lo está usando (ver memoria `resolve-uso-paralelo-no-go-real`).
+- `vigilar_memoria.py --hay 12 --durante 60 --hasta 07:30 -- $PY prueba.py`: para CUALQUIER prueba que cargue modelos con más trabajos en marcha. Espera a que haya memoria comprometible estable, lanza la orden y la cierra (con sus hijos) si el equipo baja de 3 GB. Códigos: 75 no hubo sitio, 76 cerrada. Sin orden, dice cuánta hay.
 - `probar_cuelgue_resolve.py <video> <pack> <armar|colocar|efectos>`: suspende Resolve (NtSuspendProcess) en mitad de un GO real (armar / captions / efectos) y comprueba que el programa lo nota, lo cierra a la fuerza, lo reabre y termina.
 - `probar_previo_resolve.py <video> <pack>`: Resolve suspendido ANTES de pulsar GO → `colocacion.preparar_resolve_para_go` lo reinicia.
 - `probar_ciclos_go.py <video> <pack> <K>`: K GO seguidos (cuelgues intermitentes y tiempos). `probar_emojis_temas.py <video> <vertical:1|0> <pack>…`: GO solo con emojis + render + hoja de fotogramas (posición/animación).

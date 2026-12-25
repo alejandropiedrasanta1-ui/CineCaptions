@@ -36,6 +36,7 @@ import threading
 import traceback
 from pathlib import Path
 
+import movimiento as mov
 from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPointF, QRect, QRectF,
                             QSize, QSizeF, Qt, QThread, QTimer, QVariantAnimation, Signal, Slot)
 from PySide6.QtGui import (QBrush, QFont, QFontDatabase, QFontMetricsF,
@@ -52,6 +53,7 @@ import shiboken6
 
 from i18n import tr
 import brillo_ui as _brillo
+import vestido as _vest                 # v6.14: la apariencia que viste el programa (_vest.AP; None con las tres de siempre: nada cambia)
 
 # ---------------------------------------------------------------------------
 # Colores (los de siempre + los de la propuesta)
@@ -97,9 +99,11 @@ def tc(c):
 
 def traducir_hoja(texto):
     """Una hoja de estilo (o cualquier texto) con sus colores en el tema."""
-    if _TRADUCTOR is None or not texto:
+    if _TRADUCTOR is None or not texto or (_vest.AP is not None and '#25D366' in texto):      # (el botón de WhatsApp es de WhatsApp)
         return texto
     import re
+    if _vest.AP is not None and 'rgba(' in texto:
+        texto = re.sub(r'rgba\((\d+), ?(\d+), ?(\d+)', lambda m: 'rgba(%d,%d,%d' % _vest.numero(tuple(int(x) for x in m.groups())), texto)
     return re.sub(r'#[0-9A-Fa-f]{6}\b', lambda m: tc(m.group(0)), texto)
 
 
@@ -118,7 +122,24 @@ class QColor(QColorReal):
                 # constructor de copia): se copian sus componentes
                 super().__init__(a.red(), a.green(), a.blue(), a.alpha())
                 return
+        elif _vest.AP is not None and len(args) >= 3:
+            args = _vest.numero(args)
         super().__init__(*args)
+
+
+if _vest.AP is not None:
+    import piel_ui as _piel
+
+
+def vestir(c):
+    """v6.14: un color fijo de la interfaz ('#RRGGBB', o (r, g, b[, a])) que con las tres apariencias de siempre se pinta TAL CUAL (nunca siguió al tema) y con
+    una que viste va a su familia. Devuelve un QColorReal."""
+    if isinstance(c, str):
+        return QColorReal(tc(c) if _vest.AP is not None else c)
+    r, g, b = c[:3]
+    if _vest.AP is not None:
+        r, g, b, _ = QColorReal(tc('#%02X%02X%02X' % (r, g, b))).getRgb()
+    return QColorReal(r, g, b, c[3] if len(c) > 3 else 255)
 
 
 def _color(c):
@@ -128,6 +149,8 @@ def _color(c):
         try:
             n = int(c[4:])
             v = round(n * 255 / 100)
+            if _vest.AP is not None and n >= 45:                  # (v6.14: un gris de letra, como los textos apagados de la apariencia)
+                return tc('#8D9BB5')
             return '#%02X%02X%02X' % (v, v, v)
         except ValueError:
             return TEXT_COLOR
@@ -203,6 +226,7 @@ def fuente(tam=13, negrita=False, italica=False, subrayada=False, familia=None, 
     escala sola con el monitor). peso: 'medio' | 'negrita' | 'extra'."""
     if peso is None and negrita:
         peso = 'negrita'
+    titulo = _vest.letra(tam, peso) if _vest.AP is not None and familia is None else None      # (v6.14: la letra de los títulos de la apariencia)
     if familia is None:
         if peso == 'extra' or (peso == 'negrita' and tam >= 24):
             familia = _FAMILIAS['titulo'] or _FAMILIAS['negrita'] or familia_ui()
@@ -211,7 +235,7 @@ def fuente(tam=13, negrita=False, italica=False, subrayada=False, familia=None, 
         else:
             familia = familia_ui()
     f = QFont(familia)
-    f.setFamilies([familia] + _respaldo_cjk())
+    f.setFamilies(([titulo[0]] if titulo else []) + [familia] + _respaldo_cjk())
     f.setPixelSize(max(6, int(round(tam))))
     if peso == 'medio':
         f.setWeight(QFont.Weight.Medium)
@@ -219,6 +243,9 @@ def fuente(tam=13, negrita=False, italica=False, subrayada=False, familia=None, 
         f.setWeight(QFont.Weight.Bold)
     elif peso == 'extra':
         f.setWeight(QFont.Weight.ExtraBold)
+    if titulo:
+        f.setWeight(QFont.Weight(titulo[1]))
+        f.setWordSpacing(tam * _vest.AIRE)                     # (Clash trae el espacio muy estrecho: «Ir a Inicio» se leía junto)
     f.setItalic(bool(italica))
     f.setUnderline(bool(subrayada))
     f.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
@@ -724,6 +751,11 @@ def texto_acento():
     return _texto_sobre(ACCENT)
 
 
+def texto_sobre(color):
+    """v6.14: la tinta que se lee encima de un relleno de ese color (ya en el tema)."""
+    return _texto_sobre(color)
+
+
 def _texto_sobre(color):
     """El texto sobre un relleno de ese color (de la casa, ya en el tema): oscuro si es claro, blanco si no."""
     try:
@@ -734,7 +766,7 @@ def _texto_sobre(color):
 
 
 def hoja_de_estilo():
-    hoja = traducir_hoja(_HOJA).replace('TEXTO_ACENTO', texto_acento())
+    hoja = _vest.hoja(traducir_hoja(_HOJA)).replace('TEXTO_ACENTO', texto_acento())
     for clave, ruta in _imagenes_estilo().items():
         hoja = hoja.replace(f'url({clave})', f'url("{ruta}")')
     return hoja
@@ -821,7 +853,7 @@ def barra_oscura(ventana):
         si = ctypes.c_int(1)
         if dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(si), 4) != 0:
             dwm.DwmSetWindowAttribute(hwnd, 19, ctypes.byref(si), 4)
-        fondo = QColor(BG_COLOR)
+        fondo = QColor(BG_COLOR) if _vest.AP is None else QColorReal(_vest.fondo_ventana())      # (v6.14: el mismo oscuro que pinta la ventana debajo)
         titulo = ctypes.c_int(fondo.red() | (fondo.green() << 8) | (fondo.blue() << 16))
         dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(titulo), 4)
         borde = QColor(BORDER_COLOR)
@@ -844,6 +876,9 @@ def repulir(widget):
 
 def copiar_al_portapapeles(texto):
     QGuiApplication.clipboard().setText(str(texto))
+    if _vest.PIEL is not None:                               # v6.14: se ve que quedó copiado (la miniescena de la piel)
+        import vida_ui
+        vida_ui.aviso(QApplication.activeWindow(), 'copiado')
 
 
 def ventana_activa():
@@ -913,6 +948,16 @@ class Etiqueta(QLabel):
             self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 
     def poner_color(self, color):
+        if _vest.AP is not None:                             # (v6.14: según lo que tenga debajo: la página, la tarjeta de la piel o una ficha de color)
+            self._pedido = color
+            modo = getattr(self, '_modo', '')
+            if modo and str(color).startswith('#'):
+                q = _vest.en_modo(color, modo)
+                self._color = q.name()
+                pal = self.palette()
+                pal.setColor(QPalette.ColorRole.WindowText, q)
+                self.setPalette(pal)
+                return
         color = _color(color)
         if color == self._color:
             return
@@ -929,6 +974,32 @@ class Etiqueta(QLabel):
 
     def cget(self, clave):
         return self.text() if clave == 'text' else self._color
+
+    if _vest.AP is not None:
+        def mirar_suelo(self):
+            """El color de la letra, según lo que tenga ahora debajo."""
+            modo = _vest.modo_letra(self)
+            if modo != getattr(self, '_modo', ''):
+                self._modo, self._color = modo, None
+                self.poner_color(self._pedido)
+
+        def showEvent(self, e):
+            self.mirar_suelo()
+            super().showEvent(e)
+
+
+class Cifra(Etiqueta):
+    """v6.14: una etiqueta que es un número: con una apariencia, al cambiar se relevan sus cifras (vida_ui.Cifras). Con las tres de siempre, una Etiqueta."""
+    if _vest.PIEL is not None:
+        def paintEvent(self, _e):
+            if getattr(self, '_cifras', None) is None:
+                import vida_ui
+                self._cifras = vida_ui.Cifras(self)
+            p = QPainter(self)
+            p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing)
+            c = self.palette().color(QPalette.ColorRole.WindowText)
+            self._cifras.pintar(p, self.contentsRect(), self.text(), self.font(), c, int(self.alignment()))
+            p.end()
 
 
 class Elidida(Etiqueta):
@@ -1031,11 +1102,16 @@ class Boton(QPushButton):
         if tooltip:
             self.setToolTip(tooltip)
         self._comando = comando
-        self._esc = Resorte(1.0, 620.0, 19.0)        # pulsar = encoge a 0,97 y vuelve con un rebote pequeño (resorte seco)
+        if _vest.AP is not None and _vest.letra(20, 'negrita') and tipo in ('primario', 'exito', 'cancelar_go', 'peligro_fuerte') and tam >= 13:
+            self.setFont(fuente(tam, familia=_vest.letra(20, 'negrita')[0], peso='negrita'))
+        self._esc = Resorte(1.0, 700.0, 38.0)        # pulsar = encoge a 0,97 y vuelve (v6.13: sin rebote, como todo lo que no cae)
         self._pintando_esc = False
         self.clicked.connect(self._pulsado)
 
     def _pulsado(self):
+        if _vest.PIEL is not None and self.property('tipo') in ('primario', 'exito'):       # v6.14: el botón principal estalla (la pieza `golpe` de la piel)
+            import momentos
+            momentos.golpe(self, tam=min(150, 60 + self.width() * 0.35))
         if self._comando:
             self._comando()
 
@@ -1046,6 +1122,8 @@ class Boton(QPushButton):
 
     def paintEvent(self, e):
         s = self._esc.x
+        if _vest.AP is not None and not self.styleSheet():
+            return _piel.boton(self)
         if self._pintando_esc or abs(s - 1.0) < 0.003:
             return super().paintEvent(e)
         # mientras el resorte se mueve, el boton se dibuja en una imagen y se pinta escalado desde su centro
@@ -1230,6 +1308,8 @@ class Tarjeta(QFrame):
     def paintEvent(self, e):
         if not self._vidrio:
             return super().paintEvent(e)
+        if _vest.AP is not None:
+            return _piel.tarjeta(self)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
@@ -1354,10 +1434,15 @@ class Separador(QFrame):
     def __init__(self, padre=None, vertical=False):
         super().__init__(padre)
         self.setObjectName('separador')
+        self._de_pie = bool(vertical)
         if vertical:
-            self.setFixedWidth(1)
+            self.setFixedWidth(1 if _vest.AP is None else 3)
         else:
-            self.setFixedHeight(1)
+            self.setFixedHeight(1 if _vest.AP is None else 3)
+
+    if _vest.AP is not None:
+        def paintEvent(self, _e):
+            _piel.separador(self, self._de_pie)
 
 
 class Entrada(QLineEdit):
@@ -1378,6 +1463,15 @@ class Entrada(QLineEdit):
             self.setText(str(var.get() or ''))
             self.textEdited.connect(lambda t: var.set(t))
             var.observar(self._desde_var, self)
+        if _vest.PIEL is not None:
+            import vida_ui
+            vida_ui.teclea(self)
+
+    if _vest.AP is not None:
+        def paintEvent(self, e):
+            if self.property('piel') is None:                   # (si lo viste el Pintor, el fondo ya está puesto)
+                _piel.campo(self)
+            super().paintEvent(e)
 
     def _desde_var(self):
         v = str(self._var.get() or '')
@@ -1418,7 +1512,7 @@ class _DelegadoPildora(QStyledItemDelegate):
     def paint(self, p, option, index):
         if self._es_separador(index):
             p.save()
-            p.setPen(QPen(QColorReal('#1E2A42'), 1))
+            p.setPen(QPen(vestir('#1E2A42'), 1))
             y = option.rect.center().y()
             p.drawLine(option.rect.left() + 14, y, option.rect.right() - 14, y)
             p.restore()
@@ -1429,12 +1523,20 @@ class _DelegadoPildora(QStyledItemDelegate):
         sobre = bool(option.state & QStyle.StateFlag.State_MouseOver)
         marcada = bool(option.state & QStyle.StateFlag.State_Selected)
         actual = (index.row() == self._combo.currentIndex()) if self._combo is not None else marcada
+        if _vest.AP is not None:
+            tinta = _piel.PIEL.opcion(p, r, _piel.Estado(encima=1.0 if sobre or marcada else 0.0, elegido=1.0 if actual else 0.0, t=_piel.ahora(), semilla=index.row(), nivel=2))
+            p.setFont(option.font)
+            p.setPen(QColorReal(tinta.color))
+            etiqueta = QFontMetricsF(option.font).elidedText(str(index.data(Qt.ItemDataRole.DisplayRole) or ''), Qt.TextElideMode.ElideRight, r.width() - 32)
+            p.drawText(r.adjusted(16, tinta.dy, -16, tinta.dy), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), etiqueta)
+            p.restore()
+            return
         if actual:
-            fondo, borde, texto = QColorReal(ACCENT), QColorReal(ACCENT), QColorReal('#FFFFFF')
+            fondo, borde, texto = QColorReal(ACCENT), QColorReal(ACCENT), QColorReal('#FFFFFF' if _vest.AP is None else _vest.AP.sobre_acento)
         elif sobre or marcada:
-            fondo, borde, texto = QColorReal('#13203A'), QColorReal('#2C4068'), QColorReal('#FFFFFF')
+            fondo, borde, texto = vestir('#13203A'), vestir('#2C4068'), QColorReal('#FFFFFF')
         else:
-            fondo, borde, texto = QColorReal(0, 0, 0, 0), QColorReal(BORDER_COLOR), QColorReal('#E0EBFB')
+            fondo, borde, texto = QColorReal(0, 0, 0, 0), QColorReal(BORDER_COLOR), vestir('#E0EBFB')
         p.setPen(QPen(borde, 1.0))
         p.setBrush(fondo)
         radio = r.height() / 2.0
@@ -1445,7 +1547,7 @@ class _DelegadoPildora(QStyledItemDelegate):
         p.drawText(QRectF(r.left() + 20, r.top(), r.width() - 54, r.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), etiqueta)
         if actual:
             cx, cy = r.right() - 24, r.center().y()
-            p.setPen(QPen(QColorReal('#FFFFFF'), 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            p.setPen(QPen(texto, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             p.drawLine(QPointF(cx - 5, cy), QPointF(cx - 1.5, cy + 4))
             p.drawLine(QPointF(cx - 1.5, cy + 4), QPointF(cx + 5, cy - 4))
         p.restore()
@@ -1480,6 +1582,8 @@ class Combo(QComboBox):
             _cont = self.view().window()
             if _cont is not None and _cont is not self.window():
                 _panel_translucido(_cont)
+                if _vest.AP is not None:
+                    _piel.vestir(_cont, 'tarjeta')
         except Exception:
             pass
         self._var = var
@@ -1489,6 +1593,10 @@ class Combo(QComboBox):
         self.activated.connect(self._elegido)
         if var is not None:
             var.observar(self._desde_var, self)
+
+    if _vest.AP is not None:
+        def paintEvent(self, _e):
+            _piel.desplegable(self)
 
     def wheelEvent(self, e):
         # La rueda sobre un desplegable cerrado NO cambia el valor (se
@@ -1665,7 +1773,29 @@ class Casilla(QCheckBox):
         if var is not None:
             self.setChecked(bool(var.get()))
             var.observar(self._desde_var, self)
+        self._res = Resorte(1.0 if self.isChecked() else 0.0, *(_vest.PIEL.FISICA.get('casilla', (520.0, 27.0)) if _vest.PIEL is not None else (520.0, 27.0)))                  # v6.14: el cuadro se llena, se pasa un poco y el check se dibuja
+        self.toggled.connect(self._llenar)
         self.clicked.connect(self._clic)
+
+    def _llenar(self, marcado):
+        self._res.objetivo = 1.0 if marcado else 0.0
+        if marcado and _vest.PIEL is not None and self.isVisible():                       # v6.14: al marcarla salta algo de su material
+            import vida_ui
+            vida_ui.chispa(self, QPointF(12.0, self.height() / 2.0), 17)
+        motor_resortes.pedir(self)
+
+    def paso_resorte(self, dt):
+        sigue = self._res.paso(dt)
+        self.update()
+        return sigue
+
+    if _vest.AP is not None:
+        def paintEvent(self, _e):
+            _piel.marca(self)
+    else:
+        def paintEvent(self, _e):
+            import opciones_ui
+            opciones_ui.pintar_casilla(self, self._res)
 
     def _clic(self, marcado):
         if self._var is not None:
@@ -1679,6 +1809,7 @@ class Casilla(QCheckBox):
             self.blockSignals(True)
             self.setChecked(v)
             self.blockSignals(False)
+            self._llenar(v)
 
     def get(self):
         return self.isChecked()
@@ -1698,7 +1829,7 @@ class Interruptor(QAbstractButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._color = _color(color)
         self._pos = 0.0
-        self._res = Resorte(0.0, 520.0, 24.0)          # v5.5: la bolita viaja con un resorte (rebota un poco al llegar)
+        self._res = Resorte(0.0, *(_vest.PIEL.FISICA.get('interruptor', (560.0, 42.0)) if _vest.PIEL is not None else (560.0, 42.0)))          # v5.5: la bolita viaja con un resorte (v6.13: se estira al correr y encaja sin rebotar)
         self._var = var
         self._comando = comando
         if var is not None:
@@ -1748,6 +1879,8 @@ class Interruptor(QAbstractButton):
         return QSize(int(ancho) + 2, max(24, int(fm.height()) + 4))
 
     def paintEvent(self, _e):
+        if _vest.AP is not None:
+            return _piel.interruptor(self, max(0.0, min(1.0, self._pos)), self.text())
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         h = self.height()
@@ -1763,14 +1896,15 @@ class Interruptor(QAbstractButton):
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(color)
         p.drawRoundedRect(pista, 11, 11)
-        bola = QRectF(pista.left() + 3 + t * (pista.width() - 22), pista.top() + 3, 16, 16)
+        estira = max(min(7.0, abs(self._res.v) * 0.62), 3.5 if self.isDown() else 0.0)     # (v6.14: apretada, ya se ensancha) v6.13: corriendo se alarga hacia donde va y al encajar vuelve a ser redonda
+        bola = QRectF(pista.left() + 3 + t * (pista.width() - 22) - estira * t, pista.top() + 3 + estira * 0.12, 16 + estira, 16 - estira * 0.24)
         if self.isEnabled():                          # la bolita apoyada: una sombra corta y suave debajo
             for crece, baja, alfa in ((1.2, 1.4, 26), (0.4, 0.8, 42)):
                 p.setBrush(QColor(0, 0, 0, alfa))
-                p.drawEllipse(bola.adjusted(-crece, -crece + baja, crece, crece + baja))
+                p.drawRoundedRect(bola.adjusted(-crece, -crece + baja, crece, crece + baja), 8 + crece, 8 + crece)
         # (v5.63: con un acento claro la pista encendida es blanca: la bolita se oscurece al encender)
         p.setBrush(mezclar(texto_acento(), '#FFFFFF', t) if self.isEnabled() else QColor('#5A6B87'))
-        p.drawEllipse(bola)
+        p.drawRoundedRect(bola, bola.height() / 2.0, bola.height() / 2.0)
         if self.text():
             p.setPen(QColor(self._color if self.isEnabled() else '#5A6B87'))
             p.setFont(self.font())
@@ -1797,6 +1931,10 @@ class Radio(QRadioButton):
             self.setChecked(var.get() == valor)
             var.observar(self._desde_var, self)
         self.clicked.connect(self._clic)
+
+    if _vest.AP is not None:
+        def paintEvent(self, _e):
+            _piel.marca(self, redonda=True)
 
     def nextCheckState(self):
         self.setChecked(True)
@@ -1831,7 +1969,7 @@ class Segmentado(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMouseTracking(True)
         self._pos = float(max(0, self._indice()))
-        self._res = Resorte(self._pos, 360.0, 25.0)           # v5.5: resorte (k=360, c=25): llega rapido y rebota apenas
+        self._res = Resorte(self._pos, 400.0, 36.0)           # v5.5: resorte (v6.13: llega rápido y sin rebotar)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         if var is not None:
             var.observar(self._desde_var, self)
@@ -1960,6 +2098,8 @@ class Segmentado(QWidget):
     def paintEvent(self, _e):
         if not self._valores:
             return
+        if _vest.AP is not None:
+            return _piel.selector(self, self._valores, self._rect, self._rect_pos(self._pos), self._indice(), self._hover if self.isEnabled() else -1)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
@@ -1968,7 +2108,8 @@ class Segmentado(QWidget):
         p.drawRoundedRect(r, 10, 10)
         en = self.isEnabled()
         if self._indice() >= 0:
-            sel = self._rect_pos(self._pos)
+            import opciones_ui
+            sel = opciones_ui.estirada(self._rect_pos(self._pos), self._res.v * 1.5)      # v6.14: se estira al correr y encaja
             p.setPen(Qt.PenStyle.NoPen)
             if en:
                 # el resplandor de la pastilla elegida (dos capas translucidas)
@@ -1994,7 +2135,40 @@ class Segmentado(QWidget):
         p.end()
 
 
-class Deslizador(QSlider):
+class _ConTirador:
+    """v6.14: la física de los deslizadores: el tirador crece al señalarlo, se hunde al cogerlo y se estira hacia donde corre (opciones_ui.pintar_deslizador)."""
+
+    def _anima(self, meta):
+        self._res.objetivo = meta
+        motor_resortes.pedir(self)
+
+    def paso_resorte(self, dt):
+        self._corre *= max(0.0, 1.0 - dt * 14.0)
+        sigue = self._res.paso(dt) or abs(self._corre) > 0.3
+        self.update()
+        return sigue
+
+    def enterEvent(self, e):
+        self._anima(1.0)
+        super().enterEvent(e)
+
+    def leaveEvent(self, e):
+        self._anima(0.0)
+        super().leaveEvent(e)
+
+    def sliderChange(self, cambio):
+        super().sliderChange(cambio)
+        if cambio == QAbstractSlider.SliderChange.SliderValueChange and hasattr(self, '_corre') and self.isVisible():
+            antes, self._ultimo_v = getattr(self, '_ultimo_v', self.value()), self.value()
+            self._corre = max(-9.0, min(9.0, self._corre + (self.value() - antes) * self.width() / max(1.0, float(self.maximum() - self.minimum())) * 0.6))
+            motor_resortes.pedir(self)
+
+    def paintEvent(self, _e):
+        import opciones_ui
+        opciones_ui.pintar_deslizador(self, self._res, self.isSliderDown())
+
+
+class Deslizador(_ConTirador, QSlider):
     """El CTkSlider: valor real entre 'desde' y 'hasta' en 'pasos' pasos;
     set() no dispara el comando (igual que en ctk)."""
     def __init__(self, desde=0.0, hasta=1.0, pasos=100, comando=None, inicial=None, padre=None):
@@ -2008,6 +2182,7 @@ class Deslizador(QSlider):
         self.setFixedHeight(24)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._comando = comando
+        self._res, self._corre = Resorte(0.0, 420.0, 30.0), 0.0
         if inicial is not None:
             self.set(inicial)
         self.valueChanged.connect(self._cambio)
@@ -2036,7 +2211,11 @@ class Deslizador(QSlider):
             self._comando(self.get())
 
 
-class DeslizadorValores(QSlider):
+if _vest.AP is not None:
+    Deslizador.paintEvent = lambda s, _e: _piel.deslizador(s)
+
+
+class DeslizadorValores(_ConTirador, QSlider):
     """Un deslizador sobre una lista FIJA de valores (los mismos del
     desplegable de la v4: «Aparecer antes» 0, 1, 2… 30). La Var guarda el
     valor como texto, igual que el CTkOptionMenu de antes."""
@@ -2050,6 +2229,7 @@ class DeslizadorValores(QSlider):
         self.setPageStep(1)
         self.setFixedHeight(24)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._res, self._corre = Resorte(0.0, 420.0, 30.0), 0.0
         self._desde_var()
         self.valueChanged.connect(self._cambio)
         var.observar(self._desde_var, self)
@@ -2078,6 +2258,10 @@ class DeslizadorValores(QSlider):
     def configure(self, state=None, **_):
         if state is not None:
             self.setEnabled(state != 'disabled')
+
+
+if _vest.AP is not None:
+    DeslizadorValores.paintEvent = lambda s, _e: _piel.deslizador(s)
 
 
 class BarraProgreso(QWidget):
@@ -2159,6 +2343,8 @@ class BarraProgreso(QWidget):
         self.update()
 
     def paintEvent(self, _e):
+        if _vest.AP is not None:
+            return _piel.barra(self, QRectF(2, 7, self.width() - 4, max(6, self._alto_barra)), self._visto, self._modo == 'indeterminate')
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(0, 7, self.width(), self._alto_barra)
@@ -2250,6 +2436,9 @@ class Desplazable(QScrollArea):
         self.setWidget(self.interior)
         self.viewport().setAutoFillBackground(False)
         self.interior.setAutoFillBackground(False)
+        if _vest.PIEL is not None:                       # v6.14: al tirar de más, el borde responde
+            import vida_ui
+            vida_ui.con_tope(self)
         self.rueda_a = None       # opcional: función(evento) -> bool; si la pantalla quiere la rueda para otra cosa (el slider de Proyecto), la toma ella
 
     def agregar(self, w, estirar=0, alineacion=None):
@@ -2354,6 +2543,25 @@ class Menu(QMenu):
         self.setProperty('pildora', True)              # v5.4.21: opciones en píldoras (ver la hoja de estilos)
         _panel_translucido(self)
 
+    if _vest.AP is not None:
+        def paintEvent(self, _e):
+            _piel.menu(self)
+
+        def showEvent(self, e):
+            """v6.14: se abre a la manera de su piel."""
+            self._abierto_en = _piel.ahora()
+            if not mov.quieto():
+                self._abre = QTimer(self)
+                self._abre.setTimerType(Qt.TimerType.PreciseTimer)
+                self._abre.timeout.connect(self._abriendose)
+                self._abre.start(14)
+            super().showEvent(e)
+
+        def _abriendose(self):
+            if _piel.ahora() - self._abierto_en > _piel.ABRE_MENU + 0.03:
+                self._abre.stop()
+            self.update()
+
     def agregar(self, texto, fn):
         a = self.addAction(str(texto))
         if str(texto).lstrip().startswith('✓'):        # la opción en uso (los llamadores le ponen «✓  » delante): su píldora va rellena de azul
@@ -2399,7 +2607,7 @@ class Chip(QAbstractButton):
         self._hover = False
         self._h = 0.0
         self._a_h = QVariantAnimation(self)
-        self._a_h.setDuration(150)
+        self._a_h.setDuration(mov.ENCIMA)
         self._a_h.valueChanged.connect(self._paso_h)
         self._comando = comando
         self.setFont(fuente(tam, peso='medio'))
@@ -2479,6 +2687,9 @@ class Chip(QAbstractButton):
     def paintEvent(self, _e):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if _vest.AP is not None:
+            p.end()
+            return _piel.ficha(self, self.text(), self._color, self._comando, self._punto, QColor(AMBAR) if self._estrella else None, self._lleno)
         r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
         c = QColor(self._color)
         if not self.isEnabled():
@@ -2537,7 +2748,7 @@ class IconoEstado(QWidget):
         self.setFixedSize(20, 20)
         self._k = 1.0
         self._a_k = QVariantAnimation(self)
-        self._a_k.setDuration(380)
+        self._a_k.setDuration(mov.CAE)
         self._a_k.setStartValue(0.0)
         self._a_k.setEndValue(1.0)
         self._a_k.setEasingCurve(QEasingCurve.Type.OutBack)
@@ -2917,8 +3128,21 @@ class MarcoVista(QWidget):
             cls._MOVIL = (QImage(str(base / 'movil_marco.png')), info, QImage(str(base / 'movil_fondo.jpg')))
         return cls._MOVIL
 
+    _con_marco = False
+
+    def poner_marco_piel(self):
+        """v6.14: con una apariencia, el video va en el marco de su piel (`marco_video`) en vez de dentro de un móvil."""
+        self._con_marco = _vest.PIEL is not None
+        self.update()
+
     def geometria_movil(self):
         """(caja del móvil, su pantalla, radio de la pantalla): el móvil entero cabe en el widget, centrado."""
+        if self._con_marco:
+            r = QRectF(self.rect())
+            h = min(r.height(), r.width() / 0.60)
+            caja = QRectF(r.center().x() - h * 0.30, r.center().y() - h / 2, h * 0.60, h)
+            pant = _piel.recorte(caja).boundingRect()
+            return caja, pant, 0.0
         _marco, info, _fondo = self._recursos_movil()
         r = QRectF(self.rect()).adjusted(18, 8, -18, -46)               # (sitio para la sombra y el resplandor de abajo)
         asp = float(info.get('aspecto') or 0.5)
@@ -3188,7 +3412,10 @@ class MarcoVista(QWidget):
         rad = caja.width() * 0.165
         p.save()
         p.setPen(Qt.PenStyle.NoPen)
-        for i in range(10, 0, -1):
+        if _vest.PLANO:                                                  # (v6.14: el canto duro de la apariencia plana)
+            p.setBrush(QColorReal(0, 0, 0, 56))
+            p.drawRoundedRect(caja.translated(0.0, max(5.0, caja.width() * 0.034)), rad, rad)
+        for i in range(10 if not _vest.PLANO else 0, 0, -1):
             g = i * 1.6
             p.setBrush(QColorReal(0, 0, 0, int(7 + (10 - i) * 1.6)))
             p.drawRoundedRect(caja.adjusted(-g, -g * 0.6 + 4, g, g + 8), rad + g, rad + g)
@@ -3242,6 +3469,8 @@ class MarcoVista(QWidget):
     def _resplandor(self, p, caja):
         """v5.5.10 (pedido: «abajo del mockup un resplandor para decorar»): un halo de color bajo el móvil (y un aura muy suave detrás) que late
         despacio mientras se reproduce."""
+        if _vest.PLANO or (_vest.AP is not None and _vest.AP.fondo_claro):
+            return
         latido = 1.0
         if self._progreso is not None:
             latido = 1.0 + 0.22 * math.sin(time.perf_counter() * 3.2)
@@ -3298,10 +3527,13 @@ class MarcoVista(QWidget):
     def _pintar_movil(self, p):
         marco, _info, _fondo = self._recursos_movil()
         caja, pant, radio = self.geometria_movil()
-        self._resplandor(p, caja)
-        self._sombra_movil(p, caja)
+        if not self._con_marco:
+            self._resplandor(p, caja)
+            self._sombra_movil(p, caja)
         camino = QPainterPath()
         camino.addRoundedRect(pant, radio, radio)
+        if self._con_marco:
+            camino = _piel.recorte(caja)
         p.save()
         p.setClipPath(camino)
         p.fillRect(pant, QColorReal('#05080F'))
@@ -3348,6 +3580,10 @@ class MarcoVista(QWidget):
             p.drawRoundedRect(barra, 0.35 * u, 0.35 * u)
             p.setBrush(QColorReal(255, 255, 255, 230))
             p.drawRoundedRect(QRectF(barra.left(), barra.top(), barra.width() * self._progreso, barra.height()), 0.35 * u, 0.35 * u)
+        if self._con_marco:
+            p.restore()
+            _piel.marco(p, caja, 0.0, 0.0, 1)
+            return
         self._barra_estado(p, pant)
         self._brillo_cristal(p, pant)
         p.restore()
@@ -3590,15 +3826,15 @@ class BotonNav(QAbstractButton):
         self._pop = 0.0                  # pulso del icono al activarse 0..1
         self._barra = 0.0                # barra azul de la izquierda 0..1
         self._a_h = QVariantAnimation(self)
-        self._a_h.setDuration(170)
+        self._a_h.setDuration(mov.ENCIMA)
         self._a_h.valueChanged.connect(self._paso_h)
         self._a_pop = QVariantAnimation(self)
-        self._a_pop.setDuration(560)
+        self._a_pop.setDuration(mov.CAE)
         self._a_pop.setStartValue(0.0)
         self._a_pop.setEndValue(1.0)
         self._a_pop.valueChanged.connect(self._paso_pop)
         self._a_barra = QVariantAnimation(self)
-        self._a_barra.setDuration(260)
+        self._a_barra.setDuration(mov.ENTRA)
         self._a_barra.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._a_barra.valueChanged.connect(self._paso_barra)
         self.toggled.connect(self._al_marcar)
@@ -3807,7 +4043,7 @@ class Pila(QWidget):
 _QTA = {'mod': False}
 
 
-def icono_linea(nombre, color=None, color_activo=None):
+def icono_linea(nombre, color=None, color_activo=None, crudo=False):
     if _QTA['mod'] is False:
         try:
             os.environ.setdefault('QT_API', 'pyside6')
@@ -3829,13 +4065,16 @@ def icono_linea(nombre, color=None, color_activo=None):
     if qta is None:
         return None
     try:
-        c = tc(color or '#C9D6EC')
+        c = tc(color or '#C9D6EC') if not crudo else color                # (crudo: el color que dio la piel, tal cual)
         if not str(nombre).startswith('ph.') and qta._BUNDLED_FONTS != _QTA.get('todas', qta._BUNDLED_FONTS):
             qta._BUNDLED_FONTS = _QTA['todas']                   # otra familia: se cargan todas (una vez)
             qta._resource['iconic'] = None
         if color_activo:
             return qta.icon(nombre, color=c, color_active=tc(color_activo))
-        return qta.icon(nombre, color=c)
+        ic = qta.icon(nombre, color=c)
+        if _vest.AP is not None:
+            _vest.ICONOS_LINEA.add(ic.cacheKey())
+        return ic
     except Exception:
         return None
 
@@ -3888,12 +4127,15 @@ class Dialogo(QDialog):
     def showEvent(self, e):
         if not self._oscura:
             self._oscura = True
+            if _vest.PIEL is not None:
+                _piel.escenario_de(self)                   # v6.14: título gigante y botones sobre el fondo, y una sola hoja en medio
             barra_oscura(self)
             if not self._colocada and self.parentWidget() is not None:
                 self._centrar_en(self.parentWidget().window())
             self.setWindowOpacity(0.0)
             self._fundido = QVariantAnimation(self)
-            self._fundido.setDuration(140)
+            self._fundido.setDuration(mov.CAMBIA)
+            self._fundido.setEasingCurve(mov.curva())
             self._fundido.setStartValue(0.0)
             self._fundido.setEndValue(1.0)
             self._fundido.valueChanged.connect(lambda v: self.setWindowOpacity(float(v)))
@@ -3915,6 +4157,10 @@ class Dialogo(QDialog):
             self.move(x, y)
         except Exception:
             pass
+
+    if _vest.AP is not None:
+        def paintEvent(self, _e):
+            _piel.dialogo(self)
 
     def existe(self):
         return vivo(self)
@@ -3958,6 +4204,13 @@ class _Icono(QWidget):
         p.end()
 
 
+def escena_de(tipo, texto=''):
+    """Qué miniescena (pieles/vida.CLAVES) cuenta un mensaje: por su tipo y, si habla de la conexión, el enchufe suelto."""
+    if tipo in ('error', 'aviso') and any(x in texto.lower() for x in ('internet', 'conexi', 'connection', 'conex', 'connexion', 'verbindung')):
+        return 'sin_conexion'
+    return {'error': 'no_valido', 'aviso': 'aviso', 'pregunta': 'pregunta'}.get(tipo, 'hecho')
+
+
 class _Mensaje(Dialogo):
     def __init__(self, padre, tipo, titulo, texto, botones):
         super().__init__(padre, titulo)
@@ -3968,8 +4221,12 @@ class _Mensaje(Dialogo):
         capa.setContentsMargins(24, 22, 24, 20)
         capa.setSpacing(18)
         arriba, ca = caja_h(espacio=16)
-        ca.addWidget(_Icono(tipo), 0, Qt.AlignmentFlag.AlignTop)
         texto = str(texto or '')
+        if _vest.PIEL is not None:                       # v6.14: en vez del círculo con su signo, la miniescena de la piel
+            import vida_ui
+            ca.addWidget(vida_ui.EscenaViva(escena_de(tipo, texto), 104), 0, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            ca.addWidget(_Icono(tipo), 0, Qt.AlignmentFlag.AlignTop)
         largo = texto.count('\n') > 26 or len(texto) > 1800
         if largo:
             caja = QPlainTextEdit()
@@ -4260,7 +4517,18 @@ def _aplicar_tema_guardado():
     g = globals()
     for nombre in ('ACCENT', 'ACCENT_HOVER', 'ACCENT_CLARO', 'CIAN', 'BG_COLOR', 'LATERAL', 'CARD_COLOR',
                    'CARD_2', 'BORDER_COLOR', 'TEXT_COLOR', 'TEXT_MUTED', 'VERDE'):      # (v5.63: VERDE solo cambia con un acento claro)
-        g[nombre] = _TRADUCTOR(g[nombre])
+        nuevo = _TRADUCTOR(g[nombre])
+        if _vest.AP is not None:
+            _vest.ORIGINAL.setdefault(nuevo.upper(), g[nombre])
+        g[nombre] = nuevo
+    if _vest.AP is not None:
+        g['ACCENT_HOVER'] = _TRADUCTOR('#2A74FF')
+        _hoja_qt = QWidget.setStyleSheet                        # las hojas sueltas de cada widget: con sus colores en el tema y sus formas
+        QWidget.setStyleSheet = lambda w, texto: _hoja_qt(w, _vest.hoja_de_widget(w, traducir_hoja(texto)))
+        _texto_qt = QLabel.setText                              # (el texto con formato lleva sus colores escritos: <span style="color:#…">)
+        QLabel.setText = lambda w, texto: _texto_qt(w, traducir_hoja(texto) if isinstance(texto, str) and 'color:#' in texto else texto)
+        _nombre_qt = QWidget.setObjectName
+        QWidget.setObjectName = lambda w, nombre: (_nombre_qt(w, nombre), _vest.nombrado(w, nombre))[0]
 
 
 _aplicar_tema_guardado()

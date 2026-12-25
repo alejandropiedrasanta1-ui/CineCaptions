@@ -22,8 +22,10 @@ import contextlib
 import os
 import queue
 import sys
+import tempfile
 import threading
 import time
+import zlib
 from collections import deque
 from concurrent.futures.thread import ThreadPoolExecutor      # (Python 3.15: NO desde concurrent.futures, que la da «lazy»: ver CLAUDE.md)
 from fractions import Fraction
@@ -41,6 +43,7 @@ SALIDA_S = 0.05             # el bloque se va casi de golpe (la frase siguiente 
 HALO = (0.14, 0.7)          # radio del halo blanco (× la letra) e intensidad (comparado con TEMA 4.mp4)
 EMOJI_LADO = 150.0          # px del diseño (1080×1920)
 HILOS_COMPONER = 0          # v5.84: hilos que componen fotogramas a la vez en `renderizar` (0 = la mitad de los del equipo, de 1 a 6)
+EN_ESPERA = 700e6              # v6.14: memoria (bytes) de los fotogramas a medio componer en `renderizar`
 EMOJI_HUECO = 24.0
 EMOJI_ENTRADA_S = 0.14
 SR = 48000                  # audio de salida
@@ -159,35 +162,108 @@ def _encajar(hacer, s, dx, dy, ancho, alto, margen=0.03):
     return capas
 
 
-def preparar(cues, ancho, alto, emoji_arriba=True, estilo=None):
+# v6.14: cada palabra dibujada son 16 bytes por píxel (color y alfa en coma flotante): en 4K, ~2 GB por minuto de voz esperando su turno. Al grabar se
+# guardan comprimidas (salen de imágenes de 8 bits: no se pierde nada) y solo las que se ven en cada momento están abiertas. (También premiere_textos.)
+def _guardar(c):
+    a8, rgb8 = np.rint(c['a'][..., 0] * 255.0).astype(np.uint8), np.rint(c['rgb']).astype(np.uint8)
+    if not (np.array_equal(a8.astype(np.float32) / 255.0, c['a'][..., 0]) and np.array_equal(rgb8, c['rgb'])):
+        return c
+    rgb8[a8 == 0] = 0                                          # (donde no pinta nada, el color da igual)
+    c = {k: v for k, v in c.items() if k not in ('a', 'rgb', '_px')}
+    c['guardada'] = (a8.shape, zlib.compress(a8.tobytes(), 1), zlib.compress(rgb8.tobytes(), 1))
+    return c
+
+
+def _abrir(c):
+    if 'guardada' not in c:
+        return c
+    forma, a, rgb = c['guardada']
+    return dict(c, a=np.frombuffer(zlib.decompress(a), np.uint8).reshape(forma + (1,)).astype(np.float32) / 255.0,
+                rgb=np.frombuffer(zlib.decompress(rgb), np.uint8).reshape(forma + (3,)).astype(np.float32))
+
+
+class _Abiertas:
+    """Las capas de `preparar(…, guardadas=True)` mientras se graba: `en(t)` = las que se ven en t, en su orden y ya abiertas (un solo hilo; al irse su
+    momento se sueltan, y los fotogramas que aún se componen conservan las suyas)."""
+
+    def __init__(self, capas):
+        self.capas, self.abiertas = capas, {}
+
+    def en(self, t):
+        ven = [n for n, c in enumerate(self.capas) if c['t0'] <= t < c['t1']]
+        self.abiertas = {n: self.abiertas.get(n) or _abrir(self.capas[n]) for n in ven}
+        return [self.abiertas[n] for n in ven]
+
+
+def preparar(cues, ancho, alto, emoji_arriba=True, estilo=None, guardadas=False, en_el_cuadro=False):
     """Todo lo que se dibuja, ya rasterizado: [{'rgb','a','x','y','t0','t1','entrada'}] (x, y = esquina superior izquierda).
-    estilo (v5.5.8): {'tipo': 'guion'|'kinetic'|'viral', 'pack'}: cualquier tema (render_temas.py); sin él (o con el pack «Tema4»), el Tema 4 de siempre."""
+    estilo (v5.5.8): {'tipo': 'guion'|'kinetic'|'viral', 'pack'}: cualquier tema (render_temas.py); sin él (o con el pack «Tema4»), el Tema 4 de siempre.
+    guardadas (v6.14): comprimidas, para grabar un video entero sin llenar la memoria (se usan con _Abiertas).
+    en_el_cuadro (v6.14): los cues ya están en fracciones de ESTE cuadro (los de un timeline de Resolve): no se encajan otra vez."""
     s, dx, dy = encaje(ancho, alto)
+    if en_el_cuadro:
+        s, dx, dy = ancho / 1080.0, 0.0, 0.0
+        cues = [dict(c, runs=[dict(r, y=r['y'] * alto / (1920.0 * s)) if isinstance(r.get('y'), (int, float)) else r for r in c.get('runs') or []]) for c in cues or []]
+    import fuentes_sistema
+    fuentes_sistema.fijar_alfabeto(' '.join(str(r.get('texto') or '') for c in cues or [] for r in c.get('runs') or []))       # v6.13
     otro_tema = bool(estilo) and not (estilo.get('tipo', 'guion') == 'guion' and estilo.get('pack', 'Tema4') == 'Tema4')
     por_rol = {}
     if not otro_tema and estilo and estilo.get('ajustes'):         # v5.55: la letra y los colores de «Crea tu estilo» en el Tema 4 (render_temas los lee él solo)
         import render_temas as RT
         por_rol = RT.ajustes_por_rol(estilo)
     con_letra = any((v or {}).get('fuente') for v in por_rol.values())
-    lista = list(cues or [])
+    lista = [c.get('_diseno') or c for c in cues or []]        # (el de edicion_pro_fuera, que ya está encajado en el cuadro, lleva el del diseño)
+    perdidas = {}                                              # v6.14: {bloque: [(palabra, error)]} lo que no se pudo dibujar
 
-    def de_un_cue(cue):
-        return _capas_de_cue(cue, s, dx, dy, ancho, alto, emoji_arriba, estilo, otro_tema, por_rol, con_letra)
+    def de_un_cue(n):
+        mias = []
+        capas_ = _capas_de_cue(lista[n], s, dx, dy, ancho, alto, emoji_arriba, estilo, otro_tema, por_rol, con_letra, mias)
+        perdidas.pop(n, None)
+        if mias:
+            perdidas[n] = list(dict.fromkeys(mias))            # (_encajar puede dibujar el bloque dos veces)
+        return [_guardar(c) for c in capas_] if guardadas else capas_
     # v5.84 (el usuario: «usa el máximo en paralelo»): cada bloque se dibuja en un hilo del grupo (Estilo 5: 19,6 s en un hilo, casi todo numpy y
     # filtros de Pillow, que sueltan el GIL; Estilo 7: 9,6 s en el filtro de máximo del contorno). Cada bloque solo lee lo común y devuelve SUS
     # capas; se juntan en el orden de los bloques y se ordenan igual que antes: las mismas capas en el mismo orden.
     hilos = HILOS_COMPONER or max(1, min(6, (os.cpu_count() or 2) // 2))
     if hilos > 1 and len(lista) > 1:
         with ThreadPoolExecutor(max_workers=min(hilos, len(lista)), thread_name_prefix='capas-mp4') as grupo:
-            por_cue = list(grupo.map(de_un_cue, lista))
+            por_cue = list(grupo.map(de_un_cue, range(len(lista))))
     else:
-        por_cue = [de_un_cue(c) for c in lista]
+        por_cue = [de_un_cue(n) for n in range(len(lista))]
+    for n in sorted(perdidas):                                 # otra vez, de uno en uno: una punta de memoria o una letra ocupada se pasan
+        por_cue[n] = de_un_cue(n)
+    if perdidas:
+        _avisar_perdidas(perdidas)
     capas = [c for de_cue in por_cue for c in de_cue]
     capas.sort(key=lambda c: c['t0'])
     return capas
 
 
-def _capas_de_cue(cue, s, dx, dy, ancho, alto, emoji_arriba, estilo, otro_tema, por_rol, con_letra):
+_PERDIDAS_DICHAS = set()                 # (la vista de Creativo dibuja sin parar: cada error, una vez por sesión)
+
+
+def _avisar_perdidas(perdidas):
+    palabras = [p for n in sorted(perdidas) for p, _e in perdidas[n] if p.strip()]
+    error = next(iter(perdidas.values()))[0][1]
+    if error in _PERDIDAS_DICHAS:
+        return
+    _PERDIDAS_DICHAS.add(error)
+    try:
+        import registro
+        registro.aviso(f"Subtítulos: {len(palabras)} palabra(s) no se pudieron dibujar («{'», «'.join(palabras[:4])}»{'…' if len(palabras) > 4 else ''}).",
+                       'subtítulos', detalle=error)
+    except Exception:
+        pass
+
+
+def exigir_letras(capas, cues):
+    """v6.14: con palabras que dibujar y ninguna dibujada, GO se detiene y lo dice (antes: «Listo» con el video sin subtítulos)."""
+    if not capas and any(str(r.get('texto') or '').strip() for c in cues or [] for r in c.get('runs') or []):
+        raise RuntimeError('no pude dibujar los subtítulos (¿falta memoria?): cierra otros programas y pulsa GO otra vez')
+
+
+def _capas_de_cue(cue, s, dx, dy, ancho, alto, emoji_arriba, estilo, otro_tema, por_rol, con_letra, perdidas=None):
     """Las capas de UN bloque (lo que hacía el cuerpo del bucle de `preparar`; v5.84: aparte para dibujar los bloques en paralelo)."""
     capas = []
     if por_rol:
@@ -198,7 +274,7 @@ def _capas_de_cue(cue, s, dx, dy, ancho, alto, emoji_arriba, estilo, otro_tema, 
     lineas = []
     if otro_tema:
         import render_temas
-        capas += _encajar(lambda s_, dx_, dy_, c=cue: render_temas.capas_de_cue(estilo, c, s_, dx_, dy_), s, dx, dy, ancho, alto)
+        capas += _encajar(lambda s_, dx_, dy_, c=cue: render_temas.capas_de_cue(estilo, c, s_, dx_, dy_, perdidas), s, dx, dy, ancho, alto)
     for r in ([] if otro_tema else cue.get('runs') or []):
         texto = str(r.get('texto') or '').strip()
         if not texto:
@@ -344,6 +420,8 @@ def _leer_audio(ruta):
             trozos.append(o.to_ndarray())
         if not trozos:
             return None
+        # (v6.14: a propósito NO se suma el «empieza en» que declara el archivo: en un WebM real decía 0,157 s y era mentira; comprobado con los
+        #  labios en tres «p» —cerrados justo en el silencio de la primera muestra en adelante—. La muestra 0 va con el cuadro 0.)
         return np.concatenate(trozos, axis=1).astype(np.float32)
     except Exception:
         return None
@@ -351,18 +429,20 @@ def _leer_audio(ruta):
         cont.close()
 
 
-def mezclar_audio(video, cues, duracion):
-    """El audio original + los sonidos de cada palabra, (2, N) float32 a 48 kHz, o None si no hay nada que sonar."""
-    base = _leer_audio(video)
+def mezclar_audio(video, cues, duracion, extra=()):
+    """El audio original + los sonidos de cada palabra, (2, N) float32 a 48 kHz, o None si no hay nada que sonar.
+    extra (v6.14): [(t, archivo, dur | None)] los de la Edición PRO (edicion_pro_fuera)."""
+    import voz_limpia
+    base = voz_limpia.para_mp4(video, _leer_audio(video))                      # (v6.14: sin el ruido de fondo, si está encendido y lo hay)
     largo = int(max(duracion, (base.shape[1] / SR) if base is not None else 0.0) * SR) + 1
-    eventos = eventos_sfx(cues)
+    eventos = [(t, r, None) for t, r in eventos_sfx(cues)] + list(extra or [])
     if base is None and not eventos:
         return None
     mezcla = np.zeros((2, largo), dtype=np.float32)
     if base is not None:
         mezcla[:, :min(largo, base.shape[1])] += base[:, :largo]
     cache = {}
-    for t, ruta in eventos:
+    for t, ruta, dura in eventos:
         if not ruta or not Path(ruta).is_file():
             continue
         if ruta not in cache:
@@ -371,17 +451,152 @@ def mezclar_audio(video, cues, duracion):
         i = int(round(t * SR))
         if s is None or i >= largo:
             continue
-        n = min(s.shape[1], largo - i)
+        n = min(s.shape[1], largo - i, int(float(dura) * SR) if dura else largo)
         mezcla[:, i:i + n] += s[:, :n]
+    if eventos:                                  # (sin nada añadido, el audio del video sale como era)
+        return limitar_pico(mezcla)
     pico = float(np.max(np.abs(mezcla))) if mezcla.size else 0.0
-    if pico > 1.0:                               # sin recortes: se baja todo lo justo
-        mezcla /= pico
-    return mezcla
+    return mezcla / pico if pico > 1.0 else mezcla
+
+
+def limitar_pico(mezcla, tope_db=-1.0):
+    """v6.14: la mezcla con su pico verdadero ≤ `tope_db` (dBTP) bajando SOLO los instantes que se pasan (5 ms a cada lado). Antes se bajaba el video entero: un
+    golpe del gancho a tope dejaba la voz más floja todo el rato."""
+    if mezcla is None or not mezcla.size:
+        return mezcla
+    n, tope = 48, 10.0 ** (tope_db / 20.0) * 0.985             # (bloques de 1 ms; un pelín menos: la estimación entre muestras no es exacta)
+    x = np.abs(mezcla).max(axis=0)
+    if float(x.max()) <= tope * 0.8:
+        return mezcla
+    k = np.arange(-8, 8)
+    for fase in (0.25, 0.5, 0.75):                              # el pico entre dos muestras (4× con un sinc enventanado)
+        d = k + 1 - fase
+        h = np.sinc(d) * np.cos(np.pi * d / 18.0) ** 2
+        for canal in mezcla:
+            np.maximum(x, np.abs(np.convolve(canal, h / h.sum(), 'same')), out=x)
+    m = -(-len(x) // n)
+    bloques = np.pad(x, (0, m * n - len(x))).reshape(m, n).max(axis=1)
+    g = np.minimum(1.0, tope / np.maximum(bloques, 1e-9))
+    if float(g.min()) >= 1.0:
+        return mezcla
+    r = 5
+    ancho = np.pad(g, r, mode='edge')
+    minimo = np.min(np.stack([ancho[i:i + m] for i in range(2 * r + 1)]), axis=0)
+    suave = np.convolve(np.pad(minimo, r, mode='edge'), np.ones(2 * r + 1) / (2 * r + 1), 'valid')      # (nunca por encima de lo que pide cada bloque)
+    curva = np.interp(np.arange(len(x)), (np.arange(m) + 0.5) * n, suave)
+    return (mezcla * curva).astype(np.float32)
 
 
 # ------------------------------------------------------------------------------------------------------------------ video
+LADO_LUT = 65
+
+
+def _tabla_hdr(trc):
+    """El .cube (tabla de color 3D) que pasa HLG (trc 18) o PQ (16) en BT.2020 a la imagen normal BT.709: el blanco de referencia (203 nits, BT.2408) y lo
+    que hay por debajo se quedan como están; lo que brilla más (hasta 1000 nits) se recoge sin quemarse ni cambiar de tono."""
+    ruta = Path(tempfile.gettempdir()) / f'cinecaptions_hdr_{trc}_1.cube'
+    if ruta.is_file() and ruta.stat().st_size > 1_000_000:
+        return ruta
+    v = np.linspace(0.0, 1.0, LADO_LUT)
+    if trc == 18:
+        e = np.where(v <= 0.5, v * v / 3.0, (np.exp((v - 0.55991073) / 0.17883277) + 0.28466892) / 12.0)
+        luz = np.stack(np.meshgrid(e, e, e, indexing='ij'), -1)
+        luz = luz * (1000.0 / 203.0) * np.maximum(luz @ np.array([0.2627, 0.6780, 0.0593]), 1e-9)[..., None] ** 0.2
+    else:
+        p = v ** (32.0 / 2523.0)
+        e = (np.maximum(p - 3424 / 4096, 0.0) / (2413 / 128 - 2392 / 128 * p)) ** (16384 / 2610) * (10000.0 / 203.0)
+        luz = np.stack(np.meshgrid(e, e, e, indexing='ij'), -1)
+    luz = np.maximum(luz @ np.array([[1.660491, -0.587641, -0.072850], [-0.124550, 1.132900, -0.008349], [-0.018151, -0.100579, 1.118730]]).T, 0.0)
+    tope, codo = 1000.0 / 203.0, 0.6
+    mayor = luz.max(-1, keepdims=True)
+    d, ancho_d, resto = np.maximum(np.minimum(mayor, tope) - codo, 0.0), tope - codo, 1.0 - codo
+    c = resto * ancho_d / (ancho_d - resto)
+    luz = luz * (np.minimum(mayor, codo) + resto * d * (ancho_d + c) / (ancho_d * (d + c))) / np.maximum(mayor, 1e-9)
+    cubo = np.clip(luz, 0.0, 1.0) ** (1.0 / 2.4)
+    fd, tmp = tempfile.mkstemp(prefix='cinecaptions_hdr_', suffix='.tmp')
+    with os.fdopen(fd, 'w', encoding='ascii') as f:
+        f.write(f'LUT_3D_SIZE {LADO_LUT}\n')
+        np.savetxt(f, cubo.transpose(2, 1, 0, 3).reshape(-1, 3), fmt='%.5f')       # (en un .cube el rojo es el que cambia más rápido)
+    try:
+        os.replace(tmp, ruta)
+    except OSError:                                            # (otro CineCaptions la está leyendo)
+        return tmp
+    return ruta
+
+
+def _redondeo():
+    import av
+    INT = av.video.reformatter.Interpolation
+    return INT.BILINEAR | INT.ACCURATE_RND | INT.FULL_CHR_H_INT
+
+
+class LectorRGB:
+    """v6.14: un fotograma de PyAV → RGB de 8 bits DERECHO (con el giro del celular aplicado). Un video HDR (HLG de iPhone, PQ) se pasa a color normal
+    antes de quedarse en 8 bits: sin eso el MP4 salía apagado y verdoso. Un solo hilo."""
+
+    def __init__(self, vin):
+        self.trc = int(vin.codec_context.color_trc or 2)
+        self.hdr, self.grafo, self.medida = self.trc in (16, 18), None, None
+
+    def _a_sdr(self, fr):
+        import av
+        if self.medida != (fr.width, fr.height):
+            g = av.filter.Graph()
+            ent = g.add_buffer(width=fr.width, height=fr.height, format=av.VideoFormat('gbrp10le'), time_base=fr.time_base or Fraction(1, 1000))
+            lut, sal = g.add('lut3d', file=str(_tabla_hdr(self.trc)), interp='tetrahedral'), g.add('buffersink')
+            ent.link_to(lut)
+            lut.link_to(sal)
+            g.configure()
+            self.grafo, self.medida = g, (fr.width, fr.height)
+        self.grafo.push(fr.reformat(format='gbrp10le'))
+        return self.grafo.pull()
+
+    def __call__(self, fr):
+        rot, img = int(getattr(fr, 'rotation', 0) or 0), fr
+        if self.hdr:
+            try:
+                img = self._a_sdr(fr)
+            except Exception:                                  # (sin el filtro: como antes, y se sabe por qué)
+                self.hdr = False
+                try:
+                    import registro
+                    registro.excepcion(origen='video sin editores · color HDR')
+                except Exception:
+                    pass
+        import rotacion_video as RV
+        de = RV.sin_matriz(fr) if img is fr else {}                                     # (un video HD sin etiqueta de color es BT.709)
+        arr = img.reformat(format='rgb24', interpolation=_redondeo(), **de).to_ndarray()     # (sin redondear bien, cada GO oscurecía la imagen 1 nivel)
+        if rot % 360:
+            arr = np.ascontiguousarray(np.rot90(arr, k=int(round(rot / 90.0)) % 4))
+        return arr
+
+
+class _Video709:
+    """El flujo de video del MP4, con sus fotogramas RGB pasados a yuv420p con la matriz BT.709 y el archivo etiquetado así. Antes se pasaban con la de
+    BT.601 y sin etiqueta: el reproductor los lee como BT.709 y los colores se corrían (un rojo #FF0000 se veía #FF1700; la piel, más rojiza)."""
+
+    def __init__(self, vs):
+        self.vs, self.codec_context = vs, vs.codec_context
+        for clave in ('color_primaries', 'color_trc', 'colorspace', 'color_range'):
+            try:
+                setattr(self.codec_context, clave, 1)          # BT.709, rango limitado
+            except Exception:
+                pass
+
+    @staticmethod
+    def convertir(nf):
+        import av
+        if nf is None or not nf.format.name.startswith('rgb'):
+            return nf
+        CR = av.video.reformatter.ColorRange
+        return nf.reformat(format='yuv420p', dst_colorspace=av.video.reformatter.Colorspace.ITU709, src_color_range=CR.JPEG, dst_color_range=CR.MPEG)
+
+    def encode(self, nf=None):
+        return self.vs.encode(self.convertir(nf))
+
+
 def _abrir_codificador(out, fps, ancho, alto):
-    """El primer H.264 que funcione en este equipo (libx264 viene con PyAV), o MPEG-4."""
+    """El primer H.264 que funcione en este equipo (libx264 viene con PyAV), o MPEG-4. Se le dan fotogramas RGB (_Video709)."""
     import av
     for nombre, opciones in (('libx264', {'crf': '18', 'preset': 'veryfast'}),
                              ('h264_videotoolbox', {}), ('h264_mf', {}), ('mpeg4', {})):
@@ -397,7 +612,7 @@ def _abrir_codificador(out, fps, ancho, alto):
                 vs.codec_context.options = opciones
             else:                                               # v5.82: 14 Mbps a 1080×1920, crece con los píxeles (4K: 56 Mbps; antes 14 fijo)
                 vs.codec_context.bit_rate = int(14_000_000 * max(1.0, (ancho * alto) / float(1080 * 1920)))
-            return vs, nombre
+            return _Video709(vs), nombre
         except Exception:
             continue
     raise RuntimeError('no hay ningún codificador de video H.264 ni MPEG-4 en este equipo')
@@ -441,12 +656,21 @@ def _carpeta_escribible(destino):
         return False
 
 
-def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_arriba=True, estilo=None):
+def _decir_hdr(trc):
+    try:
+        import registro
+        registro.info(f"Video sin editores: tu video es HDR ({'HLG' if trc == 18 else 'PQ'}); el MP4 sale en color normal, que se ve bien en cualquier pantalla.", 'GO · sin Resolve')
+    except Exception:
+        pass
+
+
+def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_arriba=True, estilo=None, pro=None):
     """El MP4 con los subtítulos grabados. `progreso(fraccion, texto)` y `cancelado()` se llaman desde ESTE hilo (correr fuera de la interfaz).
-    estilo: el tema (ver preparar); sin él, Tema 4."""
+    estilo: el tema (ver preparar); sin él, Tema 4. pro (v6.14): la Edición PRO (edicion_pro_fuera.Pro): sus clips, su zoom y sus sonidos."""
     import av
     t_inicio = time.time()
     video = Path(video)
+    capas_pro = None
     destino = Path(salida) if salida else ruta_de_salida(video)
     if not _carpeta_escribible(destino):              # carpeta de solo lectura (un USB protegido, una carpeta del sistema): a Videos/Movies
         destino = ruta_de_salida(carpeta_de_respaldo() / video.name)   # (v6.04: Videos › CineCaptions o, si Windows la protege, Descargas)
@@ -489,9 +713,12 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
             fps = vin.average_rate or vin.guessed_rate or Fraction(30, 1)
             dur = float(vin.duration * tb) if vin.duration else (float(entrada.duration) / 1e6 if entrada.duration else 0.0)
             total_cuadros = int(vin.frames or 0) or max(1, int(dur * float(fps)))
+            derecho = LectorRGB(vin)
+            if derecho.hdr:
+                _decir_hdr(derecho.trc)
 
         avisar(0.0, 'Preparando el sonido…')
-        mezcla = mezclar_audio(video, cues, dur)
+        mezcla = mezclar_audio(video, cues, dur, extra=pro.sonidos if pro else ())
         mirar_cancelar()
 
         out = av.open(str(temporal), 'w', format='mp4', options={'movflags': '+faststart'})
@@ -538,11 +765,7 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
                     yield fondo.copy(), i
                 return
             for fr in entrada.decode(vin):
-                rot = int(getattr(fr, 'rotation', 0) or 0)
-                arr = fr.to_ndarray(format='rgb24')
-                if rot % 360:
-                    arr = np.ascontiguousarray(np.rot90(arr, k=int(round(rot / 90.0)) % 4))
-                yield arr, ((fr.pts - inicio_pts) if fr.pts is not None else None)
+                yield derecho(fr), ((fr.pts - inicio_pts) if fr.pts is not None else None)
 
         def adelantados(maximo):
             """v6.12: los mismos fotogramas en el mismo orden, pero leídos por OTRO hilo que va por delante (hasta `maximo` en espera): decodificar
@@ -580,13 +803,20 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
                 parar.set()
                 hilo.join(timeout=30)
 
-        def hacer_cuadro(arr, pts, i):
+        def hacer_cuadro(arr, pts, i, capas, de_pro=None):
             """Compone los captions sobre un fotograma y lo pasa a VideoFrame (en un hilo del grupo: solo toca SU fotograma; `capas` se lee)."""
             t = float(pts * tb) if pts is not None else i / float(fps)
+            if de_pro is not None:                         # v6.14: las pistas de la PRO, como en Resolve: unas bajo los captions y otras encima
+                arr = capas_pro.base(arr, t)
+                limpio = arr.copy() if any(a.ndim == 2 for a in de_pro[1]) else None       # (la persona «delante» de los captions: ella misma, sin ellos)
+                for a in de_pro[0]:
+                    capas_pro.poner(arr, a)
             componer(arr, capas, t)
+            for a in (de_pro[1] if de_pro is not None else ()):
+                capas_pro.poner(arr, a, limpio)
             nf = av.VideoFrame.from_ndarray(arr, format='rgb24')
             if vs.codec_context.pix_fmt == 'yuv420p':
-                nf = nf.reformat(format='yuv420p')         # v6.12: aquí, en paralelo (encode() lo hacía él, en el hilo que codifica; mismo resultado)
+                nf = vs.convertir(nf)                      # v6.12: aquí, en paralelo (encode() lo hacía él, en el hilo que codifica; mismo resultado)
             if pts is not None:
                 nf.pts = pts
                 nf.time_base = tb
@@ -623,10 +853,19 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
                         vs.codec_context.time_base = tb
                     except Exception:
                         pass
-                    capas = preparar(cues, ancho, alto, emoji_arriba=emoji_arriba, estilo=estilo)
-                pendientes.append(grupo.submit(hacer_cuadro, arr, pts, i_cuadro))
+                    capas = preparar(cues, ancho, alto, emoji_arriba=emoji_arriba, estilo=estilo, guardadas=True)
+                    exigir_letras(capas, cues)
+                    if pro:
+                        import edicion_pro_fuera as FUERA
+                        capas, capas_pro = FUERA.ajustar(capas, pro), FUERA.Capas(pro, ancho, alto)
+                    capas = _Abiertas(capas)
+                    # v6.14: cuántos fotogramas a la vez: a 1080 los de siempre; en 4K (y con clips de la PRO encima) los que caben en EN_ESPERA
+                    a_la_vez = max(2, min(2 * hilos, int(EN_ESPERA / (ancho * alto * (4.5 + 4.0 * (capas_pro.a_la_vez if capas_pro else 0))))))
+                t = float(pts * tb) if pts is not None else i_cuadro / float(fps)
+                pendientes.append(grupo.submit(hacer_cuadro, arr, pts, i_cuadro, capas.en(t), capas_pro.en(t) if capas_pro is not None else None))
+                del arr
                 i_cuadro += 1
-                while pendientes and (len(pendientes) >= 2 * hilos or pendientes[0].done()):
+                while pendientes and (len(pendientes) >= a_la_vez or pendientes[0].done()):
                     codificar(*pendientes.popleft().result())
             while pendientes:
                 mirar_cancelar()
@@ -649,6 +888,8 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
     except Cancelado:
         return {'ok': False, 'cancelado': True, 'ruta': None}
     finally:
+        if capas_pro is not None:
+            capas_pro.cerrar()
         for c in (out, entrada):
             try:
                 if c is not None:
@@ -773,6 +1014,7 @@ def planos_yuva10(arr):
 def _cuadro_yuva10(planos, ancho, alto):
     import av
     nf = av.VideoFrame(ancho, alto, 'yuva444p10le')
+    nf.colorspace, nf.color_range = 1, 1                  # v6.14: ProRes guarda la matriz de CADA cuadro: sin decir BT.709, al leer el clip para el MP4 se tomaba por BT.601 (hasta 23 niveles de error)
     for plano, datos in zip(nf.planes, planos):
         paso = plano.line_size // 2
         if paso == ancho:
@@ -794,8 +1036,9 @@ def _abrir_codificador_alfa(out, fps, ancho, alto):
         vs.codec_context.pix_fmt = 'yuva444p10le'
         vs.codec_context.options = {'profile': '4444', 'vendor': 'apl0'}
         cc = vs.codec_context
-        cc.thread_count = 0
-        cc.thread_type = 'AUTO'                          # medido: 48 → 24 ms por fotograma 1080×1920
+        # medido: 48 → 24 ms por fotograma 1080×1920. v6.14: en 4K cada hilo guarda un fotograma de 66 MB (28 hilos: 5 GB): 6 como mucho
+        cc.thread_count = 0 if ancho * alto < 4e6 else min(6, os.cpu_count() or 2)
+        cc.thread_type = 'AUTO'
         for clave in ('color_primaries', 'color_trc', 'colorspace', 'color_range'):
             try:
                 setattr(cc, clave, 1)                    # BT.709, rango limitado: lo que Premiere da por hecho en un ProRes
@@ -835,7 +1078,9 @@ def renderizar_capa(video, cues, salida=None, progreso=None, cancelado=None, emo
     out = None
     try:
         avisar(0.0, 'Dibujando los subtítulos…')
-        capas = preparar(cues, ancho, alto, emoji_arriba=emoji_arriba, estilo=estilo)
+        capas = preparar(cues, ancho, alto, emoji_arriba=emoji_arriba, estilo=estilo, guardadas=True)
+        exigir_letras(capas, cues)
+        capas = _Abiertas(capas)
         out = av.open(str(temporal), 'w', format='mov')
         vs, codec, formato = _abrir_codificador_alfa(out, fps, ancho, alto)
         fondo = fondo_solo_audio(ancho, alto) if m['solo_audio'] else None
@@ -846,7 +1091,7 @@ def renderizar_capa(video, cues, salida=None, progreso=None, cancelado=None, emo
             if cancelado and cancelado():
                 raise Cancelado()
             t = i * float(tb)
-            vis = _visibles(capas, t)
+            vis = _visibles(capas.en(t), t)
             firma = tuple((id(c), round(k, 3), cy) for c, k, cy in vis)
             if firma != firma_previa:                   # entre una entrada y la siguiente el fotograma no cambia: no se recompone
                 firma_previa = firma

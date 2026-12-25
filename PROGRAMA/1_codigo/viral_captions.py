@@ -105,6 +105,17 @@ def cap_de_size(clave, size, ancho_tl=1080):
     return size * K_PX * ancho_tl / 1080.0 * CAP[par[0]]
 
 
+HORIZONTAL_ESCALA = 2.4        # v6.13: = render_sin_resolve.HORIZONTAL_ESCALA: lo que se agranda en horizontal un diseño pensado para 9:16
+
+
+def ancho_de_diseno(ancho_tl, alto_tl):
+    """v6.13: el ancho (px) del vertical 9:16 equivalente a este cuadro, con el que los Estilos 4, 5, 8 y 9 calculan su letra: el MISMO encaje que el
+    MP4 (render_sin_resolve.encaje). Antes era alto × 9/16 también en horizontal: el Estilo 8 salía a 22 px en un 1920×1080 (en el MP4, 54)."""
+    if alto_tl >= ancho_tl * 0.95:
+        return float(ancho_tl)
+    return min(float(ancho_tl), alto_tl * 9.0 / 16.0 * HORIZONTAL_ESCALA)
+
+
 def lado_de_referencia(ancho_tl, alto_tl):
     """Los px a los que se refieren las alturas de mayúsculas (fracciones): el lado corto × 16/9 = el alto de un vertical (1920 a 1080 de ancho) o el ancho de un horizontal 1080p. Así el texto
     mide lo mismo en píxeles en vertical y en horizontal (47 px de mayúsculas de la palabra fina a 1080 px de lado corto) y escala con la resolución."""

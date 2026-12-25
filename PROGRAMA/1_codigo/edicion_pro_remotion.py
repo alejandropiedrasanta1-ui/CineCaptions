@@ -24,7 +24,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from pathlib import Path
 
@@ -48,9 +47,10 @@ def bundle() -> Path:
 def opciones_proceso():
     """v5.5.8: Remotion (node + varias pestañas de Chrome + ffmpeg) corre con prioridad BAJA: con todos los núcleos ocupados, la interfaz
     (Inicio y sus animaciones) se trababa mientras GO animaba. Los procesos hijos heredan la prioridad; sin competencia, va igual de rápido."""
+    # v6.14: si ya se quedó mudo una vez, con prioridad normal: con el equipo al 100 % por otros programas, la baja no llegaba a tener turno
     if sys.platform == 'win32':
-        return {'creationflags': getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0)}
-    return {'preexec_fn': lambda: os.nice(5)}
+        return {'creationflags': getattr(subprocess, 'CREATE_NO_WINDOW', 0) | (0 if SIN_GPU['si'] else getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0))}
+    return {} if SIN_GPU['si'] else {'preexec_fn': lambda: os.nice(5)}
 
 
 def _node():
@@ -131,7 +131,7 @@ def _huella_bundle():
     viejos de la caché (el aro suelto del Tema 1 seguía en los .mov ya hechos). Una vez por proceso."""
     if 'h' not in _HUELLA_BUNDLE:
         try:
-            _HUELLA_BUNDLE['h'] = hashlib.sha1((Path(bundle()) / 'bundle.js').read_bytes()).hexdigest()[:8]
+            _HUELLA_BUNDLE['h'] = hashlib.sha1((Path(bundle()) / 'bundle.js').read_bytes() + _render_mjs().read_bytes()).hexdigest()[:8]     # (v6.14: y de cómo se graban)
         except Exception:
             _HUELLA_BUNDLE['h'] = ''
     return _HUELLA_BUNDLE['h']
@@ -146,6 +146,14 @@ def salida_para(ident, props, carpeta) -> Path:
 def _parcial(salida) -> Path:
     s = Path(salida)
     return s.with_name(s.stem + '.parcial' + s.suffix)
+
+
+SIN_GPU = {'si': False}         # v6.14: Chrome se colgó con la tarjeta gráfica en esta sesión: lo que falte, y lo siguiente, sin ella (más lento, pero sale)
+
+
+def entorno():
+    """El entorno de Node: sin GPU si ya se colgó con ella (la tarjeta ocupada por otro programa: Resolve, la IA de voz…)."""
+    return dict(os.environ, CC_REMOTION_GL='no') if SIN_GPU['si'] and not os.environ.get('CC_REMOTION_GL') else None
 
 
 def renderizar(trabajos, al_estado=None, timeout=900):
@@ -176,18 +184,20 @@ def renderizar(trabajos, al_estado=None, timeout=900):
     try:
         mjs = _render_mjs()
         p = subprocess.Popen([_node(), str(mjs), ruta], cwd=str(mjs.parent), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                             encoding='utf-8', errors='replace', **opciones_proceso())
+                             encoding='utf-8', errors='replace', env=entorno(), **opciones_proceso())
         procesos_hijos.atar(p)                       # v6.12: cerrar el programa cierra también Node y sus Chrome
-        tope = threading.Timer(max(float(timeout), 45.0 * len(pendientes)), procesos_hijos.matar, args=(p,))
-        tope.daemon = True
-        tope.start()
-        n, t_aviso = 0, time.time()
+        import edicion_pro_tiras
+        v = edicion_pro_tiras.vigia(p, max(float(timeout), 45.0 * len(pendientes)))
+        n, t_aviso, errores = 0, time.time(), []
         try:
             for linea in p.stdout:
+                v['t'] = time.monotonic()
                 try:
                     r = json.loads(linea)
                 except ValueError:
                     continue
+                if r.get('error'):
+                    errores.append(str(r['error']))
                 if r.get('hecho'):
                     final = finales.get(str(Path(r['hecho'])))
                     if final:
@@ -205,9 +215,15 @@ def renderizar(trabajos, al_estado=None, timeout=900):
                     t_aviso = time.time()
             p.wait(timeout=30)
         finally:
-            tope.cancel()
             if p.poll() is None:
                 procesos_hijos.matar(p)
+        faltan = sum(1 for t in pendientes if not hechos.get(str(t['salida'])))
+        if faltan and v['mudo'] and not SIN_GPU['si']:
+            SIN_GPU['si'] = True                    # (con la tarjeta no contestó: otra vuelta sin ella, solo con lo que falta)
+            edicion_pro_tiras._avisar(f"Remotion {v['motivo']} con la tarjeta gráfica; {faltan} animaciones se hacen sin ella (más despacio).")
+            return renderizar(trabajos, al_estado, timeout)
+        if faltan:                                   # v6.14: que un motion no salga deja de ser un fallo mudo
+            edicion_pro_tiras._avisar(f"Remotion: {faltan} de {len(pendientes)} animaciones no salieron: {', '.join(sorted({str(t['id']) for t in pendientes if not hechos.get(str(t['salida']))}))} ({v['motivo'] or (errores[-1][:200] if errores else 'sin mensaje')}); el resto de la edición sigue.")
     except (OSError, subprocess.SubprocessError):
         pass
     finally:

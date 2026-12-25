@@ -14,9 +14,13 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
 import estilos_pro as EST
+import movimiento as mov
 import qt_kit as ui
 from i18n import tr
 from qt_kit import Boton, Entrada, Etiqueta, Interruptor, StringVar, Tarjeta, caja_h
+import vestido
+if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
+    QColor = ui.QColor
 
 TEXT_MUTED = ui.TEXT_MUTED
 VERDE = ui.VERDE
@@ -120,7 +124,7 @@ class SliderCartas(QWidget):
         self._barra.valueChanged.connect(self._flechas)
         self._barra.rangeChanged.connect(self._flechas)
         self._anim = QPropertyAnimation(self._barra, b'value', self)
-        self._anim.setDuration(380)
+        self._anim.setDuration(mov.ENTRA)
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._izq, self._der = _Flecha(-1, self), _Flecha(1, self)
         self._izq.clic.connect(lambda: self.mover(-1))
@@ -227,10 +231,20 @@ class ChipColor(QWidget):
         r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
         p.setBrush(QColor(255, 255, 255, 14 if (self.activo or self._hover) else 8))
         p.setPen(QPen(QColor(ui.tc(VERDE)) if self.activo else QColor(255, 255, 255, 18), 1.4 if self.activo else 1.0))
-        p.drawRoundedRect(r, 12, 12)
+        if vestido.PIEL is not None:                     # (v6.14: la fila la dibuja la piel de la apariencia)
+            import piel_ui
+            e = piel_ui.estado(self, encima=self._hover, elegido=self.activo)
+            piel_ui.superficie(p, self.rect(), self, encima=e.encima, elegido=e.elegido)
+        else:
+            p.drawRoundedRect(r, 12, 12)
         cy = self.height() / 2
-        if getattr(self, 'color', '') and icono is None:
-            p.setBrush(QColor(self.color[:7]))
+        dibujo = getattr(self, 'dibujo', None)
+        if dibujo:                                       # v6.14: lo que cambia en el video, y ya en el color elegido
+            import motions_opciones as mo
+            import opciones_ui
+            opciones_ui.pintar_en(p, self, dibujo, QRectF(7, cy - 17, 34, 34), mo.de_ese_color(mo.paleta(), self.color[:7]))
+        elif getattr(self, 'color', '') and icono is None:
+            p.setBrush(ui.QColorReal(self.color[:7]))
             p.setPen(QPen(QColor(255, 255, 255, 90), 1))
             p.drawEllipse(QRectF(15, cy - 9, 18, 18))
         elif icono is not None and not icono.isNull():
@@ -242,11 +256,22 @@ class ChipColor(QWidget):
         from PySide6.QtGui import QFontMetricsF
         p.setFont(ui.fuente(13.5))
         p.setPen(QColor(ui.tc('#D5DEEB')))
-        p.drawText(QRectF(46, 0, self.width() * 0.5, self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self.etiqueta)
+        # v6.13: el nombre manda; el valor ocupa lo que quede («Automático» no se escribe si no cabe entero: el círculo punteado ya lo dice)
+        nombre_w = min(QFontMetricsF(p.font()).horizontalAdvance(self.etiqueta), self.width() - 86.0)
+        p.drawText(QRectF(46, 0, nombre_w + 2, self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self.etiqueta)
         p.setFont(ui.fuente(13.5, peso='negrita'))
-        p.setPen(QColor('#FFFFFF'))
-        ancho = self.width() * 0.5 - 40
+        auto = self._valor() == tr('Automático')
+        p.setPen(QColor(ui.tc('#8592AA') if auto else '#FFFFFF'))
+        ancho = max(0.0, self.width() - 40 - 46 - nombre_w - 12)
         valor = QFontMetricsF(p.font()).elidedText(self._valor(), Qt.TextElideMode.ElideRight, ancho)
+        if auto and valor != self._valor():
+            valor = ''
+        if dibujo and self.color:                        # (el color, a la vista; no su código)
+            valor = ''
+            p.setBrush(ui.QColorReal(self.color[:7]))
+            p.setPen(QPen(QColor(255, 255, 255, 90), 1))
+            p.drawEllipse(QRectF(self.width() - 58, cy - 9, 18, 18))
+            p.setPen(Qt.PenStyle.NoPen)
         p.drawText(QRectF(self.width() - 40 - ancho, 0, ancho, self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight), valor)
         p.setPen(QPen(QColor('#7F8CA4'), 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
         p.setBrush(Qt.BrushStyle.NoBrush)
@@ -299,10 +324,14 @@ class ChipColor(QWidget):
         # (v5.63: el fondo y el borde del chip con el traductor del tema, ui.tc: neutros en Negro profundo; el color elegido, tal cual)
         p.setBrush(QColor(ui.tc('#16233D' if (self.activo or self._hover) else '#101A2E')))
         p.setPen(QPen(QColor(ui.tc(VERDE) if self.activo else ui.tc('#2A3A5C')), 1.6 if self.activo else 1.0))
-        p.drawRoundedRect(r, 17, 17)
+        if vestido.PIEL is not None:
+            import piel_ui
+            piel_ui.superficie(p, self.rect(), self, encima=self._hover, elegido=self.activo, pieza='chip')
+        else:
+            p.drawRoundedRect(r, 17, 17)
         c = QRectF(9, 8, 18, 18)
         if self.color:
-            p.setBrush(QColor(self.color[:7]))
+            p.setBrush(ui.QColorReal(self.color[:7]))
             p.setPen(QPen(QColor(255, 255, 255, 90), 1))
             p.drawEllipse(c)
         elif pm_auto is not None:
@@ -373,7 +402,11 @@ class ChipOpcion(ChipColor):
         # (v5.63: el fondo y el borde del chip con el traductor del tema, ui.tc: neutros en Negro profundo; el color elegido, tal cual)
         p.setBrush(QColor(ui.tc('#16233D' if (self.activo or self._hover) else '#101A2E')))
         p.setPen(QPen(QColor(ui.tc(VERDE) if self.activo else ui.tc('#2A3A5C')), 1.6 if self.activo else 1.0))
-        p.drawRoundedRect(r, 17, 17)
+        if vestido.PIEL is not None:
+            import piel_ui
+            piel_ui.superficie(p, self.rect(), self, encima=self._hover, elegido=self.activo, pieza='chip')
+        else:
+            p.drawRoundedRect(r, 17, 17)
         if self._icono is not None and not self._icono.isNull():
             p.drawPixmap(10, (self.height() - 16) // 2, self._icono)
         else:
@@ -414,7 +447,7 @@ class Muestra(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         k = 1.5 if (self._hover or self.sel) else 3.5
-        p.setBrush(QColor(self.color))
+        p.setBrush(ui.QColorReal(self.color))
         p.setPen(QPen(QColor(VERDE) if self.sel else QColor(255, 255, 255, 70), 2.2 if self.sel else 1.0))
         p.drawEllipse(QRectF(k, k, 30 - 2 * k, 30 - 2 * k))
         p.end()
@@ -567,7 +600,6 @@ class SeccionEstilo(Tarjeta):
         cuerpo.setContentsMargins(0, 4, 0, 6)
         cuerpo.setSpacing(12)
         self.capa.addWidget(self._cuerpo)
-        cuerpo.addWidget(Etiqueta(tr(seccion['detalle']), 13, color=TEXT_MUTED, envolver=True))   # (v5.58: «detrás de ti» ya no es solo de Studio)
         self._lbl_estado = Etiqueta('', 12, color='#8EA2C6', envolver=True)
         cuerpo.addWidget(self._lbl_estado)
         yield
@@ -656,7 +688,9 @@ class SeccionEstilo(Tarjeta):
         """v5.93 (página Efectos «Escenario», propuesta A elegida por el usuario): la sección se reparte en DOS columnas que la página coloca:
         `self.info` (título, «Activado en GO», qué es, «GO usará», «Personaliza» en filas y «Dónde va en tu video») y `self.opciones` (sus
         opciones en tarjetas verticales; ahí también se abre la «Posición»). Esta Tarjeta no se ve: solo guarda el estado y la lógica."""
-        from efectos_panel_ui import LineaDonde, RejillaOpciones, TarjetaUsara, TarjetaVertical, icono_ui
+        import motions_opciones as mo
+        import opciones_ui
+        from efectos_panel_ui import LineaDonde, RejillaOpciones, TarjetaUsara, TarjetaVertical
         # ---- la columna de la izquierda
         self.info = QWidget()
         ci = QVBoxLayout(self.info)
@@ -669,7 +703,6 @@ class SeccionEstilo(Tarjeta):
         self._cab.capa.addWidget(self._sw, 0, Qt.AlignmentFlag.AlignTop)
         ci.addWidget(self._cab)
         ci.addSpacing(10)
-        ci.addWidget(Etiqueta(tr(seccion['detalle']), 14, color=TEXT_MUTED, envolver=True))
         self._lbl_estado = Etiqueta('', 12, color='#8EA2C6', envolver=True)     # (lo dice «GO usará»: queda oculta, con su texto al día)
         self._lbl_estado.hide()
         ci.addWidget(self._lbl_estado)
@@ -680,9 +713,7 @@ class SeccionEstilo(Tarjeta):
         self._lbl_donde = Etiqueta('', 12.5, color='#5FD9AE', envolver=True)
         self._lbl_donde.setMinimumWidth(0)
         cd.addWidget(self._lbl_donde, 1)
-        pm = icono_ui('b_posicion', 16)
-        from PySide6.QtGui import QIcon
-        self._b_pos = Boton(tr('Posición'), self.alternar_posiciones, tipo='neutro', alto=30, tam=12, icono=QIcon(pm) if pm is not None else None)
+        self._b_pos = opciones_ui.en_boton(Boton(tr('Posición'), self.alternar_posiciones, tipo='neutro', alto=32, tam=12), 'posicion', 24)
         self._b_pos.setVisible(self.clave not in SIN_POSICION)
         cd.addWidget(self._b_pos, 0, Qt.AlignmentFlag.AlignTop)
         ci.addWidget(fila_d)
@@ -702,6 +733,7 @@ class SeccionEstilo(Tarjeta):
         for k, (hueco, etiqueta) in enumerate(seccion['colores']):
             ch = ChipColor(hueco, tr(etiqueta))
             ch.icono_auto = 'b_color_luz' if k == 0 else 'b_segundo_color'       # (sin color propio: el icono, no el aro punteado)
+            ch.dibujo = mo.HUECO.get((self.clave, hueco)) or mo.HUECO.get(hueco)
             ch.poner_como_fila()
             ch.clic.connect(self._abrir_tira)
             cf.addWidget(ch)
@@ -709,11 +741,13 @@ class SeccionEstilo(Tarjeta):
         self._chip_sonido = self._chip_zoom = None
         if seccion.get('sonidos'):
             self._chip_sonido = ChipOpcion('sonido', tr('Sonido'), 'ph.speaker-high')
+            self._chip_sonido.dibujo = 'sonido_intro'
             self._chip_sonido.poner_como_fila()
             self._chip_sonido.clic.connect(lambda _h='': self._abrir_tira_de('sonido'))
             cf.addWidget(self._chip_sonido)
         if seccion.get('zooms'):
             self._chip_zoom = ChipOpcion('zoom', tr('Zoom'), 'ph.arrows-out')
+            self._chip_zoom.dibujo = 'zoom'
             self._chip_zoom.poner_como_fila()
             self._chip_zoom.clic.connect(lambda _h='': self._abrir_tira_de('zoom'))
             cf.addWidget(self._chip_zoom)
@@ -740,8 +774,7 @@ class SeccionEstilo(Tarjeta):
                    + [(intros_gancho.SIN_ZOOM, tr('Sin zoom'))])
             self._tira_z, self._botones_z = self._tira_opciones(ops, self._poner_zoom)
             ci.addWidget(self._tira_z)
-        # (Emojis animados: «Dónde» e «Intensidad»; el nombre encima y sus opciones en píldoras que saltan de línea: la columna es estrecha y
-        #  un Segmentado de 4 opciones la desbordaba)
+        # (Emojis animados: «Dónde» e «Intensidad»; el nombre encima y sus opciones. v6.14: en mosaico, cada una con su dibujo)
         self._ajustes, self._botones_aj = [], []
         for pref, etiqueta, opciones in seccion.get('ajustes') or []:
             ci.addSpacing(14)
@@ -753,11 +786,12 @@ class SeccionEstilo(Tarjeta):
                 v.set(tr(dict(o)[k]))
                 self._cambio_ajuste(p, o, v)
                 self._marcar_ajustes()
-            w, botones = self._tira_opciones([(k, tr(n)) for k, n in opciones], elegir)
-            w.setVisible(True)
-            ci.addWidget(w)
+            dibujos = mo.DONDE if 'donde' in pref else mo.FUERZA
+            m = opciones_ui.Mosaico([(k, tr(n), dibujos.get(k, 'emojis')) for k, n in opciones], lado=46, tam=11.5, columnas=2 if len(opciones) == 4 else 0)
+            m.elegida.connect(elegir)
+            ci.addWidget(m)
             self._ajustes.append((pref, opciones, var))
-            self._botones_aj.append((botones, opciones, var))
+            self._botones_aj.append((m, opciones, var))
         ci.addStretch(1)
         self._pos = None
         yield
@@ -788,7 +822,7 @@ class SeccionEstilo(Tarjeta):
                 yield
         cab_o, cco = caja_h(espacio=14)
         cco.addWidget(Etiqueta(tr('{n} opciones', n=len(lista)).upper(), 11, peso='negrita', color='#6F7E98'))
-        pista = Etiqueta(tr('Pasa por encima para verla en grande · clic para elegirla'), 12, color=TEXT_MUTED, envolver=True)
+        pista = Etiqueta('', 12, color=TEXT_MUTED, envolver=True)
         pista.setMinimumWidth(0)
         cco.addWidget(pista, 1)
         cc.addWidget(cab_o)
@@ -803,11 +837,10 @@ class SeccionEstilo(Tarjeta):
         return (getattr(self, '_detalles', None) or {}).get(ident, '')
 
     def _marcar_ajustes(self):
-        """Las píldoras de «Dónde» / «Intensidad» (página «Escenario»): verde la que está puesta."""
-        for botones, opciones, var in getattr(self, '_botones_aj', None) or []:
+        """Los mosaicos de «Dónde» / «Intensidad» (página «Escenario»): la pastilla, en la que está puesta."""
+        for mosaico, opciones, var in getattr(self, '_botones_aj', None) or []:
             actual = str(var.get())
-            for k, b in botones.items():
-                _marcar(b, tr(dict(opciones)[k]) == actual)
+            mosaico.poner(next((k for k, n in opciones if tr(n) == actual), opciones[0][0]))
 
     def _refrescar_panel(self, d, nombre, extra_s, propios, on):
         """«GO usará» y «Dónde va en tu video» (página «Escenario»)."""
@@ -830,9 +863,9 @@ class SeccionEstilo(Tarjeta):
         tramos, texto = [], ''
         if self.clave == 'gancho':
             tramos = [(0.0, 1.0, VERDE)]
-            texto = tr('GO lo pone en 0:00 – 0:01 (siempre el primer segundo).')
+            texto = '0:00 – 0:01'
         elif not ruta:
-            texto = tr('Suelta un video en Inicio para ver aquí dónde va.')
+            texto = tr('Suelta un video')
         else:
             try:
                 img = POS._imagen_rapida(ruta)
@@ -845,10 +878,10 @@ class SeccionEstilo(Tarjeta):
                 texto = (tr('1 posición marcada') if len(ts) == 1 else tr('{n} posiciones marcadas', n=len(ts))) + \
                         ('' if m.get('modo', 'solo') == 'solo' else tr(' + automático'))
             else:
-                texto = tr('Sin marcar: GO elige dónde, según tu video. Con «Posición» lo marcas tú.')
+                texto = tr('Automático')
         self._donde.poner(dur, tramos)
         if not on:
-            texto = tr('Apagado: GO no lo pone.')
+            texto = tr('Apagado')
         self._lbl_donde.setText(texto)
         self._lbl_donde.poner_color('#5FD9AE' if on else '#7F8CA4')
         al_lugar = getattr(self, 'al_lugar', None)       # v5.99: la tira de tu video (arriba de la página) pone aquí su icono
@@ -1262,6 +1295,7 @@ class SeccionEstilo(Tarjeta):
 class SeccionEstilosPro(QWidget):
     """Todas las secciones de la PRO, en el orden del menú lateral de Proyecto (las que se ven en este equipo: sin Studio no sale «detrás de ti»)."""
     cambio = Signal()
+    FABRICA = SeccionEstilo                              # (v6.14: el Escenario pone la suya)
 
     def __init__(self, padre=None, por_partes=False, panel=False):
         super().__init__(padre)
@@ -1306,7 +1340,7 @@ class SeccionEstilosPro(QWidget):
             if visibles and s['clave'] not in por:
                 continue
             yield
-            sec = SeccionEstilo(s, por.get(s['clave']), self, por_partes=True, panel=self._panel)   # (v5.83: hija desde ya: sin re-colgarla después)
+            sec = self.FABRICA(s, por.get(s['clave']), self, por_partes=True, panel=self._panel)   # (v5.83: hija desde ya: sin re-colgarla después)
             while sec.armar_paso():
                 yield
             sec.cambio.connect(self.cambio.emit)

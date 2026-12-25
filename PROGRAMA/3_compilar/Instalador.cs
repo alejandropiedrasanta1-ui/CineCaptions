@@ -12,6 +12,7 @@
 //
 // Opciones: /desinstalar  /silencioso  /dir=<carpeta>  /sinmodelo  /sinescritorio  /noabrir
 //           /empezar (con ventana, sin esperar al boton)
+//           /ia=ligero|recomendado|todo (v6.14: cuánta IA bajar ahora; el resto, al usarla. Sin decirlo, como siempre: todo lo que el equipo puede usar)
 //           /sinaccesos (sin accesos directos ni registro)  /sinlimpiar (no toca instalaciones anteriores)
 // Se compila con Construir_Instalador.ps1 (csc.exe de .NET Framework 4, que ya viene con Windows).
 // ---------------------------------------------------------------------------
@@ -60,7 +61,8 @@ static class Programa
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         for (int i = 0; i < args.Length; i++)
-            if (args[i].StartsWith("/cuadros=")) { new System.Windows.Application(); return Demo.Hacer(args[i].Substring(9), Valor(args, "/demo=") ?? "nuevo", int.Parse(Valor(args, "/cada=") ?? "1")); }
+            if (args[i].StartsWith("/plan=")) return PlanIA.Prueba(args[i].Substring(6));
+            else if (args[i].StartsWith("/cuadros=")) { new System.Windows.Application(); return Demo.Hacer(args[i].Substring(9), Valor(args, "/demo=") ?? "nuevo", int.Parse(Valor(args, "/cada=") ?? "1")); }
         Opciones op = Opciones.Leer(args);
         // Un proceso que arranca con su carpeta de trabajo DENTRO de la carpeta del programa impide renombrarla («está siendo utilizado en otro
         // proceso»). Pasa justo al actualizar desde el propio programa (v5.3.8): CineCaptions.exe corre con esa carpeta de trabajo (así lo dejan los accesos
@@ -722,6 +724,7 @@ class Opciones
     public string Dir;
     public string Base;                          // v6.13: la carpeta elegida para TODO (Dir = Base\Programa); null = instalacion de las de antes
     public bool Elegida;                         // la persona (o /base) acaba de elegirla
+    public string NivelIA;                       // v6.14: ligero, recomendado o todo (PlanIA); null = no se ha dicho
     public string DirAnterior;                   // donde estaba el programa segun el registro
 
     /// Todo dentro de `b`.
@@ -753,6 +756,7 @@ class Opciones
             else if (l == "borrardatos") o.BorrarDatos = true;
             else if (l == "borrarmodelos") o.BorrarModelos = true;
             else if (l == "todo") { o.BorrarDatos = true; o.BorrarModelos = true; }
+            else if (l == "ia=ligero" || l == "ia=recomendado" || l == "ia=todo") o.NivelIA = l.Substring(3);
             else if (l.StartsWith("dir=")) o.Dir = a.Substring(a.IndexOf('=') + 1).Trim().Trim('"');
             else if (l.StartsWith("base=")) laBase = a.Substring(a.IndexOf('=') + 1).Trim().Trim('"');
         }
@@ -798,6 +802,7 @@ class Opciones
         if (Empezar) sb.Append(" /empezar");
         if (BorrarDatos) sb.Append(" /borrardatos");
         if (BorrarModelos) sb.Append(" /borrarmodelos");
+        if (NivelIA != null) sb.Append(" /ia=" + NivelIA);
         if (Elegida && Base != null) sb.Append(" \"/base=" + Base + "\"");
         else sb.Append(" \"/dir=" + Dir + "\"");
         return sb.ToString().Trim();
@@ -1006,7 +1011,7 @@ class Instalacion
             pScripts = Nuevo("Scripts de DaVinci Resolve", "Conectando con DaVinci Resolve", 1);
             pFuentes = Nuevo("Tipografías de las plantillas", "Instalando tipografías", 1);
             pModelo = Nuevo("Voz de respaldo: Whisper turbo (1,6 GB)", "Descargando la voz", 8);
-            pMotorIA = Nuevo("Voz e IA: Qwen3-ASR + Gemma 4 E4B (4-30 GB)","Instalando la voz y la IA", 20);
+            pMotorIA = Nuevo("Voz e IA: Qwen3-ASR + Gemma 4 E4B (4-30 GB)", "Instalando la voz y la IA", op.NivelIA == "ligero" ? 1 : op.NivelIA == "todo" ? 34 : 20);
             pAccesos = Nuevo("Accesos directos", "Creando accesos directos", 1);
         }
     }
@@ -1166,7 +1171,7 @@ class Instalacion
         {
             Empezar(pModelo, "Conectando con huggingface.co");
             if (ventana != null) ventana.MostrarOmitir(true);
-            Tarea(pModelo, "modelo", 4 * 3600, EstadoPaso.Aviso);
+            Tarea(pModelo, "modelo", 4 * 3600, EstadoPaso.Aviso, op.NivelIA);
             if (ventana != null) ventana.MostrarOmitir(false);
         }
 
@@ -1176,6 +1181,12 @@ class Instalacion
         if (op.SinModelo)
         {
             Terminar(pMotorIA, EstadoPaso.Omitido, "Omitido: se instala desde Ajustes > General");
+        }
+        else if (op.NivelIA == "ligero" && !MotorIAYaInstalado())
+        {
+            // v6.14: la voz buena y la IA de texto se bajan solas la primera vez que se usen (modelos_ia.al_usar); mientras, Whisper
+            Empezar(pMotorIA, "Apuntando lo que queda para después");
+            Tarea(pMotorIA, "motor_ia", 120, EstadoPaso.Aviso, "ligero");
         }
         else if (MotorIAYaInstalado())
         {
@@ -1187,7 +1198,7 @@ class Instalacion
             omitirModelo = false;
             Empezar(pMotorIA, "Ya estaba instalado: revisando sus librerías y la IA de texto (Gemma 4 E4B)");
             if (ventana != null) ventana.MostrarOmitir(true);
-            Tarea(pMotorIA, "motor_ia", 6 * 3600, EstadoPaso.Aviso);
+            Tarea(pMotorIA, "motor_ia", 6 * 3600, EstadoPaso.Aviso, op.NivelIA);
             if (ventana != null) ventana.MostrarOmitir(false);
         }
         else
@@ -1195,7 +1206,7 @@ class Instalacion
             omitirModelo = false;
             Empezar(pMotorIA, "Preparando el motor (Python 3.14 + PyTorch)");
             if (ventana != null) ventana.MostrarOmitir(true);
-            Tarea(pMotorIA, "motor_ia", 6 * 3600, EstadoPaso.Aviso);
+            Tarea(pMotorIA, "motor_ia", 6 * 3600, EstadoPaso.Aviso, op.NivelIA);
             if (ventana != null) ventana.MostrarOmitir(false);
         }
 
@@ -1278,7 +1289,7 @@ class Instalacion
         return Path.Combine(Sitio.Local, @"CineCaptions\motor_qwen");
     }
 
-    static bool TieneSnapshot(string carpetaModelo, long minimo)
+    public static bool TieneSnapshot(string carpetaModelo, long minimo)
     {
         try
         {
@@ -1937,6 +1948,7 @@ class Instalacion
         List<string> l = new List<string>();
         string hub = Sitio.CacheModelos;
         foreach (string m in ModelosDeCineCaptions) l.Add(Path.Combine(hub, m));
+        l.Add(Path.Combine(Sitio.DatosUsuario, "modelos_ia"));                  // v6.14: E5 y TAPIR
         foreach (string a in new string[] { @".local\share\argos-translate", @".local\cache\argos-translate", @".config\argos-translate" })
             l.Add(Path.Combine(Sitio.Usuario, a));
         return l;

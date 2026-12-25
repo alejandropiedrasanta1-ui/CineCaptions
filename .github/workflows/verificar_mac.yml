@@ -3,7 +3,13 @@
 # corre 1_codigo/herramientas_dev/verificar_mac.py (simulador de equipos, todas las ventanas, cada opción encendida y apagada, GO con los
 # 9 estilos sin editores y con un Premiere simulado) y prueba la actualización (el .pkg del .dmg, instalarlo y que el programa se vuelva a abrir).
 # Se lanza al subir una rama «verificar-mac-…» (o a mano). Resultado: el artefacto «Verificacion-Mac-<arq>» (resumen.txt y un registro por parte).
+# v6.14: dos trabajos a la vez por cada Mac. «verificar» es el de siempre y además comprueba que la app lleva cada módulo y cada recurso (contenido.py) y que
+# las IA funcionan DENTRO de ella. «nuevo» no compila: carga cada IA y compara lo que contesta con lo de Windows (verificar_ia.py; E5, TAPIR y SAM 2.1 se bajan
+# de su origen, con huella) y abre el programa en las trece apariencias (verificar_apariencias.py). Resultado: «Nuevo-Mac-<arq>» (ia.txt, apariencias.txt y .jpg).
+# Se compila SIN la letra Clash Display (no puede estar en el repositorio): sale todo en Poppins, como si faltara. No usa secretos ni publica nada.
 name: Verificar Mac
+permissions:
+  contents: read
 on:
   workflow_dispatch:
   push:
@@ -29,6 +35,8 @@ jobs:
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@v7
+      - name: Carpeta (en el repositorio principal el programa está en PROGRAMA/; en el espejo, en la raíz)
+        run: if [ -d PROGRAMA/7_mac ]; then for x in PROGRAMA/*; do mv "$x" .; done; fi
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
@@ -40,10 +48,18 @@ jobs:
         env:
           CINECAPTIONS_PYTHON: python3
           CINECAPTIONS_SIN_PANTALLA: '1'
+          CINECAPTIONS_SIN_LETRA: '1'
         run: bash 7_mac/Construir_Instalador_Mac.sh
       - name: Registro de la autoprueba
         if: always()
         run: cat 6_compilacion_mac/autoprueba.txt || true
+      - name: Las IA, dentro de la app compilada
+        if: always()
+        run: |
+          mkdir -p verificacion
+          6_compilacion_mac/venv314/bin/python 1_codigo/herramientas_dev/verificar_ia.py verificacion_ia --solo app \
+            --app 6_compilacion_mac/dist/CineCaptions.app/Contents/MacOS/CineCaptions || echo "IA_DE_LA_APP_CON_FALLOS" >> verificacion/resumen_ia.txt
+          cat verificacion_ia/ia.txt | tee -a verificacion/resumen_ia.txt
       - name: Verificar todo (simulador, ventanas, opciones, GO con los 9 estilos, Premiere simulado)
         if: always()
         run: |
@@ -51,6 +67,18 @@ jobs:
           mkdir -p verificacion
           "$VPY" 1_codigo/herramientas_dev/verificar_mac.py verificacion || echo "VERIFICACION_CON_FALLOS" >> verificacion/resumen.txt
           cat verificacion/resumen.txt
+      - name: El instalador de verdad, abierto desde el .dmg (la versión en el título y en español)
+        if: always()
+        run: |
+          D=/tmp/dmg_foto; mkdir -p $D verificacion
+          hdiutil attach -nobrowse -readonly -mountpoint $D "$(ls INSTALADORES/Mac/CineCaptions_Mac_*.dmg | head -1)" >/dev/null
+          A="$D/Instalar CineCaptions.app"
+          V=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$A/Contents/Info.plist")
+          Q=$(sed -n "s/^APP_VERSION = '\([0-9.]*\)'.*/\1/p" 1_codigo/version.py | head -1)
+          if [ -n "$V" ] && [ "$V" = "$Q" ]; then echo "OK    el título dirá: CineCaptions $V"; else echo "FALLA el título diría «$V» y la versión es «$Q»"; fi | tee verificacion/titulo.txt
+          "$A/Contents/MacOS/instalar" --demo-elegir -AppleLanguages '(es)' & P=$!
+          sleep 8; screencapture -x -t jpg verificacion/instalador_de_verdad.jpg || true; kill $P || true
+          sleep 1; hdiutil detach $D -force >/dev/null || true
       - name: Actualización (sacar el .pkg del .dmg, instalarlo y volver a abrir el programa)
         if: always()
         run: |
@@ -77,6 +105,7 @@ jobs:
           time.sleep(25)
           r = subprocess.run(['pgrep', '-fl', 'CineCaptions.app/Contents/MacOS'], capture_output=True, text=True)
           print('procesos de CineCaptions:', r.stdout.strip() or '(ninguno)')
+          subprocess.run(['screencapture', '-x', '-t', 'jpg', 'verificacion/programa_abierto.jpg'])     # (la .app de verdad, recién actualizada: ¿macOS le pide algún permiso?)
           ok = os.path.isdir(A.APP_MAC) and 'instalado' in texto and 'abierto' in texto and bool(r.stdout.strip())
           subprocess.run(['pkill', '-f', 'CineCaptions.app/Contents/MacOS'])
           print('ACTUALIZACION', 'OK' if ok else 'FALLA')
@@ -91,3 +120,75 @@ jobs:
             6_compilacion_mac/autoprueba.txt
           retention-days: 3
           if-no-files-found: warn
+      - name: ¿Hubo fallos? (los pasos de arriba siguen adelante para juntarlos todos; hasta la 6.14 el trabajo salía en verde con fallos dentro)
+        if: always()
+        run: "! grep -hE '^FALLA|CON_FALLOS|^ACTUALIZACION FALLA' verificacion/*.txt"
+
+  nuevo:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: AppleSilicon
+            runner: macos-15
+            python: '3.14'
+          - nombre: Intel
+            runner: macos-15-intel
+            python: '3.13'
+          - nombre: AppleSilicon-macOS26
+            runner: macos-26
+            python: '3.14'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v7
+      - name: Carpeta (en el repositorio principal el programa está en PROGRAMA/; en el espejo, en la raíz)
+        run: if [ -d PROGRAMA/7_mac ]; then for x in PROGRAMA/*; do mv "$x" .; done; fi
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Entorno (las librerías del programa y las del motor de voz e IA, sin compilar)
+        env:
+          CINECAPTIONS_PYTHON: python3
+        run: |
+          mkdir -p nuevo
+          bash 7_mac/Construir_Instalador_Mac.sh --solo-entorno
+          6_compilacion_mac/venv314/bin/python 3_compilar/contenido.py revisar | tee nuevo/contenido.txt
+      - name: Cada IA contesta lo mismo que en Windows (y E5, TAPIR y SAM 2.1 bajados de su origen)
+        if: always()
+        timeout-minutes: 60
+        run: 6_compilacion_mac/venv314/bin/python 1_codigo/herramientas_dev/verificar_ia.py nuevo --solo viajan,tarjeta,congela,bajadas,sam
+      - name: El programa abre en las trece apariencias
+        if: always()
+        timeout-minutes: 60
+        run: 6_compilacion_mac/venv314/bin/python 1_codigo/herramientas_dev/verificar_apariencias.py nuevo --con-tarjeta
+      - name: La ventana del instalador (compila, da los mismos niveles de IA que el programa, y fotos)
+        if: always()
+        run: |
+          A="$RUNNER_TEMP/Instalar CineCaptions.app"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
+          swiftc -O -parse-as-library -target "$(uname -m)-apple-macos14.0" -o "$A/Contents/MacOS/instalar" 7_mac/instalador/instalador_mac.swift 2>&1 | tee nuevo/instalador_swift.txt
+          [ -x "$A/Contents/MacOS/instalar" ] || { echo "FALLA la ventana no compila" | tee -a nuevo/instalador_swift.txt; exit 1; }
+          cp 2_recursos/go_vivo/*.ttf "$A/Contents/Resources/"; cp 2_recursos/logo_cinecaptions.png "$A/Contents/Resources/"
+          I="$A/Contents/MacOS/instalar"
+          6_compilacion_mac/venv314/bin/python 1_codigo/herramientas_dev/probar_instalador_ia.py "$I" 2>&1 | tee -a nuevo/instalador_swift.txt
+          for l in es de; do "$I" --demo-elegir -AppleLanguages "($l)" & P=$!; sleep 5; screencapture -x -t jpg "nuevo/instalador_elegir_$l.jpg" || true; kill $P || true; done
+          "$I" --demo -AppleLanguages '(es)' & P=$!; sleep 5; screencapture -x -t jpg nuevo/instalador_va_es.jpg || true; kill $P || true
+          "$I" --demo-error -AppleLanguages '(es)' & P=$!; sleep 8; screencapture -x -t jpg nuevo/instalador_error_es.jpg || true; kill $P || true
+          for v in elegir error; do "$I" --demo-$v & P=$!; sleep 7; screencapture -x -t jpg "nuevo/instalador_$v.jpg" || true; kill $P || true; done
+          "$I" --demo & P=$!; sleep 5; screencapture -x -t jpg nuevo/instalador_va.jpg || true; sleep 6; screencapture -x -t jpg nuevo/instalador_listo.jpg || true; kill $P || true
+      - name: ¿Se puede bajar la letra de Fontshare? (lo que hará mac.yml; aquí solo informa)
+        if: always()
+        run: |
+          (6_compilacion_mac/venv314/bin/python 3_compilar/preparar_letras.py --destino "$RUNNER_TEMP/letra" 2>&1 || echo "NO SE PUDO: mac.yml no compilaría") | tee nuevo/letra.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Nuevo-Mac-${{ matrix.nombre }}
+          path: |
+            nuevo/*.txt
+            nuevo/*.jpg
+          retention-days: 3
+          if-no-files-found: warn
+      - name: ¿Hubo fallos?
+        if: always()
+        run: "! grep -hE '^FALLA|^NO SE PUDO' nuevo/*.txt"

@@ -29,6 +29,17 @@ fi
 if [ -d "$APP" ]; then
     if [ "$(stat -f%u "$APP")" = "$(id -u)" ]; then rm -rf "$APP"; else echo "Se pedirá tu contraseña para borrar la app."; sudo rm -rf "$APP"; fi
 fi
+# v6.14: la IA descargada (de 2 a 32 GB) se queda salvo que se diga lo contrario; solo los modelos de CineCaptions, no los de otros programas
+HUB="${HF_HUB_CACHE:-${HF_HOME:-$HOME/.cache/huggingface}/hub}"
+IA=("$HOME/Library/Application Support/CineCaptions/motor_qwen" "$HOME/DaVinciSubtitles/modelos_ia")
+for M in mobiuslabsgmbh--faster-whisper-large-v3-turbo Qwen--Qwen3-ASR-1.7B-hf Qwen--Qwen3-ASR-0.6B-hf Qwen--Qwen3-ForcedAligner-0.6B-hf Qwen--Qwen3-4B-Instruct-2507 \
+         Qwen--Qwen3-1.7B google--gemma-4-E4B-it; do IA+=("$HUB/models--$M"); done
+PESA=0
+for D in "${IA[@]}"; do [ -d "$D" ] && PESA=$((PESA + $(du -sm "$D" 2>/dev/null | cut -f1))); done
+if [ "$PESA" -gt 50 ]; then
+    read -r -p "¿Borrar también la IA descargada ($((PESA / 1024)) GB)? (s/n) " R
+    if [ "$R" = "s" ] || [ "$R" = "S" ]; then for D in "${IA[@]}"; do [ -d "$D" ] && rm -rf "$D"; done; fi
+fi
 # v5.4.45: los audios temporales que renderiza Resolve para transcribir (carpeta interna, fuera de la vista)
 rm -rf "$HOME/Library/Application Support/CineCaptions/audio"
 rmdir "$HOME/Library/Application Support/CineCaptions" 2>/dev/null

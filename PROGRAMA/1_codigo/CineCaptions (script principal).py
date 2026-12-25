@@ -51,6 +51,19 @@ if __name__ == '__main__' and getattr(sys, 'frozen', False):
     # de multiprocessing al bajar el modelo) abría CineCaptions entero, invisible y con el candado: corre su código y sale aquí mismo
     import arranque_seguro
     arranque_seguro.atender_hijo()
+    if '--go-vivo' in sys.argv[1:2]:                              # v6.14: el proceso que dibuja las animaciones del GO (go_vivo_proceso); no vuelve
+        import go_vivo_proceso
+        go_vivo_proceso.main()
+    if '--propuesta' in sys.argv[1:2]:                            # v6.14: el taller que graba las propuestas de «Todo por ti» (propuestas_obra); no vuelve
+        try:
+            import ubicacion
+            ubicacion.preparar()
+            if sys.platform == 'darwin':
+                arranque_seguro.casa_del_usuario()               # (como el programa: antes de que nada mire la casa del usuario)
+        except Exception:
+            pass
+        import propuestas_obra
+        propuestas_obra.main()
 if sys.platform == 'win32':
     # v6.13: antes de que NADA mire una ruta: con una carpeta elegida al instalar, todo (modelos, datos, temporales) va dentro de ella
     try:
@@ -65,6 +78,13 @@ if sys.platform == 'darwin':
         _CASA_CORREGIDA = arranque_seguro.casa_del_usuario()
     except Exception:
         _CASA_CORREGIDA = None
+if __name__ == '__main__' and not any(a.startswith('-') for a in sys.argv[1:]):
+    # v6.14: el proceso que dibuja la animación del GO se lanza ya: compila mientras se carga lo demás (no espera a nada; go_vivo_proceso)
+    try:
+        import go_vivo_proceso
+        go_vivo_proceso.prelanzar()
+    except Exception:
+        pass
 os.environ['HF_HUB_DISABLE_SYMLINKS'] = '1'
 import datetime
 import math
@@ -83,6 +103,9 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QFrame, QGridLayou
                                QLabel, QLayout, QLineEdit, QListWidget, QListWidgetItem,
                                QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 import qt_kit as ui
+import motions_opciones
+import opciones_ui
+import vestido
 import estilos_slider
 from qt_kit import (BarraProgreso, BooleanVar, Boton, BotonNav, Casilla, Chip, Combo,
                     ComboBuscable, Deslizador, DeslizadorValores, Desplazable, Dialogo,
@@ -470,13 +493,13 @@ class ProyectosWindow(Dialogo):
         header, ch = caja_h()
         ch.addWidget(_titulo(tr('Proyectos guardados'), 16))
         ch.addStretch(1)
-        ch.addWidget(Boton(tr('Recargar'), self._recargar, alto=28, ancho=90, tam=12))
+        ch.addWidget(opciones_ui.en_boton(Boton(tr('Recargar'), self._recargar, alto=30, ancho=110, tam=12), 'ver_otra_vez', 20))
         capa.addWidget(header)
         self.lista_frame = Desplazable(espacio=6)
         capa.addWidget(self.lista_frame, 1)
         pie, cp = caja_h(espacio=8)
         cp.addStretch(1)
-        cp.addWidget(Boton(tr('Purgar todo'), self._purgar_todo, tipo='peligro', alto=32, ancho=140))
+        cp.addWidget(opciones_ui.en_boton(Boton(tr('Purgar todo'), self._purgar_todo, tipo='peligro', alto=32, ancho=140), 'borrar', 22))
         cp.addWidget(Boton(tr('Cerrar'), self.cerrar, tipo='neutro', alto=32, ancho=110))
         capa.addWidget(pie)
         self._recargar()
@@ -484,7 +507,8 @@ class ProyectosWindow(Dialogo):
         self.lista_frame.limpiar()
         self._items = proyectos.listar()
         if not self._items:
-            self.lista_frame.agregar(Etiqueta(tr('Aún no hay proyectos guardados.\nGenera subtítulos de un video para que aparezca aquí.'), color='gray60', alineacion=Qt.AlignmentFlag.AlignCenter), alineacion=Qt.AlignmentFlag.AlignHCenter)
+            self.lista_frame.agregar(opciones_ui.Cartel('proyectos', 360, 250, viva=True), alineacion=Qt.AlignmentFlag.AlignHCenter)      # v6.14
+            self.lista_frame.agregar(Etiqueta(tr('Sin proyectos'), color='gray60', alineacion=Qt.AlignmentFlag.AlignCenter), alineacion=Qt.AlignmentFlag.AlignHCenter)
             self.lista_frame.capa.insertSpacing(0, 40)
         else:
             from collections import Counter
@@ -517,8 +541,8 @@ class ProyectosWindow(Dialogo):
         cf.addWidget(info, 1)
         botones, cb = caja_v(espacio=4)
         if proy.get('existe'):
-            cb.addWidget(Boton(tr('Abrir'), lambda p=proy: self._abrir(p), tipo='primario', alto=26, ancho=78, tam=12))
-        cb.addWidget(Boton(tr('Eliminar'), lambda p=proy: self._borrar(p), tipo='peligro', alto=26, ancho=78, tam=12))
+            cb.addWidget(opciones_ui.en_boton(Boton(tr('Abrir'), lambda p=proy: self._abrir(p), tipo='primario', alto=28, ancho=104, tam=12), 'carpeta', 20))
+        cb.addWidget(opciones_ui.en_boton(Boton(tr('Eliminar'), lambda p=proy: self._borrar(p), tipo='peligro', alto=28, ancho=104, tam=12), 'borrar', 20))
         cf.addWidget(botones)
         self.lista_frame.agregar(fila)
     def _abrir(self, proy):
@@ -566,10 +590,9 @@ class IdiomasTraduccionWindow(Dialogo):
     def _build_ui(self):
         capa = _capa_dialogo(self, (18, 16, 18, 16), 6)
         capa.addWidget(_titulo(tr('Idiomas de traducción'), 18))
-        capa.addWidget(_nota(tr('Solo para traducir los subtítulos a otro idioma.')))
         fila, cf = caja_h(espacio=12, margenes=(0, 6, 0, 0))
         self.buscar_var = StringVar()
-        entrada = Entrada(self.buscar_var, placeholder=tr('Buscar idioma (por ejemplo: ruso, ucraniano)'))
+        entrada = Entrada(self.buscar_var, placeholder=tr('Buscar idioma'))
         entrada.textEdited.connect(lambda _t: self._pintar_pronto())
         cf.addWidget(entrada, 1)
         self.solo_instalados = BooleanVar(False)
@@ -660,9 +683,14 @@ class IdiomasTraduccionWindow(Dialogo):
         if paquete['instalado']:
             cf.addWidget(Etiqueta(tr('✓ descargado'), FS_MENOR, color='#62D196'))
         elif clave in self._descargando:
-            cf.addWidget(Etiqueta(tr('descargando...'), FS_MENOR, color='#FFB86B'))
+            import motion_ui
+            if ui._vest.PIEL is not None:                     # v6.14: la miniescena de la piel
+                import vida_ui
+                cf.addWidget(vida_ui.EscenaViva('descarga', 44))
+            else:
+                cf.addWidget(motion_ui.MotionVivo('descarga', ancho=110, alto=28, activa=True))
         else:
-            cf.addWidget(Boton(tr('Descargar'), lambda p=paquete: self._descargar(p), alto=28, ancho=100, tam=12))
+            cf.addWidget(opciones_ui.en_boton(Boton(tr('Descargar'), lambda p=paquete: self._descargar(p), alto=30, ancho=112, tam=12), 'actualizar', 20))
         self.lista.agregar(marco)
         return marco
     def _descargar(self, paquete):
@@ -719,7 +747,7 @@ class BuscadorIdiomaWindow(Dialogo):
         capa = _capa_dialogo(self, (16, 14, 16, 14), 8)
         capa.addWidget(_titulo(titulo, 14))
         self.buscar_var = StringVar()
-        self.entrada = Entrada(self.buscar_var, placeholder=tr('🔍  Escribe para buscar (sin tildes también)'))
+        self.entrada = Entrada(self.buscar_var, placeholder='🔍  ' + tr('Buscar'))
         self.entrada.textEdited.connect(lambda _t: self._pintar())
         self.entrada.returnPressed.connect(self._primero)
         capa.addWidget(self.entrada)
@@ -927,7 +955,7 @@ class EmojiPickerWindow(QFrame):
         cc.addWidget(Boton('✕', self.cerrar, tipo='fantasma', alto=26, ancho=28))
         capa.addWidget(cab)
         self.buscar_var = StringVar()
-        self.entrada = Entrada(self.buscar_var, placeholder=tr('🔍  Buscar (fuego, dinero, idea...)'), alto=32)
+        self.entrada = Entrada(self.buscar_var, placeholder='🔍  ' + tr('Buscar'), alto=32)
         self.entrada.textEdited.connect(lambda _t: self._pintar())
         self.entrada.returnPressed.connect(self._primero)
         capa.addWidget(self.entrada)
@@ -939,6 +967,8 @@ class EmojiPickerWindow(QFrame):
         self.rejilla = _RejillaEmojis(self)
         self.area.setWidget(self.rejilla)
         self.area.viewport().setAutoFillBackground(False)
+        if ui._vest.AP is not None:                    # (v6.14: con una apariencia que viste, el recuadro oscuro de la rejilla se veía dentro de la tarjeta)
+            self.rejilla.setAutoFillBackground(False)
         marco.capa.addWidget(self.area)
         capa.addWidget(marco, 1)
         self.pie = Etiqueta('', 11, color='#FF6B6B', envolver=True)
@@ -947,9 +977,9 @@ class EmojiPickerWindow(QFrame):
         botones, cb = caja_h(espacio=6)
         estilo = dict(alto=30, tam=12)
         if actual:
-            cb.addWidget(Boton(tr('Quitar emoji'), lambda: self._elegir(None), ancho=100, **estilo))
+            cb.addWidget(opciones_ui.en_boton(Boton(tr('Quitar emoji'), lambda: self._elegir(None), ancho=112, **estilo), 'quitar_emojis', 22))
         if getattr(master, '_poner_mi_png', None) and idx is not None:
-            png_btn = Boton(tr('➕ Mi PNG…'), self._mi_png, ancho=100, **estilo)
+            png_btn = opciones_ui.en_boton(Boton(tr('➕ Mi PNG…').replace('➕', '').strip(), self._mi_png, ancho=104, **estilo), 'mi_png', 22)
             cb.addWidget(png_btn)
             Tooltip(png_btn, tr('Elige un PNG de tu equipo: aparece en esta palabra y queda en tu biblioteca («Míos») para la próxima vez. Clic derecho sobre un emoji: usar tu PNG en su lugar.'))
         carpeta_btn = Boton('📁', self._abrir_carpeta, ancho=36, **estilo)
@@ -1213,12 +1243,12 @@ class EmojiPickerWindow(QFrame):
         menu = Menu(self)
         if str(eid).startswith('mio_'):
             if quitar:
-                menu.agregar(tr('Quitar de mi biblioteca'), lambda: quitar(eid))
+                opciones_ui.agregar(menu, 'borrar', tr('Quitar de mi biblioteca'), lambda: quitar(eid))
         else:
             if reemplazar:
-                menu.agregar(tr('Usar mi PNG en lugar de este emoji…'), lambda: reemplazar(eid))
+                opciones_ui.agregar(menu, 'mi_png', tr('Usar mi PNG en lugar de este emoji…'), lambda: reemplazar(eid))
             if e.get('usuario') and quitar:
-                menu.agregar(tr('Volver al emoji original'), lambda: quitar(eid))
+                opciones_ui.agregar(menu, 'pincel_emoji', tr('Volver al emoji original'), lambda: quitar(eid))
         if menu.vacio():
             return 'break'
         menu.mostrar(pos_global)
@@ -1466,7 +1496,6 @@ class ComposicionWindow(QWidget):
         fv = QVBoxLayout(self.fino_w)
         fv.setContentsMargins(0, 4, 0, 0)
         fv.setSpacing(12)
-        fv.addWidget(Etiqueta(tr('El estilo que elegiste ya trae su posición exacta: normalmente no hace falta tocar nada de aquí. Es un retoque opcional: alinear las líneas de apoyo, subir/bajar o mover el grupo, y recolocar los subtítulos que ya están en el timeline.'), 12, color=TEXT_MUTED, envolver=True))
         rejilla = QWidget()
         cr = QGridLayout(rejilla)
         cr.setContentsMargins(0, 4, 0, 0)
@@ -1633,9 +1662,9 @@ class ComposicionWindow(QWidget):
             if n < 2:
                 self.modo_estilos_lbl.setText('')
             elif fijo and fijo <= n:
-                self.modo_estilos_lbl.configure(text=tr('Ahora TODOS los bloques usan solo el estilo {k}. Para volver a alternar los {n} estilos pulsa «Fijo en este estilo» otra vez.', k=fijo, n=n), text_color=ui.AMBAR)
+                self.modo_estilos_lbl.configure(text=tr('Todos los bloques: estilo {k}', k=fijo), text_color=ui.AMBAR)
             else:
-                self.modo_estilos_lbl.configure(text=tr('Los {n} estilos se alternan entre los bloques (en Corrector ves cuál lleva cada uno y puedes cambiarlo).', n=n), text_color=TEXT_MUTED)
+                self.modo_estilos_lbl.configure(text=tr('{n} estilos alternados', n=n), text_color=TEXT_MUTED)
         if hasattr(self, 'fijo_chip'):
             self.fijo_chip.setText(tr('Fijo en este estilo') if (fijo and fijo == self._k + 1) else (tr('Usar solo este') if n > 1 else tr('Alternando')))
             self.fijo_chip.setVisible(n > 1)
@@ -1806,7 +1835,7 @@ class ComposicionWindow(QWidget):
         self.previa.update()
         self._actualizar_pager()
         self._texto_fino()
-        self.previa_pie.configure(text=tr('AUTO: cada bloque sale con una forma distinta; aquí se ve una de ellas.') if self.valor['layout'] == 'auto' else '')
+        self.previa_pie.configure(text=tr('Distinto por bloque') if self.valor['layout'] == 'auto' else '')
         self.previa_pie.setVisible(self.valor['layout'] == 'auto')
     def _alternar_fino(self):
         self.fino_w.setVisible(not self.fino_w.isVisible())
@@ -2021,7 +2050,7 @@ class PlantillasWindow(QWidget):
         ch.addWidget(self.cuenta_lbl)
         ch.addStretch(1)
         if not plantillas.SOLO_TEMAS:
-            ch.addWidget(Etiqueta(tr('Rueda, ← → o arrastra  ·  clic en la del centro para usarla'), 12, color=TEXT_MUTED))
+            pass
         # v5.62: sin el botón «Crea tu estilo» (iba en la franja del audio, que se quitó): es la carta del final del slider
         self.tarjeta.capa.addWidget(cab)
         self._cab = cab
@@ -2031,7 +2060,7 @@ class PlantillasWindow(QWidget):
         self.nota_modo.hide()
         self.tarjeta.capa.addWidget(self.nota_modo)
         self.filtro = StringVar(tr('Todos'))             # (sin filtro de formato: _formato_del_filtro() siempre es None)
-        self.carrusel = estilos_slider.CarruselPacks(alto=540, flexible=True)          # v5.5.9: más grande
+        self.carrusel = estilos_slider.crear_carrusel()          # v5.5.9: más grande (v6.14: con piel, el Escenario)
         try:                                                                          # la píldora «Con PRO / Solo captions» empieza como la PRO
             import edicion_pro
             self.carrusel.poner_vista_pro(edicion_pro.activado(), animar=False)
@@ -2045,13 +2074,18 @@ class PlantillasWindow(QWidget):
         # v5.5.10: con la PRO en juego, a los lados del slider: el ejemplo real (izquierda) y los motions que pondrá GO (derecha), en las mismas
         # preferencias que la página Efectos (pro_lateral_ui)
         import pro_lateral_ui
-        self.lateral_pro = pro_lateral_ui.FilaPro(self.carrusel, ir_efectos=lambda: self.app.ir_a('efectos'))
+        self.lateral_pro = pro_lateral_ui.FilaPro(self.carrusel if vestido.PIEL is None else QWidget(), ir_efectos=lambda: self.app.ir_a('efectos'))
         self.lateral_pro.cambiado.connect(self._cambio_lateral_pro)
         # v5.70: los interruptores son los del tema que se ve al centro (con el Tema 1 al centro y otro elegido, lo encendido se guardaba en
         # los de los demás temas y el Tema 1 «no hacía nada»); al mover el slider, el menú se vuelve a leer
         self.lateral_pro.lista.tema_vista = lambda: getattr(self.carrusel.carta_central(), 'valor', None)
         self.carrusel.centrada.connect(lambda _c: self.lateral_pro.refrescar() if self.lateral_pro.isVisible() else None)
-        self.tarjeta.capa.addWidget(self.lateral_pro, 1)
+        if vestido.PIEL is None:
+            self.tarjeta.capa.addWidget(self.lateral_pro, 1)
+        else:                                         # (sus lados ya no se ven desde la v5.97: el Escenario ocupa la página)
+            self.lateral_pro.setParent(self)
+            self.lateral_pro.hide()
+            self.tarjeta.capa.addWidget(self.carrusel, 1)
         self.tarjeta.zonas_vivas = self._zonas_vivas_cielo
         yield
         # el panel del estilo que está al centro: nombre, aviso de tipografías, nota, estructura y botones
@@ -2096,6 +2130,9 @@ class PlantillasWindow(QWidget):
         self.ocultos_lnk.hide()
         self.tarjeta.capa.addWidget(self.ocultos_lnk, 0, Qt.AlignmentFlag.AlignLeft)
         capa.addWidget(self.tarjeta, 1)
+        if vestido.PIEL is not None:
+            import estilos_escena
+            estilos_escena.montar(self)
         yield
         yield from self._recargar_pasos()
     def actualizar(self, seleccion=None, basicos_actual=None, modo=None, formato=None, diseno_actual=None):
@@ -2133,7 +2170,7 @@ class PlantillasWindow(QWidget):
     def _menu_compartir(self, pack):
         """v6.13 (plan P4 y P5): lo que se puede hacer con un estilo del usuario, en su «⋯»."""
         import pack_compartir_ui as pcu
-        return [(tr('Duplicar'), lambda n=pack.nombre: pcu.duplicar(self, n)), (tr('Exportar…'), lambda n=pack.nombre: pcu.exportar(self, n))]
+        return [(tr('Duplicar'), lambda n=pack.nombre: pcu.duplicar(self, n), 'duplicar'), (tr('Exportar…'), lambda n=pack.nombre: pcu.exportar(self, n), 'exportar')]
     def _importar_estilo(self):
         import pack_compartir_ui
         pack_compartir_ui.importar(self)
@@ -2284,17 +2321,24 @@ class PlantillasWindow(QWidget):
             self.info_extra.addWidget(e, 0, Qt.AlignmentFlag.AlignHCenter)
         if carta.extra is not None:
             self.info_extra.addWidget(carta.extra(), 0, Qt.AlignmentFlag.AlignHCenter)
+        if vestido.PIEL is not None:                                                    # v6.14: el Escenario: todo va en su muelle
+            import estilos_escena
+            estilos_escena.pintar_info(self, carta)
+            self._pintar_boton_usar()
+            return
         con_pro = carta.pack is not None and plantillas.es_de_fabrica(carta.pack.nombre)   # v5.4.49: los temas → la Edición PRO (el mismo interruptor que el chip de Inicio)
         if con_pro:                                                                     # v5.5.9: AL LADO de «Usar este tema» (v5.62: en la barra)
             self.info_acciones.addWidget(self._boton_pro())
         for icono, glifo, ayuda, fn in ([] if solo_temas else carta.acciones):         # v5.8: 🗑 quitar (v5.62: sin ✎)
             ic = ui.icono_linea(icono, '#C9D6EC')
             b = Boton('' if ic is not None else glifo, lambda _=False, f=fn: f(), tipo='fantasma', alto=36, ancho=40, tam=14, icono=ic)
+            if icono == 'ph.trash-bold':
+                opciones_ui.en_boton(b, 'borrar', 26)
             b.setFixedWidth(42)
             Tooltip(b, ayuda)
             self.info_acciones.addWidget(b)
         if carta.tipo == 'anadir':                       # v6.13: al lado de «Crea tu estilo», traer uno de otro equipo
-            self.info_acciones.addWidget(Boton(tr('Importar un estilo'), self._importar_estilo, tipo='fantasma', alto=36, tam=13))
+            self.info_acciones.addWidget(opciones_ui.en_boton(Boton(tr('Importar un estilo'), self._importar_estilo, tipo='fantasma', alto=36, tam=13), 'importar', 26))
         menu_carta = None if solo_temas else carta.menu
         if menu_carta:
             m = Boton('⋯', None, tipo='fantasma', alto=36, ancho=40, tam=16)
@@ -2305,8 +2349,8 @@ class PlantillasWindow(QWidget):
         self.barra_tema.ajustar()
     def _menu_carta(self, opciones, ancla=None):
         menu = Menu(self)
-        for texto, fn in opciones:
-            menu.agregar(texto, fn)
+        for texto, fn, *dibujo in opciones:
+            opciones_ui.agregar(menu, dibujo[0] if dibujo else None, texto, fn)
         menu.mostrar(QCursor.pos(), ancla=ancla)        # (v5.84: pulsar otra vez «⋯» lo cierra)
     def _boton_pro(self):
         """«Modo PRO» de la tarjeta del centro (v5.97: de ESE estilo): con él, GO además edita el video (motion graphics, Magic Mask, sonidos)."""
@@ -2584,14 +2628,14 @@ class PlantillasWindow(QWidget):
             self.basicos_var.set('')
         self._chips_basicos = []
         for pack in packs:
-            menu = None if pack.incorporado else [(tr('Quitar'), lambda n=pack.nombre: self._quitar_basicos(n))]
+            menu = None if pack.incorporado else [(tr('Quitar'), lambda n=pack.nombre: self._quitar_basicos(n), 'borrar')]
             estado, color = self._estado_fuentes(pack)
             cartas.append(estilos_slider.Carta(pack.nombre, pack.nombre,
                                                lineas=[(tr('Así se ven'), {'familia': 'Montserrat', 'peso': 'Bold', 'tam': 0.13, 'color': '#FFFFFF'}),
                                                        (tr('tus subtítulos'), {'familia': 'Montserrat', 'peso': 'Bold', 'tam': 0.13, 'color': ui.ROL_PRINCIPAL})],
                                                formatos=self._texto_formatos(pack) or '', estado=estado, color_estado=color, menu=menu, pack=pack,
                                                extra=lambda pk=pack: self._widget_combos(pk)))
-        cartas.append(estilos_slider.Carta('__anadir__', tr('Crea tu estilo'), tipo='anadir', detalle=tr('Elige los estilos, tu letra y tus colores, y ponle nombre.')))
+        cartas.append(estilos_slider.Carta('__anadir__', tr('Crea tu estilo'), tipo='anadir', detalle=''))
         if not packs:
             self.nota_modo.configure(text=tr('No hay plantillas de básicos: añade un .drb con clips \'basico inferior 1\', \'traducion inferior 1\'… (botón de arriba), o queda la clásica.'), text_color='#E0A030')
             self.nota_modo.show()
@@ -2689,12 +2733,12 @@ class PlantillasWindow(QWidget):
         return None
     def _carta_pack(self, pack):
         """La tarjeta de un pack importado o incluido (II inferior/superior)."""
-        menu = [(tr('✎ Descripción'), lambda p=pack.nombre: self._editar_descripcion(p))]
+        menu = [(tr('✎ Descripción').replace('✎', '').strip(), lambda p=pack.nombre: self._editar_descripcion(p), 'renombrar')]
         if getattr(pack, 'notas', None) or pack.problemas:
-            menu.append((tr('Detalles…'), lambda p=pack: self._detalles(p)))
+            menu.append((tr('Detalles…'), lambda p=pack: self._detalles(p), 'buscar'))
         if not pack.incorporado:
             menu += self._menu_compartir(pack)
-            menu.append((tr('Quitar'), lambda p=pack.nombre: self._borrar(p)))
+            menu.append((tr('Quitar'), lambda p=pack.nombre: self._borrar(p), 'borrar'))
         estado, color = self._estado_fuentes(pack)
         aviso = '\n'.join('· ' + p for p in pack.problemas) if pack.problemas else None
         est = plantillas.estructura_de(pack)
@@ -3031,6 +3075,9 @@ class LienzoPalabras(QWidget):
         self._extras = []
         self._paneles = []
         self._pastillas = []
+        if ui._vest.PIEL is not None and self.estilo == 'fichas':            # v6.14: con una apariencia, el párrafo del «Escenario»
+            import palabras_escena
+            return palabras_escena.dibujar(self, palabras, roles, dudosas, cortes_auto, modo, imagen_de, pausa)
         ancho = self.area.viewport().width()
         if ancho < 120:
             ancho = 760
@@ -3149,6 +3196,9 @@ class LienzoPalabras(QWidget):
                 cancelar(self._relayout_id)
                 self._relayout_id = despues(150, self._relayout, self)      # el ancho de la ficha cambia: se reacomoda
         self._repintar(idx)
+        if ui._vest.PIEL is not None and 'grande' in it:
+            import palabras_escena
+            palabras_escena.cambio(self, idx)
     def _repintar(self, idx):
         if idx is None or not 0 <= idx < len(self._cajas) or self._cajas[idx] is None:
             return
@@ -3237,20 +3287,25 @@ class LienzoPalabras(QWidget):
             sin_rol = (self.TEXTO_MODO_TEXTO if modo == 'texto'
                        else self._colores.get(None) or self.TEXTO_SIN_ROL)
             c_texto = self.HOVER if hover else (color or sin_rol)
+        elif 'grande' in it:                                    # v6.14: la ficha o la tecla de la piel, con su letra
+            import palabras_escena
+            palabras_escena.pintar(self, p, i, caja, it)
+            c_texto = None
         elif color:
             p.setPen(QPen(QColor('#FFFFFF' if hover else color), 2.0 if hover else 1.4))
             p.setBrush(QColorReal(_mezclar_hex(color, ui.tc(self.FONDO), 0.24 if hover else 0.17)))
             p.drawRoundedRect(rect.adjusted(0.7, 0.7, -0.7, -0.7), r, r)
-            c_texto = '#F4F7FF'
+            c_texto = '#F4F7FF' if ui._vest.PIEL is None else ui.TEXT_COLOR
         else:
             p.setPen(QPen(QColor('#3A4A6A' if hover else self.FICHA_TENUE), 1.2))
             p.setBrush(QColor('#18233A' if hover else self.FICHA_GRIS))
             p.drawRoundedRect(rect.adjusted(0.6, 0.6, -0.6, -0.6), r, r)
             c_texto = self.HOVER if hover else ('#E8F1FF' if modo == 'texto' else '#C9D6EC')
-        p.setFont(fuente_rol)
-        p.setPen(QColor(c_texto))
-        p.drawText(QRectF(it['tx'] - 2, y0, it['ancho_texto'] + 4, y1 - y0),
-                   int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter), self._textos[i])
+        if c_texto is not None:
+            p.setFont(fuente_rol)
+            p.setPen(QColor(c_texto))
+            p.drawText(QRectF(it['tx'] - 2, y0, it['ancho_texto'] + 4, y1 - y0),
+                       int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter), self._textos[i])
         if it['dudosa']:
             yl = y1 - (self.PAD_Y if fichas else 4) + 2
             camino = QPainterPath()
@@ -3554,8 +3609,8 @@ class PincelesBar(QWidget):
         capa = QHBoxLayout(self)
         capa.setContentsMargins(0, 0, 0, 0)
         capa.setSpacing(8)
-        for valor in self._value_list:
-            b = _Pildora(valor, self._colores.get(valor) or ACCENT, lambda v=valor: self._pulsar(v))
+        for valor, dibujo in zip(self._value_list, ('pincel_arriba', 'pincel_principal', 'pincel_abajo', 'pincel_simple', 'pincel_emoji')):
+            b = _Pildora(valor, self._colores.get(valor) or ACCENT, lambda v=valor: self._pulsar(v), dibujo)
             capa.addWidget(b)
             self._botones[valor] = b
         capa.addStretch(1)
@@ -3582,17 +3637,18 @@ class PincelesBar(QWidget):
         partes.append(valor)
         texto = '  '.join(partes)
         n = self._conteos.get(valor)
-        return f'{texto} · {n}' if n is not None else texto
+        return f'{texto} · {n}' if n else texto
     def _refrescar(self):
         elegido = self._var.get()
         for valor, b in self._botones.items():
             b.poner(self._texto(valor), valor == elegido)
 class _Pildora(QAbstractButton):
-    """Una pildora de pincel: punto de color + texto; la elegida con el borde
+    """Una pildora de pincel: su dibujo (v6.14: qué línea del bloque pinta) + texto; la elegida con el borde
     del color del rol."""
-    def __init__(self, texto, color, comando):
+    def __init__(self, texto, color, comando, dibujo='pincel_simple'):
         super().__init__()
         self.setText(str(texto))
+        self._dibujo = dibujo
         self._color = QColor(color)
         self._elegida = False
         self._hover = False
@@ -3605,13 +3661,16 @@ class _Pildora(QAbstractButton):
         self.clicked.connect(lambda _=False: comando())
     def poner(self, texto, elegida):
         cambio = texto != self.text() or elegida != self._elegida
+        if elegida and not self._elegida and self.isVisible():
+            opciones_ui.latido_de(self, self._dibujo).vuelta()
+            opciones_ui.golpe_en(self, QPointF(26, self.height() / 2.0), 46)
         self.setText(texto)
         self._elegida = bool(elegida)
         if cambio:
             self.updateGeometry()
             self.update()
     def sizeHint(self):
-        return QSize(int(QFontMetricsF(self.font()).horizontalAdvance(self.text()) + 44), 36)
+        return QSize(int(QFontMetricsF(self.font()).horizontalAdvance(self.text()) + 60), 36)
     def minimumSizeHint(self):
         return self.sizeHint()
     def enterEvent(self, e):
@@ -3628,17 +3687,21 @@ class _Pildora(QAbstractButton):
         r = QRectF(self.rect()).adjusted(0.8, 0.8, -0.8, -0.8)
         if self._elegida:
             p.setPen(QPen(self._color, 1.6))
-            p.setBrush(ui.mezclar(self._color, '#0D1627', 0.16))
+            p.setBrush(QColorReal(motions_opciones.ap.mezcla(motions_opciones.paleta().p, self._color.name(), 0.16)))
         else:
             p.setPen(QPen(QColor('#2A3A58' if self._hover else '#1E2A42'), 1))
             p.setBrush(QColor('#15223D' if self._hover else '#111D33'))
-        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(self._color)
-        p.drawEllipse(QRectF(14, self.height() / 2 - 4.5, 9, 9))
-        p.setPen(QColor('#FFFFFF' if self._elegida else '#C9D6EC'))
+        tinta = None
+        if ui._vest.PIEL is not None:                   # (v6.14: la ficha de la piel; el color del rol va en su dibujo)
+            tinta = ui._piel.superficie(p, self.rect(), self, encima=self._hover, elegido=self._elegida, pieza='chip')
+        else:
+            p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+        q = motions_opciones.segun_tinta(tinta.color if tinta is not None else None)              # (sobre una ficha de color liso, en su tinta; si no, con el del rol)
+        opciones_ui.pintar_en(p, self, self._dibujo, QRectF(12, self.height() / 2 - 14, 28, 28),
+                              q if q.uno else motions_opciones.con_color(q, self._color.name()), 1.0 if self._elegida or self._hover else 0.75)
+        p.setPen(QColor('#FFFFFF' if self._elegida else '#C9D6EC') if tinta is None else QColorReal(tinta.color))
         p.setFont(self.font())
-        p.drawText(QRectF(30, 0, self.width() - 40, self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self.text())
+        p.drawText(QRectF(47, 0, self.width() - 52, self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self.text())
         p.end()
 def _fuente_puntos(familia, puntos, negrita=False, italica=False):
     """Las letras del lienzo van en PUNTOS (como los tkfont de la v4)."""
@@ -3787,10 +3850,10 @@ class WordTagWindow(QWidget):
     def subtitulo(self):
         nombre = self.project_name or tr('sin proyecto')
         if self.modo == self.MODO_MARCAS and getattr(self, '_guion', False):
-            return tr('{nombre} · estilo palabra a palabra: marca la palabra GRANDE (Principal) y la negrita (Abajo); lo demás se arma solo', nombre=nombre)
+            return nombre
         if self.modo == self.MODO_MARCAS:
-            return tr('{nombre} · pinta cada palabra con su rol; el bloque se arma solo', nombre=nombre)
-        return tr('{nombre} · corrige el texto y marca dónde termina cada bloque', nombre=nombre)
+            return nombre
+        return nombre
     def _atajos(self):
         """Teclas para no tener que ir al selector de pincel a cada rato.
 
@@ -3994,16 +4057,16 @@ class WordTagWindow(QWidget):
             pista.setFixedHeight(36)
             cf1.addWidget(pista)
             Tooltip(pista, tr('Con «✂ Cortar», cada clic en una palabra marca que el bloque termina ahí (⏎); otro clic lo quita. Los puntos tenues son los cortes automáticos según «Palabras por bloque». También con clic derecho.'))
-        chips, cch = caja_h(espacio=8, margenes=(14, 4, 0, 4))
+        chips, cch = caja_h(espacio=8, margenes=(14, 2, 0, 2))
         if self.modo == self.MODO_MARCAS:
-            self.ia_btn = Chip(tr('Asistencia'), ui.ACCENT_CLARO, self._sugerir_con_ia, alto=28)
+            self.ia_btn = opciones_ui.ChipVivo(tr('Asistencia'), ui.ACCENT_CLARO, self._sugerir_con_ia, 'asistencia', alto=32)      # v6.14: con su dibujo
             Tooltip(self.ia_btn, tr('En un clic la asistencia corrige el texto, quita puntos, comillas y signos, marca las palabras que cargan el mensaje y pone los emojis. Otra pulsación = otra versión; Ctrl+Z deshace.'))
             cch.addWidget(self.ia_btn)
         self.orto_btn = Chip(tr('Revisar ortografía'), ui.ACCENT_CLARO, self._revisar_ortografia, alto=28)
         self.guardado_chip = None          # el autoguardado sigue activo, pero ya no se muestra el aviso
         # v5.1 (pedido: «el editor por palabras más minimalista»): lo de
         # siempre queda a un clic en «Más herramientas»
-        self.mas_btn = Chip(tr('Más herramientas'), '#7F8DA8', self._alternar_editor_minimo, alto=28)
+        self.mas_btn = opciones_ui.ChipVivo(tr('Más herramientas'), '#7F8DA8', self._alternar_editor_minimo, 'mas_herramientas', alto=32)
         cch.addWidget(self.mas_btn)
         cf1.addWidget(chips)
         capa.addWidget(fila1)
@@ -4012,18 +4075,19 @@ class WordTagWindow(QWidget):
         ch = herr
         estilo_boton = dict(alto=34, tam=13, tipo='fantasma')
         if self.modo == self.MODO_MARCAS:
-            self.marcar_todo_btn = Boton(tr('Marcar todo'), self._marcar_todo, **estilo_boton)
+            self.marcar_todo_btn = opciones_ui.en_boton(Boton(tr('Marcar todo'), self._marcar_todo, **estilo_boton), 'marcar_todo', 26)
             ch.addWidget(self.marcar_todo_btn)
             Tooltip(self.marcar_todo_btn, tr('Pinta TODAS las palabras con el pincel elegido arriba'))
-        self.puntuacion_btn = Boton(tr('Sin , .'), lambda: self._quitar_puntuacion(self.PUNT_PAUSAS), **estilo_boton)
+        self.puntuacion_btn = opciones_ui.en_boton(Boton(tr('Sin , .'), lambda: self._quitar_puntuacion(self.PUNT_PAUSAS), **estilo_boton), 'sin_puntos', 26)
         ch.addWidget(self.puntuacion_btn)
         Tooltip(self.puntuacion_btn, tr('Quita puntos, comas, comillas y paréntesis. Los ¿? ¡! se quedan.'))
-        self.signos_btn = Boton(tr('Sin ¿? ¡!'), lambda: self._quitar_puntuacion(self.PUNT_SIGNOS), **estilo_boton)
+        self.signos_btn = opciones_ui.en_boton(Boton(tr('Sin ¿? ¡!'), lambda: self._quitar_puntuacion(self.PUNT_SIGNOS), **estilo_boton), 'sin_signos', 26)
         ch.addWidget(self.signos_btn)
         Tooltip(self.signos_btn, tr('Quita solo los signos de pregunta y exclamación. Puntos y comas se quedan.'))
         self._CASOS = {tr('Original'): 'Original', tr('MAYÚSCULAS'): 'MAYÚSCULAS', tr('minúsculas'): 'minúsculas'}
         self.caso_var = StringVar(tr('Original'))
         self.caso_btn = Combo(list(self._CASOS), self.caso_var, self._aplicar_caso, ancho=124, alto=34, tam=13)
+        ch.addWidget(opciones_ui.MotionOpcion('caso', 34).vigila(self.caso_btn))
         ch.addWidget(self.caso_btn)
         Tooltip(self.caso_btn, tr('Cómo se escriben las palabras en pantalla'))
         ch.separador()
@@ -4032,33 +4096,40 @@ class WordTagWindow(QWidget):
             import emojis
             if emojis.catalogo():
                 self.emojis_btn = None      # v5.4: sin el boton «✨ Emojis» (pedido); «Asistencia» ya elige los emojis
-                self.quitar_emojis_btn = Boton(tr('✕ Emojis'), self._quitar_todos_emojis, **estilo_boton)
+                self.quitar_emojis_btn = opciones_ui.en_boton(Boton(tr('✕ Emojis').replace('✕', '').strip(), self._quitar_todos_emojis, **estilo_boton), 'quitar_emojis', 26)
                 ch.addWidget(self.quitar_emojis_btn)
                 Tooltip(self.quitar_emojis_btn, tr('Quita TODOS los emojis del guion de un clic. Ctrl+Z los devuelve.'))
             ch.separador()
             casilla_cap = Interruptor(tr('Capitalizar palabras de contenido'), self.capitalizar_var, self._on_capitalizar_change, tam=13, color='#E8F1FF')
             casilla_cap.setFixedHeight(34)
             Tooltip(casilla_cap, tr('Encendida: cada palabra importante del contexto, la principal y el complemento empieza con mayúscula. Apagada: el texto sale tal cual lo dejaste en la ventana de selección.'))
+            ch.addWidget(opciones_ui.MotionOpcion('capitalizar', 34).vigila(casilla_cap))
             ch.addWidget(casilla_cap)
         # v5.5.10 (pedido: «la barra elimínala; el tamaño y el botón Generar a la par de Más herramientas»): van en la fila de arriba, junto a
         # «Más herramientas»; la barra solo aparece con «Más herramientas» (_poner_editor_minimo)
         self.control_tamano = editor_ui.ControlTamano(self.tam_letra, self.TAM_LETRA_RANGO[0], self.TAM_LETRA_RANGO[1], self.TAM_LETRA_DEFECTO, self._poner_tam_letra)
         Tooltip(self.control_tamano, tr('Tamaño de las palabras del párrafo: arrastra para agrandar o achicar.'))
         self.generar_btn = Boton(tr('Generar'), self._continuar, tipo='primario', alto=36, tam=15, negrita=True, ancho=150)
+        opciones_ui.en_boton(self.generar_btn, 'generar', 28)
         Tooltip(self.generar_btn, tr('Sigue con tus marcas y genera los subtítulos.'))
         cch.addSpacing(8)
         cch.addWidget(self.control_tamano)
         cch.addSpacing(4)
         # v5.95 (un cliente: «que al corregir lo haga en DaVinci de una vez, sin generar nada»): lleva a Resolve SOLO las palabras corregidas
         self.retocar_btn = Boton(tr('Aplicar correcciones en DaVinci'), self._aplicar_correcciones, tipo='fantasma', alto=36, tam=13)
+        opciones_ui.en_boton(self.retocar_btn, 'aplicar_correcciones', 28)
         self.retocar_btn.setVisible(self._puede_retocar())
         cch.addWidget(self.retocar_btn)
+        import motion_ui
+        self.retocar_motion = motion_ui.MotionVivo('corregir', ancho=150, alto=40, activa=True)          # v6.13: en vez de «Aplicando en DaVinci…»
+        self.retocar_motion.hide()
+        cch.addWidget(self.retocar_motion)
         cch.addSpacing(4)
         cch.addWidget(self.generar_btn)
         self.herr_barra = herr
         capa.addWidget(herr)
         cuerpo, cc = caja_h(espacio=20)
-        lienzo_card = editor_ui.MarcoPapel()
+        lienzo_card = self._lienzo_card = editor_ui.MarcoPapel()
         cl = QVBoxLayout(lienzo_card)
         cl.setContentsMargins(8, 12, 8, 12)
         cl.setSpacing(4)
@@ -4085,7 +4156,7 @@ class WordTagWindow(QWidget):
         self.lienzo.al_sfx = self._menu_sfx
         cl.addWidget(self.lienzo.area, 1)
         self._actualizar_pista_pincel()
-        self.atajos_label = Etiqueta((tr('Atajos:  1 fina · 2 GRANDE · 3 negrita · 4 automático · 5 emoji · doble clic corrige la palabra en TODO el texto · Ctrl+Z deshace · Ctrl+Y rehace') if getattr(self, '_guion', False) else tr('Atajos:  1 arriba · 2 principal · 3 abajo · 4 simple · 5 emoji · doble clic corrige la palabra en TODO el texto · Ctrl+Z deshace · Ctrl+Y rehace')) if self.modo == self.MODO_MARCAS else tr('Atajos:  doble clic corrige la palabra en TODO el texto · Ctrl+Z deshace · Ctrl+Y rehace'), 12, color='#5A6B87', envolver=True)
+        self.atajos_label = Etiqueta((tr('1–5 pinceles · doble clic corrige · Ctrl+Z deshace') if getattr(self, '_guion', False) else tr('1–5 pinceles · doble clic corrige · Ctrl+Z deshace')) if self.modo == self.MODO_MARCAS else tr('Doble clic corrige · Ctrl+Z deshace'), 12, color='#5A6B87', envolver=True)
         self.atajos_label.setContentsMargins(14, 0, 14, 0)
         cl.addWidget(self.atajos_label)
         self.ayuda_label = self.atajos_label
@@ -4185,7 +4256,7 @@ class WordTagWindow(QWidget):
         self.orto_chips = ui.FlujoCapa(self.orto_chips_w, 8, 8)
         self.tarjeta_orto.capa.addWidget(self.orto_chips_w)
         fila_ob, cfob = caja_h(espacio=10)
-        self.orto_aplicar = Boton(tr('Aplicar'), self._orto_aplicar, tipo='primario')
+        self.orto_aplicar = opciones_ui.en_boton(Boton(tr('Aplicar'), self._orto_aplicar, tipo='primario'), 'ortografia', 24)
         self.orto_ignorar = Boton(tr('Ignorar'), self._orto_ignorar)
         cfob.addWidget(self.orto_aplicar, 1)
         cfob.addWidget(self.orto_ignorar, 1)
@@ -4200,8 +4271,6 @@ class WordTagWindow(QWidget):
             titulo = Etiqueta(tr('Palabras por línea'), 14, peso='negrita', color='#FFFFFF')
             aj.addSpacing(4)
             aj.addWidget(titulo)
-            ayuda_t = Etiqueta(tr('El máximo de palabras de cada línea del bloque. Se respeta siempre: si marcas más seguidas, el resto pasa al bloque siguiente.'), 12, color=TEXT_MUTED, envolver=True)
-            aj.addWidget(ayuda_t)
             Tooltip(titulo, tr('Cuántas palabras lleva COMO MÁXIMO cada línea del bloque (Arriba / Principal / Abajo). Lo respetan los subtítulos que se generan y la «Asistencia».'))
             self._tamanos_vars = [StringVar(str(v)) for v in self.tamanos]
             self.panel_tamanos = editor_ui.PanelTamanos(self.tamanos, dyn.RANGO_TAMANOS,
@@ -4221,7 +4290,7 @@ class WordTagWindow(QWidget):
         cfe.setVerticalSpacing(4)
         self._selector_espacio(cfe)         # se crean (guardan las preferencias) pero no se ponen en pantalla
         # (los ajustes del bloque solo con «Más herramientas»: debajo del móvil, con su propio desplazamiento)
-        ajustes_extra = Desplazable(espacio=12, margenes=(0, 0, 8, 0))
+        ajustes_extra = self._ajustes_extra = Desplazable(espacio=12, margenes=(0, 0, 8, 0))
         ajustes_extra.agregar(self.tarjeta_ajustes)
         ajustes_extra.setMaximumHeight(330)
         dcapa.addWidget(ajustes_extra)
@@ -4234,6 +4303,9 @@ class WordTagWindow(QWidget):
         except Exception:
             minimo = True
         self._poner_editor_minimo(minimo)
+        if ui._vest.PIEL is not None:                     # v6.14: con una apariencia, la composición «Escenario»: las mismas piezas en otro sitio
+            import corrector_escena
+            corrector_escena.montar(self)
         # v5.7 (pedido: «quita esto y solo deja un botón de generar»): sin la barra de abajo; las notas salen como aviso flotante
         self.avance_lbl = self.avance_barra = self.guardado_label = self.counts_label = _SinBarra()
         self.modo_hint = _AvisoToast(self)
@@ -4276,19 +4348,18 @@ class WordTagWindow(QWidget):
         colores = {tr('Arriba'): self.ROLE_COLOR['context'], tr('Principal'): self.ROLE_COLOR['main'], tr('Abajo'): self.ROLE_COLOR['complement']}
         guion = getattr(self, '_guion', False)
         if valor == self.EMOJI_BRUSH:
-            texto, color = tr('Toca una palabra para ponerle un emoji. Doble clic corrige la palabra.'), '#F2B84B'
+            texto, color = tr('Toca una palabra'), '#F2B84B'
         elif valor == tr('Simple'):
-            texto, color = (tr('Toca una palabra para dejarla AUTOMÁTICA (la decide el planificador). Arrastra para elegir varias.') if guion else
-                            tr('Toca una palabra para dejarla como texto simple. Arrastra para elegir varias.')), ui.ROL_BASE
+            texto, color = tr('Toca o arrastra'), ui.ROL_BASE
         elif guion and valor == tr('Principal'):
-            texto, color = tr('Toca una palabra para hacerla la GRANDE del bloque. Arrastra para varias seguidas (una sola palabra grande).'), colores.get(valor, '#8D9BB5')
+            texto, color = tr('Toca o arrastra'), colores.get(valor, '#8D9BB5')
         elif guion and valor == tr('Abajo'):
-            texto, color = tr('Toca una palabra pequeña para ponerla en NEGRITA. Arrastra para elegir varias a la vez.'), colores.get(valor, '#8D9BB5')
+            texto, color = tr('Toca o arrastra'), colores.get(valor, '#8D9BB5')
         elif guion and valor == tr('Arriba'):
-            texto, color = tr('Toca una palabra pequeña para dejarla en letra FINA. Arrastra para elegir varias a la vez.'), colores.get(valor, '#8D9BB5')
+            texto, color = tr('Toca o arrastra'), colores.get(valor, '#8D9BB5')
         else:
             texto, color = tr('Toca o arrastra'), colores.get(valor, '#8D9BB5')
-        pista.poner(valor, color, texto)
+        pista.poner(valor, color, texto, dict(zip(self.brush_btn._value_list, ('pincel_arriba', 'pincel_principal', 'pincel_abajo', 'pincel_simple', 'pincel_emoji'))).get(valor))
     def _marcar_todo(self):
         """Aplica el pincel actual a TODAS las palabras de una sola vez."""
         if self.modo_edicion or self.modo_emoji:
@@ -4463,35 +4534,37 @@ class WordTagWindow(QWidget):
             return 'break'
         w = self.palabras[idx]
         menu = Menu(self)
+        con = lambda dibujo, texto, fn, color=None: opciones_ui.agregar(menu, dibujo, texto, fn, color=color)      # v6.14: cada opción, con su dibujo
         if self.modo == self.MODO_MARCAS:
             import emojis
             if emojis.catalogo():
-                menu.agregar(tr('Emoji…'), lambda: self._elegir_emoji(idx))
+                con('pincel_emoji', tr('Emoji…'), lambda: self._elegir_emoji(idx))
                 if w.get('emoji'):
-                    menu.agregar(tr('Quitar emoji'), lambda: self._poner_emoji(idx, None))
-                menu.agregar(tr('Mi PNG en esta palabra…'), lambda: self._poner_mi_png(idx))
+                    con('quitar_emojis', tr('Quitar emoji'), lambda: self._poner_emoji(idx, None))
+                con('mi_png', tr('Mi PNG en esta palabra…'), lambda: self._poner_mi_png(idx))
                 eid = w.get('emoji')
                 if eid and not str(eid).startswith('mio_'):
                     e = emojis.por_id(eid) or {}
-                    menu.agregar(tr('Reemplazar {glifo} por mi PNG…', glifo=e.get('glifo') or eid), lambda: self._reemplazar_emoji_con_png(eid))
+                    con('mi_png', tr('Reemplazar {glifo} por mi PNG…', glifo=e.get('glifo') or eid), lambda: self._reemplazar_emoji_con_png(eid))
                 menu.separador()
-            menu.agregar(tr('Poner efecto aquí…'), lambda x=evento.x_root, y=evento.y_root: self._menu_efectos(idx, x, y))      # v6.13 (plan C16)
+            con('poner_efecto', tr('Poner efecto aquí…'), lambda x=evento.x_root, y=evento.y_root: self._menu_efectos(idx, x, y))      # v6.13 (plan C16)
             if w.get('efecto'):
                 import efectos_a_mano
-                menu.agregar(tr('Quitar el efecto ({n})', n=efectos_a_mano.nombre(w['efecto']) or tr('ya no existe')), lambda: self._poner_efecto(idx, None))
+                con('borrar', tr('Quitar el efecto ({n})', n=efectos_a_mano.nombre(w['efecto']) or tr('ya no existe')), lambda: self._poner_efecto(idx, None))
             menu.separador()
             sel_ctx = self.lienzo.seleccion()
-            for etiqueta, rol in self.BRUSH_TO_ROLE.items():
+            for (etiqueta, rol), dibujo in zip(self.BRUSH_TO_ROLE.items(), ('pincel_arriba', 'pincel_principal', 'pincel_abajo', 'pincel_simple')):
+                color = QColor(self.ROLE_COLOR[rol]).name()
                 if len(sel_ctx) > 1 and idx in sel_ctx:
-                    menu.agregar(etiqueta + tr(' ({n} seleccionadas)', n=len(sel_ctx)), lambda r=rol: self._aplicar_a_seleccion(r))
+                    con(dibujo, etiqueta + tr(' ({n} seleccionadas)', n=len(sel_ctx)), lambda r=rol: self._aplicar_a_seleccion(r), color)
                 else:
-                    menu.agregar(etiqueta, lambda r=rol: self._poner_rol(idx, r))
+                    con(dibujo, etiqueta, lambda r=rol: self._poner_rol(idx, r), color)
             menu.separador()
-        menu.agregar(tr('Quitar corte') if w.get('corte') else tr('Cortar después de esta palabra'), lambda: self._alternar_corte(idx))
-        menu.agregar(tr('Editar texto…'), lambda: self._editar_palabra(idx))
+        con('quitar_corte' if w.get('corte') else 'cortar', tr('Quitar corte') if w.get('corte') else tr('Cortar después de esta palabra'), lambda: self._alternar_corte(idx))
+        con('renombrar', tr('Editar texto…'), lambda: self._editar_palabra(idx))
         if self._video_de_estas_palabras():
-            menu.agregar(tr('Ajustar tiempos…'), lambda: self._ajustar_tiempos(idx))          # v6.13 (plan C11)
-        menu.agregar(tr('Mis palabras…'), self._mis_palabras)                                # v6.13 (plan S9): qué sonido lleva cada palabra
+            con('tiempos', tr('Ajustar tiempos…'), lambda: self._ajustar_tiempos(idx))          # v6.13 (plan C11)
+        con('mis_palabras', tr('Mis palabras…'), self._mis_palabras)                                # v6.13 (plan S9): qué sonido lleva cada palabra
         menu.mostrar(evento.x_root, evento.y_root)
         return 'break'
     def _colocar_junto_a(self, ventana, idx, ancho, alto):
@@ -5034,7 +5107,7 @@ class WordTagWindow(QWidget):
         entry.returnPressed.connect(guardar)
         fila, cf = caja_h(espacio=10, margenes=(0, 14, 0, 0))
         cf.addWidget(Boton(tr('Cancelar'), cerrar, tipo='neutro', ancho=96))
-        cf.addWidget(Boton(tr('Borrar palabra'), borrar, tipo='peligro', ancho=130))
+        cf.addWidget(opciones_ui.en_boton(Boton(tr('Borrar palabra'), borrar, tipo='peligro', ancho=142), 'borrar', 22))
         cf.addStretch(1)
         cf.addWidget(Boton(tr('Guardar'), guardar, tipo='primario', ancho=110))
         capa.addWidget(fila)
@@ -5168,7 +5241,7 @@ class WordTagWindow(QWidget):
             self.orto_btn.setEnabled(False)
             return
         if not self._orto_pedida:
-            self.orto_estado.configure(text=tr('Pulsa «Revisar ortografía» para subrayar las palabras que el diccionario no conoce. Nunca cambia nada solo.'), text_color=TEXT_MUTED)
+            self.orto_estado.configure(text='', text_color=TEXT_MUTED)
             return
         if not self.dudosas:
             self._orto_actual = None
@@ -5335,10 +5408,10 @@ class WordTagWindow(QWidget):
                 marca = '✓  ' if os.path.normcase(ruta) == os.path.normcase(d['original']) else '     '
                 menu.agregar(marca + Path(ruta).name, lambda r=ruta: self._cambiar_sfx(idx, r))
             menu.separador()
-        menu.agregar(tr('Elegir de otra categoría…'), lambda: self._menu_sfx_categorias(idx, gx, gy))
-        menu.agregar(tr('Sin sonido en este bloque'), lambda: self._cambiar_sfx(idx, ''))
+        opciones_ui.agregar(menu, 'buscar', tr('Elegir de otra categoría…'), lambda: self._menu_sfx_categorias(idx, gx, gy))
+        opciones_ui.agregar(menu, 'sin_sonido', tr('Sin sonido en este bloque'), lambda: self._cambiar_sfx(idx, ''))
         if self.palabras[idx].get('sfx_archivo') is not None:
-            menu.agregar(tr('Volver al automático'), lambda: self._cambiar_sfx(idx, None))
+            opciones_ui.agregar(menu, 'asistencia', tr('Volver al automático'), lambda: self._cambiar_sfx(idx, None))
         menu.mostrar(gx, gy)
 
     def _menu_sfx_categorias(self, idx, gx, gy):
@@ -5392,8 +5465,7 @@ class WordTagWindow(QWidget):
         import editor_ui
         aj.addSpacing(4)
         aj.addWidget(Etiqueta(tr('Cómo se arma el bloque'), 14, peso='negrita', color='#FFFFFF'))
-        aj.addWidget(Etiqueta(tr('Principal = la palabra GRANDE · Abajo = palabra en NEGRITA · Arriba = palabra FINA · Simple = lo decide el programa. '
-                                 'Cada palabra entra justo cuando se dice y la pila se va toda junta. El estilo de cada bloque se elige con los chips de arriba.'),
+        aj.addWidget(Etiqueta(tr('Principal: GRANDE · Abajo: NEGRITA · Arriba: FINA · Simple: automático'),
                              12, color=TEXT_MUTED, envolver=True))
         aj.addSpacing(6)
         aj.addWidget(Etiqueta(tr('Altura de los captions'), 13, peso='negrita', color='#FFFFFF'))
@@ -6069,15 +6141,10 @@ class WordTagWindow(QWidget):
             con_emojis = edicion_pro.emojis_permitidos(getattr(self.master, 'plantilla_sel', None))
         except Exception:
             con_emojis = False
-        modal = Dialogo(self, tr('Asistencia'), 500, 430, redimensionable=False)
+        modal = Dialogo(self, tr('Asistencia'), 460, 250, redimensionable=False)
         capa = _capa_dialogo(modal, (0, 0, 0, 0), 0)
         import editor_ui
-        panel = editor_ui.PanelAsistencia(
-            tr('La asistencia está trabajando'), tr('Listo'), tr('Leyendo tu guion…'),
-            (tr('Leer y entender el guion'), tr('Corregir texto y ortografía'), tr('Elegir las palabras clave'),
-             tr('Quitar signos y poner emojis') if con_emojis else tr('Quitar signos')),
-            tr('Versión {v} de {t}', v=variante + 1, t=sugerencias_ia.VARIANTES),
-            tr('Otra pulsación = otra versión · Ctrl+Z deshace'))
+        panel = editor_ui.PanelAsistencia(variante, sugerencias_ia.VARIANTES)
         capa.addWidget(panel, 1)
         cerrar_flag = {'cerrado': False}
         def _cerrar_modal():
@@ -6091,7 +6158,7 @@ class WordTagWindow(QWidget):
         modal.finished.connect(lambda _r: cerrar_flag.__setitem__('cerrado', True))
         modal.open()
         idioma = self.idioma if self.idioma not in (None, '', 'auto') else 'es'
-        estado = {'texto': None, 'fase': 0}
+        estado = {'fase': 0}
         resultado = {'palabras': None, 'roles': None, 'error': None, 'ia': False, 'correcciones': 0,
                      'emojis': 0, 'signos': 0}
         base = [dict(w) for w in self.palabras]
@@ -6114,10 +6181,9 @@ class WordTagWindow(QWidget):
                     cache = getattr(self, '_ia_cache', None)
                     try:
                         if not cache or cache[0] != clave:
-                            r = ia_texto.analizar(palabras, idioma, estado=lambda t: estado.__setitem__('texto', t))
+                            r = ia_texto.analizar(palabras, idioma)
                             try:        # v5.4: «Asistencia» tambien revisa la ortografia (una pasada solo de faltas + fonetica del español)
                                 estado['fase'] = 1
-                                estado['texto'] = tr('Revisando la ortografía…')
                                 ro = ia_texto.analizar(palabras, idioma, modo='ortografia')
                                 for i_, t_ in (ro.get('correcciones') or {}).items():
                                     r['correcciones'].setdefault(i_, t_)
@@ -6142,14 +6208,12 @@ class WordTagWindow(QWidget):
                     except Exception as e:
                         print('IA de texto:', e)
                 estado['fase'] = 2
-                estado['texto'] = tr('Eligiendo las palabras clave…')
                 roles = ia_texto.roles_inteligentes(palabras, idioma, pesos, tamanos, peso_conector,
                                                     densidad=sugerencias_ia.DENSIDAD_POR_DEFECTO, variante=variante)
                 if not any(roles):
                     import dynamic_subtitles as dyn
                     roles = list(dyn.suggest_roles(palabras))
                 estado['fase'] = 3
-                estado['texto'] = tr('Quitando signos y poniendo emojis…') if con_emojis else tr('Quitando signos…')
                 resultado['signos'] = ia_texto.sin_signos(palabras)
                 if guion_pack:
                     import guion_editor
@@ -6169,8 +6233,6 @@ class WordTagWindow(QWidget):
                 return
             if hilo.is_alive():
                 panel.poner_fase(estado['fase'])
-                if estado['texto']:
-                    panel.poner_detalle(estado['texto'])
                 despues(100, _revisar, self)
                 return
             if resultado['error'] or resultado['palabras'] is None:
@@ -6418,8 +6480,8 @@ class WordTagWindow(QWidget):
         idioma = self.idioma if self.idioma and self.idioma != 'auto' else 'es'
         proyecto = self.project_name
         self._retocando = True
-        self.retocar_btn.setText(tr('Aplicando en DaVinci…'))
-        self.retocar_btn.setEnabled(False)
+        self.retocar_btn.hide()
+        self.retocar_motion.show()
 
         def trabajo():
             import retoque_resolve as RR
@@ -6434,7 +6496,8 @@ class WordTagWindow(QWidget):
         def fin(resultado, error):
             self._retocando = False
             try:
-                self.retocar_btn.setEnabled(True)
+                self.retocar_motion.hide()
+                self.retocar_btn.show()
             except Exception:
                 return
             plan, r = resultado or ({}, None)
@@ -7228,10 +7291,10 @@ class SubtitleApp(QWidget):
         self.lateral.setParent(self)
         self.lateral.hide()
         # v5.2: el escenario animado detras de todas las pantallas (efectos_ui)
-        import efectos_ui
+        import fondos_apariencia
         import ritmo_ui
         ritmo_ui.ritmo.iniciar()           # v5.3: regulador del ritmo de las animaciones (alarga el intervalo si la interfaz va justa)
-        self.fondo = efectos_ui.FondoVivo()
+        self.fondo = fondos_apariencia.crear()       # (v6.14: el de la apariencia elegida; con las tres de siempre, efectos_ui.FondoVivo)
         cf = QVBoxLayout(self.fondo)
         cf.setContentsMargins(0, 0, 0, 0)
         self.pila = Pila()
@@ -7247,7 +7310,7 @@ class SubtitleApp(QWidget):
         self.fondo.installEventFilter(self)
         self.fondo.proveedor_excluidas = self._zonas_opacas
         self._build_isla()
-        self.go_panel.celebrar.connect(lambda g: self.fondo.explosion(*self._en_fondo(g)))
+        self.go_panel.celebrar.connect(lambda g: __import__('momentos').logrado(self) or self.fondo.explosion(*self._en_fondo(g)))
         self.go_panel.pulso.connect(lambda g: self.fondo.onda(*self._en_fondo(g)))
         self._pagina_nuevo()
         self._pagina_editor()
@@ -7333,7 +7396,15 @@ class SubtitleApp(QWidget):
         """v5.5: la isla dinamica (navegacion), los controles de la ventana, el borde y el panel del estado de Resolve."""
         import isla_ui
         self.isla = isla_ui.IslaNav(self, self.PAGINAS)
-        self.isla.pagina.connect(self.ir_a)
+        import momentos
+        ui.despues(1200, lambda: momentos.calentar(self), self)
+        import propuestas
+
+        def preguntar(s):                                  # v6.14: GO con «Todo por ti» enseña sus tres propuestas y espera a que se elija una (se importa entonces: no pesa al abrir)
+            import propuestas_ui
+            return propuestas_ui.preguntar(self, s)
+        propuestas.PANTALLA = preguntar
+        self.isla.pagina.connect(lambda c: momentos.viajar(self, c))       # v6.14: con la transición de la apariencia; con las tres de siempre, ir_a
         self.isla.accion.connect(self._accion_isla)
         try:
             import edicion_pro
@@ -7425,7 +7496,7 @@ class SubtitleApp(QWidget):
         self.lat_tarjeta.show()
         try:
             import mograf_ui
-            mograf_ui.entrada_escalonada([pop], retardo=0, duracion=420, subida=10)
+            mograf_ui.entrada_escalonada([pop], retardo=0, subida=10)
         except Exception:
             pass
     def _clic_fuera_de_paneles(self, obj):
@@ -7504,6 +7575,9 @@ class SubtitleApp(QWidget):
                     capa.setContentsMargins(0, 0, 0, 0)
                     self._margenes_cielo()
                     continue
+                if clave == 'efectos' and vestido.PIEL is not None:      # v6.14: el Escenario ocupa la ventana entera
+                    capa.setContentsMargins(0, 0, 0, 0)
+                    continue
                 capa.setContentsMargins(*margenes)
                 capa.setSpacing(18 if nivel == 0 else 12)
             except Exception:
@@ -7540,6 +7614,11 @@ class SubtitleApp(QWidget):
         self._panel_rapido.abrir(self.isla, rect=self.isla.rect_de('ajustes'))
     def _abrir_ajustes(self, pestana='general'):
         import ajustes_ui
+        abierta = getattr(self, '_ventana_ajustes', None)
+        if abierta is not None and vivo(abierta) and getattr(abierta, '_pagina', None) is not None and abierta.isVisible():      # v6.14: ya es la página que se ve
+            pestana = 'ayuda' if pestana == 'acerca' else pestana
+            abierta.pestanas.elegir(abierta.PESTANAS.index(pestana) if pestana in abierta.PESTANAS else 0)
+            return
         # v5.83: la armada de antemano mientras se veía el panel rápido (ajustes_ui.preparar_ajustes), si sigue al día; si no, como siempre
         self._ventana_ajustes = ajustes_ui.tomar_preparada(self, pestana) or ajustes_ui.VentanaAjustes(self, pestana)
         self._ventana_ajustes.abrir()
@@ -7621,7 +7700,8 @@ class SubtitleApp(QWidget):
         if clave == 'efectos':                   # v5.97: Efectos solo con la Edición PRO
             try:
                 import edicion_pro
-                if not edicion_pro.activado():
+                import todo_ui
+                if not (edicion_pro.activado() or todo_ui.activo()):      # (v6.14: y con «Todo por ti»)
                     return
             except Exception:
                 return
@@ -7659,7 +7739,8 @@ class SubtitleApp(QWidget):
         try:
             self.fondo.poner_intensidad(1.0 if clave == 'inicio' else 0.38)
             self.fondo.poner_pagina(clave)
-            self.escena_go.setVisible(clave == 'inicio')
+            import go_vivo_ui
+            go_vivo_ui.montar(self)                            # v6.14: la escena de siempre o la animación de la apariencia elegida
             self.fondo.poner_cubierto(clave == 'inicio')       # v5.4: la escena 3D lo tapa entero: no se pinta ni se anima
             # v5.22: Inicio NO repite la entrada de sus tarjetas (efectos Qt sobre la escena 3D: tirones y parecía que se reiniciaba)
             if animar and cambio and clave != 'inicio':
@@ -7694,7 +7775,8 @@ class SubtitleApp(QWidget):
         """v5.97 (el usuario: «la página de Efectos está oculta y desactivada; solo se activa y aparece en el menú si activan Edición PRO»)."""
         try:
             import edicion_pro
-            pro = edicion_pro.activado()
+            import todo_ui
+            pro = edicion_pro.activado() or todo_ui.activo()          # (v6.14: «Todo por ti» también es la PRO)
         except Exception:
             pro = False
         b = (getattr(self, '_nav', None) or {}).get('efectos')
@@ -7744,15 +7826,35 @@ class SubtitleApp(QWidget):
     def eventFilter(self, obj, ev):
         if obj is getattr(self, 'fondo', None) and ev.type() == QEvent.Type.Resize and getattr(self, 'escena_go', None) is not None:
             self.escena_go.setGeometry(self.fondo.rect())
+            if self.go_panel.viva is not None:
+                self.go_panel.viva.setGeometry(self.fondo.rect())
+                self.go_panel._relayout()
         return super().eventFilter(obj, ev)
     def dragEnterEvent(self, e):
         if e.mimeData().hasUrls() and self._entradas_activas:
             e.setDropAction(Qt.DropAction.CopyAction)      # v5.95: SIEMPRE «copiar»: con «mover» Windows borra el original (qt_kit.ZonaSoltar.dropEvent)
             e.accept()
+            self._arrastre('entrar', e)
+    def dragMoveEvent(self, e):
+        e.setDropAction(Qt.DropAction.CopyAction)
+        e.accept()
+        self._arrastre('mover', e)
+    def dragLeaveEvent(self, _e):
+        self._arrastre('salir')
     def dropEvent(self, e):
         e.setDropAction(Qt.DropAction.CopyAction)
         e.accept()
-        self._soltar_varios([url.toLocalFile() for url in e.mimeData().urls()])     # v6.10: video + subtítulos juntos
+        rutas = [url.toLocalFile() for url in e.mimeData().urls()]                  # v6.10: video + subtítulos juntos
+        if not self._arrastre('soltar', e, lambda: self._soltar_varios(rutas)):
+            self._soltar_varios(rutas)
+    def _arrastre(self, que, *a):
+        """v6.13: el botón se abre y tira del archivo mientras se arrastra (arrastre_ui). Si la animación falla, soltar sigue funcionando."""
+        try:
+            import arrastre_ui
+            getattr(arrastre_ui.de(self), que)(*a)
+            return True
+        except Exception:
+            return False
     def _soltar_varios(self, rutas):
         """v6.10: lo soltado de una vez (en la ventana o en la zona de Inicio). Unos subtítulos (.srt/.vtt) y un video juntos: primero se leen los
         subtítulos y, cuando están listos, se suelta el video (en Inicio arranca GO: si fuera antes, GO empezaría transcribiendo sin ellos)."""
@@ -7939,8 +8041,11 @@ class SubtitleApp(QWidget):
         cfr.addWidget(self.aviso_inicio, 1)
         capa.addWidget(fila_reg)
         self.go_panel = un_clic_ui.PanelGo()                 # v5.5.8: sin el enlace «Detalles y estado del sistema» (el usuario: «elimina esto»)
+        self.go_panel.setProperty('panel', True)          # v6.14: pinta su propia pastilla oscura detrás de lo que se lee (vestido.en_fondo: letra clara siempre)
         self.go_panel.al_ver_resolve = self._go_ver_en_resolve
         self.go_panel.al_editar = lambda: self.ir_a('editor')
+        self.go_panel.bloques_hechos = lambda: getattr(self, '_ultimos_bloques', None)
+        self.go_panel.video_actual = lambda: getattr(self, '_go_archivo', None) or self.video_var.get().strip().strip('"')
         self.go_panel.go.connect(self._go)
         capa.addWidget(self.go_panel)
         capa_pagina = capa
@@ -8158,8 +8263,11 @@ class SubtitleApp(QWidget):
                  # v5.5.8 (pedido: «a la par de Edición PRO un botón que diga Motions completo»): el último paso de GO
                  ('ph.film-strip', tr('Motions completo'), tr('Sí') if mc else tr('No'), 'verde' if mc else 'apagado', self._alternar_motions_completo_go,
                   tr('Motions completo: al final de GO, un video de solo motions de todo el video en el estilo de los mejores reels (un titular arriba y una tarjeta que explica lo que se dice; sin captions) en la pista de más arriba, encima de captions y efectos, para que lo cortes donde quieras ver tu video. Clic: sí o no.'), None)]
-        if self._motivo_mp4() == 'premiere':            # v5.78: la Edición PRO y Motions completo son de Resolve (no viajan a Premiere): no se ofrecen
-            chips = [c for c in chips if c[0] not in ('ph.crown', 'ph.film-strip')]
+        import todo_ui
+        if todo_ui.disponible():                                   # v6.14 «Todo por ti»: puesto, la IA elige lo demás y sobran los otros chips
+            todo = todo_ui.activo()
+            chips = ([] if todo else chips) + [('ph.magic-wand', tr('Todo por ti'), tr('Sí') if todo else tr('No'), 'pro' if todo else 'apagado',
+                                                self._alternar_todo_go, tr('Lo edita la IA'), None)]
         act = getattr(self, '_actualizacion', None)
         if isinstance(act, dict) and act.get('version'):
             try:
@@ -8197,6 +8305,11 @@ class SubtitleApp(QWidget):
             ch = un_clic_ui.ChipGo(icono, nombre, valor, tono, fn, menu=extra == 'menu', cerrar=extra == 'cerrar')
             Tooltip(ch, ayuda)
             panel.opciones_capa.addWidget(ch)
+    def _alternar_todo_go(self):
+        import todo_ui
+        todo_ui.poner(not todo_ui.activo())
+        self._pintar_opciones_go()
+        self._efectos_segun_pro()
     def _menu_estilo_go(self):
         """El chip «Estilo» de Inicio: elegir el estilo de GO sin salir de la página."""
         try:
@@ -8468,6 +8581,8 @@ class SubtitleApp(QWidget):
         except Exception:
             pass
     def _fin_tarea(self, ok=True, motivo='', cancelado=False):
+        import todo_por_ti
+        todo_por_ti.fin_de_go(self, ok, cancelado)    # v6.14: lo que «Todo por ti» eligió valía solo para este GO (acabe bien, falle o se cancele); las otras propuestas, a grabarse
         nombre = getattr(self, '_vig_nombre', None)
         if not nombre:
             return
@@ -8784,9 +8899,8 @@ class SubtitleApp(QWidget):
             return
         archivo = r['archivo']
         try:
-            # v5.49 (propuesta A + B elegida por el usuario): anillo con el %, 5.48 → 5.49, MB / velocidad / tiempo que falta, los pasos,
-            # las novedades de la versión y «Cancelar» (actualizar_ui.PanelActualizacion)
-            dlg = Dialogo(self, tr('Actualizando CineCaptions'), 520, 560, redimensionable=False)
+            # v6.13: se ve el viaje de la versión vieja a la nueva (el icono se arma con la descarga), el % y «Cancelar» (actualizar_ui)
+            dlg = Dialogo(self, tr('Actualizando CineCaptions'), 520, 430 if ui._vest.PIEL is None else 548, redimensionable=False)      # (con piel, debajo de las cifras va su miniescena)
             # sin la barra de título de Windows (pedido: «quítale eso, deja metida la X»): el panel pinta el fondo redondeado y lleva la ✕
             dlg.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
             dlg.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -9956,7 +10070,7 @@ class SubtitleApp(QWidget):
                     if motor_voz.modo_gpu() not in ('residente', 'solapado'):
                         return                                 # v5.5.4: con lo que de verdad queda libre (Resolve abierto = no); nvidia-smi, fuera de la interfaz
                     if motor_voz.motor_para(codigo) == 'qwen3':
-                        motor_voz.precargar()
+                        motor_voz.precargar(prisa=False)       # v6.14: nadie la espera aún: prioridad baja (GO se la sube)
                     else:
                         st.precargar_whisper(MODEL_SIZE)
                 except Exception:
@@ -9977,9 +10091,8 @@ class SubtitleApp(QWidget):
                     motor_voz.precargar()
                 else:
                     st.precargar_whisper(MODEL_SIZE)
-                if motor_voz.modo_gpu() in ('residente', 'solapado'):
-                    import ia_texto
-                    ia_texto.precargar()
+                import preparar_ias
+                preparar_ias.texto_en_go(lambda: not self._sin_ia_en_go())         # v6.14: a la tarjeta si caben las dos; si no, se prepara en la RAM mientras habla la voz
             except Exception:
                 pass
         threading.Thread(target=trabajo, daemon=True, name='precarga-motores').start()
@@ -10004,7 +10117,8 @@ class SubtitleApp(QWidget):
         self._configurar_estimador()
         try:                                                           # v5.56: Temas 1/3 sin la PRO no corren la IA de texto (ver _run_pipeline)
             import ia_texto
-            ia_texto.precarga_en_este_go(not self._sin_ia_en_go())
+            import todo_por_ti
+            ia_texto.precarga_en_este_go(todo_por_ti.activo() or not self._sin_ia_en_go())
         except Exception:
             pass
         self._go_paso_actual = 'voz'
@@ -10028,7 +10142,8 @@ class SubtitleApp(QWidget):
         try:
             e = self.go_panel.estimador
             e.poner_efectos(self._go_visuales())
-            e.poner_pro(self._go_pro_efectiva() or self._go_motions_completo())
+            import todo_por_ti
+            e.poner_pro(todo_por_ti.activo() or self._go_pro_efectiva() or self._go_motions_completo())
             if self._sin_ia_en_go():
                 e.reutilizado('ia')
         except Exception:
@@ -10304,7 +10419,8 @@ class SubtitleApp(QWidget):
         Director sigue trabajando (la usa; liberar() además espera a que acabe su pedido). Solo si no caben todos a la vez (modo de la GPU
         distinto de «residente», ≥ 22 GB libres). En un hilo: nvidia-smi y cerrar los motores tardan."""
         try:
-            pro = bool(self._go_pro_efectiva() or self._go_motions_completo())
+            import todo_por_ti
+            pro = bool(todo_por_ti.en_marcha() or self._go_pro_efectiva() or self._go_motions_completo())
         except Exception:
             pro = True
         hilo_dir = getattr(self, '_director_hilo', None)
@@ -10403,11 +10519,21 @@ class SubtitleApp(QWidget):
         def trabajo():
             import render_sin_resolve
             try:
+                import edicion_pro_fuera                       # v6.14: la PRO y el gancho también en el MP4
+                try:
+                    med = render_sin_resolve.medir_video(video)
+                except Exception:
+                    med = {}
+                pro = edicion_pro_fuera.de_go(self, video, med, 'el MP4', lambda t: est.update(pro=t))
+                est['pro'] = ''
+                if parar():
+                    est['r'] = {'ok': False, 'cancelado': True}
+                    return
                 if es_neon:
                     import kit_neon_mp4
                     try:
                         est['r'] = kit_neon_mp4.renderizar(video, neon['escena'], plan=plan_pro, cues=cues, cancelado=parar,
-                                                           progreso=lambda f, t: est.update(f=f, texto=t))
+                                                           progreso=lambda f, t: est.update(f=f, texto=t), pro=pro)
                     except kit_neon_mp4.NoVertical:
                         est['r'] = None                                   # (apaisado: el Tema 1 neón es vertical; va el render de siempre)
                     except Exception:
@@ -10415,7 +10541,13 @@ class SubtitleApp(QWidget):
                         est['r'] = None
                 if est['r'] is None:
                     est['r'] = render_sin_resolve.renderizar(video, self._cues_con_sonido_de_biblioteca(cues), progreso=lambda f, t: est.update(f=f, texto=t),
-                                                             cancelado=parar, emoji_arriba=emoji_arriba, estilo=estilo)
+                                                             cancelado=parar, emoji_arriba=emoji_arriba, estilo=estilo, pro=pro)
+                if pro and pro.motions and est['r'].get('ok'):         # «Motions completo» tapa todo el video: aquí, su propio MP4 al lado
+                    try:
+                        otro = edicion_pro_fuera.grabar_motions(pro, video, med['duracion'], est['r']['ruta'])
+                        registro.ok(tr('«Motions completo» en su propio video: {r}', r=otro), 'GO · sin Resolve')
+                    except Exception:
+                        registro.excepcion(origen='GO sin Resolve · Motions completo')
             except BaseException as e:
                 est['error'] = f'{type(e).__name__}: {e}'
                 registro.excepcion(origen='GO sin Resolve · render')
@@ -10428,9 +10560,9 @@ class SubtitleApp(QWidget):
             if hilo.is_alive():
                 if vivo(self):
                     pct = int(round(100 * est['f']))
-                    self.go_panel.linea.configure(text=tr('Grabando los subtítulos en el video… {p} %', p=pct))
+                    self.go_panel.linea.configure(text=tr(est['pro']) if est.get('pro') else tr('Grabando los subtítulos en el video… {p} %', p=pct))
                     self.go_panel.avance_dentro('resolve', est['f'])      # v6.07: el % y el tiempo restante con el avance REAL del render
-                    self._senal_sin_editores(est, (round(est['f'], 4), est.get('texto')))
+                    self._senal_sin_editores(est, (round(est['f'], 4), est.get('texto'), est.get('pro')))
                     despues(200, revisar, self)
                 return
             r = est['r'] or {}
@@ -10442,6 +10574,7 @@ class SubtitleApp(QWidget):
                 return
             nombre = Path(r['ruta']).name
             registro.ok(tr('Video con subtítulos listo en {s} s: {r}', s=r.get('segundos'), r=r['ruta']), 'GO · sin Resolve')
+            self._go_mp4 = r['ruta']                             # (v6.14: el de la propuesta elegida va también a su carpeta)
             self._fin_tarea(True, '')
             self.go_panel.paso('resolve', 'hecho', nombre[:26])
             self._go_termino = True
@@ -10538,7 +10671,18 @@ class SubtitleApp(QWidget):
                 except Exception:
                     registro.excepcion(origen='GO en Premiere Pro · textos')
                     piezas = None
-                capa = None
+                capa, pro = None, None
+                if piezas is not None:                         # v6.14: la Edición PRO, Motions completo y la luz del gancho, en sus pistas
+                    import edicion_pro_fuera
+                    pro = edicion_pro_fuera.de_go(self, video, piezas, 'Premiere Pro', lambda t: est.update(texto=t))
+                    if parar():
+                        est['r'] = {'ok': False, 'cancelado': True}
+                        return
+                    if pro:
+                        edicion_pro_fuera.a_premiere(pro, piezas, video)
+                elif self._go_pro_efectiva() or self._go_motions_completo():
+                    registro.aviso(tr('La Edición PRO necesita los textos editables en Premiere Pro (reinícialo una vez): esta vez van solo los subtítulos.'),
+                                   'GO · Premiere Pro')
                 if piezas is None:
                     capa = dibujar_capa()
                     if not capa.get('ok'):
@@ -10556,7 +10700,12 @@ class SubtitleApp(QWidget):
                     except Exception:
                         registro.excepcion(origen='GO en Premiere Pro · sonido')
                 sfx, musica = premiere.sonido_de_go(cues, res_sonido)
-                pedido = premiere.armar_pedido(video, capa, sfx, nombre_estilo, musica=musica, piezas=piezas, secuencia=sec)
+                import voz_limpia                          # v6.14: la voz sin ruido, en su pista (una secuencia suya no se toca)
+                voz = voz_limpia.archivo(video, al_estado=lambda t: est.update(texto=t)) if not sec else None
+                sfx_go = sfx
+                if pro:
+                    sfx = list(sfx) + pro.sonidos + pro.sonidos_motions
+                pedido = premiere.armar_pedido(video, capa, sfx, nombre_estilo, musica=musica, piezas=piezas, secuencia=sec, voz=voz)
                 r = premiere.colocar(pedido, cancelado=parar, aviso=lambda t: est.update(texto=t))
                 if piezas is not None and not r.get('ok') and r.get('causa') == 'textos':
                     registro.aviso(tr('Premiere Pro no dejó poner los textos ({e}): esta vez van como una capa de video.', e=tr(str(r.get('error') or ''))),
@@ -10566,7 +10715,10 @@ class SubtitleApp(QWidget):
                         est['r'] = capa
                         return
                     est['fase'] = 'premiere'
-                    r = premiere.colocar(premiere.armar_pedido(video, capa, sfx, nombre_estilo, musica=musica, secuencia=sec), cancelado=parar,
+                    if pro:                                # (sin sus pistas de texto tampoco van los clips de la PRO: ni sus sonidos sueltos)
+                        registro.aviso(tr('La Edición PRO necesita los textos editables en Premiere Pro (reinícialo una vez): esta vez van solo los subtítulos.'),
+                                       'GO · Premiere Pro')
+                    r = premiere.colocar(premiere.armar_pedido(video, capa, sfx_go, nombre_estilo, musica=musica, secuencia=sec, voz=voz), cancelado=parar,
                                          aviso=lambda t: est.update(texto=t))
                 est['r'] = r
             except BaseException as e:
@@ -10612,6 +10764,9 @@ class SubtitleApp(QWidget):
                 registro.ok(tr('En Premiere Pro {v}: secuencia «{s}» en el proyecto «{p}» (captions en V2, {n} de {t} sonidos).',
                                v=r.get('version') or '', s=sec, p=r.get('proyecto') or '', n=n_sfx, t=total_sfx)
                             + (tr(' Con música.') if r.get('musica') else ''), 'GO · Premiere Pro')
+            n_im, total_im = int(r.get('imagenes') or 0), int(r.get('imagenes_total') or 0)
+            if n_im < total_im:                                    # v6.14: cajas, cintas, emojis y motions: antes faltaban sin decirlo
+                registro.aviso(tr('Premiere Pro no aceptó {f} de las {t} imágenes y animaciones.', f=total_im - n_im, t=total_im), 'GO · Premiere Pro')
             if total_sfx and n_sfx < total_sfx:
                 registro.aviso(tr('Premiere Pro no aceptó {f} de los {t} sonidos.', f=total_sfx - n_sfx, t=total_sfx), 'GO · Premiere Pro')
             self._fin_tarea(True, '')
@@ -10745,6 +10900,8 @@ class SubtitleApp(QWidget):
         def seccion_efectos():
             """La primera sección de Efectos («Gancho del inicio»): la tarjeta ancha que contiene su título."""
             pag = getattr(self, '_efectos_widget', None)
+            if hasattr(pag, 'zona_guia'):                  # v6.14: el Escenario: su pedestal
+                return pag.zona_guia()
             raiz = pag if pag is not None else self
             for e in raiz.findChildren(QLabel):
                 if e.isVisible() and (e.text() or '').strip() == tr('Gancho del inicio'):
@@ -10754,7 +10911,7 @@ class SubtitleApp(QWidget):
                     return w if w is not None and w is not self else e
             return None
         return [
-            P(*textos('inicio'), (lambda: self.go_panel.boton), 'inicio', lado='abajo', margen=-34, redondeo=400, video='inicio'),
+            P(*textos('inicio'), (lambda: self.go_panel.donde_go()), 'inicio', lado='abajo', margen=-34, redondeo=400, video='inicio'),
             P(*textos('estilo'), carta_central, 'estilos', lado='abajo', margen=8, redondeo=22, video='estilo', antes=self._guia_devolver_carrusel),
             P(*textos('crea'), carta_central, 'estilos', lado='abajo', margen=8, redondeo=22, video='crea', antes=ir_a_crear),
             P(*textos('corrector'), editor, 'editor', lado='abajo', video='corrector', antes=self._guia_devolver_carrusel),
@@ -11739,6 +11896,9 @@ class SubtitleApp(QWidget):
             info = dict(info or {})
             info['ruta'] = ruta
             self._meta_fuente = info
+            if info.get('audio'):                        # v6.14: las IAs se preparan en la RAM (sin tocar la tarjeta) mientras se decide el estilo: GO no las espera
+                import preparar_ias
+                preparar_ias.al_elegir_video(ruta, LANG_CODE_BY_NAME.get(self.lang_var.get(), 'es'), lambda: not self._sin_ia_en_go(), lambda: getattr(self, '_go_corriendo', False))
             self._refrescar_pasos()
             partes = []
             if info.get('duracion'):
@@ -11884,40 +12044,28 @@ class SubtitleApp(QWidget):
         cv = QVBoxLayout(self._editor_vacio)
         cv.setContentsMargins(0, 0, 0, 0)
         cv.addStretch(2)
-        # v5.66 (el usuario: «si no hay sesión o audio, pulir mejor el aviso»): centrado en la página, con una frase de ejemplo como se ve en el
-        # Corrector (editor_ui.MuestraPalabras) y los tres pasos cuando aún no hay audio
-        t = Tarjeta(margenes=(40, 34, 40, 34), espacio=12)
-        t.setMaximumWidth(720)
-        t.setMinimumWidth(640)    # (v5.66: con el ancho del contenido, los pasos largos se partían y salían cortados)
-        t.setMinimumHeight(236)   # el texto largo con salto de línea dejaba los botones cortados
-        self._ev_tarjeta = t      # (v5.66: con los tres pasos se le da más alto: _refrescar_editor_vacio)
-        # v5.3.2: esta tarjeta MIRA lo que hay en Proyecto (el audio traído de Resolve o el video elegido, y si ya tiene palabras transcritas / la línea de
-        # tiempo abierta en Resolve) y se adapta sola; si ya hay palabras, el editor se abre solo al entrar (ver _refrescar_editor_vacio)
+        # v6.13 (el usuario: «menos texto, motion graphics»): sin sesión, la animación de lo que toca (traer el audio, transcribir, retocar), el
+        # nombre del video o de la línea de tiempo y UN botón. Mira lo que hay en Proyecto y se adapta sola (_refrescar_editor_vacio)
+        t = Tarjeta(margenes=(40, 34, 40, 34) if ui._vest.PIEL is None else (6, 4, 6, 18), espacio=12)
+        t.TRANSPARENTE = ui._vest.PIEL is not None             # v6.14 («Escenario»): los tres ejemplos, sueltos sobre la página
+        self._ev_tarjeta = t
         import editor_ui
-        self._ev_muestra = editor_ui.MuestraPalabras()
-        t.capa.addWidget(self._ev_muestra, 0, Qt.AlignmentFlag.AlignLeft)
-        t.capa.addSpacing(4)
-        self._ev_titulo = Etiqueta(tr('Todavía no hay palabras para corregir'), 22, peso='extra', color='#FFFFFF')
-        t.capa.addWidget(self._ev_titulo)
-        self._ev_texto = Etiqueta('', 14, color=TEXT_MUTED, envolver=True)
-        t.capa.addWidget(self._ev_texto)
+        import motion_ui
+        self._ev_motion = motion_ui.MotionVivo('voz', ancho=520, alto=136, activa=True)
+        t.capa.addWidget(self._ev_motion, 0, Qt.AlignmentFlag.AlignHCenter)
         # v5.78 (el usuario eligió la propuesta B): sin audio, tres ejemplos reales con su video (Principal, Ortografía, Colores y letra)
-        # en lugar de la frase pequeña; los tres pasos van en una fila, junto a «Ir a Inicio»
         self._ev_demo = editor_ui.DemoCorrector()
         self._ev_demo.hide()
         t.capa.addWidget(self._ev_demo, 1)
-        self._ev_detalle = Etiqueta('', 13, color=ui.ACCENT_CLARO, envolver=True)
+        self._ev_detalle = Etiqueta('', 15, color='#FFFFFF', alineacion=Qt.AlignmentFlag.AlignCenter)
         t.capa.addWidget(self._ev_detalle)
         t.capa.addSpacing(8)
-        fila, cf = caja_h(espacio=12)
-        self.editar_btn2 = Boton(tr('Editar marcas del video elegido'), self._on_update, tipo='primario', alto=42)
-        cf.addWidget(self.editar_btn2)
-        self._ev_btn2 = Boton(tr('Ir a Estilo'), lambda: self.ir_a('estilos'), alto=42)
-        cf.addWidget(self._ev_btn2)
-        self._ev_relleno = QWidget()                                  # (sin los pasos, los botones siguen a la izquierda)
-        self._ev_relleno.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        cf.addWidget(self._ev_relleno, 1)
-        t.capa.addWidget(fila)
+        grande = ui._vest.PIEL is not None
+        self.editar_btn2 = Boton(tr('Editar marcas del video elegido'), self._on_update, tipo='primario', alto=60 if grande else 42, ancho=300 if grande else 240, tam=19 if grande else 13)
+        politica = self.editar_btn2.sizePolicy()
+        politica.setRetainSizeWhenHidden(True)                 # sin él (transcribiendo), la tarjeta no cambia de alto ni salta
+        self.editar_btn2.setSizePolicy(politica)
+        t.capa.addWidget(self.editar_btn2, 0, Qt.AlignmentFlag.AlignHCenter)
         cv.addWidget(t, 0, Qt.AlignmentFlag.AlignHCenter)
         cv.addStretch(3)
         capa.addWidget(self._editor_vacio, 1)
@@ -11954,60 +12102,36 @@ class SubtitleApp(QWidget):
         return ('nada', '', '', '')
     def _refrescar_editor_vacio(self):
         """Pone en la tarjeta «sin sesión» de Creativo lo que de verdad hay: el audio de Proyecto, si ya tiene palabras, o la línea de tiempo abierta."""
-        if getattr(self, '_editor', None) is not None or not hasattr(self, '_ev_titulo'):
+        if getattr(self, '_editor', None) is not None or not hasattr(self, '_ev_motion'):
             return
-        modo, nombre, tl, proy = self._estado_creativo()
-        detalle = ''
-        if nombre:
-            detalle += tr('Audio: «{n}»', n=nombre)
-        if tl:
-            detalle += ('   ·   ' if detalle else '') + tr('Resolve: «{t}»', t=tl) + (tr(' (proyecto «{p}»)', p=proy) if proy else '')
-        b1, b2 = self.editar_btn2, self._ev_btn2
-        b2.configure(text=tr('Ir a Estilo'))
-        b2.poner_comando(lambda: self.ir_a('estilos'))
-        b1.setVisible(True)
-        b2.setVisible(True)
-        b1.configure(state='normal')
-        nada = modo == 'nada'
-        self._ev_relleno.setVisible(not nada)
-        self.editar_btn2.setMaximumWidth(240 if nada else 16777215)      # (centrado bajo los tres ejemplos)
-        self._ev_demo.setVisible(nada)                         # (v5.78: sin audio, la demo con los dos videos en vez de la frase pequeña)
-        self._ev_muestra.setVisible(not nada)
-        self._ev_tarjeta.setMaximumWidth(1140 if nada else 720)
+        modo, nombre, tl, _proy = self._estado_creativo()
+        b, nada = self.editar_btn2, modo == 'nada'
+        # «Traer el audio»: mientras Resolve contesta y lo saca (las entradas quedan apagadas), la animación sigue y no hay nada que pulsar
+        trayendo = modo == 'timeline' and (not self._entradas_activas or time.time() - getattr(self, '_ev_trayendo', 0.0) < 4.0)
+        self._ev_demo.setVisible(nada)                         # (v5.78: sin audio, los tres ejemplos con su video)
+        self._ev_motion.setVisible(not nada)
+        self._ev_tarjeta.setMaximumWidth(1140 if nada else 640)
         self._ev_tarjeta.setMinimumWidth(900 if nada else 640)
-        self._ev_tarjeta.setMinimumHeight(0 if nada else 300)
-        if modo == 'ocupado':
-            titulo, texto = tr('Transcribiendo…'), tr('El editor se abre solo.')
-            b1.setVisible(False)
-        elif modo == 'marcas':
-            titulo = tr('Audio detectado')
-            texto = ''
-            b1.configure(text=tr('Retocar las palabras'))
-            b1.poner_comando(self._on_update)
-        elif modo == 'audio':
-            titulo = tr('Audio detectado')
-            texto = ''
-            b1.configure(text=tr('Transcribir y retocar'))
-            b1.poner_comando(self._on_generate)
+        if modo == 'marcas':
+            clave, texto, comando = 'corregir', tr('Retocar las palabras'), self._on_update
         elif modo == 'timeline':
-            titulo = tr('Hay una línea de tiempo abierta en Resolve')
-            texto = ''
-            b1.configure(text=tr('Traer el audio de Resolve'))
-            b1.poner_comando(lambda: self._detectar_desde_resolve(silencioso=False))
+            clave, texto, comando = 'timeline', tr('Traer el audio de Resolve'), self._traer_audio_al_corrector
+        elif nada:
+            clave, texto, comando = 'voz', tr('Ir a Inicio'), lambda: __import__('momentos').viajar(self, 'inicio')
         else:
-            titulo = ''                                         # v6.13 («menos texto»): los tres ejemplos en movimiento lo dicen
-            # (v5.63: «Obtener» ya no está en Proyecto: se quitó la franja del audio. v5.66: tres pasos y «Elegir un video…»)
-            texto = ''
-            b1.configure(text=tr('Ir a Inicio'))
-            b1.poner_comando(lambda: self.ir_a('inicio'))
-            b2.setVisible(False)                               # (v5.66: sin «Elegir un video…», lo pidió el usuario)
-        self._ev_titulo.configure(text=titulo)
-        self._ev_titulo.setVisible(bool(titulo))
-        self._ev_texto.configure(text=texto)
-        self._ev_texto.setVisible(bool(texto))
-        self._ev_detalle.configure(text=detalle)
-        self._ev_detalle.setVisible(bool(detalle))
+            clave, texto, comando = 'voz', tr('Transcribir y retocar'), self._on_generate
+        self._ev_motion.poner_clave(clave)
+        opciones_ui.en_boton(b, 'nav_inicio' if nada else {'marcas': 'ortografia', 'timeline': 'generar'}.get(modo, 'asistencia'), 24)      # v6.14
+        b.configure(text=texto, state='normal')
+        b.poner_comando(comando)
+        b.setVisible(modo != 'ocupado' and not trayendo)
+        self._ev_detalle.configure(text=nombre or tl)
+        self._ev_detalle.setVisible(bool(nombre or tl))
         return modo
+    def _traer_audio_al_corrector(self):
+        self._ev_trayendo = time.time()
+        self._detectar_desde_resolve(silencioso=False)
+        self._refrescar_editor_vacio()
     def _vigilar_editor_vacio(self):
         """Mientras Creativo está a la vista sin sesión, la tarjeta se mantiene al día (el audio llega, termina un GO, Resolve cambia de timeline...)."""
         if not vivo(self) or self._pagina_actual != 'editor' or getattr(self, '_editor', None) is not None:
@@ -12139,6 +12263,8 @@ class SubtitleApp(QWidget):
         if g and vivo(g['go']) and str(texto).strip():
             g['go'].linea.configure(text=str(texto).strip()[:150])
     def _gen_fin(self, ok, detalle=''):
+        import todo_por_ti
+        todo_por_ti.terminar()                    # v6.14: (retomar: la decisión de la IA valía para este video)
         g = getattr(self, '_gen', None)
         self._gen = None
         if not g or not vivo(g['go']):
@@ -12148,7 +12274,7 @@ class SubtitleApp(QWidget):
             if not ok:
                 panel.paso_fallido = g['fase']
             panel.paso(g['fase'], 'hecho' if ok else 'error')
-        panel.terminar(ok, detalle or (tr('Ya está en tu timeline.') if ok else tr('No se pudo generar: mira el Registro.')))
+        panel.terminar(ok, detalle or (tr('Ya está en tu timeline.') if ok else tr('No se pudo generar: mira el Registro.')), self._go_estadisticas() if ok else None)
     def _editor_abierto(self, luego=None):
         """Una sola sesion del editor a la vez (la v4 lo garantizaba con el
         modal; ahora el resto de pantallas sigue a mano).
@@ -12206,6 +12332,10 @@ class SubtitleApp(QWidget):
         if pv is None:
             return
         m = getattr(self, '_margenes_pagina', (40, 86, 28, 22))
+        if vestido.PIEL is not None:                  # (v6.14: el Escenario, de borde a borde)
+            pv.tarjeta.capa.setContentsMargins(0, 0, 0, 0)
+            pv.tarjeta.capa.setSpacing(0)
+            return
         pv.tarjeta.capa.setContentsMargins(m[0] + 18, m[1] + 12, m[2] + 12 + 18, m[3] + 10)
         # el audio («Fuente», se construye en _pagina_nuevo) va dentro de la tarjeta de «Pack de estilos» (ver _asegurar_estilos)
     def _cambio_motor_voz(self, _v=None):
@@ -12239,8 +12369,8 @@ class SubtitleApp(QWidget):
     def _menu_audio(self):
         """Clic derecho sobre «Audio»: lo que ya no tiene botón (elegir un archivo a mano, proyectos guardados)."""
         menu = Menu(self)
-        menu.agregar(tr('Elegir un archivo…'), self._browse)
-        menu.agregar(tr('Proyectos guardados'), self._abrir_proyectos_guardados_main)
+        opciones_ui.agregar(menu, 'elegir_video', tr('Elegir un archivo…'), self._browse)
+        opciones_ui.agregar(menu, 'carpeta', tr('Proyectos guardados'), self._abrir_proyectos_guardados_main)
         menu.mostrar(QCursor.pos())
     def _basicos_actual(self):
         return f'{self.basicos_pack}||{self.basicos_sel}' if self.basicos_sel else ''
@@ -12341,6 +12471,9 @@ class SubtitleApp(QWidget):
                                         desplazable=False, con_barra=False)   # v5.5.10: sin barra de título; v5.93: tres columnas, sin desplazar la página
         self._efectos_capa = capa
         self._efectos_widget = None
+        if vestido.PIEL is not None:
+            capa.setContentsMargins(0, 0, 0, 0)
+            self._capas_pagina['efectos'].setContentsMargins(0, 0, 0, 0)
         try:                                     # v5.22: la «Posición» de cada efecto se marca sobre el video de Inicio (el que usará GO); v5.27: desde
             import posiciones_pro                # el arranque (la píldora de Proyecto dice cuántas hay) y con cómo poner otro («Listo» con un video elegido a mano)
             posiciones_pro.poner_proveedor(lambda: getattr(self, '_go_archivo', None) or
@@ -12380,7 +12513,8 @@ class SubtitleApp(QWidget):
         return True
 
     # v5.83: lo que cada página importa antes de armarse por partes (uno por vuelta: importar uno cuesta 3-10 ms)
-    _MODULOS_POR_PARTES = {'efectos': ('estilos_pro', 'efectos_visuales', 'efectos_pro_ui', 'efectos_panel_ui', 'efectos_pagina', 'motions_ui', 'efectos_extra_ui'),
+    _MODULOS_POR_PARTES = {'efectos': ('estilos_pro', 'efectos_visuales', 'efectos_pro_ui', 'efectos_panel_ui', 'efectos_pagina', 'motions_ui', 'efectos_extra_ui', 'sonido_caracter_ui') if vestido.PIEL is None else
+                                      ('estilos_pro', 'efectos_visuales', 'escena_lienzo', 'escenario_ui', 'efectos_pro_ui', 'efectos_pagina', 'sonido_caracter_ui', 'efectos_escena'),
                            # (v6.05: + el catálogo de motions que pro_lateral_ui pedía al armar el panel PRO: 5 módulos seguidos en un clic)
                            'estilos': ('estilos_slider', 'proyecto_ui', 'edicion_pro_catalogo', 'edicion_pro_escenas', 'edicion_pro_kit7',
                                        'edicion_pro_pila', 'motions_catalogo', 'pro_lateral_ui', 'un_clic_ui', 'vistas_reales'),
@@ -12402,7 +12536,7 @@ class SubtitleApp(QWidget):
             return self.fondo.preparador()
         if clave == 'efectos':                     # (dentro de su sitio desde ya: re-colgarla al final costaba ~30 ms)
             import efectos_pagina
-            return efectos_pagina.PaginaEfectos(self._efectos_capa.parentWidget() or self, al_cambiar=self._pintar_opciones_go, por_partes=True)
+            return efectos_pagina.crear(self._efectos_capa.parentWidget() or self, al_cambiar=self._pintar_opciones_go, por_partes=True)
         if clave == 'estilos':
             return self._crear_estilos()
         return self._crear_sonido()
@@ -13027,12 +13161,12 @@ class SubtitleApp(QWidget):
         capa.addWidget(fila)
         capa.addStretch(1)
         pie, cp = caja_h(espacio=8)
-        cp.addWidget(Boton(tr('Copiar diagnóstico'), self._copiar_diagnostico_scripts, tipo='neutro', alto=36))
+        cp.addWidget(opciones_ui.en_boton(Boton(tr('Copiar diagnóstico'), self._copiar_diagnostico_scripts, tipo='neutro', alto=36), 'copiar', 22))
         cp.addStretch(1)
         def reintentar():
             dlg.cerrar()
             self._instalar_en_resolve()
-        cp.addWidget(Boton(tr('Reintentar'), reintentar, tipo='primario', alto=36, ancho=110))
+        cp.addWidget(opciones_ui.en_boton(Boton(tr('Reintentar'), reintentar, tipo='primario', alto=36, ancho=124), 'ver_otra_vez', 22))
         cp.addWidget(Boton(tr('Cerrar'), dlg.cerrar, tipo='neutro', alto=36, ancho=90))
         capa.addWidget(pie)
         dlg.exec()
@@ -13590,7 +13724,8 @@ class SubtitleApp(QWidget):
             self._abortar_si_fallo_el_timeline()
             dur = efectos_visuales.duracion_video(media_path) or float(words[-1].get('end') or 0.0)
             fps = float(getattr(self, '_fps_timeline', 0) or 30.0)
-            info = pausas.calcular(words, dur, fps, nivel)
+            import voz_activa                          # v6.14: los cortes, donde de verdad calla la voz
+            info = pausas.calcular(words, dur, fps, nivel, voz=voz_activa.tramos(media_path))
             if not info:
                 registro.info('Quitar pausas: casi no hay silencios que quitar', 'GO')
                 return words
@@ -13601,7 +13736,7 @@ class SubtitleApp(QWidget):
                 return words
             self._recorte = info
             registro.info('Quitar pausas: %.1f s menos (%d tramos)' % (info['quitado'], len(info['segmentos'])), 'GO')
-            return pausas.remapear_palabras(words, info['segmentos'])
+            return pausas.remapear_palabras(info.get('palabras') or words, info['segmentos'])
         except SystemExit:
             raise
         except Exception:
@@ -13747,6 +13882,10 @@ class SubtitleApp(QWidget):
                                                             plan_pro=getattr(self, '_pro_plan', None), destino=destino)
         except Exception:
             registro.excepcion(origen='AI Sound Director')
+        if getattr(self, '_go_tl_listo', None) is not None:      # v6.14: solo en el timeline que armó GO (A1 = el audio de ese video)
+            import voz_limpia
+            self._efectos_plan = voz_limpia.al_plan(getattr(self, '_efectos_plan', None), self.video_var.get().strip().strip('"'), getattr(self, '_recorte', None),
+                                                    al_estado=lambda t: self.msg_queue.put(('status', tr(t))))
     def _con_efectos_a_mano(self, plan, video):
         """v6.13 (plan C16): el plan con los efectos que el usuario puso en sus palabras (de sus marcas guardadas). Si la vez anterior había y ahora
         no queda ninguno, un plan vacío que limpia los que se colocaron."""
@@ -13808,6 +13947,7 @@ class SubtitleApp(QWidget):
         self._pro_plan = None
         try:
             import edicion_pro
+            import todo_por_ti
             # v5.57 (el usuario: «esa misma lógica para los 6 temas, para que los captions de solo captions lo hagan rápido»): los Temas 5 y 6 ya no
             # son la PRO completa por sí solos: su motor (escenas, pasos, zooms…) solo con la PRO encendida y algo en su menú, como los demás
             tema5 = self._es_tema5()
@@ -13828,6 +13968,7 @@ class SubtitleApp(QWidget):
                     op_go = edicion_pro.opciones_neon(op_go)
                 else:                                      # v5.57: el pase ligero es parte de SOLO CAPTIONS: sus acompañantes no dependen de lo
                     op_go = dict(op_go, pro_motions_modo='auto', pro_motions=[])    # elegido en el menú de la PRO (de fábrica, ahora nada)
+                op_go = todo_por_ti.del_pase_ligero(op_go)
                 try:
                     import ajustes_ui
                     if ajustes_ui.leer_prefs().get('temas_mejoras', True) is False or tema_pro == 'neon':
@@ -13877,7 +14018,8 @@ class SubtitleApp(QWidget):
             pesos_go = r_ia.get('pesos') if words and r_ia.get('n_palabras') == len(words) else None
             plan = edicion_pro.planificar(str(media_path), words, duracion, cortes=cortes, idioma=idioma or 'es',
                                           al_estado=lambda t: self.msg_queue.put(('status', tr(t))), tema=tema_pro, marcas=marcas,
-                                          pesos=pesos_go)
+                                          pesos=pesos_go, opciones=todo_por_ti.opciones(recorte=recorte))
+            todo_por_ti.ajustar_plan(plan)             # v6.14: con «Todo por ti», ningún gráfico donde la imagen ya lo cuenta ni más de la cuenta
             plan['_recorte'] = recorte                 # v5.29: «Listo» en Efectos › Posición pasa las marcas a ESTE timeline sin rehacer GO
             plan['tema5'] = tema5
             plan['sin_color_claves'] = sin_color_claves
@@ -13994,6 +14136,8 @@ class SubtitleApp(QWidget):
         try:
             import edicion_pro
             self.msg_queue.put(('status', tr('Edición PRO: colocando la edición en Resolve…')))
+            import todo_por_ti
+            todo_por_ti.repasar_resolve(self, plan, lambda t: self.msg_queue.put(('status', tr(str(t)))))      # v6.14: mira lo editado antes de colocarlo
             ok, mensaje = edicion_pro.aplicar(plan, al_estado=lambda t: self.msg_queue.put(('status', tr(str(t)))), offset_frames=self._offset_frames() or 0)
             if not ok:
                 registro.aviso(f'Edición PRO: {mensaje}', 'edición pro')
@@ -14796,6 +14940,7 @@ class SubtitleApp(QWidget):
         try:
             st.SHARED_FOLDER.mkdir(parents=True, exist_ok=True)
             ruta_prefs = st.SHARED_FOLDER / 'preferencias.json'
+            import todo_por_ti
             cambios = ({
                 'idioma': _codigo_de(self.lang_var.get()) or 'es',
                 'idiomas_favoritos': [c for c in (
@@ -14813,7 +14958,7 @@ class SubtitleApp(QWidget):
                 'tam_letra_palabras': getattr(self, 'tam_letra_palabras',
                                               None),
                 'adelanto_frames': self.adelanto_var.get(),
-                'plantilla': self.plantilla_sel,
+                'plantilla': todo_por_ti.plantilla_del_usuario(self.plantilla_sel),       # (nunca el estilo prestado de un GO)
                 'plantilla_basicos': (
                     {'pack': getattr(self, 'basicos_pack',
                                      plantillas.NOMBRE_BASICOS),
@@ -15142,6 +15287,8 @@ class SubtitleApp(QWidget):
             messagebox.showinfo(tr('No hay marcas guardadas'), tr('No encontré marcas guardadas para \'{project_name}\'.\n\nGenera los subtítulos una primera vez (las marcas se guardan solas al continuar) y después podrás volver acá para retocarlas.', project_name=project_name), parent=self)
             return
         palabras, roles = guardadas
+        import todo_por_ti
+        todo_por_ti.retomar(self, raw_path)     # v6.14: un video que montó «Todo por ti» se retoca y se regenera con lo que eligió la IA
         modo = self._modo()
         if modo == 'dinamico':
             self._asegurar_pack_luxe()          # auditoría v5.11: el editor se construye con el MISMO pack con el que luego se genera
@@ -15150,6 +15297,7 @@ class SubtitleApp(QWidget):
         ventana.video_path = str(Path(raw_path).expanduser())
         resultado = self._sesion_editor(ventana)
         if resultado is None:
+            todo_por_ti.terminar()
             self.status_var.set(tr('Edición cancelada, no se cambió nada.'))
             return
         palabras_finales, roles_finales = resultado
@@ -15506,14 +15654,31 @@ class SubtitleApp(QWidget):
             b['emoji_linea'] = k
             b['emoji_ini'] = float(lineas[k].get('start') or b['start'])
             b['emoji_fin'] = float(b['end'])
+    def _encajar_en_el_timeline(self, cues, pack):
+        """v6.14: los estilos con pack solo vertical (1, 2, 5 y 6) en un timeline cuadrado, 4:5 u horizontal, con el encaje del MP4 (formato_cuadro). True si
+        los cambió; queda en el Registro."""
+        import formato_cuadro
+        ancho, alto = int(getattr(self, '_ancho_timeline', 0) or 0), int(getattr(self, '_alto_timeline', 0) or 0)
+        cambios = formato_cuadro.adaptar(cues, ancho, alto, getattr(pack, 'base', None) or pack.nombre)
+        if cambios is not None:
+            registro.info(formato_cuadro.para_el_registro(plantillas.nombre_visible(pack.nombre), ancho, alto, cambios), 'formato del timeline')
+        return cambios is not None
+    def _letra_al_video(self, cues, pack, video, ancho=1080, alto=1920):
+        """v6.14: la altura, la sombra y el color con los que ESTE video deja leer el estilo (letra_al_video.py), lo mismo en Resolve, Premiere y el MP4."""
+        import letra_al_video
+        r = letra_al_video.adaptar(cues, getattr(pack, 'base', None) or pack.nombre, video, ancho=ancho, alto=alto, colores=not getattr(pack, 'base', None),
+                                   segmentos=(getattr(self, '_recorte', None) or {}).get('segmentos'))
+        if r['baja'] or r['color']:
+            registro.info(f"{plantillas.nombre_visible(pack.nombre)}: los captions van {'más abajo' if r['baja'] > 0 else 'más arriba' if r['baja'] else 'donde siempre'}"
+                          f" ({abs(r['baja']):.0%} del alto) para no tapar la cara ni las manos{' ni los subtítulos que el video ya trae' if r.get('subtitulos') else ''}"
+                          f"{'; ' + r['color'] if r['color'] else ''}.", 'lectura')
     def _generar_con_guion(self, pack, palabras_finales, roles_finales, pista_plantilla, project_name, base_lang, avisar, con_sfx=False):
         """v5.9, el estilo «guion» (pack Referencia): el planificador (guion_planificador.py) arma frases, palabra grande, negritas, pila y
         estilo de cada bloque a partir de las palabras con tiempos, y el script de Resolve coloca cada palabra como su propio clip.
         v5.10: también los SONIDOS (un efecto por palabra cuando entra, según el modo de Sonido) y los EMOJIS (con la palabra grande, y su sonido).
         Devuelve (bloques, track, pista_sfx) con el .json ya escrito (el mismo contrato que _generar_con_motor), o None si no se puede."""
-        formato = self._formato_forzado() or self._formato_en_juego() or 'v'
         sin_resolve = bool(getattr(self, '_go_sin_resolve', False))     # v5.4.47: el render propio encaja el diseño vertical también en un video horizontal
-        if (formato != 'v' or 'v' not in pack.formatos) and not sin_resolve:
+        if 'v' not in pack.formatos and not sin_resolve:               # (v6.14: en un timeline cuadrado u horizontal, el diseño vertical encajado: _encajar_en_el_timeline)
             avisar(tr('El estilo «{p}» es para vídeo vertical: uso el diseño de siempre.', p=plantillas.nombre_visible(pack.nombre)))
             return None
         import guion_captions as gc
@@ -15538,6 +15703,9 @@ class SubtitleApp(QWidget):
         if not cues:
             avisar(tr('No encontré palabras para armar el estilo «{p}»: uso el diseño de siempre.', p=plantillas.nombre_visible(pack.nombre)))
             return None
+        self._letra_al_video(cues, pack, video_g)
+        if not sin_resolve:
+            self._encajar_en_el_timeline(cues, pack)
         bloques = []
         for c, b in zip(cues, plan):
             runs = sorted(c['runs'], key=lambda r: r.get('t', 0))
@@ -15593,9 +15761,11 @@ class SubtitleApp(QWidget):
         es_tipo = es_viral and plantillas.tema_base(pack.nombre) == 'Tema5'     # v5.76: el Tema 5 nuevo (clip «v tipo», solo vertical como antes)
         es_rojo = es_viral and plantillas.tema_base(pack.nombre) == 'Tema7'     # v5.78: el Estilo 7 (la línea con la palabra que suena en rojo)
         propio = {'Tema4': 'pila_planificador', 'Tema8': 'ambar_planificador', 'Tema9': 'editorial_planificador'}.get(plantillas.tema_base(pack.nombre)) if es_viral else None   # v5.80: los Estilos 8 y 9; v5.82: el Estilo 4 nuevo (la pila)
-        if formato not in (('v', 'h') if es_viral and not es_tipo else ('v',)) or formato not in pack.formatos:
-            avisar(tr('El estilo «{p}» es para vídeo vertical u horizontal: uso el diseño de siempre.', p=plantillas.nombre_visible(pack.nombre)) if es_viral and not es_tipo
-                   else tr('El estilo «{p}» es para vídeo vertical: uso el diseño de siempre.', p=plantillas.nombre_visible(pack.nombre)))
+        solo_vertical = es_tipo or not es_viral                 # v6.14: los Estilos 1 y 5 se planifican a 1080×1920 y _encajar_en_el_timeline los pasa al cuadro
+        if solo_vertical or formato == 'c':
+            formato = 'v'                                        # (en un cuadrado el colocador usa el pack vertical; los demás planificadores ya miran ancho y alto)
+        if formato not in pack.formatos:
+            avisar(tr('El estilo «{p}» es para vídeo vertical: uso el diseño de siempre.', p=plantillas.nombre_visible(pack.nombre)))
             return None          # el estilo «VIRAL» comparte este camino (mismo contrato de bloques, sonidos y colocador de Resolve): otro planificador y otros clips
         if es_tipo:
             import viral_captions as kc
@@ -15623,22 +15793,27 @@ class SubtitleApp(QWidget):
             except Exception:
                 mains = None
         if es_viral:
-            ancho_tl, alto_tl = (0, 0) if sin_resolve else (int(getattr(self, '_ancho_timeline', 0) or 0), int(getattr(self, '_alto_timeline', 0) or 0))
+            ancho_tl, alto_tl = (0, 0) if sin_resolve or solo_vertical else (int(getattr(self, '_ancho_timeline', 0) or 0), int(getattr(self, '_alto_timeline', 0) or 0))
             if not (ancho_tl > 0 and alto_tl > 0):
                 ancho_tl, alto_tl = (1920, 1080) if formato == 'h' else (1080, 1920)
             extra_rojo = {'perfil': kp.ROJO} if es_rojo else {}           # (v5.78: Estilo 7 = la misma línea con su perfil: Anton y el rojo)
             res = kp.planificar(palabras_finales, idioma=base_lang, ancho_tl=ancho_tl, alto_tl=alto_tl, ancla=ancla, mains=mains, fin_video=self._fin_video(),
                                 **extra_rojo)
         else:
-            res = kp.planificar(palabras_finales, idioma=base_lang, ancla=ancla, mains=mains, fin_video=self._fin_video(), kit=True)   # (v5.44: composición del kit)
+            res = kp.planificar(palabras_finales, idioma=base_lang, ancla=ancla, mains=mains, fin_video=self._fin_video(), kit=True,    # (v5.44: composición del kit)
+                                 video=self.video_var.get().strip().strip('"') or None)     # v6.14: a la altura que no tapa la cara ni las manos
         cues, plan = res['cues'], res['plan']
         if not cues:
             avisar(tr('No encontré palabras para armar el estilo «{p}»: uso el diseño de siempre.', p=plantillas.nombre_visible(pack.nombre)))
             return None
-        if not es_viral:                                       # (v5.5.17: también sin Resolve: kit_neon_mp4 graba ESTOS clips; antes caía al render genérico)
+        if es_viral:
+            self._letra_al_video(cues, pack, self.video_var.get().strip().strip('"') or None, ancho_tl, alto_tl)
+        encajado = solo_vertical and not sin_resolve and self._encajar_en_el_timeline(cues, pack)
+        if not es_viral and not encajado:                      # (v6.14: los clips del kit son 9:16: en otro formato quedan los Text+ de cues) (v5.5.17: también sin Resolve: kit_neon_mp4 graba ESTOS clips; antes caía al render genérico)
             try:                       # v5.5.13: el Tema 1 neón: los MISMOS bloques con el motor del kit (KitNeon); la Edición PRO los pone y apaga estos de respaldo
                 import kit_neon
-                self._kitneon = {'escena': kit_neon.escena_captions(palabras_finales, base_lang, fin_video=self._fin_video(), mains=mains)}
+                self._kitneon = {'escena': kit_neon.escena_captions(palabras_finales, base_lang, fin_video=self._fin_video(), mains=mains,
+                                                                    video=self.video_var.get().strip().strip('"') or None)}
             except Exception:
                 registro.excepcion(origen='Tema 1 neón (bloques)')
         bloques = [{'start': c['start'], 'end': c['end'], 'fin_hablado': c['end'],
@@ -15662,7 +15837,8 @@ class SubtitleApp(QWidget):
                 if k in b:
                     c[k] = b[k]
         if not es_viral and not sin_resolve:
-            kc.variantes_trazo(cues)                                  # v5.45: el aro con su forma y zoom igual en x e y (el trazo no se deforma)
+            import formato_cuadro
+            kc.variantes_trazo(cues, formato_cuadro.relacion(self._ancho_timeline, self._alto_timeline) if encajado else 1.0)     # v5.45: el aro con su forma y zoom igual en x e y (el trazo no se deforma)
         json_path = kc.escribir(cues, st.SHARED_FOLDER / f'{project_name}.{base_lang}.kinetic.json', base_lang)
         pista_plantilla = self._con_pack_personalizado(pack, pista_plantilla)
         if sin_resolve:
@@ -15884,6 +16060,8 @@ class SubtitleApp(QWidget):
         aj = self._ajustes_de_pack(pack)                                # v5.55: la letra y los colores elegidos -> el pack personalizado de cada tema
         personal = {}
         if aj:
+            import letra_al_video
+            letra_al_video.sin_colores(cues_orden)                       # v6.14: los colores que eligió el usuario, por encima de los del planificador
             for base in packs_k + packs_g:
                 pl = self._plantilla_personalizada(base, aj)
                 if pl:
@@ -16068,6 +16246,9 @@ class SubtitleApp(QWidget):
             self._pro_plan = None
             self._words_corregidas = None                                     # v5.5.7: el texto corregido, para la Edición PRO (texto_corregido)
             cortes_fx = self._buscar_cortes_en_paralelo(media_path)           # v5.4.6: la página «Efectos» (si está activa) busca los cortes mientras se transcribe
+            if getattr(self, '_un_clic', False):
+                import todo_por_ti
+                todo_por_ti.adelantar(media_path)                              # v6.14: con «Todo por ti», el video se mira mientras se transcribe
             try:                                                              # v5.4.8: y deja listas las secuencias de los iconos (no hay que esperarlas al colocar)
                 import efectos_visuales as _fx
                 _fx.precalentar_secuencias(media_path)
@@ -16167,6 +16348,8 @@ class SubtitleApp(QWidget):
             if not any(any(c.isalnum() for c in str(w.get('word') or '')) for w in (words or [])):
                 raise SystemExit(self._sin_palabras_mensaje())
             self._abortar_si_fallo_el_timeline()          # un video soltado sin su timeline en Resolve: no se sigue (ni se gastan los minutos de la IA)
+            if getattr(self, '_un_clic', False):                     # v6.14 «Todo por ti»: aquí ya se sabe qué se dice y qué se ve: elige toda la edición de ESTE GO
+                con_sfx = todo_por_ti.en_go(self, media_path, words, source_lang, cortes_fx, con_sfx)
             words = self._recortar_pausas(words, media_path)         # v5.4.8: «Quitar pausas» (si el usuario lo pidió): los tiempos de las palabras pasan a ser los del video recortado
             # v5.4.40: el plan de efectos (cortes, música, golpes de sonido) solo depende de las palabras oídas: con GO se hace en OTRO hilo mientras la IA corrige el texto
             self._efectos_hilo = None
@@ -17100,14 +17283,24 @@ def main():
     vigilancia.vigilar_arranque(45, tope_s=vigilancia.ARRANQUE_TOPE_S)   # v5.11: a los 45 s, el error con la pila de todos los hilos;
                                                       # v5.85: atascado de verdad (4 min, interfaz sin responder) → se cierra solo y la próxima vez abre
     ventana = SubtitleApp(initial_video=initial)
+    if reinicio:                                      # v6.14: la apariencia recién estrenada descubre la ventana (al otro lado, momentos.comer)
+        import momentos
+        momentos.estreno(ventana)
     ventana.show()
     _cerrar_bien_al_terminar(ventana)
     vigilancia.arranque_listo()
+    import propuestas
+    propuestas.al_abrir()                             # v6.14: los videos de «Todo por ti» que quedaron a medio grabar siguen donde iban (en segundo plano)
     ui.despues(3000, ventana._chequeo_de_arranque, ventana)      # v5.11: librerías / motores / MCP: lo que falle queda en el Registro y se avisa
     ui.despues(4000, ui.congelar_gc, ventana)          # con todo ya cargado: el recolector de basura deja de recorrerlo (menos microcortes)
     app.exec()
     registro.tope_de_salida(12)                   # v5.85: cerrar nunca se queda colgado (un cierre de ≥ 153 s dejaba sin abrir la siguiente vez;
                                                   # 12 s: dentro de los 15 s que espera el --reinicio de Ajustes)
+    try:
+        import momentos
+        momentos.parar_hilos()                     # v6.14: nadie pinta en otro hilo mientras Qt se desmonta (fallo de memoria al cerrar recién abierto)
+    except Exception:
+        pass
     try:
         import resolve_mcp
         resolve_mcp.cerrar(esperar_s=2.0)          # v5.53: el cierre es en un hilo; al salir se espera (si ResolveMCP está atascado, kill a los 2 s)
@@ -17131,7 +17324,11 @@ def main():
             except Exception:
                 pass
     finally:
-        os._exit(0)
+        try:
+            import arranque_seguro
+            arranque_seguro.salir_ya(0)
+        finally:
+            os._exit(0)
 if __name__ == '__main__':
     try:
         main()

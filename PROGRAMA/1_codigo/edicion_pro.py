@@ -21,7 +21,7 @@ Flujo en GO (lo llama el script principal, nunca rompe GO: si algo falla, el vid
            (Studio, por el MCP) o CineCaptions_EdicionPro.lua (Free, por el Puente).
 
 Preferencias (archivos_seguros, vía ajustes_ui): go_edicion_pro (el interruptor de Inicio y de los Temas 1–4), pro_genero, pro_densidad,
-pro_mascara ('auto' | 'magic' | 'ia' | 'no'), pro_sonidos, pro_ia_local, pro_variacion.
+pro_mascara ('auto' | 'fino' | 'magic' | 'ia' | 'no'), pro_sonidos, pro_ia_local, pro_variacion.
 """
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ import hashlib
 import json
 import shutil
 import random
+import re
 import os
 import threading
 import time
@@ -65,7 +66,9 @@ OPCIONES_POR_DEFECTO = {'pro_genero': 'auto', 'pro_densidad': 'media', 'pro_masc
                         'pro_estilos': {},
                         # v5.25: «Emojis animados» (2D Lottie / 3D en movimiento) con lo que se dice: encendido, intensidad y dónde
                         # v5.55 (pedido: «ningún tema del 1 al 6 debe tener emojis hasta que se lo active»): APAGADO de fábrica (emojis_permitidos)
-                        'pro_emojis': False, 'pro_emoji_intensidad': 'media', 'pro_emoji_donde': 'auto'}
+                        'pro_emojis': False, 'pro_emoji_intensidad': 'media', 'pro_emoji_donde': 'auto',
+                        'pro_camara_lenta': 'no',       # v6.14 (camara_lenta.py): 'auto' | 'no'
+                        'pro_motions_tema': False}     # v6.14: «Motions del tema» (motions_tema.py): el objeto que actúa lo que se dice; «Todo por ti» lo enciende
 NIVEL_SONIDOS_DB = {'suave': -5.0, 'normal': 0.0, 'fuerte': 3.0}
 FAMILIA_DE_PISTA = {'PRO-WHOOSH': 'whoosh', 'PRO-TEXTURA': 'textura', 'PRO-RISER': 'riser', 'PRO-HIT': 'riser'}
 NOMBRES_GENERO = {'auto': 'Automático', 'general': 'General', 'inmobiliaria': 'Inmobiliaria / venta de casas', 'boda': 'Bodas', 'xv': 'XV años',
@@ -172,7 +175,7 @@ def activa_en_go():
     con el Tema 1, ponía siempre los motions del kit y la placa: de 4 a 13 min).
     v5.57 (el usuario: «esa misma lógica para los 6 temas»): igual en los Temas 1 a 6 (los 5 y 6 ya no van con la PRO completa por sí solos).
     `activado()` sigue siendo el interruptor que se ve en Inicio y en Proyecto; las decisiones de GO usan esta."""
-    return activado() and bool(encendidas())
+    return activado() and (bool(encendidas()) or opciones_guardadas().get('pro_motions_tema') is True)
 
 
 # v5.49 (pedido del usuario): el Tema 2 solo ponía emojis con la Edición PRO encendida Y su opción «Emojis animados».
@@ -346,7 +349,7 @@ def detras_encendido(op=None):
 
 
 def poner_detras(si, modo=None):
-    """v5.61: enciende o apaga «detrás de ti» en los 6 temas a la vez. `modo` = el recorte ('auto' | 'magic' | 'ia'); sin él, el que había."""
+    """v5.61: enciende o apaga «detrás de ti» en los 6 temas a la vez. `modo` = el recorte ('auto' | 'fino' | 'magic' | 'ia'); sin él, el que había."""
     op = opciones_guardadas()
     antes = str(op.get('pro_mascara') or 'auto')
     guardar_opciones({'pro_mascara': (modo or (antes if antes != 'no' else 'auto')) if si else 'no',
@@ -498,6 +501,7 @@ def planificar(video, palabras, duracion=None, cortes=None, idioma='es', opcione
                          cortes=cortes, vertical=bool(h and w and h > w), pesos=pesos, semilla=int(op.get('pro_variacion') or 0), video=str(video),   # v5.5.3: la RUTA (colores y fotogramas del video para el kit y las escenas)
                          tema=tema, bloqueado=ocup_neon, con_ia=con_ia, permitido=lambda m: _MC.permitido(m, op))
     plan['tema'] = tema
+    plan['_voz'] = [{k: p.get(k) for k in ('word', 'start', 'end')} for p in palabras or [] if p.get('start') is not None]     # v6.14: edicion_pro_unisono
     plan['_cortes'] = list(cortes or [])
     if tema == 'neon':
         neonizar(plan)
@@ -518,6 +522,8 @@ def planificar(video, palabras, duracion=None, cortes=None, idioma='es', opcione
     try:                                             # v5.5.7: solo los motions que el usuario permitió (el seguro final; la IA y las reglas ya no los proponen)
         import motions_catalogo as MC
         plan['piezas'] = MC.filtrar(plan.get('piezas') or [], op)
+        if op.get('_menu') is not None and 'kit' not in op['_menu']:
+            plan['gris'] = []                        # v6.14: el tramo en blanco y negro no lo pidió nadie
         if op.get('_menu') is not None:              # v5.57: el resumen con lo que QUEDA (las reglas proponen de todo) y lo encendido en el menú
             cuenta = {}
             for p in plan['piezas']:
@@ -556,6 +562,8 @@ def planificar(video, palabras, duracion=None, cortes=None, idioma='es', opcione
         except Exception:
             plan['_pool_broll'] = []
     _referencias(plan)
+    import motions_tema                              # v6.14: con la IA aún cargada, qué objeto actúa lo que se dice (su sitio, en aplicar)
+    motions_tema.anadir(plan, palabras, idioma, duracion or dur, op, al_estado)
     soltar_gpu()                                     # v5.5.4: la IA ya eligió: su VRAM, para Resolve (que en ese momento está armando el timeline)
     if plan['broll']:
         plan['resumen'] = plan.get('resumen', '') + f", {len(plan['broll'])} tomas de B-roll"
@@ -906,6 +914,8 @@ def _fuente_de(info, video, t):
     for c in info.get('v1') or []:
         if c['ini'] <= f < c['fin'] and c.get('ruta'):
             fps_c = float(c.get('fps') or fps)
+            if info.get('_mapa_placa'):                       # (Estilo 1: lo que se ve es la placa, con sus acercamientos: _a_timeline la tiene en cuenta)
+                c = dict(c, _camara=(info['_mapa_placa'], float(t)))
             return c['ruta'], int(c['izq']) / fps_c + (f - c['ini']) / fps, c          # el desfase izquierdo va en fotogramas del CLIP
     return str(video), t, None
 
@@ -915,6 +925,12 @@ def _a_timeline(det, clip, W, H):
     vertical queda con bandas), y encima van su zoom (el punch-in), Pan y Tilt. Los puntos del Magic Mask NO pasan por aquí (van en la fuente)."""
     if not det or not det.get('personas') or not clip:
         return det
+    if clip.get('_camara'):
+        try:
+            mapa, t = clip['_camara']
+            return mapa(det, t) or det
+        except Exception:
+            pass
     try:
         w, h = (int(x) for x in str(clip.get('res') or '').lower().replace(' ', '').split('x')[:2])
     except (TypeError, ValueError):
@@ -1309,6 +1325,10 @@ def detras_disponible():
     con cualquier DaVinci Resolve, Free o Studio: la persona la recorta la IA local (ProRes con alfa) y Resolve solo la reproduce. Solo falta
     en el video MP4 sin Resolve («Video sin editores») y en Premiere Pro (v5.78: la PRO no viaja a Premiere). (v5.5.20–5.57: solo Studio, con
     Magic Mask.) Barato y sin preguntar a Resolve: se llama desde la interfaz."""
+    return True                                      # v6.14: también en Premiere Pro y en el MP4 (edicion_pro_fuera)
+
+
+def _con_resolve():
     if os.environ.get('CINECAPTIONS_SIN_RESOLVE') == '1':
         return False
     try:
@@ -1322,7 +1342,7 @@ def detras_disponible():
 def magic_mask_disponible():
     """¿Hay Magic Mask? Solo en DaVinci Resolve Studio (lo último que se supo de la edición instalada: instalador_scripts la detecta y la
     guarda); en Free y en el MP4, el recorte de la IA local."""
-    if not detras_disponible():
+    if not _con_resolve():
         return False
     try:
         import instalador_scripts as ins
@@ -1404,7 +1424,12 @@ def bloques_de_cues(cues):
                 linea = float(c['linea_abajo'])
             if isinstance(c.get('grande_abajo'), bool):
                 grande = c['grande_abajo']
-            out.append({'ini': ini, 'fin': fin, 'arriba': arriba, 'abajo': abajo, 'linea': max(0.02, linea), 'xs': xs or [0.5],
+            if grande is None and runs and all(r.get('rol') for r in runs):          # v6.14 («guion»): sin la palabra grande abajo («web» sola) la cabeza lo tapaba entero
+                grande = max(runs, key=lambda r: float(r.get('y') or 0.0))['rol'] == 'main'
+            tams = [float(r['size']) for r in runs if r.get('size') and r.get('texto')]
+            grandes = sorted({str(r['texto']) for r in runs if r.get('texto') and (r.get('rol') == 'main' or (
+                len(tams) > 1 and r.get('size') and float(r['size']) >= 0.8 * max(tams) > min(tams)))})     # (v6.14: la píldora no las repite)
+            out.append({'ini': ini, 'fin': fin, 'arriba': arriba, 'abajo': abajo, 'linea': max(0.02, linea), 'xs': xs or [0.5], 'grandes': grandes,
                         **({'grande_abajo': grande} if grande is not None else {}),
                         **({'pack': c['pack']} if isinstance(c.get('pack'), str) and c['pack'] else {}),     # (v5.76: el de su estilo en una mezcla)
                         # v5.80: sin la capa «activa» (run['exacto']: la roja del Estilo 7, la caja de la línea del Estilo 3), que REPITE cada palabra
@@ -1487,7 +1512,7 @@ def _personas(ruta, t):
 # _DETECCIONES solo vivía en memoria; al volver a abrir el programa se detectaba todo otra vez. Ahora cada video guarda sus detecciones en
 # ~/DaVinciSubtitles/cache_personas/<firma>.json; la firma lleva ruta, tamaño y fecha del archivo (si el video cambia, no se reutiliza nada) y
 # VERSION_DETECCION (súbela si cambia lo que devuelve edicion_pro_persona.personas). Como mucho MAX_CACHE_PERSONAS videos: se borran los más viejos.
-VERSION_DETECCION = 1
+VERSION_DETECCION = 2                  # (2: v6.14, con la silueta)
 MAX_CACHE_PERSONAS = 200
 CARPETA_CACHE_PERSONAS = Path.home() / 'DaVinciSubtitles' / 'cache_personas'
 _DISCO_CARGADOS = set()               # rutas cuyo archivo de caché ya se leyó (o no existe)
@@ -1676,6 +1701,7 @@ MOTIVOS_DETRAS = {
     'no_cabe_lado': 'a ese lado de la persona no cabe el texto',
     'ocupado': 'ahí va otro gráfico de la Edición PRO',
     'intro': 'ahí va la intro del gancho (su zoom movería a la persona)',
+    'tapado': 'la persona taparía demasiado el texto y no se leería',
 }
 CORONILLA_LADO_MAX = 0.75             # v5.32: con el texto a un lado (horizontal) la cabeza puede ir pegada arriba, no tan abajo que el texto se salga
 
@@ -1706,6 +1732,158 @@ def _bloque_de(bloques, t):
         if _dist_bloque(bloques[k], t) > 2.0:
             k = None
     return k
+
+
+# v6.14 (el usuario, viendo «El 96%» detrás de una cabeza con melena: «casi no se lee»): la regla de tapa_detras cuenta con una cabeza estrecha y una
+# palabra más ancha que ella. Antes de mandar un caption detrás se MIDE, con la silueta de la persona, qué parte de sus letras (de la palabra
+# grande, que es la que tapa) se seguiría viendo en el peor momento del bloque; si no llega a VISIBLE_DETRAS sube lo justo, y si ni así, va delante.
+# Con la media sola, «Celular» cumplía sin su «Ce» y «96%» sin el 6: además, de CADA letra grande tiene que asomar LETRA_DETRAS (la parte de arriba).
+VISIBLE_DETRAS = 0.65
+LETRA_DETRAS = 0.45
+LADO_MEDIDA = 640                     # (se mide en un cuadro con este lado mayor: unas decenas de milisegundos por bloque)
+_MANIFIESTO_LEIDO = {}
+
+
+def _pistas_manifiesto():
+    """[(estilo, pack, cues)] de las pistas de captions del manifiesto (se relee solo si el archivo cambia)."""
+    def leer(ruta):
+        clave = (str(ruta), os.stat(ruta).st_mtime_ns)
+        if clave not in _MANIFIESTO_LEIDO:
+            if len(_MANIFIESTO_LEIDO) > 12:
+                _MANIFIESTO_LEIDO.clear()
+            _MANIFIESTO_LEIDO[clave] = json.loads(Path(ruta).read_text(encoding='utf-8'))
+        return _MANIFIESTO_LEIDO[clave]
+    out = []
+    for t in leer(MANIFIESTO).get('tracks') or []:
+        if t.get('style') in ('guion', 'kinetic') and t.get('data_path'):
+            pack = str((t.get('plantilla') or {}).get('pack') or '') if isinstance(t.get('plantilla'), dict) else ''
+            out.append((t['style'], pack, leer(t['data_path']).get('cues') or []))
+    return out
+
+
+def _capas_de_bloque(b, W, H):
+    """Las capas (render_sin_resolve.preparar) de ese bloque de captions en un cuadro de W×H, dibujándolo como el MP4; [] si no es del manifiesto."""
+    import render_sin_resolve as RSR
+    dichas = [str(p[0]) for p in b.get('palabras') or [] if p]
+    for estilo, pack_pista, cues in _pistas_manifiesto():
+        for c in cues:
+            if abs(float(c.get('start') or 0.0) - b['ini']) > 0.02:
+                continue
+            textos = {str(r.get('texto') or '') for r in c.get('runs') or []}
+            if dichas and textos and not any(d in t or t in d for d in dichas for t in textos if t and d):
+                continue                                             # (Efectos › «Posición» con otro video que el del último GO)
+            pack = str(c.get('pack') or pack_pista)
+            tipo = 'guion' if estilo == 'guion' else 'kinetic' if _tema(pack) == 'Kinetic' else 'viral'
+            return RSR.preparar([c], W, H, estilo={'tipo': tipo, 'pack': pack}, en_el_cuadro='_diseno' not in c)
+    return []
+
+
+def tinta_de_capas(capas, w, h):
+    """(letras, grandes, ancho, alto, ancho de una letra grande en px): dónde hay letra (sí/no) en un cuadro de w×h con esas capas de
+    render_sin_resolve.preparar: todas y solo las de la palabra grande."""
+    import numpy as np
+    capas = [c for c in capas if c.get('tipo') != 'emoji']
+    capas = [c for c in capas if c.get('espec')] or capas              # (solo textos: los aros y rayas del Estilo 1 son más altos que su palabra)
+    todas, grandes, altos = np.zeros((h, w), bool), np.zeros((h, w), bool), []
+    for c in capas:
+        filas = np.flatnonzero((c['a'][..., 0] > 0.5).any(axis=1))
+        altos.append(int(filas[-1] - filas[0] + 1) if len(filas) else 0)
+    for c, alto in zip(capas, altos):
+        y0, x0 = max(0, c['y']), max(0, c['x'])
+        m = c['a'][..., 0][y0 - c['y']:h - c['y'], x0 - c['x']:w - c['x']] > 0.5
+        if m.size:
+            todas[y0:y0 + m.shape[0], x0:x0 + m.shape[1]] |= m
+            if alto >= 0.75 * max(altos):
+                grandes[y0:y0 + m.shape[0], x0:x0 + m.shape[1]] |= m
+    return todas, grandes, w, h, max(3, int(0.6 * max(altos, default=0)))
+
+
+def _tinta_de_bloque(b, W, H):
+    """tinta_de_capas de ese bloque en su sitio normal, en un cuadro de LADO_MEDIDA. Dibujado de verdad; si no se puede (el kit neón del Estilo 1, un
+    estilo sin su letra), las cajas de sus líneas."""
+    import numpy as np
+    k = LADO_MEDIDA / float(max(W, H))
+    w, h = max(2, int(round(W * k))), max(2, int(round(H * k)))
+    try:
+        tinta = tinta_de_capas(_capas_de_bloque(b, w, h), w, h)
+        filas = np.flatnonzero(tinta[0].any(axis=1))
+        if len(filas) and abs((filas[0] + filas[-1]) / 2.0 / h - (b['arriba'] + b['abajo']) / 2.0) < 0.08:
+            return tinta
+    except Exception:
+        pass
+    todas, grandes = np.zeros((h, w), bool), np.zeros((h, w), bool)
+    x0, x1 = (min(b['xs']), max(b['xs'])) if b.get('ini_clip') is not None else (min(b['xs']) - 0.1, max(b['xs']) + 0.1)     # (kit_neon da sus bordes)
+    cx = slice(max(0, int(x0 * w)), max(1, int(round(x1 * w))))
+    todas[max(0, int(b['arriba'] * h)):int(round(b['abajo'] * h)), cx] = True
+    pie = b['abajo'] - (0.0 if b.get('grande_abajo') is not False else b['linea'])
+    grandes[max(0, int((pie - max(b['linea'], 0.03)) * h)):int(round(pie * h)), cx] = True
+    return todas, grandes, w, h, max(3, int(0.6 * max(b['linea'], 0.03) * h))
+
+
+def _persona_en_cuadro(det, w, h):
+    """Dónde hay persona (sí/no, h×w) según una detección ya pasada al timeline: su silueta o, sin ella, la caja de la cara y el cuerpo por debajo."""
+    import numpy as np
+    import edicion_pro_persona as PE
+    out = np.zeros((h, w), bool)
+    for q, cara in zip((det or {}).get('personas') or [], _caras(det)):
+        x0, y0, x1, y1 = q['bbox']
+        s = PE.silueta(q)
+        if s is None:
+            for a, b_, c, d in ((cara[0], y0, cara[2], cara[3]), (x0, cara[3], x1, y1)):
+                out[max(0, int(b_ * h)):max(0, int(d * h)), max(0, int(a * w)):max(0, int(c * w))] = True
+            continue
+        ys = ((np.arange(h) + 0.5) / h - y0) / max(1e-6, y1 - y0) * s.shape[0]
+        xs = ((np.arange(w) + 0.5) / w - x0) / max(1e-6, x1 - x0) * s.shape[1]
+        fy, fx = np.flatnonzero((ys >= 0) & (ys < s.shape[0])), np.flatnonzero((xs >= 0) & (xs < s.shape[1]))
+        if len(fy) and len(fx):
+            out[np.ix_(fy, fx)] |= s[np.ix_(ys[fy].astype(int), xs[fx].astype(int))]
+    return out
+
+
+def se_ve_detras(tinta, personas, dx=0.0, dy=0.0):
+    """(conjunto, letra): qué parte (0-1) asoma con el bloque movido (dx, dy: fracciones, + = derecha y abajo) y las `personas` (_persona_en_cuadro, una por
+    momento) delante, en el peor momento: de todas sus letras o de la palabra grande (la que menos), y de la letra grande que peor queda."""
+    import numpy as np
+    todas, grandes, w, h, ancho_letra = tinta
+    peor = peor_letra = 1.0
+    for letras in (todas, grandes):
+        ys, xs = np.nonzero(letras)
+        if not len(ys):
+            continue
+        ys, xs = ys + int(round(dy * h)), xs + int(round(dx * w))
+        dentro = (ys >= 0) & (ys < h) & (xs >= 0) & (xs < w)
+        for m in personas:
+            tapado = m[ys[dentro], xs[dentro]]
+            peor = min(peor, 1.0 - float(np.count_nonzero(tapado)) / len(ys))
+            if letras is grandes:                                    # (una ventana del ancho de una letra, de punta a punta de la palabra)
+                hay, falta = (np.convolve(np.bincount(x, minlength=w), np.ones(ancho_letra), 'valid') for x in (xs[dentro], xs[dentro][tapado]))
+                con_letra = hay > 0.4 * max(1.0, hay.max())
+                peor_letra = min(peor_letra, 1.0 - float((falta[con_letra] / hay[con_letra]).max(initial=0.0)))
+    return peor, peor_letra
+
+
+def dejar_legible(tinta, personas, dx, dy, tope, lado=0):
+    """(dx, dy, se ve) con el bloque lo más cerca de (dx, dy) en que se lee (VISIBLE_DETRAS y LETRA_DETRAS): subiendo hasta que su borde de arriba llegue a
+    `tope` o, a un lado de la persona (`lado` −1 / +1), apartándose hasta el borde del cuadro. None si no hay manera."""
+    import numpy as np
+    todas, w, h = tinta[0], tinta[2], tinta[3]
+    filas, cols = np.flatnonzero(todas.any(axis=1)), np.flatnonzero(todas.any(axis=0))
+    if not len(filas):
+        return None
+    if not lado and se_ve_detras(tinta, personas, dx, dy)[1] > 0.8:           # (ni la roza: detrás es DETRÁS, no encima —v5.61—: baja hasta que la cabeza
+        for n in range(1, int(0.05 * h)):                                    # tape el pie de una letra; el pelo de la IA estaba más arriba que el de verdad)
+            v, letra = se_ve_detras(tinta, personas, dx, dy + n / float(h))
+            if letra <= 0.7:
+                dy += n / float(h) if v >= VISIBLE_DETRAS and letra >= LETRA_DETRAS else 0.0
+                break
+    for n in range(0, w if lado else h):
+        x, y = (dx + lado * n / float(w), dy) if lado else (dx, dy - n / float(h))
+        if n and (filas[0] / float(h) + y < tope if not lado else not 0.03 <= cols[0] / float(w) + x <= (cols[-1] + 1) / float(w) + x <= 0.97):
+            return None
+        v, letra = se_ve_detras(tinta, personas, x, y)
+        if v >= VISIBLE_DETRAS and letra >= LETRA_DETRAS:
+            return float(x), float(y), v
+    return None
 
 
 def _detras_bloque(b, info, video, W, H, cfg, a_cuadro, cortes, forzado, posicion=None):
@@ -1754,13 +1932,30 @@ def _detras_bloque(b, info, video, W, H, cfg, a_cuadro, cortes, forzado, posicio
     m = motivo_cabeza(coronilla, alto_p, lateral)
     if m:
         return None, MOTIVOS_DETRAS[m]
+
+    def legible(dx, dy, tope, lado=0):
+        """v6.14: dejar_legible con la persona al principio, a la mitad y al final del caption."""
+        momentos = list(vs)
+        if len(ts) == 2 and ts[1] - ts[0] > 0.5:
+            medio = (ts[0] + ts[1]) / 2.0
+            try:
+                r_, t_, c_ = _fuente_de(info, video, medio)
+                d = _personas(r_, t_)
+                momentos.append(a_cuadro(d, medio) if a_cuadro is not None else _a_timeline(d, c_, W, H))
+            except Exception:
+                pass
+        tinta = _tinta_de_bloque(b, W, H)
+        return dejar_legible(tinta, [_persona_en_cuadro(v, tinta[2], tinta[3]) for v in momentos if v], dx, dy, tope, lado)
     if lateral:
         r = desplazar_lado(posicion or posicion_detras(), b['arriba'], b['abajo'], min(b['xs']) - 0.03, max(b['xs']) + 0.03,
                            coronilla, cab_x, cab, W, H)
         if r is None:
             return None, MOTIVOS_DETRAS['no_cabe_lado']
         caras = [c for v in vs for c in _caras(v)]
-        return dict(b, subir=-r[1], mover=r[0], clip=fuentes[0][2], det=vs[0] if a_cuadro is not None else ds[0], t_det=ts[0], caras=caras), None
+        r = legible(r[0], r[1], None, -1 if (posicion or posicion_detras()) == 'izquierda' else 1)
+        if r is None:
+            return None, MOTIVOS_DETRAS['tapado']
+        return dict(b, subir=-r[1], mover=r[0], se_ve=round(r[2], 3), clip=fuentes[0][2], det=vs[0] if a_cuadro is not None else ds[0], t_det=ts[0], caras=caras), None
     if not (min(b['xs']) - 0.16 <= cab_x <= max(b['xs']) + 0.16):
         return None, MOTIVOS_DETRAS['lado']
     # cuánto de la pila tapa la cabeza (tapa_detras): a la vista, casi la mitad de la palabra de abajo; en un plano entero (cabeza pequeña)
@@ -1775,8 +1970,12 @@ def _detras_bloque(b, info, video, W, H, cfg, a_cuadro, cortes, forzado, posicio
     if b['abajo'] + dy < coronilla + min(0.012, tapa) - 1e-6 or b['abajo'] + dy > hi or b['abajo'] + dy - coronilla > tapa + 0.004:
         return None, MOTIVOS_DETRAS['no_cabe']
     # (v5.5.20: si la pila no puede subir más —choca arriba— la cabeza taparía más de lo que deja la intensidad: ese bloque no va detrás)
+    r = legible(0.0, dy, lo)                                          # v6.14: y se mide de verdad: que se lea
+    if r is None:
+        return None, MOTIVOS_DETRAS['tapado']
+    dy = r[1]
     caras = [c for v in vs for c in _caras(v)]
-    return dict(b, subir=-dy, clip=fuentes[0][2], det=vs[0] if a_cuadro is not None else ds[0], t_det=ts[0], caras=caras), None
+    return dict(b, subir=-dy, se_ve=round(r[2], 3), clip=fuentes[0][2], det=vs[0] if a_cuadro is not None else ds[0], t_det=ts[0], caras=caras), None
 
 
 def _captions_detras(info, video, fps, ocupado, densidad, decir, preferidos=(), W=1080, H=1920, intensidad=None, bloques=None, a_cuadro=None,
@@ -1905,7 +2104,8 @@ def _captions_detras(info, video, fps, ocupado, densidad, decir, preferidos=(), 
     return tramos
 
 
-def _encima_de(tramos, info, video, fps, W, H, carpeta, a_cuadro, neon_tema, fx_persona, usar_magic, placa=None, decir=None, progreso=None):
+def _encima_de(tramos, info, video, fps, W, H, carpeta, a_cuadro, neon_tema, fx_persona, usar_magic, placa=None, decir=None, progreso=None,
+               fino=False):
     """Las entradas «encima» de colocar_pro (la persona DELANTE de los captions) para los tramos de _captions_detras.
     v5.29 (el usuario: «necesito una máscara que detecte humanos y cree el matte para que quede en el render»): la persona la recorta la IA
     local (MODNet: solo personas) en un ProRes 4444 con alfa (`modo: 'clip'`, edicion_pro_persona.recorte_prores): Resolve solo lo reproduce,
@@ -1953,7 +2153,7 @@ def _encima_de(tramos, info, video, fps, W, H, carpeta, a_cuadro, neon_tema, fx_
             decir(f'Edición PRO: recortando a la persona con IA para «detrás de ti» ({n + 1} de {len(tramos)})…')
             avance(n, 0.0)
             try:                                                     # v5.31: la máscara GUARDADA (fuera de la caché; se reutiliza al momento)
-                destino = PE.mascara_guardada(fuente, t0, t0 + dur, al_progreso=lambda f, n=n: avance(n, f), lado_max=PE.lado_recorte(W, H))   # v5.82: al tamaño del timeline
+                destino = PE.mascara_guardada(fuente, t0, t0 + dur, al_progreso=lambda f, n=n: avance(n, f), lado_max=PE.lado_recorte(W, H), fino=fino)   # v5.82: al tamaño del timeline
             except Exception:
                 destino = None
             hecho[0] += max(0.1, float(t['fin']) - float(t['ini']))
@@ -2001,12 +2201,10 @@ def _captions_sin_cara(info, video, ocupado, detras, W, H):
     Devuelve [{'ini', 'fin' (s), 'subir' (fracción, + arriba; 0 si no tapaban), 'caras'}] de los bloques con alguna cara: colocar_pro revisa
     con 'caras' también sus emojis."""
     ya = {round(c['ini'], 3) for t in detras for c in t['cues']}
-    filas = []
+    filas, quietos = [], []
     for b in _bloques_captions():
         a, z = b['ini'], b['fin']
         if round(a, 3) in ya or any(a < o1 and o0 < z for o0, o1 in ocupado):
-            continue
-        if _es_centrado(b.get('pack')):                     # v5.76: el Estilo 2 siempre en el centro (pedido del usuario)
             continue
         caras = []
         for t in (a + 0.12, max(a + 0.12, z - 0.15)):
@@ -2017,6 +2215,9 @@ def _captions_sin_cara(info, video, ocupado, detras, W, H):
                 pass
         if not caras:
             continue
+        if _es_centrado(b.get('pack')):                     # v5.76: el Estilo 2 siempre en el centro (pedido del usuario); v6.14: pero sus emojis, nunca sobre la cara
+            quietos.append({'ini': a, 'fin': z, 'subir': 0.0, 'caras': caras, 'caja': [round(b['arriba'], 4), round(b['abajo'], 4)]})
+            continue
         yc, medio = (b['arriba'] + b['abajo']) / 2.0, (b['abajo'] - b['arriba']) / 2.0
         filas.append({'ini': a, 'fin': z, 'yc': yc, 'medio': medio, 'caras': caras,
                       'x0': max(0.0, min(b['xs']) - 0.2), 'x1': min(1.0, max(b['xs']) + 0.2)})
@@ -2025,7 +2226,7 @@ def _captions_sin_cara(info, video, ocupado, detras, W, H):
         yc, medio = f['yc'], f['medio']
         caja = [round(y - medio, 4), round(y + medio, 4)] if y is not None else [round(yc - medio, 4), round(yc + medio, 4)]
         out.append({'ini': f['ini'], 'fin': f['fin'], 'subir': round(yc - y, 4) if y is not None else 0.0, 'caras': f['caras'], 'caja': caja})
-    return out
+    return sorted(out + quietos, key=lambda c: c['ini'])
 
 
 DATOS_OGRAF = {'precio': 1.15, 'grafica': 1.1, 'cifra': 1.0}           # tipo de objeto → su escala en EscenaT5 (ESCALA_OBJ de Skill.tsx)
@@ -2213,12 +2414,28 @@ def _choca(cx, cy, ancho, alto, caja, margen=0.012):
     return cx - ancho / 2 < x1 + margen and x0 - margen < cx + ancho / 2 and cy - alto / 2 < y1 + margen and y0 - margen < cy + alto / 2
 
 
-def _sitio_emoji(b, sube, caras, tam, ancho, donde, W=1080, H=1920):
+def _estorbos_emoji(piezas, W, H):
+    """v6.14: [(ini, fin, caja)] de los gráficos de delante (un calendario, un teléfono): el emoji de un caption no se les monta. El alto del catálogo es
+    fracción de un cuadro de 1080×1920 (en horizontal la pieza mide los mismos píxeles: casi el doble de fracción); las tarjetas son más o menos
+    cuadradas y lo bajo (rótulos, barras) cuenta a todo el ancho."""
+    out, escala = [], 1920.0 * min(W, H) / 1080.0 / H
+    for p in piezas or []:
+        caja = _caja_vertical(p) if p.get('capa') == 'delante' and not p.get('quitar') else None
+        if caja:
+            v = p.get('valores') or {}
+            alto = (caja[1] - caja[0]) * escala
+            medio = 0.58 * alto * H / float(W) if caja[1] - caja[0] >= 0.15 and p.get('pieza') not in ANCHO_PIEZA else 0.5
+            x, y = float(v.get('x', 50) or 50) / 100.0, float(v['y']) / 100.0
+            out.append((float(p['ini']), float(p['fin']), (x - medio, y - alto / 2.0, x + medio, y + alto / 2.0)))
+    return out
+
+
+def _sitio_emoji(b, sube, caras, tam, ancho, donde, W=1080, H=1920, estorbos=()):
     """(x, y) del centro del emoji (fracciones del cuadro) o None. «lado»: arriba a un lado de la pila de captions; «encima»: centrado sobre la
     pila; «cabeza»: junto a la cabeza (a su lado, a la altura de los ojos); «auto»: lado → encima → cabeza. Nunca sobre una cara ni fuera."""
     arriba = b['arriba'] - sube
     xs = b.get('xs') or [0.5]
-    izq, der = min(xs) - 0.1, max(xs) + 0.1                       # (los xs son centros de palabras: la pila llega algo más allá)
+    izq, der = b.get('letras') or (min(xs) - 0.1, max(xs) + 0.1)       # (v6.14: lo que ocupan las letras; sin saberlo, los xs son centros de palabras)
     cands = {'lado': [(der + ancho * 0.55, arriba - tam * 0.2), (izq - ancho * 0.55, arriba - tam * 0.2)],
              'encima': [(sum(xs) / len(xs), arriba - tam * 0.62)], 'cabeza': []}
     if caras:
@@ -2232,7 +2449,7 @@ def _sitio_emoji(b, sube, caras, tam, ancho, donde, W=1080, H=1920):
         for x, y in cands[clave]:
             if not (lx[0] + ancho / 2 <= x <= lx[1] - ancho / 2 and ly[0] + tam / 2 <= y <= ly[1] - tam / 2):
                 continue
-            if any(_choca(x, y, ancho, tam, k) for k in caras):
+            if any(_choca(x, y, ancho, tam, k) for k in list(caras) + list(estorbos)):
                 continue
             if clave != 'encima' and _choca(x, y, ancho, tam, (izq + 0.04, arriba, der - 0.04, b['abajo'] - sube), 0.0):
                 continue
@@ -2240,7 +2457,25 @@ def _sitio_emoji(b, sube, caras, tam, ancho, donde, W=1080, H=1920):
     return None
 
 
-def _emojis_pro(bloques, ocupado, subidas, caras_de, W, H, op, marcas=None):
+def _letras(b, tam, W, H):
+    """(izquierda, derecha) de las letras de ese bloque a la altura en que iría su emoji (fracciones del ancho), dibujándolo como el MP4; None si no se puede."""
+    try:
+        import numpy as np
+        xs, y0, y1 = [], (b['arriba'] - 0.75 * tam) * H, (b['arriba'] + 0.35 * tam) * H
+        for k in _capas_de_bloque(b, W, H):
+            a = np.asarray(k['a'])[..., 0] > 0.4
+            a = a[max(0, int(y0 - k['y'])):max(0, int(y1 - k['y']))]
+            cols = np.flatnonzero(a.any(axis=0)) if a.size else []
+            if len(cols):
+                xs += [k['x'] + int(cols[0]), k['x'] + int(cols[-1])]
+        if xs:
+            return max(0.0, min(xs) / W - 0.01), min(1.0, max(xs) / W + 0.01)
+    except Exception:
+        pass
+    return None
+
+
+def _emojis_pro(bloques, ocupado, subidas, caras_de, W, H, op, marcas=None, estorbos=()):
     """v5.25 «Emojis animados» (Efectos › Edición PRO; el usuario: «emojis con diferentes estilos 3D-2D, siempre animados, archivo Lottie, y la
     posición: que tenga coherencia de dónde se aplica, y la intensidad»). Un emoji ANIMADO con lo que se dice:
       · cuál: el de una palabra de ese caption (diccionario curado emojis_conceptos) o el que el tema ya eligió para él (con su coherencia);
@@ -2300,7 +2535,8 @@ def _emojis_pro(bloques, ocupado, subidas, caras_de, W, H, op, marcas=None):
         ini = max(a, t_pal - 0.08)
         if not forzado and (z - t_pal < 0.45 or ini - ultimo < cfg['cada']):
             continue                                                  # (la distancia se mide entre lo que de verdad se VE: cuándo sale cada uno)
-        pos = _sitio_emoji(b, subidas.get(round(a, 2), 0.0), caras_de.get(round(a, 2), []) or [], tam, ancho, donde, W, H)
+        pos = _sitio_emoji(dict(b, letras=_letras(b, tam, W, H)), subidas.get(round(a, 2), 0.0), caras_de.get(round(a, 2), []) or [], tam, ancho, donde, W, H,
+                           [c for o0, o1, c in estorbos if ini < o1 and o0 < z + 0.25])
         if pos is None:
             if forzado:
                 avisos.append(f'«emojis» en {forz[k]:.1f} s: no hay sitio sin tapar una cara o los captions')
@@ -2309,7 +2545,7 @@ def _emojis_pro(bloques, ocupado, subidas, caras_de, W, H, op, marcas=None):
         valores = dict(assets[(eid, variante)], id=eid, variante=variante, x=round(pos[0] * 100, 2), y=round(pos[1] * 100, 2),
                        tamano=round(cfg['tam'] * 100, 2), energia=cfg['energia'], acento=col.get('acento') or '#FFC24D')
         out.append({'pieza': 'emoji', 'capa': 'iconos', 'remotion': 'EmojiPro', 'ini': round(ini, 3), 'fin': round(z + 0.25, 3),
-                    'valores': valores, '_marca': forzado,
+                    'valores': valores, '_marca': forzado, 'golpe': round(t_pal, 3), 'golpes': [round(t_pal, 3)],
                     'motivo': f'emoji «{eid}»' + (f' por «{palabra}»' if palabra else ' (el del caption)')})
     for p, q in zip(out, out[1:]):                                   # (dos en la misma pista no se pisan: el vigilante quitaría el 2.º)
         p['fin'] = round(max(p['ini'] + 0.4, min(p['fin'], q['ini'] - 0.05)), 3)
@@ -2319,6 +2555,179 @@ def _emojis_pro(bloques, ocupado, subidas, caras_de, W, H, op, marcas=None):
 
 def _caras_redondas(caras):
     return [[round(float(x), 4) for x in c] for c in caras or []]
+
+
+def de_tema(p):
+    """¿Es una pieza de motions_tema (el objeto que actúa lo que se dice: la casa que se construye…)? Lleva pieza 'tema' o el campo 'tema'."""
+    return p.get('pieza') == 'tema' or bool(p.get('tema'))
+
+
+def _sitio_al_tema(plan):
+    """[(ini, fin)] de las piezas de tema. En esos tramos lo genérico cede: fuera del plan los motions sueltos del kit que las pisen (los que el
+    usuario marcó a mano se quedan)."""
+    tramos = [(float(p['ini']), float(p['fin'])) for p in plan.get('piezas') or [] if de_tema(p)]
+    if tramos:
+        plan['piezas'] = [p for p in plan['piezas'] if de_tema(p) or p.get('_marca') or p.get('pieza') in ('subtitulo', 'velo_caption') or p.get('capa') not in ('delante', 'subs', 'iconos')
+                          or not any(p['ini'] < z + 0.3 and a - 0.3 < p['fin'] for a, z in tramos)]
+    return tramos
+
+
+def _elegir_unisono(plan, op, info, no, fps, neon=False):
+    """v6.14: (bloques de captions, momentos) de edicion_pro_unisono, y fuera del plan los motions del kit que les caerían encima: el kit de siempre rellena
+    los huecos. Solo con «Kit de motions» encendido (o en «auto»). Nunca lanza."""
+    try:
+        import motions_catalogo as MC
+        del_tema = _sitio_al_tema(plan)
+        menu = op.get('_neon_extras') if neon else op.get('_menu')
+        if no or not plan.get('_voz') or (menu is not None and 'kit' not in menu):
+            return [], []
+        import edicion_pro_unisono as UN
+        bloques = _bloques_captions()
+        vetado = [((a - info['base']) / fps, (b - info['base']) / fps) for a, b in info.get('ocupado') or []]
+        vetado += [(a - 0.2, z + 0.2) for a, z in del_tema]
+        if neon:                                     # (el Estilo 1: con los bloques de sus clips y sin pisar un motion de su kit)
+            import kit_neon as KN
+            kit = plan.get('kitneon_motions') or plan.get('_kit_motions') or []      # (en el MP4 los pone kit_neon_mp4: aquí solo se esquivan)
+            escena = plan.get('kitneon') or []
+            if plan.get('_kit_motions'):
+                import kit_neon_motions as KM
+                escena = KM.ajustar_captions(escena, kit)
+            bloques = bloques if plan.get('kitneon_texto') else KN.bloques_pro(escena)
+            vetado += [(m['ini'] - 0.15, m['fin'] + 0.1) for m in kit if m['fn'] not in ('degradado', 'barrido')]
+        van = UN.elegir(plan['_voz'], bloques, plan.get('idioma') or 'es', plan.get('duracion'), op.get('pro_densidad') or 'media', lambda i: neon or MC.permitido(i, op),      # (el Estilo 1: su kit no va por el catálogo)
+                        op.get('_mirada'), op.get('_direccion'), vetado, plan.get('perfil'), sin=UN.SIN_ZONA if neon else ())
+        densidad = op.get('pro_densidad') or 'media'
+
+        def se_queda(p):
+            if p.get('_marca') or de_tema(p) or p.get('capa') not in ('delante', 'subs', 'iconos') or not van:
+                return True
+            if any(p['ini'] < m['fin'] + 0.6 and m['ini'] - 0.6 < p['fin'] for m in van):
+                return False
+            return p.get('remotion') in UN.PROPIOS_DEL_KIT or densidad == 'espectaculo' and not any(m['tipo'] in UN.YA_LO_DICE.get(p.get('remotion'), ()) for m in van)
+        plan['piezas'] = [p for p in plan.get('piezas') or [] if se_queda(p)]
+        return bloques, van
+    except Exception:
+        _al_registro('edición PRO (caption y motion a la vez)')
+        return [], []
+
+
+def _piezas_unisono(plan, op, info, video, van, bloques, subidas, W, H, decir, neon=False):
+    """Las piezas de esos momentos, dibujadas con las letras de su estilo; el que no se pueda dibujar se queda con su caption de siempre."""
+    try:
+        import edicion_pro_unisono as UN
+        decir('Edición PRO: uniendo los captions con sus motions…')
+
+        def caras_de(a, z):
+            out = []
+            for t in (a + 0.12, (a + z) / 2.0, z - 0.15):
+                try:
+                    ruta, t_src, clip = _fuente_de(info, video, t)
+                    out += _caras(_a_timeline(_personas(ruta, t_src), clip, W, H))
+                except Exception:
+                    pass
+            for m in (op.get('_mirada') or {}).get('momentos') or []:        # (lo que se enseña tampoco se tapa)
+                if m.get('objeto') and m['ini'] < z and a < m['fin']:
+                    out.append(tuple(m['objeto']))
+            return out
+        if neon:
+            salen = UN.piezas_neon(van, bloques, caras_de, W, H, op.get('pro_densidad') or 'media')
+            plan['_unisono'] = [p['motivo'] for p in salen]
+            return _con_tus_colores(salen, op)
+        pack = next((b.get('pack') for b in bloques if b.get('pack')), 'Referencia')
+        acento = (plan.get('direccion') or {}).get('acento')
+        try:
+            import edicion_pro_kit7 as K7
+            acento = K7.paleta_de_video(video)[0] or acento
+        except Exception:
+            pass
+        salen = UN.piezas(van, bloques, lambda b: _capas_de_bloque(b, W, H), caras_de, W, H, pack, op.get('pro_densidad') or 'media', acento,
+                          lambda b: subidas.get(round(b['ini'], 2), 0.0), int(op.get('pro_variacion') or 0))
+        plan['_unisono'] = [p['motivo'] for p in salen]
+        return _con_tus_colores(salen, op)
+    except Exception:
+        _al_registro('edición PRO (caption y motion a la vez)')
+        return []
+
+
+def _con_tus_colores(piezas, op):
+    """Los colores que el usuario eligió para el Kit de motions (Efectos): mandan sobre los del estilo."""
+    try:
+        import estilos_pro as EST
+        _v, col = EST.resolver('kit', op)
+    except Exception:
+        return piezas
+    for p in piezas:
+        for hueco, clave in (('acento', 'c1'), ('acento2', 'c2')):
+            if re.fullmatch(r'#[0-9a-fA-F]{6}', str(col.get(hueco) or '')):
+                p['valores']['piel'][clave] = col[hueco]
+    return piezas
+
+
+def _devolver_captions(plan, graficos, sin_captions, sin_emoji, fps):
+    """El caption que iba DENTRO de su motion (unísono) y cuyo clip no salió (Chrome sin memoria, archivo vacío que quitó el vigilante) vuelve a su sitio:
+    sin esto el video se quedaba sin esas palabras. Cambia las listas de verdad y saca la pieza del plan (que tampoco suene)."""
+    llegan = {(int(g['ini']), Path(str(g['archivo'])).name) for g in graficos}
+    fuera = [p for p in plan.get('piezas') or [] if p.get('pieza') == 'unisono' and (int(round(p['ini'] * fps)), p.get('_archivo')) not in llegan]
+    for p in fuera:
+        if p.get('_bloques'):
+            v = [int(round(p['_bloques'][0] * fps)) - 1, int(round(p['fin'] * fps)) - 1]
+            for lista in (sin_captions, sin_emoji):
+                if v in lista:
+                    lista.remove(v)
+    if fuera:
+        plan['piezas'] = [p for p in plan['piezas'] if not any(p is q for q in fuera)]
+        try:
+            import registro
+            registro.aviso(f'Edición PRO: {len(fuera)} motions que iban con su caption no salieron; esos captions quedan como siempre.', 'edición pro')
+        except Exception:
+            pass
+    return len(fuera)
+
+
+def _con_su_material(plan, op, video, W, H, neon=False, piezas=None):
+    """v6.14: la píldora y los motions de siempre, dibujados con el material del estilo (motions_estilo.py). Sin los tres que ya no se eligen solos."""
+    try:
+        import motions_estilo as ME
+        ME.fuera_los_viejos(plan, op)
+        if not any(p.get('remotion') in ME.CON_PIEL for p in (plan.get('piezas') or [] if piezas is None else piezas)):
+            return 0
+        import motions_tema as MT
+        bloques = [] if neon else _bloques_captions()
+        pack = 'Kinetic' if neon else next((b.get('pack') for b in bloques if b.get('pack')), 'Referencia')
+        acento = (plan.get('direccion') or {}).get('acento')
+        try:
+            import edicion_pro_kit7 as K7
+            acento = K7.paleta_de_video(video)[0] or acento
+        except Exception:
+            pass
+        return ME.vestir(plan, op, MT._piel_de(pack, bloques, lambda b: _capas_de_bloque(b, W, H), acento), piezas)
+    except Exception:
+        _al_registro('edición PRO (motions con el material del estilo)')
+        return 0
+
+
+def poner_golpes(plan):
+    """v6.14: en cada pieza del plan, 'golpe' (y 'golpes'): el segundo exacto en que ATERRIZA, para el sonido. El de su palabra («…» en su motivo), si se dice
+    mientras está en pantalla; si no, cuando acaba de entrar."""
+    voz = [(float(p['start']), PL.plegar(str(p.get('word') or ''))) for p in plan.get('_voz') or []]
+    for p in plan.get('piezas') or []:
+        if p.get('golpe') is not None or p.get('ini') is None:
+            continue
+        a, z = float(p['ini']), float(p['fin'])
+        clave = re.findall(r'[«"]([^»"]+)[»"]', str(p.get('motivo') or ''))
+        ultima = PL.plegar(clave[-1]).split() if clave else []
+        dichas = [t for t, w in voz if a - 0.1 <= t < z - 0.1 and ultima and w.strip('.,;:!?¡¿') in ultima]
+        p['golpe'] = round(dichas[0] if dichas else min(z, a + 0.25), 3)
+        p['golpes'] = [p['golpe']]
+    return plan
+
+
+def _al_registro(origen):
+    try:
+        import registro
+        registro.excepcion(origen=origen)
+    except Exception:
+        pass
 
 
 def _ajustes_texto_neon(antes, despues, bloques, fps, H, alto_kit=1920.0):
@@ -2364,6 +2773,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
         info['v1'] = _v1_libre(info.get('v1'), info['fps'], info['inicio'], plan.get('video'), plan.get('_recorte'))
     fps, W, H = float(info['fps']), int(info['ancho']), int(info['alto'])
     info['base'] = int(info['inicio']) + int(offset_frames or 0)
+    plan['_motions_tema_plan'] = [p.get('motivo') for p in plan.get('piezas') or [] if de_tema(p)]        # (motions_tema.comprobar: que lleguen al video)
     vertical = H > W
     studio = 'studio' in str(info.get('producto') or '').lower() and info.get('via') == 'mcp'
     op = plan.get('opciones') or opciones_guardadas()
@@ -2379,7 +2789,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
     # Resolve lo tumbó dos veces colocando la PRO (2026-10-13 y 14). Así Studio y Free hacen lo mismo y Resolve no calcula nada pesado. Magic Mask,
     # solo si se elige a mano en el menú.
     usar_magic = studio and modo_mascara == 'magic'
-    usar_ia = modo_mascara in ('auto', 'ia') or (modo_mascara == 'magic' and not studio)
+    usar_ia = modo_mascara in ('auto', 'ia', 'fino') or (modo_mascara == 'magic' and not studio)      # (v6.14: 'fino' = SAM 2.1, recorte_sam)
     # v5.5.8 (pedido del usuario): el GANCHO (el primer tramo de captions detrás de la persona, en los primeros segundos) con Magic Mask en Studio
     # también en «auto»; el resto sigue con el recorte de la IA local (Magic Mask en todo el video llegó a cerrar Resolve)
     magic_gancho = studio and modo_mascara == 'auto' and op.get('pro_magic_gancho', True) is not False
@@ -2448,7 +2858,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                 return None
         if plan.get('estilo_t5') == 'editorial':      # Tema 6: el mapa oscuro a pantalla completa no es de su estilo (va la tarjeta blanca del mapa)
             plan['piezas'] = [p for p in plan['piezas'] if p.get('pieza') not in T5.PIEZAS_QUE_QUEDAN]
-        quedan = [p for p in plan['piezas'] if p.get('pieza') in T5.PIEZAS_QUE_QUEDAN]      # órbita, plantillas, escenas OGraf…: no son de este sistema
+        quedan = [p for p in plan['piezas'] if p.get('pieza') in T5.PIEZAS_QUE_QUEDAN or de_tema(p)]      # órbita, plantillas, escenas OGraf…: no son de este sistema
         nuevas, divididas = T5.planificar(plan, vertical, op.get('pro_densidad') or 'media', video, det_de=det5, foto_de=foto5,
                                           ia=op.get('pro_ia_local', True) is not False, idioma=plan.get('idioma') or 'es', estado=decir,
                                           recorte_de=recorte5, cara_de=cara5, usuario=str(op.get('pro_usuario') or ''),
@@ -2530,7 +2940,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
             else:
                 fondo['mc'] = MCO.crear(bl, dur_mc, W, H, fps, carpeta, plan.get('idioma') or 'es', plan.get('perfil') or {}, video_img, decir,
                                         ia=bool(op.get('pro_motions_ia', False)), estilo=estilo_mc,
-                                        emojis=con_emojis) if bl and dur_mc > 1.0 else None     # v5.55: sus iconos, sin emojis si no tocan
+                                        emojis=con_emojis, voz=plan.get('_voz')) if bl and dur_mc > 1.0 else None     # v5.55: sus iconos, sin emojis si no tocan
         except Exception as e:
             fondo['mc_error'] = e
 
@@ -2646,7 +3056,10 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
             origen = f'{f0}_{f1}_{int(round(t_src * 1000))}'          # v6.12: con el instante del video: al quitar pausas el mismo tramo enseña otra cosa
             destino = carpeta / (f'persona_{origen}.mov' if lado == 1920 else f'persona_{origen}_{lado}.mov')
             try:
-                if not destino.exists():
+                fina = PE.mascara_guardada(ruta, t_src, t_src + (b - a) + MARGEN_RECORTE_S, lado_max=lado, fino=True) if modo_mascara == 'fino' else None
+                if fina is not None:                                  # (v6.14: el recorte fino, con su huella; si no se pudo, ya viene el de siempre)
+                    destino = fina
+                elif not destino.exists():
                     PE.recorte_prores(ruta, t_src, t_src + (b - a) + MARGEN_RECORTE_S, destino, lado_max=lado)
                 persona.append({'ini': f0, 'fin': f1, 'modo': 'clip', 'archivo': str(OG.ruta_larga(destino))})
             except Exception:
@@ -2668,6 +3081,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
     encima, tramos = [], []
     a_cuadro_detras, ctx_detras = None, None
     motivos_detras = None                                          # v5.60: con «detrás de ti» encendido, por qué no valió cada caption
+    uni_bloques, uni_van = _elegir_unisono(plan, op, info, ligero or cap_t5, fps, neon=neon_tema)     # v6.14: los captions que SON su motion (edicion_pro_unisono)
     # v5.5.20 (el usuario: «más inteligente… igual en los Temas 1 a 6»): la persona solo sobre PERSONAS (la IA local; nunca objetos). v5.58 (el
     # usuario: «el menú PRO debe funcionar en Resolve Free… y detrás de ti igual»): Free y Studio, con el recorte de la IA (ProRes con alfa; Magic
     # Mask solo si se elige a mano, y solo en Studio); en el MP4 no hay «detrás de ti». Cuántos y cuánto tapan, la intensidad de fábrica.
@@ -2689,6 +3103,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                 ocupado += vetado
         except Exception:
             pass
+        ocupado += [(m['ini'] - 0.1, m['fin'] + 0.1) for m in uni_van]
         bloques_tema, a_cuadro = None, None
         if neon_tema:
             import kit_neon as KN
@@ -2749,6 +3164,19 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
         except Exception:
             pass
     sin_captions = []
+    if neon_tema and (plan.get('kitneon_motions') or plan.get('_kit_motions')) and not info.get('_mapa_placa'):
+        try:                                             # v6.14: dónde queda la cara con la cámara del Estilo 1 (de cerca sube y crece): los motions, los emojis…
+            import kit_neon_placa as PLA
+            info['_mapa_placa'] = PLA.mapa_camara(video_img, dict(plan, kitneon_motions=plan.get('kitneon_motions') or plan.get('_kit_motions')), W, H)
+        except Exception:
+            _al_registro('edición PRO (cámara del Estilo 1)')
+    if any(de_tema(p) for p in plan['piezas']):          # v6.14 «Motions del tema»: su hueco, con los captions y las caras ya medidos
+        import motions_tema
+        motions_tema.en_el_cuadro(plan, op, info, video, W, H, sin_cara, neon=neon_tema)
+    if uni_van:
+        piezas_uni = _piezas_unisono(plan, op, info, video, uni_van, uni_bloques, {round(c['ini'], 2): c['subir'] for c in sin_cara}, W, H, decir, neon=neon_tema)
+        plan['piezas'] = list(plan['piezas']) + piezas_uni
+        sin_captions += [[int(round(p['_bloques'][0] * fps)) - 1, int(round(p['fin'] * fps)) - 1] for p in piezas_uni if p['_bloques']]      # (ese caption lo escribe la pieza)
     if neon_texto and plan.get('_neon_ajustado'):
         try:
             mov_neon, sin_captions = _ajustes_texto_neon(kitneon_antes, plan.get('kitneon') or [], _bloques_captions(), fps, H)
@@ -2761,7 +3189,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
             except Exception:
                 pass
     # iconos 3D flotando junto a los captions (en vez del emoji de ese bloque)
-    iconos3d, sin_emoji = [], []
+    iconos3d, sin_emoji = [], [list(x) for x in sin_captions] if uni_van else []      # (v6.14: el emoji del estilo de un caption que ya es su motion, tampoco)
     try:
         subidas = {round(c['ini'], 2): c['subir'] for t in tramos for c in t['cues']}
         subidas.update({round(c['ini'], 2): c['subir'] for c in sin_cara})
@@ -2778,8 +3206,10 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                 bl_emo = KN.bloques_pro(plan.get('kitneon') or [])
             oc_emo = ocupado3d + [(p['ini'] - 0.1, p['fin'] + 0.1) for p in plan['piezas'] if p.get('capa') == 'iconos']
             oc_emo += [(m['ini'] - 0.1, m['fin'] + 0.1) for m in plan.get('kitneon_motions') or []] if neon_tema else []
+            oc_emo += [(p['ini'] - 0.4, p['fin'] + 0.4) for p in plan['piezas'] if p.get('pieza') == 'unisono' or de_tema(p)]
             decir('Edición PRO: eligiendo los emojis animados…')
-            emojis_pro, ventanas_emo = _emojis_pro(bl_emo, oc_emo, subidas, caras_de, W, H, op, _marca(plan, 'emoji'))
+            emojis_pro, ventanas_emo = _emojis_pro(bl_emo, oc_emo, subidas, caras_de, W, H, op, _marca(plan, 'emoji'),
+                                                    _estorbos_emoji(plan.get('piezas'), W, H))
             plan['piezas'] = list(plan.get('piezas') or []) + emojis_pro
             sin_emoji += [[int(round(a * fps)) - 2, int(round(z * fps))] for a, z in ventanas_emo]
             plan['_emojis_pro'] = [p['motivo'] for p in emojis_pro]
@@ -2807,7 +3237,12 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                                   dict(plan, piezas=list(plan.get('piezas') or []) + KM.piezas(plan.get('kitneon_motions') or [])),
                                   maximo=3, bloques=_bloques_captions() if neon_texto else KN.bloques_pro(plan['kitneon']), con_emojis=con_emojis)
             else:                                    # (v5.55: sin emojis, la píldora de ese bloque es otra: lugar, cifra o redes)
-                extra = TM.piezas(info, video, plan.get('idioma') or 'es', W, H, fps, mover, plan, maximo=None if ligero else 3, con_emojis=con_emojis)
+                extra = TM.piezas(info, video, plan.get('idioma') or 'es', W, H, fps, mover, plan, maximo=None if ligero or uni_van else 3, con_emojis=con_emojis)
+                if uni_van or any(de_tema(p) for p in plan['piezas']):      # v6.14: donde el caption ya ES el motion, la píldora repetía la cifra («96%» y «# 96%») o lo apretaba todo
+                    unis = [p for p in plan['piezas'] if p.get('pieza') == 'unisono' or de_tema(p)]
+                    libres = [p for p in extra if p.get('pieza') != 'acomp' or not any(p['ini'] < u['fin'] + 0.9 and u['ini'] - 0.9 < p['fin'] for u in unis)]
+                    pocas = [p for p in libres if p.get('pieza') == 'acomp'][:3]
+                    extra = [p for p in libres if p.get('pieza') != 'acomp' or any(p is q for q in pocas)]
             m_pil = _marca(plan, 'pildora') if not neon_tema else None
             if m_pil:                                # v5.22: Efectos › «Posición»: la píldora de los captions que suenan en cada marca
                 todas = extra if ligero else TM.piezas(info, video, plan.get('idioma') or 'es', W, H, fps, mover, plan, maximo=None, con_emojis=con_emojis)
@@ -2832,7 +3267,9 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                 ruta, t_src, clip = _fuente_de(info, video, t)
                 return _caras(_a_timeline(_personas(ruta, t_src), clip, W, H))
             pila = PILA.piezas(plan, W, H, mover, tramos, caras_en if hay_ia else None, fps=fps)
-            plan['piezas'] = list(plan.get('piezas') or []) + pila
+            aviones = [q for q in pila if q.get('remotion') == 'AvionPapel']
+            plan['piezas'] = [p for p in plan.get('piezas') or [] if p.get('pieza') != 'acomp' or p.get('_marca')
+                              or not any(p['ini'] < q['fin'] and q['ini'] < p['fin'] for q in aviones)] + pila
             plan['_motions_pila'] = [p['motivo'] for p in pila]
             import motions_catalogo as MC_
             if MC_.permitido('kit:zoom', op):            # la entrada con zoom y desenfoque: copia de V1 en PRO-ZOOM (más abajo, con el `zoom` del Tema 5)
@@ -2858,7 +3295,8 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
         pass
     decir('Edición PRO: preparando los gráficos animados…')
     try:
-        _motions_a_ograf(plan['piezas'], W, H)                     # v5.5.8: las tarjetas de dato, editables en el Inspector (OGraf)
+        if info.get('via') != 'fuera':                             # (fuera de Resolve no hay Inspector ni OGraf: se quedan en Remotion)
+            _motions_a_ograf(plan['piezas'], W, H)                 # v5.5.8: las tarjetas de dato, editables en el Inspector (OGraf)
     except Exception:
         pass
     try:                                                           # v5.5.8: el VIGILANTE (reglas + IA local) antes de renderizar nada
@@ -2886,11 +3324,15 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
             decir('Edición PRO: con tus estilos de Efectos (' + ', '.join(f"{(EST.seccion(k) or {}).get('titulo', k)}: {n}" for k, n in vestidas.items()) + ')')
     except Exception:
         pass
+    _con_su_material(plan, op, video, W, H, neon_tema)
     # las animaciones de Remotion (mapa + bandera…): todas en una tanda, con un solo navegador; sin Remotion, esas escenas no van
     rm_salida, rm_hechos = {}, {}
     try:
         import edicion_pro_remotion as RM
         trab = []
+        if plan.get('_motions_tema_plan'):                            # (si alguno se perdió por el camino, el Registro lo dice con su nombre)
+            import motions_tema
+            motions_tema.comprobar(plan)
         for p in plan['piezas']:
             if p['pieza'] == 'subtitulo' and p['capa'] == 'detras' and (p['ini'], p['fin']) in sin_persona:
                 import edicion_pro_tema5 as T5
@@ -2902,10 +3344,24 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                 props = dict(p['valores'], _ancho=W, _alto=H, _fps=fps, _dur=round(max(0.6, p['fin'] - p['ini']), 3))
                 sal = RM.salida_para(p['remotion'], props, carpeta)
                 rm_salida[id(p)] = sal
+                p['_archivo'] = Path(str(sal)).name
                 trab.append({'id': p['remotion'], 'props': props, 'salida': sal})
-        rm_hechos = RM.renderizar(trab, decir) if trab else {}
+        import motions_tema
+        rm_hechos = motions_tema.grabar(trab, RM, decir) if trab else {}        # (los del tema, a su medida o ya grabados: motions_tema_grabados)
     except Exception:
+        _al_registro('edición PRO (animaciones)')
         rm_hechos = {}
+    sin_animar = [s for s in rm_salida.values() if not rm_hechos.get(str(s))]
+    plan['_sin_animar'] = len(sin_animar)
+    cuales = '; '.join(f"{p['remotion']} · {str(p.get('motivo') or p.get('pieza'))[:40]} ({p['ini']:.1f} s)" for p in plan['piezas'] if rm_salida.get(id(p)) in sin_animar)[:300]
+    plan['_sin_animar_cuales'] = cuales
+    if sin_animar:                                   # v6.14: antes salía «con Edición PRO» aunque no se hubiera animado ninguna
+        try:
+            import registro
+            registro.aviso(f'Edición PRO: {len(sin_animar)} de {len(rm_salida)} animaciones no salieron ({cuales}) y el video va sin ellas. Cierra otros programas '
+                           'pesados y pulsa GO otra vez: las que ya están hechas no se repiten.', 'edición pro')
+        except Exception:
+            pass
 
     def con_sombra(p, sal):
         """Tema 5: la clave DETRÁS de la persona con la sombra de la persona encima de las letras (la silueta del fotograma del medio)."""
@@ -2959,6 +3415,10 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
         dur = max(0.4, p['fin'] - p['ini'])
         ruta = OG.construir(p['pieza'], p['valores'], dur, carpeta, fps=fps, ancho=W, alto=H)
         graficos.append({'capa': capa, 'ini': int(round(p['ini'] * fps)), 'archivo': str(ruta), 'nombre': f"PRO · {OG.ESQUEMAS[p['pieza']]['nombre']}"})
+    graficos += [dict(g) for g in plan.get('_clips') or []]            # v6.14: clips ya hechos que solo hay que colocar (lectura.para_resolve: sombras de los captions)
+    if op.get('pro_camara_lenta') == 'auto':                           # v6.14: el instante fuerte, a cámara lenta: otro clip ya hecho, igual en los cuatro destinos
+        import camara_lenta
+        graficos += camara_lenta.en_el_plan(plan, op, info, video, W, H, carpeta, decir)
     # Tema 5: la transición con zoom en los cortes (los de V1 —pausas quitadas— o, con un solo clip, los del propio video), lejos de lo demás
     zoom, plan['_zoom'] = [], []
     if t5:
@@ -2984,14 +3444,22 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
         plan['_zoom'].append(float(z['t']))
     rng = random.Random(PL.semilla_de(video, [], int(op.get('pro_variacion') or 0)))
     sonidos = []
+    _devolver_captions(plan, graficos, sin_captions, sin_emoji, fps)
+    poner_golpes(plan)
     voz_db = None
     if op.get('pro_sonidos', True):                                   # diseño de sonido profesional (edicion_pro_sonido): whooshes, texturas, risers + hits
         import edicion_pro_sonido as PS
         voz_db = PS.nivel_voz(video)                                  # los efectos, siempre bajo la voz de ESTE video
         familias = dict(op.get('pro_sonidos_familias') or {})          # v5.5.7: lo que el usuario apagó en Sonido › Edición PRO
         extra_db = NIVEL_SONIDOS_DB.get(str(op.get('pro_sonidos_nivel') or 'normal'), 0.0)
-        for e in PS.disenar(plan, fps, rng, choques=[] if cap_t5 else [(f - info['base']) / fps for f in info.get('sfx') or []],
-                            cortes=[(int(f) - info['base']) / fps for f, _z in punch], voz_db=voz_db):
+        eventos = PS.disenar(plan, fps, rng, choques=[] if cap_t5 else [(f - info['base']) / fps for f in info.get('sfx') or []],
+                             cortes=[(int(f) - info['base']) / fps for f, _z in punch], voz_db=voz_db)
+        try:                                                          # v6.14: los motions que van con su caption, en su golpe
+            import motions_completo as MCO
+            eventos = list(eventos) + MCO.sonidos_unisono(plan['piezas'], fps, rng, voz_db)
+        except Exception:
+            _al_registro('edición PRO (sonidos de los motions)')
+        for e in eventos:
             if familias.get(FAMILIA_DE_PISTA.get(str(e.get('pista')), 'textura'), True) is False:
                 continue
             e['db'] = float(e.get('db') or 0.0) + extra_db
@@ -3024,7 +3492,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                              'dur': round(float(plan.get('duracion') or 0), 3), 'nombre': 'PRO · Placa neón (cámara)'})
     if tramos:                                                     # v5.29: la persona de «detrás de ti», recortada por la IA (matte con alfa)
         encima = _encima_de(tramos, info, video, fps, W, H, carpeta, a_cuadro_detras, neon_tema, fx_persona, usar_magic,
-                            placa=placa_res.get('ruta'), decir=decir)
+                            placa=placa_res.get('ruta'), decir=decir, fino=modo_mascara == 'fino')
         # v5.58: un tramo que se quedó sin la persona delante (recorte inestable: _encima_de) vuelve a la regla de la cara («ningún caption
         # tapa una cara»), de la que se apartaron sus captions por ir detrás
         caidos = [t for t in tramos if not any(abs(int(e['ini']) - int(round(t['ini'] * fps))) <= 1 for e in encima)]
@@ -3080,6 +3548,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
                             e['db'] = 0.0
                         except Exception:
                             e['archivo'] = str(OG.ruta_larga(_copia_de_usuario(e['archivo'])))
+                        e['de_motions'] = True                        # (edicion_pro_fuera: en el MP4 van con el video de motions)
                         if plan.get('_ai_sound'):
                             e['origen'] = 'motions'                   # v5.34: el AI Sound Director los deja (van con el diseño de su proyecto)
                         sonidos.append(e)
@@ -3094,6 +3563,7 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
         VG.revisar_clips(graficos, fps)
     except Exception:
         pass
+    _devolver_captions(plan, graficos, sin_captions, sin_emoji, fps)
     datos = {'fps': fps, 'inicio': info['base'], 'graficos': graficos, 'persona': persona, 'sonidos': sonidos, 'cache': True,
              'captions_propios': bool((cap_t5 and subs and subs_ok >= 0.9 * len(subs)) or (neon and neon_ok >= 0.9 * len(neon))),
              'captions_sonidos': bool(neon), 'color_claves': color_claves,
@@ -3116,6 +3586,10 @@ def aplicar(plan, al_estado=None, offset_frames=0, info=None):
         datos['sonidos'] = director_sonido.sonidos_pro(plan, datos['sonidos'], fps)
     except Exception:
         pass
+    if info.get('via') == 'fuera':                                    # v6.14: Premiere Pro y el MP4: estos mismos clips los pone edicion_pro_fuera
+        plan['_datos'] = datos
+        limpiar_cache(conservar=carpeta)
+        return True, plan.get('resumen', '')
     try:
         import archivos_seguros
         archivos_seguros.escribir_json(PLAN_JSON, datos, indent=1)
@@ -3296,7 +3770,7 @@ def aplicar_detras(ruta, al_estado=None, marcas_tira=None, modo='solo', al_progr
     magic = str(op.get('pro_mascara') or 'auto') == 'magic' and not por_puente      # (Free no tiene Magic Mask: el recorte de la IA)
     encima = _encima_de(tramos, ci, ctx['media'], fps, W, H, carpeta, a_cuadro, bool(ctx.get('neon')), fx_persona,
                         magic, placa=ctx.get('placa'), decir=decir,
-                        progreso=lambda f, texto: progreso(0.05 + 0.8 * f, texto))
+                        progreso=lambda f, texto: progreso(0.05 + 0.8 * f, texto), fino=str(op.get('pro_mascara')) == 'fino')
     if not encima:
         _avisar_sin_detras(motivos, quitados=bool(tramos))
     try:

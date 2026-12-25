@@ -50,7 +50,7 @@ function frames_de_audio(item, fps)
     return n
 end
 
-local VERSION = "6.13 (subtitulos)"
+local VERSION = "6.14 (subtitulos)"
 
 -- La ENTREGA del Puente (v1.0.43): el resolve validado llega como
 -- argumento del chunk, porque las globales del Puente NO cruzan el
@@ -1297,6 +1297,23 @@ function COLORES_CC.fuente(tool, track, principal)
     local ok = set_input(tool, "Font", f[1])
     if ok and f[2] then set_input(tool, "Style", f[2]) end
     return ok
+end
+-- v6.14 (gemela de poner_letra de CineCaptions.py): lo que ESTE video le pide a la letra del estilo (run.fusion = {campo del Text+ = valor}, lo escribe
+-- letra_al_video.py): la sombra en dos capas, el grosor o el color. DESPUES del texto y del tamano, y ANTES de la tipografia del usuario.
+function COLORES_CC.letra(tool, run)
+    local campos = type(run) == "table" and run.fusion or nil
+    if tool == nil or type(campos) ~= "table" then return 0 end
+    local n = 0
+    for campo, valor in pairs(campos) do
+        local nodo, suyo = tostring(campo):match("^([^%.]+)%.(.+)$")                         -- «Nodo.Campo»: otro nodo del mismo clip (la sombra del Estilo 5)
+        local donde = tool
+        if nodo then
+            donde = nil
+            pcall(function() donde = tool:Comp():FindTool(nodo) end)
+        end
+        if donde and set_input(donde, suyo or tostring(campo), valor) then n = n + 1 end     -- (un punto llega como {x, y})
+    end
+    return n
 end
 function COLORES_CC.de_sfx(categoria)
     local c = tostring(categoria or "")
@@ -5867,6 +5884,7 @@ local function place_guion(timeline, media_pool, track, fps, start_frame, projec
                         end
                     end
                     if next(props) ~= nil then poner_props(item, props) end
+                    COLORES_CC.letra(tool, run)
                     COLORES_CC.fuente(tool, track, rol == "main")
                     if rol == "main" then
                         ajustar_barrido(item, (fin - ini) / fps, salto, type(run.ancho_rel) == "number" and run.ancho_rel * escala or run.ancho_rel)
@@ -6162,6 +6180,7 @@ local function place_kinetic(timeline, media_pool, track, fps, start_frame, proj
                         sin_texto = sin_texto + 1
                     else
                         if type(run.size) == "number" then set_input(tool, "Size", run.size) end
+                        COLORES_CC.letra(tool, run)
                         COLORES_CC.fuente(tool, track, run.fu == "main")
                     end
                 end

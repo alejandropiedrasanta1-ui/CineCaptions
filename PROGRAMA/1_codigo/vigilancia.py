@@ -698,6 +698,9 @@ def motor_ia_roto():
     import motor_voz
     if not getattr(motor_voz, 'SOPORTADO', True) or motor_voz.instalando():
         return None
+    import modelos_ia
+    if modelos_ia.en_espera():                       # v6.14: se eligió «Ligero» al instalar y aún no se ha usado: no está roto
+        return None
     try:
         motor_voz.asegurar_listo()                   # (rehace listo.json si se perdió con todo en su sitio: eso no es estar roto)
     except Exception:

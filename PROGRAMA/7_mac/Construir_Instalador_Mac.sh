@@ -29,8 +29,9 @@ DIST="$OBRA/dist"
 APP="$DIST/CineCaptions.app"
 VENV="$OBRA/venv314"
 VPY="$VENV/bin/python"
-SOLO_INSTALADOR=0
+SOLO_INSTALADOR=0; SOLO_ENTORNO=0
 [ "${1:-}" = "--solo-instalador" ] && SOLO_INSTALADOR=1
+[ "${1:-}" = "--solo-entorno" ] && SOLO_ENTORNO=1          # (v6.14: solo el venv con todas las librerías, para las verificaciones que no compilan)
 
 paso() { printf '\n\033[36m== %s\033[0m\n' "$1"; }
 falla() { printf '\033[31mERROR: %s\033[0m\n' "$1" >&2; exit 1; }
@@ -87,13 +88,20 @@ fi
 "$VPY" -c "import sys, types; s = types.ModuleType('stanza'); s.Pipeline = None; sys.modules['stanza'] = s
 import faster_whisper, ctranslate2, onnxruntime, tokenizers, huggingface_hub, httpx2, av, sentencepiece, minisbd, sacremoses, argostranslate.translate
 print('    motor de voz:', 'ctranslate2', ctranslate2.__version__, '· onnxruntime', onnxruntime.__version__)" || falla "Faltan las librerias del motor de voz (Whisper, Argos y ONNX)"
+if [ "$SOLO_ENTORNO" = 1 ]; then echo "Entorno listo: $VPY"; exit 0; fi
 
 # 2) fuentes preparadas ---------------------------------------------------------------------
 paso "Codigo fuente"
 rm -rf "$OBRA/fuentes"; mkdir -p "$OBRA/fuentes"
-cp "$CODIGO"/*.py "$OBRA/fuentes/"
-[ -f "$OBRA/fuentes/CineCaptions (script principal).py" ] || falla "Falta el script principal en 1_codigo"
-"$VPY" -m compileall -q "$OBRA/fuentes" || falla "Hay errores de sintaxis en 1_codigo/*.py"
+# v6.14: los .py y los paquetes (go_vivo, pieles…; antes solo los .py sueltos: sin ellos el .spec no podía compilar)
+"$VPY" "$RAIZ/3_compilar/contenido.py" fuentes "$CODIGO" "$OBRA/fuentes" || falla "No pude preparar el codigo (contenido.py)"
+# la letra Clash Display no puede estar en el repositorio (su licencia): se baja de Fontshare con su huella. CINECAPTIONS_SIN_LETRA=1: compilar sin
+# ella (sale todo en Poppins), solo para verificar
+if [ "${CINECAPTIONS_SIN_LETRA:-0}" = 1 ]; then
+    [ -f "$RECURSOS/go_vivo/clash.ttf" ] || echo "    AVISO: compilo SIN la letra Clash Display (CINECAPTIONS_SIN_LETRA=1): no es para publicar"
+else
+    "$VPY" "$RAIZ/3_compilar/preparar_letras.py" || falla "Falta la letra Clash Display: no se compila sin ella"
+fi
 
 # 3) icono .icns (del logo de 1024x1024) -----------------------------------------------------------
 paso "Icono"
@@ -144,6 +152,11 @@ if [ -d "$RT_ORG" ]; then
     echo "    runtime de Remotion (node + Chrome sin ventana) copiado en la app (y la app sellada de nuevo)"
 fi
 
+# 4c) v6.14: cada módulo y cada recurso, dentro de la app (donde el programa los busca: Contents/Frameworks)
+paso "Contenido de la app"
+"$VPY" "$RAIZ/3_compilar/contenido.py" comprobar "$APP/Contents/Frameworks" "$APP/Contents/MacOS/CineCaptions" "$OBRA/fuentes" "$RECURSOS" \
+    || falla "A la app compilada le faltan piezas (contenido.py comprobar)"
+
 # 5) autoprueba del compilado (la misma que corre el instalador de Windows) ------------------------------
 paso "Autoprueba del programa compilado"
 ESTADO="$OBRA/autoprueba.txt"; : > "$ESTADO"
@@ -192,6 +205,7 @@ cp "$AQUI/instalador/instalar.sh" "$INSTALADOR/Contents/Resources/instalar.sh"
 chmod +x "$INSTALADOR/Contents/Resources/instalar.sh"
 cp "$OBRA/CineCaptions.icns" "$INSTALADOR/Contents/Resources/CineCaptions.icns"
 sips -z 256 256 "$RECURSOS/logo_cinecaptions.png" --out "$INSTALADOR/Contents/Resources/logo_cinecaptions.png" >/dev/null
+for L in clash.ttf poppins-semibold.ttf; do [ -f "$RECURSOS/go_vivo/$L" ] && cp "$RECURSOS/go_vivo/$L" "$INSTALADOR/Contents/Resources/$L"; done      # (v6.14: sus letras)
 du -sk "$APP" | cut -f1 > "$INSTALADOR/Contents/Resources/tamano_kb"          # (para el «Copiando… X de Y MB» sin medir el disco)
 cat > "$INSTALADOR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

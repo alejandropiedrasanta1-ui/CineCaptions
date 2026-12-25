@@ -122,7 +122,7 @@ def _guardar(inicio, visto):
 
 # ---------------------------------------------------------------- lo que se pregunta
 def estado(ahora=None):
-    """{'usada': ya se empezó, 'vigente', 'quedan_s', 'reloj': la fecha del equipo está antes de cuando empezó}."""
+    """{'usada': ya se empezó, 'vigente', 'quedan_s', 'reloj': la fecha del equipo va por detrás de lo último que se vio}."""
     ahora = time.time() if ahora is None else float(ahora)
     if not _CACHE['leido'] or abs(ahora - _CACHE['t']) > 5:
         _CACHE.update(t=ahora, datos=_datos(), leido=True)
@@ -131,7 +131,9 @@ def estado(ahora=None):
         return {'usada': False, 'vigente': False, 'quedan_s': 0.0, 'reloj': False}
     if d is False:
         return {'usada': True, 'vigente': False, 'quedan_s': 0.0, 'reloj': False}
-    if ahora + 3600 < d['inicio']:                            # empezó «en el futuro»: con el reloj adelantado a propósito serían días infinitos
+    # v6.14: el reloj está antes de lo último que se vio (o de cuando empezó). Se comparaba solo con el inicio: atrasándolo a una hora intermedia, los días
+    # no bajaban nunca. No se pierde nada: al volver a la fecha buena, la prueba sigue donde estaba. Una hora de margen (cambio de horario)
+    if ahora + 3600 < max(d['inicio'], d['visto']):
         return {'usada': True, 'vigente': False, 'quedan_s': 0.0, 'reloj': True}
     visto = max(ahora, d['visto'])                            # atrasar el reloj no devuelve días
     quedan = max(0.0, DIAS * 86400 - (visto - d['inicio']))

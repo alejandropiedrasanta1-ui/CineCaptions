@@ -117,12 +117,11 @@ Paso 'Codigo fuente'
 $fuentes = Join-Path $obra 'fuentes'
 BorrarCarpeta $fuentes
 New-Item -ItemType Directory -Force -Path $fuentes | Out-Null
-foreach ($f in Get-ChildItem $codigo -Filter '*.py') {
-    Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $fuentes $f.Name)
-}
-if (-not (Test-Path (Join-Path $fuentes 'CineCaptions (script principal).py'))) { throw 'Falta el script principal en codigo' }
-& $vpy -m compileall -q $fuentes
-if ($LASTEXITCODE -ne 0) { throw 'Hay errores de sintaxis en 1_codigo\*.py' }
+# v6.14: los .py y los paquetes (go_vivo, pieles…; antes solo los .py sueltos), y la letra Clash Display, que no puede estar en el repositorio
+& $vpy (Join-Path $aqui 'contenido.py') fuentes $codigo $fuentes
+if ($LASTEXITCODE -ne 0) { throw 'No pude preparar el codigo (contenido.py)' }
+& $vpy (Join-Path $aqui 'preparar_letras.py') --instalador (Join-Path $aqui 'instalador_piezas\letras.resources')          # v6.14: no esta en Git (lleva Clash Display); sin internet, en Poppins y avisa
+if ($LASTEXITCODE -ne 0) { throw 'No pude preparar las letras (preparar_letras.py)' }
 $verPy = [IO.File]::ReadAllText((Join-Path $fuentes 'version.py'), $utf8)
 if ($verPy -notmatch "APP_VERSION = '([\d.]+)'") { throw 'No encontre APP_VERSION en version.py' }
 $version = $matches[1]
@@ -147,6 +146,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'PyInstaller fallo' }
 } finally { Pop-Location }
 if (-not (Test-Path $appExe)) { throw 'PyInstaller no dejo el .exe' }
+& $vpy (Join-Path $aqui 'contenido.py') comprobar (Join-Path $app '_internal') $appExe $fuentes $recursos       # v6.14: cada modulo y cada recurso, dentro
+if ($LASTEXITCODE -ne 0) { throw 'Al programa compilado le faltan piezas (contenido.py comprobar)' }
 
 # 4) autoprueba del compilado (la misma que corre el instalador en cada equipo) ------------------
 Paso 'Autoprueba del programa compilado'
@@ -208,7 +209,7 @@ $piezas = Join-Path $aqui 'instalador_piezas'          # v6.13: la ventana es WP
     "/win32icon:$(Join-Path $recursos 'logo_cinecaptions.ico')" "/win32manifest:$(Join-Path $aqui 'app.manifest')" `
     "/resource:$(Join-Path $piezas 'icono.png'),icono.png" "/resource:$(Join-Path $piezas 'retrato.jpg'),retrato.jpg" "/resource:$(Join-Path $piezas 'letras.resources'),Desinstalar.g.resources" `
     "/reference:$fw\System.IO.Compression.dll" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$fw\System.Xaml.dll" `
-    "/reference:$fw\WPF\PresentationCore.dll" "/reference:$fw\WPF\PresentationFramework.dll" "/reference:$fw\WPF\WindowsBase.dll" $cs (Join-Path $aqui 'Instalador_ventana.cs')
+    "/reference:$fw\WPF\PresentationCore.dll" "/reference:$fw\WPF\PresentationFramework.dll" "/reference:$fw\WPF\WindowsBase.dll" $cs (Join-Path $aqui 'Instalador_ventana.cs') (Join-Path $aqui 'Instalador_ia.cs')
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $base)) { throw 'No se pudo compilar Instalador.cs' }
 [void](FirmarArchivos @($base))          # v5.5.7: el desinstalador/instalador base tambien (si hay firma.json)
 

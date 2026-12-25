@@ -162,6 +162,13 @@ def pasos(estado, idioma='es'):
     estado.ok('pasos de la Mac hechos')
 
 
+def nivel_elegido():
+    """v6.14: cuánta IA se eligió en la ventana del instalador ('' si no se eligió)."""
+    import modelos_ia
+    n = os.environ.get('CINECAPTIONS_IA', '')
+    return n if n in modelos_ia.NIVELES else ''
+
+
 def lanzar_motor_de_fondo():
     """v5.92 (el usuario: «que el motor de voz e IA empiece a bajarse desde el instalador, para que el primer GO no tenga que esperarlo»):
     deja corriendo APARTE `CineCaptions --tarea motor_fondo` (nueva sesión: sobrevive al instalador y a cerrar CineCaptions; sin ventana
@@ -192,7 +199,9 @@ def motor_de_fondo(estado):
     import threading
     import time
     import tareas_instalador
-    estado.info(time.strftime('%Y-%m-%d %H:%M:%S') + ' · motor de fondo: empieza')
+    import modelos_ia
+    modelos_ia.guardar_nivel(nivel_elegido())
+    estado.info(time.strftime('%Y-%m-%d %H:%M:%S') + f' · motor de fondo: empieza (IA: {modelos_ia.nivel()})')
     # el motor Qwen3 EMPIEZA YA (toma el candado entre procesos: CineCaptions, al abrirse, ve que se está instalando y no empieza otro; si
     # se cierra CineCaptions, este sigue) y Whisper se baja a la vez (el primer GO, mientras Qwen3 no está, va con él)
     resultado = {}
@@ -217,6 +226,9 @@ def _instalar_qwen(estado):
     import vigilancia
     if not motor_voz.SOPORTADO:
         return 'no_aplica'
+    import modelos_ia
+    if modelos_ia.en_espera():                                      # («Ligero»: Whisper ya; esto, la primera vez que se use la voz)
+        return 'al usarlo'
     info = motor_voz.asegurar_listo()
     if info and info.get('modelo_texto'):
         return 'ya estaba'

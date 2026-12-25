@@ -160,7 +160,7 @@ ANTES_LUGAR = {'en', 'desde', 'in', 'at', 'from', 'em', 'no', 'na'}
 ARTICULOS = {'el', 'la', 'los', 'las', 'the', 'o', 'a', 'os', 'as'}
 
 
-def _dato(ps, lang):
+def _dato(ps, lang, grandes=()):
     """v5.5.17 (el usuario: «mejora las píldoras… relacionado»): lo ÚTIL que se dice y conviene ver escrito: la fecha («sábado 10 de
     octubre» → 📅 «Sábado 10 de octubre»), la hora («a las 10 de la mañana» → 🕙 «10:00 a. m.») o el sitio («en el Centro Intercultural»
     → 📍 «Centro Intercultural»). (tipo, t, valores) o None."""
@@ -205,7 +205,7 @@ def _dato(ps, lang):
         while j < len(ps) and len(nombre) < 4 and ps[j][2][:1].isupper():
             nombre.append(ps[j][2])
             j += 1
-        if nombre and len(' '.join(nombre)) >= 4:
+        if nombre and len(' '.join(nombre)) >= 4 and not (len(nombre) == 1 and plegar(nombre[0]) in grandes):
             return ('sticker', ps[k][0], {'sticker': 'rcs_emoji_round_pushpin.png', 'kicker': kl, 'texto': ' '.join(nombre)[:28]})
     return None
 
@@ -299,7 +299,7 @@ def acompanantes(bloques, idioma='es', ocupado=(), acento='#4C7DFF', aspecto='cr
         # 3b) v5.5.17: fecha, hora o sitio (antes que la cifra suelta: «10 de octubre» es una fecha, no «10»); llevan su emoji: sin emojis
         #     (v5.55), ese bloque se queda sin píldora (nunca el «10» suelto de una fecha o una hora)
         if prop is None:
-            prop = _dato(ps, lang)
+            prop = _dato(ps, lang, {plegar(w['texto']) for w in palabras if w.get('grande')})
             if prop is not None and not con_emojis:
                 continue
         # 4) una cifra con su unidad
@@ -310,6 +310,8 @@ def acompanantes(bloques, idioma='es', ocupado=(), acento='#4C7DFF', aspecto='cr
                     continue
                 valor, signo = c
                 sig = [q for q in ps[k + 1:k + 3]]
+                if len(sig) < 2 and nb + 1 < len(bloques) and bloques[nb + 1]['ini'] - z0 < 0.35:
+                    sig += [(0.0, plegar(q['texto']), q['texto']) for q in bloques[nb + 1]['palabras'][:2 - len(sig)]]
                 unidad = next((q for q in sig if q[1] in DIR.TIEMPO), None)
                 if unidad and not (signo in DIR.M.SIGNOS or DIR.M.signo([q[2] for q in sig])):    # v5.5.8: con moneda manda el dinero
                     prop = ('tiempo', t, {'valor': valor, 'unidad': unidad[2].lower()})
@@ -319,6 +321,8 @@ def acompanantes(bloques, idioma='es', ocupado=(), acento='#4C7DFF', aspecto='cr
                     prop = ('cifra', t, {'valor': valor, 'signo': '%'})
                 else:
                     etiqueta = next((q[2] for q in sig if q[1] not in DIR.CONECTORAS and len(q[1]) >= 3), '')
+                    if not etiqueta:                         # (un número sin decir de qué no dice nada)
+                        break
                     prop = ('cifra', t, {'valor': valor, 'signo': '', 'unidad': etiqueta.lower()})
                 break
         # 5) el concepto, como emoji 3D (primero la frase clave del caption, luego el resto): solo con emojis

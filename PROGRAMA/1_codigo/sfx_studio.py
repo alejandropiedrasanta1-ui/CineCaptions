@@ -35,6 +35,7 @@ from PySide6.QtGui import QKeySequence, QLinearGradient, QPainter, QPen, QRadial
 from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout, QLabel,
                                QSizePolicy, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
+import movimiento as mov
 import qt_kit as ui
 from qt_kit import (BooleanVar, Boton, Casilla, Chip, Combo, Deslizador, Desplazable, Dialogo, Enlace, Entrada,
                     Etiqueta, Onda, Punto, Segmentado, StringVar, Tarjeta, Tooltip, caja_h, caja_v,
@@ -291,7 +292,7 @@ class _TarjetaViva(QFrame):
         self._fl = 0.0
         self._enlazados = []
         self._a_h = QVariantAnimation(self)
-        self._a_h.setDuration(170)
+        self._a_h.setDuration(mov.ENCIMA)
         self._a_h.valueChanged.connect(self._paso_h)
         self._a_f = QVariantAnimation(self)
         self._a_f.setDuration(1000)

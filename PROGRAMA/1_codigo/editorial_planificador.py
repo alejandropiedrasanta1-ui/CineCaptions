@@ -16,6 +16,9 @@ Pedido del usuario (con un TikTok de referencia «Polish your reels»: «crea el
   4. CADA PALABRA entra cuando se dice (fundido de 8 fotogramas) y todas se van a la vez al acabar el bloque (run['sin_cola'], como el Estilo 8).
 """
 import guion_planificador as G
+import letra_al_video as LV
+import linea_planificador as LP
+import pila_planificador as PP
 import tipo_planificador as TP
 import viral_captions as VC
 import viral_planificador as VP
@@ -23,10 +26,11 @@ import zona_segura as ZS
 from ambar_planificador import centro
 
 CLIP, CLIP_SERIF = 'v edi', 'v edi serif'
-SANS, SERIF = ('Inter 18pt', 'Regular'), ('DM Serif Text', 'Italic')       # = viral_elementos.EDI_SANS / EDI_SERIF
-K_PX = {SANS: 691.0, SERIF: 627.8}           # px del em por Size a 1080 de ancho (medidos en Resolve: viral_captions.K_PX, tipo_planificador.K_PX)
+PESO = 'Medium'                              # v6.14: un grosor más que el Regular del clip «v edi» (sola, la línea pequeña quedaba floja)
+SANS, SERIF = ('Inter 18pt', PESO), ('DM Serif Text', 'Italic')            # = viral_elementos.EDI_SANS (con su PESO) / EDI_SERIF
+K_PX = {SANS: 691.0, ('Inter 18pt', 'Regular'): 691.0, SERIF: 627.8}           # px del em por Size a 1080 de ancho (medidos en Resolve: viral_captions.K_PX, tipo_planificador.K_PX)
 CAP = {SANS: 0.737, SERIF: 0.661}
-EM_S, EM_G, EM_S3 = 60.0, 172.0, 74.0        # la maqueta aprobada, a 1080 de ancho
+EM_S, EM_G, EM_S3 = 70.0, 172.0, 86.0        # la maqueta aprobada, a 1080 de ancho (v6.14: las pequeñas, de 60 y 74)
 SOBRE, BAJO_S, BAJO_G = 0.68, 0.80, 0.08     # la de arriba sube 0,68 em de la grande; la de abajo baja 0,80 em suyos + 0,08 de la grande
 ABAJO_H = 0.93                               # en horizontal (sin zona segura), dónde acaba el bloque
 ADELANTO, COLA, MINIMO, ANTES = 0.03, 0.45, 0.6, 0.05
@@ -35,6 +39,26 @@ ADELANTO, COLA, MINIMO, ANTES = 0.03, 0.45, 0.6, 0.05
 def _avance(par, texto, em):
     f = VC._fuente(par, 100)
     return (f.getlength(texto) if f is not None else len(texto) * 52.0) * em / 100.0
+
+
+CHOQUE = -0.04                               # v6.13: cuánto puede montarse la línea de encima en la tinta de la grande (em de la grande; negativo = aire)
+
+
+def _base_arriba(textos, em_s, g_txt, g_em, y2, maximo, ancho_tl):
+    """v6.13: la línea de base de lo de encima: SOBRE em sobre la grande, como siempre, o lo que haga falta más arriba para no pisar una Ñ, una tilde
+    o una letra alta («Sí según García / Núñez»: la tilde y la virgulilla quedaban dentro de «según»)."""
+    base = y2 - SOBRE * g_em
+    esp, anchos = _avance(SANS, ' ', em_s), [_avance(SANS, t, em_s) for t in textos]
+    f = min(1.0, maximo / max(1.0, sum(anchos) + esp * (len(textos) - 1)))
+    x, items = ancho_tl / 2.0 - (sum(anchos) + esp * (len(textos) - 1)) * f / 2.0, []
+    for t, a in zip(textos, anchos):
+        items.append((t, SANS, em_s * f, 1.0, x, base))
+        x += (a + esp) * f
+    caja, red = (0.0, y2 - 2.2 * g_em - em_s, float(ancho_tl), y2 + 0.6 * g_em), min(1.0, 540.0 / ancho_tl)
+    hay_g, techo, _b = PP._perfil([(g_txt, SERIF, g_em, 1.0, ancho_tl / 2.0 - _avance(SERIF, g_txt, g_em) / 2.0, y2)], caja, red)
+    hay, _a, suelo = PP._perfil(items, caja, red)
+    c = hay & hay_g
+    return base - max(0.0, float((suelo[c] - techo[c]).max()) - CHOQUE * g_em) if c.any() else base
 
 
 def _serif_final(w):
@@ -63,7 +87,7 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
     trozos = TP.juntar_rapidos(pal, TP._sin_colgantes(pal, trozos), minimo=MINIMO)     # v6.10: sin retraso con habla rápida
     fin_total = float(fin_video) if fin_video else pal[-1]['fin'] + 1.5
     horizontal = ancho_tl > alto_tl
-    esc = min(float(ancho_tl), alto_tl * 9.0 / 16.0) / 1080.0
+    esc = VC.ancho_de_diseno(ancho_tl, alto_tl) / 1080.0               # v6.13
     em_s, em_g, em_s3 = EM_S * esc, EM_G * esc, EM_S3 * esc
     maximo = (ZS.ancho(0.90, ancho_tl, alto_tl) - 0.04) * ancho_tl
     abajo = (ABAJO_H if horizontal else ZS.ABAJO - 0.015) * alto_tl
@@ -73,7 +97,8 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
     for n, trozo in enumerate(trozos):
         t0 = t0s[n] if not cues else max(t0s[n], cues[-1]['end'])
         sig = t0s[n + 1] if n + 1 < len(trozos) else fin_total
-        t1 = min(max(pal[trozo[-1]]['fin'] + COLA, t0 + MINIMO), max(sig, t0 + MINIMO))
+        dura = LP.minimo_a_tiempo(t0, sig, MINIMO)             # v6.13: el retraso no se acumula con habla rápida
+        t1 = min(max(pal[trozo[-1]]['fin'] + COLA, t0 + dura), max(sig, t0 + dura))
         t1 = min(t1, fin_total) if fin_total > t0 + 0.2 else t1
         h = TP._clave(pal, trozo, forzados, n == 0)
         pos = trozo.index(h)
@@ -92,6 +117,8 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
                 fila.append((k, str(pal[k]['texto']).strip(), SERIF if serif else SANS, em_s3 if serif else em_s))
             lineas.append(('abajo', fila))
         bases = {'grande': y2, 'arriba': y2 - SOBRE * g_em, 'abajo': y2 + BAJO_S * em_s + BAJO_G * em_g}
+        if arriba:
+            bases['arriba'] = _base_arriba([str(pal[k]['texto']).strip() for k in arriba], em_s, g_txt, g_em, y2, maximo, ancho_tl)
         runs, lines = [], []
         for fila, items in lineas:
             esp = _avance(SANS, ' ', em_s)
@@ -105,7 +132,8 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
                              'fin': round(t1, 3), 'x': round((x + a_f / 2.0) / ancho_tl, 5),
                              'y': round((bases[fila] - centro(par) * em_f) / alto_tl, 5), 'texto': t,
                              'size': round(em_f / (K_PX[par] * ancho_tl / 1080.0), 4), 'sin_cola': True,
-                             **({'principal': True} if fila == 'grande' else {})})
+                             'letra': {} if par == SERIF else {'peso': PESO}, **({'principal': True} if fila == 'grande' else {})})
+                runs[-1]['fusion'] = LV.fusion('Tema9', runs[-1], ancho_tl)
                 x += a_f + esp * f
             rol = {'arriba': 'context', 'grande': 'main', 'abajo': 'complement'}[fila]
             lines.append({'role': rol, 'text': ' '.join(t for _k, t, _p, _e in items), 'start': round(max(t0, pal[items[0][0]]['t']), 3)})

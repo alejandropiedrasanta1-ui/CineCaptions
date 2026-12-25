@@ -350,8 +350,11 @@ def _sesion_mate(ort, clave, alto, ancho):
     opciones = ort.SessionOptions()
     opciones.log_severity_level = 3
     if _MATE['gpu'] is None:
-        _MATE['gpu'] = next((p for p in ('DmlExecutionProvider', 'CUDAExecutionProvider', 'CoreMLExecutionProvider')
-                             if p in ort.get_available_providers()), '')
+        # v6.14: en un Mac con Intel, el procesador. Crear allí la sesión de CoreML para todos los hilos de 1,7 a 3 s por cada tamaño, y en el Mac el motor
+        # va dentro del programa: la ventana se quedaba parada (medido en GitHub: verificar_ia.py, parte «congela»; en Apple Silicon no para nada)
+        intel = sys.platform == 'darwin' and os.uname().machine != 'arm64'
+        _MATE['gpu'] = '' if intel or os.environ.get('CINECAPTIONS_MATE_CPU') else next(
+            (p for p in ('DmlExecutionProvider', 'CUDAExecutionProvider', 'CoreMLExecutionProvider') if p in ort.get_available_providers()), '')
     gpu = _MATE['gpu']
     if not gpu:
         sesion = _MODELOS.get(('onnx', clave))
@@ -477,8 +480,9 @@ def _detector(activo, datos):
             _ULTIMO_USO = time.monotonic()
 
 
-def _sesion_cpu(tipo, modelo):
-    """La sesión de ONNX Runtime en la CPU de un detector pequeño (caras, personas), cargada una vez."""
+def _sesion_cpu(tipo, modelo, reserva=True):
+    """La sesión de ONNX Runtime en la CPU de un detector pequeño (caras, personas), cargada una vez. v6.14: reserva=False devuelve la memoria
+    al acabar cada pasada (los trozos largos de sonido de ia_extra.py se quedaban con más de 1 GB hasta soltar el modelo)."""
     global _ULTIMO_USO
     import onnxruntime as ort
     clave = (tipo, str(Path(modelo).resolve()))
@@ -487,6 +491,7 @@ def _sesion_cpu(tipo, modelo):
         if sesion is None:
             opciones = ort.SessionOptions()
             opciones.log_severity_level = 3
+            opciones.enable_cpu_mem_arena = bool(reserva)
             sesion = _MODELOS[clave] = ort.InferenceSession(clave[1], sess_options=opciones, providers=['CPUExecutionProvider'])
         _ULTIMO_USO = time.monotonic()
     return sesion
@@ -540,12 +545,13 @@ def _caras_activo(datos):
     return {'caras': quedan}
 
 
-def _cuerpos_activo(datos):
+def _cuerpos_activo(datos, todo=False):
     """v5.58 (que cuenten también las personas de ESPALDAS, que no tienen cara): las PERSONAS de una imagen con NanoDet-Plus (OpenCV Zoo,
     licencia Apache 2.0; solo la clase 0 de COCO) sin OpenCV: la imagen (lado mayor ≤ 416) centrada en un lienzo negro de 416 × 416, en BGR
     normalizada como se entrenó (media 103,53/116,28/123,675; desviación 57,375/57,12/58,395), y la decodificación de NanoDet (por paso
     8/16/32: las clases ya salen con sigmoide; cada lado de la caja, la esperanza de sus 8 casillas con softmax × paso desde el centro de la
-    celda) con NMS 0,6. En la CPU (15-25 ms). → {'cuerpos': [[x0, y0, x1, y1, puntuación]]}, en fracciones de la imagen."""
+    celda) con NMS 0,6. En la CPU (15-25 ms). → {'cuerpos': [[x0, y0, x1, y1, puntuación]]}, en fracciones de la imagen.
+    v6.14: con `todo`, las OTRAS 79 clases (comida, coches, pantallas, muebles…) → {'objetos': [[x0, y0, x1, y1, puntuación, clase]]}."""
     import numpy as np
     modelo = datos.get('modelo')
     if not modelo or not Path(modelo).is_file():
@@ -573,7 +579,8 @@ def _cuerpos_activo(datos):
         par = por_n.get(n * n) or {}
         if 80 not in par or 32 not in par:
             continue
-        p = par[80][:, 0]
+        otras = par[80][:, 1:]
+        p, clase = (otras.max(axis=1), otras.argmax(axis=1) + 1) if todo else (par[80][:, 0], None)
         k = np.nonzero(p >= umbral)[0]
         if not len(k):
             continue
@@ -583,13 +590,115 @@ def _cuerpos_activo(datos):
         cx, cy = (k % n) * paso + 0.5 * (paso - 1), (k // n) * paso + 0.5 * (paso - 1)
         for i in range(len(k)):
             caja = [(cx[i] - d[i, 0] - x0) / w, (cy[i] - d[i, 1] - y0) / h, (cx[i] + d[i, 2] - x0) / w, (cy[i] + d[i, 3] - y0) / h]
-            cuerpos.append([round(float(min(1.0, max(0.0, v))), 5) for v in caja] + [round(float(p[k[i]]), 4)])
+            cuerpos.append([round(float(min(1.0, max(0.0, v))), 5) for v in caja] + [round(float(p[k[i]]), 4)] + ([int(clase[k[i]])] if todo else []))
     cuerpos.sort(key=lambda f: -f[4])
     quedan = []
     for f in cuerpos:
         if all(_iou(f, g) < 0.6 for g in quedan):
             quedan.append(f)
-    return {'cuerpos': quedan}
+    return {'objetos' if todo else 'cuerpos': quedan}
+
+
+def _objetos_activo(datos):
+    return _cuerpos_activo(datos, todo=True)
+
+
+def _anclas_palma():
+    """Los 2016 centros del detector de palmas (rejillas de 24 × 24 con 2 y de 12 × 12 con 6), como los genera MediaPipe."""
+    import numpy as np
+    out = []
+    for n, veces in ((24, 2), (12, 6)):
+        y, x = np.mgrid[0:n, 0:n]
+        out.append(np.repeat(np.stack([(x.ravel() + 0.5) / n, (y.ravel() + 0.5) / n], 1), veces, axis=0))
+    return np.concatenate(out).astype(np.float32)
+
+
+def _manos_activo(datos):
+    """v6.14: las MANOS de una imagen con MediaPipe (OpenCV Zoo, licencia Apache 2.0) sin OpenCV: las palmas (192 × 192) y, en cada una, sus 21 puntos (224 × 224,
+    girada con los dedos hacia arriba). Una mano ocupa pocos píxeles de un cuadro entero: `zonas` = los trozos donde mirar (el torso de cada persona).
+    En la CPU (~15 ms por palma). → {'manos': [[x0, y0, x1, y1, puntuación, punta del índice x, y, muñeca x, y, ¿señala? 0/1]]}, en fracciones de la imagen."""
+    import math
+    import numpy as np
+    from PIL import Image
+    modelo, puntos = datos.get('modelo'), datos.get('puntos')
+    if not (modelo and puntos and Path(modelo).is_file() and Path(puntos).is_file()):
+        raise RuntimeError('Faltan los modelos de manos.')
+    im = Image.fromarray(np.load(Path(datos['entrada']), allow_pickle=False)[..., :3])
+    W, H = im.size
+    s_palma, s_mano = _sesion_cpu('palmas', modelo), _sesion_cpu('manos', puntos)
+    anclas, umbral, palmas = _anclas_palma(), float(datos.get('umbral') or 0.5), []
+    for z in datos.get('zonas') or [[0.0, 0.0, 1.0, 1.0]]:
+        x0, y0, x1, y1 = z[0] * W, z[1] * H, z[2] * W, z[3] * H
+        lado = max(x1 - x0, y1 - y0, 16.0)
+        x0, y0 = (x0 + x1 - lado) / 2.0, (y0 + y1 - lado) / 2.0                       # (cuadrada; lo que se sale, negro)
+        trozo = np.asarray(im.transform((192, 192), Image.EXTENT, (x0, y0, x0 + lado, y0 + lado), Image.BILINEAR), np.float32) / 255.0
+        cajas, notas = s_palma.run(['Identity', 'Identity_1'], {s_palma.get_inputs()[0].name: trozo[None]})
+        nota = 1.0 / (1.0 + np.exp(-np.clip(notas[0, :, 0], -60, 60)))
+        for i in np.nonzero(nota >= umbral)[0]:
+            c = cajas[0, i] / 192.0
+            cx, cy, w, h = c[0] + anclas[i, 0], c[1] + anclas[i, 1], c[2], c[3]
+            p = (c[4:].reshape(-1, 2) + anclas[i]) * lado + (x0, y0)
+            palmas.append(([float(v) for v in ((cx - w / 2) * lado + x0, (cy - h / 2) * lado + y0, (cx + w / 2) * lado + x0, (cy + h / 2) * lado + y0)], float(nota[i]), p))
+    palmas.sort(key=lambda q: -q[1])
+    quedan, manos = [], []
+    for q in palmas:
+        if all(_iou(q[0], o[0]) < 0.3 for o in quedan):
+            quedan.append(q)
+    for caja, nota, p in quedan[:4]:
+        giro = math.pi / 2.0 - math.atan2(-(p[2][1] - p[0][1]), p[2][0] - p[0][0])      # (de la muñeca a la base del dedo medio, hacia arriba)
+        w, h = caja[2] - caja[0], caja[3] - caja[1]
+        lado = 2.6 * max(w, h)
+        ca, sa = math.cos(giro), math.sin(giro)
+        cx, cy = (caja[0] + caja[2]) / 2.0 + 0.5 * h * sa, (caja[1] + caja[3]) / 2.0 - 0.5 * h * ca
+        k = lado / 224.0
+        m = (ca * k, -sa * k, cx - 112 * k * (ca - sa), sa * k, ca * k, cy - 112 * k * (sa + ca))
+        trozo = np.asarray(im.transform((224, 224), Image.AFFINE, m, Image.BILINEAR), np.float32) / 255.0
+        pts, segura = s_mano.run(['Identity', 'Identity_1'], {s_mano.get_inputs()[0].name: trozo[None]})
+        if float(segura[0, 0]) < 0.5:
+            continue
+        q = pts[0].reshape(21, 3)[:, :2]
+        x, y = m[0] * q[:, 0] + m[1] * q[:, 1] + m[2], m[3] * q[:, 0] + m[4] * q[:, 1] + m[5]
+        d = lambda a, b: math.hypot(float(x[a] - x[b]), float(y[a] - y[b]))      # noqa: E731
+        senala = d(8, 0) > 1.35 * d(6, 0) and all(d(t, 0) < 1.15 * d(t - 2, 0) for t in (12, 16, 20))       # (el índice estirado y los otros tres cerrados)
+        f = [x.min() / W, y.min() / H, x.max() / W, y.max() / H, float(segura[0, 0]), x[8] / W, y[8] / H, x[0] / W, y[0] / H]
+        manos.append([round(float(min(1.0, max(0.0, v))), 4) for v in f] + [int(senala)])
+    return {'manos': manos}
+
+
+# las clases de YAMNet que le importan a un editor (posición en su salida): se da la más alta de cada grupo
+GRUPOS_SONIDO = (('voz', (0, 1, 2, 3)), ('risa', (13, 14, 15, 16, 17, 18)), ('llanto', (19,)), ('canto', (24,)), ('aplauso', (58, 61, 62)), ('publico', (63, 64, 65)),
+                 ('musica', (132, 133)), ('silencio', (494,)), ('trafico', (321,)), ('viento', (279,)))
+
+
+def _parches_mel(y):
+    """El sonido (mono, 16 kHz) en los parches de 96 × 64 que pide YAMNet (features.py): uno cada 0,48 s."""
+    import numpy as np
+    n = max(len(y), 15600)
+    y = np.pad(y, (0, int(15600 + np.ceil(max(0, n - 15600) / 7680.0) * 7680) - len(y)))
+    marcos = np.lib.stride_tricks.sliding_window_view(y, 400)[::160]
+    ventana = 0.5 - 0.5 * np.cos(2.0 * np.pi * np.arange(400) / 400.0)
+    mag = np.abs(np.fft.rfft(marcos * ventana, 512)).astype(np.float32)
+    mel = lambda f: 1127.0 * np.log(1.0 + np.asarray(f, np.float64) / 700.0)      # noqa: E731
+    bordes, bins = np.linspace(mel(125.0), mel(7500.0), 66), mel(np.linspace(0.0, 8000.0, 257))[:, None]
+    sube, baja = (bins - bordes[:-2]) / (bordes[1:-1] - bordes[:-2]), (bordes[2:] - bins) / (bordes[2:] - bordes[1:-1])
+    pesos = np.maximum(0.0, np.minimum(sube, baja))
+    pesos[0] = 0.0
+    lm = np.log(mag @ pesos.astype(np.float32) + 0.001)
+    return np.stack([lm[k:k + 96] for k in range(0, len(lm) - 95, 48)]).astype(np.float32)
+
+
+def _sonidos_activo(datos):
+    """v6.14: qué se OYE, sin tarjeta: YAMNet (Google, licencia Apache 2.0) cada 0,48 s. → {'sonidos': {grupo: [nota 0–1, …]}} (GRUPOS_SONIDO)."""
+    import numpy as np
+    modelo = datos.get('modelo')
+    if not modelo or not Path(modelo).is_file():
+        raise RuntimeError('Falta el modelo de sonidos (YAMNet).')
+    x = _parches_mel(np.load(Path(datos['entrada']), allow_pickle=False).astype(np.float32))
+    sesion, notas = _sesion_cpu('sonidos', modelo), []
+    for k in range(0, len(x), 64):
+        notas.append(sesion.run(None, {sesion.get_inputs()[0].name: x[k:k + 64]})[0])
+    notas = np.concatenate(notas)
+    return {'sonidos': {g: [round(float(v), 3) for v in notas[:, list(i)].max(axis=1)] for g, i in GRUPOS_SONIDO}}
 
 
 def _versiones():
@@ -607,6 +716,28 @@ def _versiones():
             pass
     salida['_python'] = '.'.join(map(str, sys.version_info[:3]))
     return salida
+
+
+def _ia_extra():
+    m = _MATE.get('ia_extra')
+    if m is None:                                        # (por ruta: el Python embebido no mira en la carpeta del script; en el Mac este archivo tampoco es un módulo)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('cinecaptions_ia_extra', str(Path(__file__).resolve().with_name('ia_extra.py')))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        _MATE['ia_extra'] = m
+    return m
+
+
+def _profundidad_ia():
+    m = _MATE.get('profundidad_ia')
+    if m is None:                                        # (por ruta, como _ia_extra)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('cinecaptions_profundidad_ia', str(Path(__file__).resolve().with_name('profundidad_ia.py')))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        _MATE['profundidad_ia'] = m
+    return m
 
 
 def atender(op, datos):
@@ -665,6 +796,16 @@ def atender(op, datos):
         return _detector(_caras_activo, datos)
     if op == 'cuerpos':
         return _detector(_cuerpos_activo, datos)
+    if op == 'objetos':                                  # v6.14: mirada.py (qué se enseña en el video)
+        return _detector(_objetos_activo, datos)
+    if op == 'manos':                                    # v6.14: mirada.py (no tapar los gestos; la mano, de ancla)
+        return _detector(_manos_activo, datos)
+    if op == 'sonidos':                                  # v6.14: mirada.escuchar sin tarjeta
+        return _detector(_sonidos_activo, datos)
+    if op in ('voz_limpia', 'voz_activa', 'vectores', 'pulso', 'textos', 'cortes', 'habla', 'intermedios', 'seguir'):      # v6.14: ia_extra.py (las IA pequeñas; qué hace cada una, allí)
+        return _ia_extra().atender(op, datos, types.SimpleNamespace(**globals()))
+    if op == 'profundidad':                              # v6.14: profundidad_ia.py (a qué distancia está cada cosa)
+        return _detector(lambda d: _profundidad_ia().atender(d, types.SimpleNamespace(**globals())), datos)
     if op == 'descargar_modnet':
         from huggingface_hub import hf_hub_download
         destino = Path(datos['destino'])

@@ -971,6 +971,9 @@ def vista_detras(ruta, t, captions, imagen=None, alto=640, posicion=None):
         x0 = min(c['x'] for c in letras) / float(W)
         x1 = max(c['x'] + c['a'].shape[1] for c in letras) / float(W)
         r = EP.desplazar_lado(posicion, arriba, abajo, x0, x1, coronilla, cab_x, cab, W, H) if m is None else None
+        if r is not None:                                     # v6.14: y que se lea, como en GO
+            r = EP.dejar_legible(EP.tinta_de_capas(letras, W, H), [EP._persona_en_cuadro(det, W, H)], r[0], r[1], None, -1 if posicion == 'izquierda' else 1)
+            m = 'tapado' if r is None else None
         info['motivo'] = m or (None if r is not None else 'no_cabe_lado')
         if r is not None:
             dx_px, dy_px = int(round(r[0] * W)), int(round(r[1] * H))
@@ -988,6 +991,9 @@ def vista_detras(ruta, t, captions, imagen=None, alto=640, posicion=None):
             m = 'cabeza_arriba'
         if m is None and (abajo + dy > 0.9 or abajo + dy < coronilla + 0.012):
             m = 'no_cabe'
+        if m is None:                                         # v6.14: y que se lea, como en GO (edicion_pro.dejar_legible)
+            r = EP.dejar_legible(EP.tinta_de_capas(letras, W, H), [EP._persona_en_cuadro(det, W, H)], 0.0, dy, EP.ZS.limites_y(W, H, (0.08, 0.9))[0])
+            m, dy = ('tapado', dy) if r is None else (None, r[1])
         info['motivo'] = m
         if m is None:
             dy_px = int(round(dy * H))
@@ -1874,7 +1880,7 @@ if _QT:
                     p.setPen(Qt.PenStyle.NoPen)
                     p.setBrush(QColorReal(0, 0, 0, 150))
                     p.drawRoundedRect(chip, 10, 10)
-                    p.setPen(QColor('#FFFFFF'))
+                    p.setPen(QColorReal('#FFFFFF'))
                     p.drawText(chip, int(Qt.AlignmentFlag.AlignCenter), nombre)
                 p.restore()
                 p.setPen(QPen(QColor(self.AMBAR), 2) if con_persona and info is not None and motivo else QPen(QColorReal(255, 255, 255, 40), 1))
@@ -1915,10 +1921,10 @@ if _QT:
                 p.setFont(fuente(13))
                 p.drawText(QRectF(x_txt, y, ancho_txt, 40), int(Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap),
                            tr('Aquí no se habla: no hay captions.') if self.palabras else       # (v5.27: ya transcrito, pero nadie habla ahí)
-                           tr('Lo que dices saldrá aquí cuando GO haya transcrito este video.'))
+                           tr('Sin transcribir'))
                 y += 52
             p.setFont(fuente(12))
-            ayuda = tr('Clic en la tira: añadir · arrastrar: mover · doble clic o clic derecho: quitar · ← → afinan (Mayús: 1 s)')
+            ayuda = tr('Clic: añadir · arrastra: mover · doble clic: quitar')
             if self.seccion in CON_PERSONA:
                 ayuda += ' · ' + tr('verde: queda bien · +: sugerido')
                 if self._aplicados is not None:
@@ -2031,7 +2037,7 @@ if _QT:
                     p.setBrush(QColorReal(10, 18, 34, 235))
                     p.setPen(QPen(QColorReal(255, 255, 255, 220), 1.2))
                     p.drawRoundedRect(caja, 10, 10)
-                    p.setPen(QColor('#FFFFFF'))
+                    p.setPen(QColorReal('#FFFFFF'))
                     p.drawText(caja, int(Qt.AlignmentFlag.AlignCenter), txt)
             # ---- las marcas
             for i, t in enumerate(self.marcas):
@@ -2095,8 +2101,9 @@ if _QT:
             self._v_modo = StringVar(nombres[0])
             self._seg = Segmentado(nombres, self._v_modo, self._cambio_modo, alto=32, tam=12)
             fila.addWidget(self._seg)
-            self._botones = [self._seg, Boton(tr('Elegir video…'), self._elegir_video, tipo='neutro', alto=32, tam=12),
-                             Boton(tr('Quitar todas'), self._quitar_todas, tipo='fantasma', alto=32, tam=12),
+            import opciones_ui
+            self._botones = [self._seg, opciones_ui.en_boton(Boton(tr('Elegir video…'), self._elegir_video, tipo='neutro', alto=32, tam=12), 'elegir_video', 22),
+                             opciones_ui.en_boton(Boton(tr('Quitar todas'), self._quitar_todas, tipo='fantasma', alto=32, tam=12), 'borrar', 22),
                              Boton(tr('Listo'), self._listo, tipo='primario', alto=32, tam=12)]
             for b in self._botones[1:]:
                 fila.addWidget(b)
@@ -2177,7 +2184,7 @@ if _QT:
             if not ruta:
                 self.linea.ruta = None
                 self.linea.dur = 0.0
-                self.linea.aviso = tr('Suelta un video en Inicio (o pulsa «Elegir video…») para marcar dónde va este efecto.')
+                self.linea.aviso = tr('Suelta un video')
                 self._lbl_video.setText('')
                 self.linea.update()
                 self._pintar_modo()
@@ -2198,21 +2205,12 @@ if _QT:
             ligada = self.seccion in LIGADAS
             n = len(self.linea.marcas)
             if self.seccion in CON_PERSONA:          # v5.27 (el usuario: «más intuitivo, sin ser tan complicado»): una frase
-                txt = (tr('Toca una sugerencia o haz clic en lo verde: el caption de ese momento va detrás de ti.') + ' ' +
-                       (tr('Solo ahí.') if self.linea.modo == 'solo' else tr('Ahí y donde elija el automático.')))
+                txt = tr('Toca una sugerencia o lo verde')
                 if n:
                     txt += ' · ' + (tr('1 marca') if n == 1 else tr('{n} marcas', n=n)) + f' / {TOPE_MARCAS.get(self.seccion, 8)}'
                 self._lbl_modo.setText(txt)
                 return
-            if self.linea.modo == 'solo':
-                txt = tr('GO pone este efecto SOLO en tus marcas (sin marcas, donde lo elija el automático).')
-            else:
-                txt = tr('GO lo pone en tus marcas y, además, donde lo elija el automático.')
-            if self.seccion == 'motions_completo':
-                txt = (tr('Solo mis marcas: el video de motions sale solo en los tramos que marques.') if self.linea.modo == 'solo'
-                       else tr('Con «+ automático», el video de motions va en todo el video, como siempre.'))
-            elif ligada:
-                txt += ' ' + tr('Se usa el bloque de captions que suena en ese segundo.')
+            txt = tr('Solo mis marcas') if self.linea.modo == 'solo' else tr('Mis marcas + automático')
             if n:
                 txt += ' · ' + (tr('1 marca') if n == 1 else tr('{n} marcas', n=n))
             self._lbl_modo.setText(txt)

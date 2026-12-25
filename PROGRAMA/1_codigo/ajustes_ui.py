@@ -21,6 +21,7 @@ import json
 import os
 import sys
 import time
+import weakref
 import webbrowser
 from pathlib import Path
 
@@ -29,14 +30,16 @@ from PySide6.QtGui import QConicalGradient, QFontMetricsF, QPainter, QPainterPat
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QBoxLayout, QFrame, QGraphicsEffect,
                                QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
+import movimiento as mov
 import qt_kit as ui
-from motion_ui import MotionVivo
+import opciones_ui
 from qt_kit import (BooleanVar, Boton, Combo, Desplazable, Segmentado, Enlace, Etiqueta, Interruptor, Punto,
                     Separador, StringVar, Tooltip, caja_h, caja_v, correr_en_hilo, ejecutar_en_ui,
                     fuente, messagebox)
 from qt_kit import QColor, QColorReal
 from i18n import tr
 import tema
+import vestido
 
 PREFS = Path.home() / 'DaVinciSubtitles' / 'preferencias.json'
 
@@ -221,10 +224,16 @@ class BotonIcono(QAbstractButton):
         p.setBrush(QColor(fondo))
         p.setPen(QPen(QColor(ui.ACCENT if activo else ('#34507F' if self._hover else '#1E2A42')), 1)
                  if self._borde else Qt.PenStyle.NoPen)
-        p.drawRoundedRect(r, self._radio, self._radio)
         lado = min(r.width(), r.height()) * 0.42
+        tinta = None
+        if vestido.PIEL is not None:                       # (v6.14: el botón de la piel)
+            import piel_ui
+            tinta = piel_ui.dibujar_boton(p, self.rect(), 'neutro' if self._borde else 'fantasma', self._hover, self.isDown(), activo, self.isEnabled())
+            p.translate(tinta.dx, tinta.dy)
+        else:
+            p.drawRoundedRect(r, self._radio, self._radio)
         caja = QRectF(r.center().x() - lado / 2, r.center().y() - lado / 2, lado, lado)
-        dibujar_icono(p, self._clave, caja, ui.ACCENT_CLARO if activo else ('#FFFFFF' if self._hover else '#B4C0D6'))
+        dibujar_icono(p, self._clave, caja, vestido.ya(tinta.color) if tinta else ui.ACCENT_CLARO if activo else ('#FFFFFF' if self._hover else '#B4C0D6'))
         p.end()
 
 
@@ -346,13 +355,18 @@ class _EfectoFundido(QGraphicsEffect):
     def __init__(self, padre=None):
         super().__init__(padre)
         self._op = 0.0
+        self._sube = 0.0                       # v6.13: px que le faltan por subir (entra subiendo y se va bajando un poco)
         self._pm = None
         self._off = None
 
     def opacity(self):
         return self._op
 
-    def setOpacity(self, v):
+    def boundingRectFor(self, r):
+        return r.adjusted(0, 0, 0, CapaModal.SUBIDA)
+
+    def setOpacity(self, v, sube=0.0):
+        self._sube = float(sube)
         v = max(0.0, min(1.0, float(v)))
         if v <= 0.0 or v >= 1.0:               # (fundido terminado: la imagen guardada del panel, ~10 MB en Ajustes, se suelta)
             self._pm = self._off = None
@@ -381,13 +395,17 @@ class _EfectoFundido(QGraphicsEffect):
         painter.save()
         painter.setOpacity(self._op)
         painter.setWorldTransform(QTransform())
-        painter.drawPixmap(self._off, self._pm)
+        painter.drawPixmap(QPointF(self._off.x(), self._off.y() + self._sube), self._pm)
         painter.restore()
 
 
 class CapaModal(QWidget):
+    SUBIDA = 16
+    abiertas = weakref.WeakSet()                               # v6.14: con una encima, la animación de Inicio se para (go_vivo_ui)
+
     def __init__(self, ventana, panel, al_cerrar=None, cerrar_fuera=True, posicion=None):
         super().__init__(ventana)
+        CapaModal.abiertas.add(self)
         self._panel = panel
         self._al_cerrar = al_cerrar
         self._cerrar_fuera = cerrar_fuera
@@ -400,7 +418,6 @@ class CapaModal(QWidget):
         self._efecto.setOpacity(0.0)
         panel.setGraphicsEffect(self._efecto)
         self._anim = QVariantAnimation(self)
-        self._anim.setDuration(170)
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._anim.valueChanged.connect(self._paso)
         self._ajustar()
@@ -413,13 +430,15 @@ class CapaModal(QWidget):
     def _paso(self, v):
         self._opacidad = float(v)
         if ui.vivo(self._efecto):
-            self._efecto.setOpacity(self._opacidad)
+            self._efecto.setOpacity(self._opacidad, (1.0 - self._opacidad) * (self.SUBIDA if self._entra else self.SUBIDA * 0.5))
         self.update()
 
     def _animar(self, hasta, al_final=None):
         self._anim.stop()
         if ui.vivo(self._efecto):
             self._efecto.soltar()
+        self._entra = hasta > self._opacidad
+        self._anim.setDuration(1 if mov.quieto() else mov.ENTRA if self._entra else mov.SALE)
         self._anim.setStartValue(self._opacidad)
         self._anim.setEndValue(float(hasta))
         if getattr(self, '_al_final', None) is not None:
@@ -449,7 +468,8 @@ class CapaModal(QWidget):
 
     def paintEvent(self, _e):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColorReal(2, 4, 9, int(150 * self._opacidad)))
+        # (v6.14: con una apariencia, el velo es una sombra de su color)
+        p.fillRect(self.rect(), QColorReal(2, 4, 9, int(150 * self._opacidad)) if vestido.AP is None else vestido.col(vestido.ap.mezcla(vestido.fondo_ventana(), '#06070C', 0.86), int(150 * self._opacidad)))
         p.end()
 
     def mousePressEvent(self, e):
@@ -597,6 +617,21 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.14', [
+        'Interfaz nueva: el estilo «Plano» viene de fábrica y hay diez apariencias, cada una con su propio escenario, su fondo vivo y sus animaciones. Las clásicas siguen en Ajustes.',
+        '«Todo por ti» prepara tres propuestas distintas de tu video. Las ves con sonido, eliges una y las otras dos quedan guardadas por si cambias de idea.',
+        'Las propuestas se guardan ordenadas en tu carpeta de Videos: video final, capas, sonidos y un proyecto para retocar en Premiere o DaVinci Resolve.',
+        'Motions según lo que se dice: 182 objetos en 23 temas (casa, comida, negocios, salud, viajes, mascotas y más), con el material de cada estilo.',
+        'Los gráficos de la Edición PRO se han rehecho: títulos, listas, rutas, conceptos y datos.',
+        'Sonidos nuevos: cada objeto hace su ruido, con transiciones propias de cada estilo y sin tapar tu voz.',
+        'En Efectos, la tecla «Mejoras»: quita el ruido de la voz, baja o quita la canción del video y añade cámara lenta.',
+        'La IA trabaja más rápido: revisar el video y elegir los motions tarda mucho menos, con las mismas respuestas.',
+        'Ve mejor los cambios de plano: los fundidos y los pasos a negro ya no se le escapan.',
+        '«Recorte fino» (opcional, con tarjeta gráfica): separa mejor a la persona del fondo, también las manos y el pelo.',
+        'Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.',
+        'Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.',
+        'Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.',
+    ]),
     ('6.13', [
         'Prueba gratis: quien aún no tiene licencia puede usar CineCaptions completo durante 3 días.',
         'El instalador de Windows pregunta dónde ponerlo todo: una sola carpeta o disco para el programa, los motores, los modelos de IA, tus datos y los temporales. Si ya lo tienes, vuelve a pasar el instalador, elige otra carpeta y todo se muda ahí.',
@@ -1582,7 +1617,8 @@ def _item_nota(texto):
         cuerpo = f'<b style="color:#FFFFFF">{html.escape(texto[:corte])}</b><span style="color:#B7C4DB">{html.escape(texto[corte:])}</span>'
     else:
         cuerpo = f'<span style="color:#C9D6EC">{html.escape(texto)}</span>'
-    t = QLabel(cuerpo)
+    t = QLabel()
+    t.setText(cuerpo)
     t.setTextFormat(Qt.TextFormat.RichText)
     t.setWordWrap(True)
     t.setFont(fuente(13))
@@ -1606,9 +1642,7 @@ class DialogoNotas(ui.Dialogo):
         capa = QVBoxLayout(self)
         capa.setContentsMargins(28, 24, 28, 20)
         capa.setSpacing(14)
-        capa.addWidget(_etiqueta_seccion(tr('Novedades')))
         capa.addWidget(Etiqueta(tr('Notas de la versión'), 26, peso='extra', color='#FFFFFF'))
-        capa.addWidget(Etiqueta(tr('Lo nuevo de CineCaptions, de la versión más reciente a la más antigua.'), 13, color='#8D9BB5'))
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -1739,7 +1773,7 @@ def pedir_actualizacion(app, r):
     """«Hay una versión nueva»: sus mejoras y, abajo, «Actualizar ahora» / «Más tarde». True si el usuario quiere actualizar."""
     lineas = lineas_de_notas(r.get('notas')) or [tr('Mejoras y correcciones.')]
     d = DialogoNotasVersion(app, tr('Hay una versión nueva: {v}', v=r.get('version')),
-                            tr('Estás en la {a}. Estas son las mejoras de la {v}:', a=_version(), v=r.get('version')),
+                            f"{_version()} → {r.get('version')}",
                             [(r.get('version'), lineas)], [(tr('Más tarde'), 'luego', 'neutro'), (tr('Actualizar ahora'), 'actualizar', 'primario')], tr('Actualización'))
     d.exec()
     return d.valor == 'actualizar'
@@ -1761,7 +1795,7 @@ def exigir_actualizacion(app, r):
 def mostrar_notas_version(app, r):
     """«Leer notas» de la versión disponible (sin actualizar todavía)."""
     lineas = lineas_de_notas(r.get('notas')) or [tr('Mejoras y correcciones.')]
-    d = DialogoNotasVersion(app, tr('Mejoras de la versión {v}', v=r.get('version')), tr('Esto trae la actualización disponible.'), [(r.get('version'), lineas)],
+    d = DialogoNotasVersion(app, tr('Mejoras de la versión {v}', v=r.get('version')), '', [(r.get('version'), lineas)],
                             [(tr('Cerrar'), 'cerrar', 'neutro')] + ([(tr('Actualizar ahora'), 'actualizar', 'primario')] if hasattr(app, '_ofrecer_actualizacion') else []), tr('Novedades'))
     d.exec()
     if d.valor == 'actualizar' and hasattr(app, '_ofrecer_actualizacion'):
@@ -1772,7 +1806,7 @@ def mostrar_novedades(app, version_vista=None):
     """Al abrir CineCaptions ya actualizado: TODAS las mejoras desde la versión que tenías."""
     secciones = notas_desde(version_vista)
     d = DialogoNotasVersion(app, tr('CineCaptions {v} está instalado', v=_version()),
-                            tr('Estas son las mejoras que trae.') if len(secciones) == 1 else tr('Estas son todas las mejoras desde tu versión anterior.'),
+                            '',
                             secciones, [(tr('Entendido'), 'ok', 'primario')], tr('Novedades'))
     d.exec()
 
@@ -1791,7 +1825,8 @@ class ControlActualizacion(QWidget):
         c.addWidget(self.estado)
         self.leer = Enlace(tr('Leer notas'), self._leer_notas, 13, color=ui.ACCENT_CLARO, color_hover='#FFFFFF', subrayada=False, peso='negrita')
         c.addWidget(self.leer)
-        self.buscar = Boton(tr('Buscar actualizaciones'), lambda: buscar_actualizaciones(self.app, self.estado), tipo='neutro', alto=46, tam=15)
+        self.buscar = opciones_ui.en_boton(Boton(tr('Buscar actualizaciones'), lambda: buscar_actualizaciones(self.app, self.estado), tipo='neutro', alto=46, tam=15),
+                                           'actualizar', 24)
         c.addWidget(self.buscar)
         self.actualizar = Boton('', self._actualizar, tipo='primario', alto=46, tam=15, negrita=True)
         c.addWidget(self.actualizar)
@@ -1973,10 +2008,9 @@ class PanelRapido(_Panel):
         self.estado_act = self.control_act.estado
         c.addWidget(self.control_act)
         if self._resolve_sin_conectar():                 # v6.13 (plan K6): el asistente, solo cuando hace falta
-            c.addWidget(Boton(tr('Conectar con DaVinci Resolve'), self._conectar_resolve, tipo='primario', alto=46))
+            c.addWidget(opciones_ui.en_boton(Boton(tr('Conectar con DaVinci Resolve'), self._conectar_resolve, tipo='primario', alto=46), 'conexion', 24))
         exp = Boton(tr('Expandir ajustes'), lambda: (self.cerrar(), al_expandir()), tipo='neutro', alto=46)
-        exp.setIcon(icono('expandir', '#C9D6EC'))
-        exp.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        opciones_ui.en_boton(exp, 'general', 24)
         c.addWidget(exp)
         self.pintar()
 
@@ -2048,13 +2082,13 @@ class PanelRapido(_Panel):
 # Ajustes completos (imagen 3 de la referencia)
 class _Pestanas(QWidget):
     """La fila de pestañas con la raya de color que se desliza a la elegida. v5.70: cada nombre puede ser (texto, ícono Phosphor)."""
-    ICONO = 18
+    ICONO = 28
 
     def __init__(self, nombres, al_elegir):
         super().__init__()
         self._iconos = [n[1] if isinstance(n, tuple) else None for n in nombres]
         self._nombres = [n[0] if isinstance(n, tuple) else n for n in nombres]
-        self._pix = {}
+        self._latidos = [opciones_ui.Latido(DIBUJOS[ic], self.update, lambda: opciones_ui._a_la_vista(self)) if ic in DIBUJOS else None for ic in self._iconos]
         self._al_elegir = al_elegir
         self._sel = 0
         self._hover = -1
@@ -2065,7 +2099,7 @@ class _Pestanas(QWidget):
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._anim = QVariantAnimation(self)
-        self._anim.setDuration(220)
+        self._anim.setDuration(mov.CAMBIA)
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._anim.valueChanged.connect(self._mover)
 
@@ -2078,13 +2112,17 @@ class _Pestanas(QWidget):
             x += w + 14
         return cajas
 
-    def _icono(self, nombre, color):
-        k = (nombre, color)
-        if k not in self._pix:
-            self._pix[k] = _pixmap_icono(nombre, color, self.ICONO)
-        return self._pix[k]
+    def _senala(self, i):
+        if i != self._hover:
+            for k, si in ((self._hover, False), (i, True)):
+                if k >= 0 and self._latidos[k]:
+                    self._latidos[k].senalar(si)
+            self._hover = i
+            self.update()
 
     def elegir(self, i, animar=True):
+        if i != self._sel and animar and self._latidos[i]:
+            self._latidos[i].pulsar()
         self._sel = i
         cajas = self._cajas()
         destino = (cajas[i].left() + 10, cajas[i].width() - 20)
@@ -2108,14 +2146,10 @@ class _Pestanas(QWidget):
         self._x, self._w = cajas[self._sel].left() + 10, cajas[self._sel].width() - 20
 
     def mouseMoveEvent(self, e):
-        h = next((i for i, c in enumerate(self._cajas()) if c.contains(e.position())), -1)
-        if h != self._hover:
-            self._hover = h
-            self.update()
+        self._senala(next((i for i, c in enumerate(self._cajas()) if c.contains(e.position())), -1))
 
     def leaveEvent(self, e):
-        self._hover = -1
-        self.update()
+        self._senala(-1)
 
     def mousePressEvent(self, e):
         for i, c in enumerate(self._cajas()):
@@ -2133,10 +2167,11 @@ class _Pestanas(QWidget):
             color = '#FFFFFF' if i == self._sel else ('#E0EBFB' if i == self._hover else '#8D9BB5')
             p.setPen(QColor(color))
             if ic:
-                pm = self._icono(ic, ui.ACCENT_CLARO if i == self._sel else QColor(color).name())
                 x = c.left() + 14
-                if pm is not None:
-                    p.drawPixmap(QPointF(x, (self.height() - self.ICONO) / 2.0), pm)
+                if self._latidos[i]:
+                    opciones_ui.pintar_latido(p, self._latidos[i], QRectF(x, (self.height() - self.ICONO) / 2.0, self.ICONO, self.ICONO), None,
+                                              1.0 if i in (self._sel, self._hover) else 0.55)
+                    p.setPen(QColor(color))
                 p.drawText(QRectF(x + self.ICONO + 9, 0, c.right() - x - self.ICONO - 9, self.height()),
                            int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), n)
             else:
@@ -2155,6 +2190,12 @@ def _pixmap_icono(nombre, color, lado):
     app = QApplication.instance()
     dpr = max(1.0, float(app.devicePixelRatio())) if app is not None else 1.0
     return ic.pixmap(QSize(int(lado), int(lado)), dpr)
+
+
+# v6.14: el dibujo animado (motions_opciones) que enseña cada pestaña y cada fila, en vez de su ícono
+DIBUJOS = {'gear-six': 'general', 'paint-brush': 'apariencia', 'play-circle': 'tutoriales', 'lifebuoy': 'ayuda', 'translate': 'idioma', 'text-aa': 'tamano',
+           'moon-stars': 'apariencia', 'drop': 'color_acento', 'keyboard': 'atajos', 'key': 'licencia', 'map-trifold': 'guia', 'compass': 'tutoriales', 'microphone': 'sonido',
+           'monitor-play': 'elegir_video'}
 
 
 def _azulejo(nombre, lado=44, glifo=22, color=None):
@@ -2216,8 +2257,7 @@ class _Fila(QFrame):
     """Una fila de ajuste: titulo y explicacion a la izquierda, control a la derecha. v5.70: con `icono` (Phosphor) lleva su cuadrito delante."""
 
     def __init__(self, titulo, explicacion='', control=None, ancho_control=None, ultima=False, vertical=False, expandir=False, icono=None,
-                 logo=None, arriba=False, motion=None):
-        """`motion` (v6.13): un MotionVivo entre el título y el control: enseña lo que antes se explicaba."""
+                 logo=None, arriba=False):
         super().__init__()
         self.setObjectName('filaAjuste')
         if not ultima:
@@ -2230,7 +2270,12 @@ class _Fila(QFrame):
         if explicacion:
             self.explicacion = TextoAjustable(explicacion, 14)
             cc.addWidget(self.explicacion)
-        cuadro = (_logo_programa(logo) if logo else None) or (_azulejo(icono) if icono else None)   # (v5.78: `logo` = icono de un programa)
+        cuadro = _logo_programa(logo) if logo else None                                             # (v5.78: `logo` = icono de un programa)
+        self.dibujo = None
+        if cuadro is None and icono in DIBUJOS:
+            cuadro = self.dibujo = opciones_ui.MotionOpcion(DIBUJOS[icono], 52, caja=True).vigila(self)
+        elif cuadro is None and icono:
+            cuadro = _azulejo(icono)
         alin = Qt.AlignmentFlag.AlignTop if arriba else Qt.AlignmentFlag.AlignVCenter   # v5.99: `arriba` = filas altas (Licencia)
         if cuadro is not None:
             envoltura, ce = caja_h(espacio=18)
@@ -2243,9 +2288,6 @@ class _Fila(QFrame):
             # titulo y explicacion juntos y centrados frente al control
             # (sin esto el sobrante de alto se repartia entre los dos)
             c.addWidget(col, 1, alin)
-        self.motion = motion
-        if motion is not None:
-            c.addWidget(motion.vigila(self), 0, alin)
         if control is not None:
             if ancho_control and not vertical:
                 control.setFixedWidth(ancho_control)
@@ -2324,331 +2366,6 @@ class _TarjetaTema(QAbstractButton):
         p.drawText(QRectF(x, r.top() + 48, r.right() - x - 14, r.height() - 56),
                    int(Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap), self._desc)
         p.end()
-
-
-class _TarjetaEstilo(QAbstractButton):
-    """Un estilo de Inicio (y de toda la interfaz): su miniatura VIVA (se anima al pasar el ratón), nombre, descripción y el tema que trae."""
-
-    def __init__(self, clave):
-        super().__init__()
-        import estilos_inicio
-        self.clave = clave
-        self._est = estilos_inicio.crear(clave)
-        self._clase = estilos_inicio.ESTILOS[clave]
-        self._ctx = estilos_inicio.Ctx()
-        self._ctx.t = 2.4
-        self._ctx.progreso = 0.62
-        for _ in range(72):
-            self._est.avanzar(1 / 30.0, 1.0)
-        self._pm = None
-        self._clave_pm = None
-        self._hover = False
-        self._t = 2.4
-        self._reloj = QTimer(self)
-        self._reloj.setInterval(33)
-        self._reloj.timeout.connect(self._tic)
-        self.setCheckable(True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedSize(292, 184)                     # (v6.13: sin la descripción: la miniatura ya se mueve)
-
-    def sizeHint(self):
-        return QSize(292, 184)
-
-    def _tic(self):
-        self._t += 1 / 30.0
-        self._est.avanzar(1 / 30.0, 2.0)
-        self._ctx.t = self._t
-        self._ctx.estado = 'trabajando' if int(self._t / 4.0) % 2 else 'listo'
-        self._ctx.progreso = (self._t % 4.0) / 4.0
-        self._ctx.texto = ''
-        self._pm = None
-        self.update()
-
-    def enterEvent(self, e):
-        self._hover = True
-        self._reloj.start()
-        super().enterEvent(e)
-
-    def hideEvent(self, e):
-        # v5.39: si la página se oculta con el ratón encima no llega leaveEvent y la animación seguía a 30 fps para siempre
-        self._hover = False
-        self._reloj.stop()
-        super().hideEvent(e)
-
-    def leaveEvent(self, e):
-        self._hover = False
-        self._reloj.stop()
-        self._ctx.estado = 'listo'
-        self._pm = None
-        self.update()
-        super().leaveEvent(e)
-
-    def preparar_miniatura(self):
-        """v5.83: la miniatura pintada de antemano, en un rato libre (VentanaAjustes._preparar_en_reposo), con la misma clave que paintEvent
-        (su primer cuadro costaba ~25 ms por tarjeta: Interfaz tardaba ~120 ms en verse). True si la pintó ahora."""
-        import estilos_inicio
-        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        w, h = int(r.width() - 16), int(r.height() - 74)
-        dpr = self.devicePixelRatioF()
-        clave = (w, h, round(dpr, 2))
-        if self._pm is not None and self._clave_pm == clave:
-            return False
-        try:
-            self._pm = estilos_inicio.dibujar_miniatura(self._est, self._ctx, w, h, dpr)
-            self._clave_pm = clave
-        except Exception:
-            self._pm = None
-        return True
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        elegido = self.isChecked()
-        ruta = QPainterPath()
-        ruta.addRoundedRect(r, 16, 16)
-        p.fillPath(ruta, QColor('#0F1A2E' if elegido else ('#0F1828' if self._hover else '#0B1220')))
-        # la miniatura (arriba, recortada con las esquinas redondas)
-        w, h = int(r.width() - 16), int(r.height() - 74)
-        self.preparar_miniatura()
-        if self._pm is not None:
-            p.save()
-            mini = QPainterPath()
-            mini.addRoundedRect(QRectF(r.left() + 8, r.top() + 8, w, h), 11, 11)
-            p.setClipPath(mini)
-            p.drawPixmap(QRectF(r.left() + 8, r.top() + 8, w, h), self._pm, QRectF(self._pm.rect()))
-            p.restore()
-        y = r.top() + 8 + h + 10
-        p.setPen(QColor('#FFFFFF'))
-        p.setFont(fuente(15, peso='negrita'))
-        p.drawText(QRectF(r.left() + 14, y, r.width() - 80, 22), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), self._clase.nombre)
-        # (v5.63: sin el punto del color que traía: la escena ya no cambia el color de resaltado; va en «Color de resaltado»)
-        # borde
-        if elegido:
-            p.setPen(QPen(QColor(ui.ACCENT), 2.2))
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawPath(ruta)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(ui.ACCENT))
-            p.drawEllipse(QPointF(r.left() + 28, r.top() + 28), 13, 13)
-            p.setPen(QPen(QColorReal('#06140E'), 2.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            p.drawPolyline([QPointF(r.left() + 22, r.top() + 28), QPointF(r.left() + 26.5, r.top() + 32.5), QPointF(r.left() + 34, r.top() + 23)])
-        else:
-            p.setPen(QPen(QColor('#34507F' if self._hover else '#1E2A42'), 1))
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawPath(ruta)
-        p.end()
-
-
-class _Flecha(QAbstractButton):
-    """Una flecha redonda del carrusel (cristal oscuro, trazo fino)."""
-
-    def __init__(self, derecha, padre=None):
-        super().__init__(padre)
-        self._der = derecha
-        self._hover = False
-        self.setFixedSize(40, 40)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-
-    def enterEvent(self, e):
-        self._hover = True
-        self.update()
-        super().enterEvent(e)
-
-    def leaveEvent(self, e):
-        self._hover = False
-        self.update()
-        super().leaveEvent(e)
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(self.rect()).adjusted(2, 2, -2, -2)
-        p.setPen(QPen(QColor(255, 255, 255, 70 if self._hover else 36), 1.0))
-        p.setBrush(QColor(14, 20, 32, 235 if self._hover else 205))
-        p.drawEllipse(r)
-        c = r.center()
-        d = 1 if self._der else -1
-        p.setPen(QPen(QColor('#FFFFFF' if self._hover else '#C9D6EC'), 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-        p.drawPolyline([QPointF(c.x() - 3.2 * d, c.y() - 6), QPointF(c.x() + 3.2 * d, c.y()), QPointF(c.x() - 3.2 * d, c.y() + 6)])
-        p.end()
-
-
-class _Puntos(QWidget):
-    """Los puntos de debajo del carrusel: uno por tarjeta, el elegido alargado y con el acento; un clic lleva a esa tarjeta."""
-    cambio = Signal(int)
-
-    def __init__(self, n, padre=None):
-        super().__init__(padre)
-        self._n = n
-        self._sel = 0
-        self._vis = 0.0
-        self.setFixedHeight(22)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-
-    def poner(self, sel, visible):
-        self._sel, self._vis = sel, visible
-        self.update()
-
-    def _x(self, i):
-        paso = 18.0
-        ancho = (self._n - 1) * paso + 22
-        return (self.width() - ancho) / 2.0 + i * paso
-
-    def mousePressEvent(self, e):
-        for i in range(self._n):
-            if abs(e.position().x() - (self._x(i) + 4)) < 9:
-                self.cambio.emit(i)
-                return
-        super().mousePressEvent(e)
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(Qt.PenStyle.NoPen)
-        for i in range(self._n):
-            x = self._x(i)
-            if i == self._sel:
-                p.setBrush(QColor(ui.ACCENT))
-                p.drawRoundedRect(QRectF(x - 5, 8, 18, 6), 3, 3)
-            else:
-                p.setBrush(QColor(255, 255, 255, 70))
-                p.drawEllipse(QPointF(x + 4, 11), 3, 3)
-        p.end()
-
-
-class _CarruselEstilos(QWidget):
-    """Las tarjetas de estilo en una sola fila que se desliza (flechas, arrastre con el ratón, rueda horizontal y puntos). Ocupa lo
-    de una tarjeta en vez de diez."""
-
-    def __init__(self, tarjetas, elegido, padre=None):
-        super().__init__(padre)
-        from PySide6.QtCore import QPropertyAnimation
-        from PySide6.QtWidgets import QScrollArea
-        self._tarjetas = tarjetas
-        self._arrastra = None
-        self._movido = False
-        self._anim = None
-        self._QPA = QPropertyAnimation
-        v = QVBoxLayout(self)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(6)
-        self._scroll = QScrollArea()
-        self._scroll.setWidgetResizable(True)
-        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._scroll.setStyleSheet('QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }')
-        self._scroll.setFixedHeight(226)
-        fila = QWidget()
-        h = QHBoxLayout(fila)
-        h.setContentsMargins(4, 4, 4, 6)
-        h.setSpacing(14)
-        h.addStretch(1)                                 # v5.99: si caben todas, centradas (antes a la izquierda con un hueco a la derecha)
-        for t in tarjetas:
-            h.addWidget(t)
-            t.installEventFilter(self)
-        h.addStretch(1)
-        self._scroll.setWidget(fila)
-        self._scroll.viewport().installEventFilter(self)
-        v.addWidget(self._scroll)
-        self._puntos = _Puntos(len(tarjetas))
-        self._puntos.cambio.connect(self.ir_a)
-        v.addWidget(self._puntos)
-        self._izq = _Flecha(False, self)
-        self._der = _Flecha(True, self)
-        self._izq.clicked.connect(lambda: self._mover(-2))
-        self._der.clicked.connect(lambda: self._mover(2))
-        barra = self._scroll.horizontalScrollBar()
-        barra.valueChanged.connect(lambda _v: self._actualizar())
-        barra.rangeChanged.connect(lambda *_: self._actualizar())
-        self._elegido = elegido
-        from PySide6.QtCore import QTimer
-        QTimer.singleShot(0, lambda: self.ir_a(elegido, animar=False))
-
-    def poner_elegido(self, i):
-        self._elegido = i
-        self._actualizar()
-
-    def _paso(self):
-        return self._tarjetas[0].width() + 14
-
-    def _mover(self, n):
-        barra = self._scroll.horizontalScrollBar()
-        self._ir(barra.value() + n * self._paso())
-
-    def _ir(self, valor, animar=True):
-        barra = self._scroll.horizontalScrollBar()
-        valor = max(barra.minimum(), min(barra.maximum(), int(valor)))
-        if not animar:
-            barra.setValue(valor)
-            return
-        if self._anim is not None:
-            self._anim.stop()
-        self._anim = self._QPA(barra, b'value', self)
-        self._anim.setDuration(380)
-        self._anim.setStartValue(barra.value())
-        self._anim.setEndValue(valor)
-        from PySide6.QtCore import QEasingCurve
-        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self._anim.start()
-
-    def ir_a(self, i, animar=True):
-        """Lleva la tarjeta i al centro (si cabe)."""
-        centro = i * self._paso() + self._tarjetas[0].width() / 2.0 - self._scroll.viewport().width() / 2.0 + 4
-        self._ir(centro, animar)
-
-    def _actualizar(self):
-        barra = self._scroll.horizontalScrollBar()
-        self._izq.setVisible(barra.value() > barra.minimum() + 2 and barra.maximum() > 0)
-        self._der.setVisible(barra.value() < barra.maximum() - 2)
-        self._puntos.setVisible(barra.maximum() > 0)    # v5.99: los puntos solo si hay que deslizar (si caben todas, sobran)
-        self._puntos.poner(self._elegido, 0.0)
-        self._colocar()
-
-    def _colocar(self):
-        y = 4 + (self._tarjetas[0].height() - 40) // 2 - 10
-        self._izq.move(2, y)
-        self._der.move(self.width() - 42, y)
-        self._izq.raise_()
-        self._der.raise_()
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        self._actualizar()
-
-    def wheelEvent(self, e):
-        # solo el gesto horizontal desliza el carrusel; la rueda normal sigue moviendo la página
-        if abs(e.angleDelta().x()) > abs(e.angleDelta().y()):
-            barra = self._scroll.horizontalScrollBar()
-            barra.setValue(barra.value() - e.angleDelta().x())
-            e.accept()
-        else:
-            e.ignore()
-
-    def eventFilter(self, obj, ev):
-        t = ev.type()
-        if t == QEvent.Type.MouseButtonPress and ev.button() == Qt.MouseButton.LeftButton:
-            self._arrastra = (ev.globalPosition().x(), self._scroll.horizontalScrollBar().value())
-            self._movido = False
-        elif t == QEvent.Type.MouseMove and self._arrastra is not None and (ev.buttons() & Qt.MouseButton.LeftButton):
-            dx = ev.globalPosition().x() - self._arrastra[0]
-            if abs(dx) > 8:
-                self._movido = True
-            if self._movido:
-                if self._anim is not None:
-                    self._anim.stop()
-                self._scroll.horizontalScrollBar().setValue(int(self._arrastra[1] - dx))
-                return True
-        elif t == QEvent.Type.MouseButtonRelease and self._arrastra is not None:
-            self._arrastra = None
-            if self._movido:
-                self._movido = False
-                if hasattr(obj, 'setDown'):
-                    obj.setDown(False)
-                return True
-        return super().eventFilter(obj, ev)
 
 
 class _MuestrasAcento(QWidget):
@@ -2779,7 +2496,7 @@ class VentanaAjustes(_Panel):
         self._capa = None
         self._previos = tema.leer()
         prefs = leer_prefs()
-        import estilos_inicio
+        import go_vivo_ui
         self._borrador = dict(self._previos)
         self._borrador.update(motor_voz=prefs.get('motor_voz') or 'qwen3',
                               ia_texto=str(prefs.get('ia_texto') or 'gemma4'),                  # v5.47: la IA de texto (Gemma 4 E4B de fábrica)
@@ -2787,7 +2504,7 @@ class VentanaAjustes(_Panel):
                               actualizaciones_auto=prefs.get('actualizaciones_auto', True) is not False,
                               ventana_encima=bool(prefs.get('ventana_encima')),
                               avisos_sistema=prefs.get('avisos_sistema', True) is not False,
-                              go_estilo=estilos_inicio.clave_guardada())                 # v5.49: Astrolabio de fábrica (los de antes pasan a él)
+                              go_estilo=go_vivo_ui.guardada())                 # v6.14: una de apariencias.TODAS (Astrolabio, de fábrica)
         self._inicial = dict(self._borrador)
         self._idioma_inicial = self._idioma_actual()
         self._borrador['idioma_ui'] = self._idioma_inicial
@@ -2800,7 +2517,7 @@ class VentanaAjustes(_Panel):
         cc.setContentsMargins(46, 30, 34, 12)
         cc.addWidget(_cabecera('', tr('Ajustes'), self.cerrar, tam=32))   # (v5.70: más baja)
         c.addWidget(cab)
-        nombres = [(tr('General'), 'gear-six'), (tr('Interfaz'), 'paint-brush'),
+        nombres = [(tr('General'), 'gear-six'), (tr('Apariencia'), 'paint-brush'),
                    (tr('Tutoriales'), 'play-circle'), (tr('Ayuda'), 'lifebuoy')]          # v5.70: con su ícono
         self.pila = QStackedWidget()
         self.pestanas = _Pestanas(nombres, self._ir_a_pestana)
@@ -2832,12 +2549,19 @@ class VentanaAjustes(_Panel):
         self.reiniciar_btn.hide()
         cp.addWidget(self.reiniciar_btn)
         cp.addStretch(1)
-        cp.addWidget(Boton(tr('Cancelar'), self.cerrar, tipo='neutro', alto=50, ancho=130, tam=17, negrita=True))
+        cancelar = Boton(tr('Cancelar'), self.cerrar, tipo='neutro', alto=50, ancho=130, tam=17, negrita=True)
+        cp.addWidget(cancelar)
         self.aplicar_btn = Boton(tr('Aplicar'), self.aplicar, tipo='suave', alto=50, ancho=130, tam=17, negrita=True)
         self.aplicar_btn.setEnabled(False)
         cp.addWidget(self.aplicar_btn)
-        cp.addWidget(Boton(tr('Listo'), self._listo, tipo='primario', alto=50, ancho=130, tam=17, negrita=True))
+        listo = Boton(tr('Listo'), self._listo, tipo='primario', alto=50, ancho=130, tam=17, negrita=True)
+        cp.addWidget(listo)
         c.addWidget(pie)
+        self._pagina = None
+        if vestido.PIEL is not None:                             # v6.14: con una apariencia, Ajustes es una página más («Escenario»)
+            import ajustes_escena
+            ajustes_escena.montar(self, listo, cancelar)
+        self._decir_estado()
         if not diferir:
             self.pestanas.elegir(inicial, animar=False)
 
@@ -2885,6 +2609,13 @@ class VentanaAjustes(_Panel):
 
     def _armar_pagina(self, k):
         """v5.82: la página k armada (lo mismo que antes se hacía con las 5 al abrir), en su Desplazable."""
+        if vestido.PIEL is not None and k == 0:                  # (v6.14: las tres cartas van sueltas, a toda la página)
+            d = QWidget()
+            c = QVBoxLayout(d)
+            c.setContentsMargins(0, 0, 0, 0)
+            self._armadores[k](c)
+            self._armadas.add(k)
+            return d
         d = Desplazable(espacio=22, margenes=(60, 30, 56, 34), estirar_final=False)
         self._armadores[k](d.capa)
         d.capa.addStretch(1)                   # v5.70: el sobrante va ABAJO (con estirar_final las páginas cortas quedaban empujadas hacia abajo)
@@ -2901,9 +2632,12 @@ class VentanaAjustes(_Panel):
 
     def _cambio(self, clave, valor):
         self._borrador[clave] = valor
+        dibujo = getattr(self, '_dibujo_de', {}).get(clave)              # v6.14: lo que se cambia, reacciona
+        if dibujo is not None:
+            dibujo.vuelta()
         pendiente = any(self._borrador.get(k) != self._inicial.get(k) for k in self._borrador)
         self.aplicar_btn.setEnabled(pendiente)
-        self.estado.configure(text=tr('Hay cambios sin aplicar.') if pendiente else '')
+        self._decir_estado()
 
     def _cabeza_pagina(self, capa, sobre, titulo, texto, icono=None):
         """v5.70 (el usuario: «quita los títulos de cada página, solo deja los del menú, es redundante»): las páginas ya no llevan encabezado;
@@ -2975,7 +2709,7 @@ class VentanaAjustes(_Panel):
             for clave, var in vars_modo.items():
                 var.set(clave == m)
                 if clave in filas_modo:
-                    filas_modo[clave].motion.activar(clave == m)
+                    filas_modo[clave].elegir(clave == m)
             guardar_prefs({'go_premiere': m == 'premiere', 'go_salida_mp4': m == 'mp4'})
             if m == 'premiere':
                 self._preparar_premiere()
@@ -2983,20 +2717,27 @@ class VentanaAjustes(_Panel):
                 self.app._refrescar_estado()
             except Exception:
                 pass
-        f_resolve = _Fila(tr('Usar con DaVinci Resolve'),
-                          '', Interruptor('', var=vars_modo['resolve'], comando=lambda: elegir('resolve')), icono='film-strip', logo='resolve.png',
-                          motion=MotionVivo('resolve', activa=vars_modo['resolve'].get()))
-        f_premiere = _Fila(tr('Usar con Premiere Pro'),
-                           '', Interruptor('', var=vars_modo['premiere'], comando=lambda: elegir('premiere')), icono='video-camera',
-                           logo='premiere.png', motion=MotionVivo('resolve', '#B9A2FF', activa=vars_modo['premiere'].get()))
-        f_mp4 = _Fila(tr('Video sin editores'),
-                      '', Interruptor('', var=vars_modo['mp4'], comando=lambda: elegir('mp4')), ultima=True, icono='monitor-play',
-                      motion=MotionVivo('grabar', activa=vars_modo['mp4'].get()))
-        filas_modo.update(resolve=f_resolve, premiere=f_premiere, mp4=f_mp4)
+        # v6.14 (el usuario: «más motion graphics, más impactantes»): tres carteles (carteles.py) en vez de tres filas con interruptor: se elige uno
+        if vestido.PIEL is not None:                     # («Escenario»: la elegida, al centro y más grande)
+            import ajustes_escena
+            cartas = ajustes_escena.CartasDestino([('resolve', 'DaVinci Resolve', _logo_programa('resolve.png').pixmap()), ('premiere', 'Premiere Pro', _logo_programa('premiere.png').pixmap()),
+                                                   ('mp4', tr('Video sin editores'), None)], modo)
+            cartas.elegida.connect(lambda k: (vars_modo[k].set(True), elegir(k)))
+            filas_modo.update({m: cartas.fila(m) for m in vars_modo})
+            capa.addWidget(cartas, 1)
+            return
+        trio, ct = caja_h(espacio=14)
+        for m, nombre, archivo in (('resolve', tr('Usar con DaVinci Resolve'), 'resolve.png'), ('premiere', tr('Usar con Premiere Pro'), 'premiere.png'),
+                                   ('mp4', tr('Video sin editores'), None)):
+            logo = _logo_programa(archivo) if archivo else None
+            t = opciones_ui.TarjetaCartel(m, nombre, vars_modo[m].get(), logo.pixmap() if logo is not None else None, alto=370)
+            t.clicked.connect(lambda _=False, k=m: (vars_modo[k].set(True), elegir(k)))
+            filas_modo[m] = t
+            ct.addWidget(t, 1)
         # v5.22: «Copias de seguridad» quitada de Ajustes (el usuario lo pidió); copias.py queda sin uso
         # v5.52: quitadas «Reproducir al terminar», «Abrir siempre en vertical» y «Vista de Resolve al terminar» (el usuario lo pidió): van SIEMPRE
         # activadas (go_reproducir / go_vertical / go_vista_resolve ya no se leen); la vista que GO aplica es la que ya estuviera guardada
-        capa.addWidget(_grupo(f_resolve, f_premiere, f_mp4))
+        capa.addWidget(trio)
 
     def _pintar_motor(self):
         import motor_voz
@@ -3145,7 +2886,7 @@ class VentanaAjustes(_Panel):
         capa['c'] = CapaModal(self.window(), hoja, posicion=posicion)
 
     def _pag_interfaz(self, capa):
-        self._cabeza_pagina(capa, tr('Preferencias de interfaz'), tr('Interfaz'),
+        self._cabeza_pagina(capa, tr('Preferencias de interfaz'), tr('Apariencia'),
                             tr('Controla cómo se presenta el espacio de trabajo de CineCaptions al abrirse.'), icono='paint-brush')
         import i18n
         import idioma_ui
@@ -3158,25 +2899,13 @@ class VentanaAjustes(_Panel):
         f_tam = _Fila(tr('Tamaño de interfaz'), '',
                       Combo([f'{t}%' for t in tema.TAMANOS], var=tam_var, alto=52, tam=16,
                             comando=lambda v: self._cambio('tamano', int(v.rstrip('%')))), 380, icono='text-aa')
-        # v5.49: 3 estilos de Inicio (Nebulosa, Astrolabio de fábrica, Proceso), todos con el astrolabio; cada uno trae su aurora
-        import estilos_inicio
+        # v6.14 (el usuario: «Mete todo en la página de apariencia para que el usuario escoja el que le guste»): las 13 apariencias, cada tarjeta con su
+        # GO en movimiento y un trozo de página (apariencia_ui). Un clic la guarda: el GO cambia al momento; lo demás, al reiniciar
+        import apariencia_ui
         self._tarjetas_tema = []
-        self._tarjetas_estilo = []
-        caja_est = QWidget()
-        ce = QVBoxLayout(caja_est)
-        ce.setContentsMargins(0, 0, 0, 0)
-        ce.setSpacing(0)
-        for i, clave in enumerate(estilos_inicio.ORDEN):
-            t = _TarjetaEstilo(clave)
-            t.setChecked(clave == self._borrador['go_estilo'])
-            t.clicked.connect(lambda _=False, k=clave: self._elegir_estilo(k))
-            self._tarjetas_estilo.append(t)
-        elegido = estilos_inicio.ORDEN.index(self._borrador['go_estilo']) if self._borrador['go_estilo'] in estilos_inicio.ORDEN else 0
-        self._carrusel = _CarruselEstilos(self._tarjetas_estilo, elegido)
-        ce.addWidget(self._carrusel)
-        f_estilos = _Fila(tr('Estilo de la interfaz'),
-                          '',
-                          caja_est, vertical=True, expandir=True, icono='sparkle')
+        self._galeria = apariencia_ui.Galeria(self._borrador['go_estilo'], self._elegir_apariencia)
+        self._tarjetas_estilo = self._galeria.tarjetas
+        capa.addWidget(self._galeria)
         # v5.63 (el usuario: «deja la opción de azul en Ajustes › Interfaz por si el usuario no quiere tanto negro»): el fondo de toda la
         # interfaz, Azul (el azul noche, con su acento verde; de fábrica desde la v5.64) o Negro (con el acento blanco)
         fondos = {'noche': tr('Azul'), 'negro': tr('Negro')}
@@ -3189,27 +2918,48 @@ class VentanaAjustes(_Panel):
         # acentos (v5.22: una fila de muestras a la derecha, como los demás ajustes)
         self._muestras = _MuestrasAcento(self._borrador['acento'], self._borrador['acento_personal'],
                                          self._elegir_acento, self._elegir_personal)
-        f_acento = _Fila(tr('Color de resaltado'),
-                         tr('Se usa en acciones principales, controles seleccionados y navegación activa. '
-                            'Los colores de estado y de los roles del editor no cambian.'),
+        f_acento = _Fila(tr('Color de resaltado'), '',                       # (v6.14: sin la explicación: lo cuenta su dibujo)
                          self._muestras, ultima=True, icono='drop')
         # v5.69: quitadas «Animaciones» y «Animaciones de Inicio» (el usuario lo pidió): siempre encendidas y en «Completo»
         # (efectos_ui.reducir_animaciones → False; escena_go ya no lee 'go_animaciones'); Inicio se aligera solo con su calidad adaptativa
-        capa.addWidget(_grupo(f_estilos, f_lat, f_tam, f_fondo, f_acento))
+        capa.addWidget(_grupo(f_lat, f_tam, f_fondo, f_acento))
+        self._dibujo_de = {'tamano': f_tam.dibujo, 'tema': f_fondo.dibujo, 'acento': f_acento.dibujo, 'acento_personal': f_acento.dibujo}
+        self._solo_clasicas = (f_fondo, f_acento)                   # (las otras diez traen su fondo y su acento)
+        self._segun_apariencia()
 
-    def _elegir_estilo(self, clave):
-        """El estilo de Inicio (su escena y su proceso de GO). v5.63: ya no cambia el tema ni el color de resaltado (antes los ponía en
-        «Noche» y verde, y deshacía el negro + blanco de fábrica): esos van en «Fondo de la interfaz» y «Color de resaltado»."""
-        import estilos_inicio
-        for t in self._tarjetas_estilo:
-            t.setChecked(t.clave == clave)
-            t.update()
-        self._cambio('go_estilo', clave)
+    def _segun_apariencia(self):
+        import apariencias
+        for f in getattr(self, '_solo_clasicas', ()):
+            f.setVisible(apariencias.TODAS[self._borrador['go_estilo']].clasica)
+
+    def _elegir_apariencia(self, clave):
+        """Un clic en la galería: se guarda ya (no espera a «Aplicar»), el GO de Inicio cambia al momento y el resto del programa, al reiniciar."""
+        import apariencias
+        import go_vivo_ui
+        guardar_prefs({'go_estilo': clave})
+        self._borrador['go_estilo'] = self._inicial['go_estilo'] = clave
+        self._segun_apariencia()
         try:
-            self._carrusel.poner_elegido(estilos_inicio.ORDEN.index(clave))
-            self._carrusel.ir_a(estilos_inicio.ORDEN.index(clave))
+            go_vivo_ui.montar(self.app)
+            self.app.fondo.poner_pagina(self.app._pagina_actual)     # (en las clásicas, su aurora)
         except Exception:
             pass
+        self._decir_estado()
+
+    def _falta_reiniciar(self):
+        """La apariencia guardada no es la del arranque (entre dos clásicas no hace falta: solo cambia la escena de Inicio)."""
+        import apariencias
+        antes, ahora = apariencias.actual(), apariencias.TODAS[self._borrador['go_estilo']]
+        return antes.clave != ahora.clave and not (antes.clasica and ahora.clasica)
+
+    def _decir_estado(self):
+        pendiente = any(self._borrador.get(k) != self._inicial.get(k) for k in self._borrador)
+        reiniciar = self._falta_reiniciar()
+        self.reiniciar_btn.setVisible(reiniciar)
+        if self._pagina is not None:
+            self._pagina.cambios.setVisible(pendiente)
+        self.estado.configure(text=tr('Hay cambios sin aplicar.') if pendiente else tr('Se aplica al reiniciar CineCaptions.') if reiniciar else '',
+                              text_color=ui.AMBAR if reiniciar and not pendiente else ui.TEXT_MUTED)
 
     def _elegir_fondo(self, clave):
         """v5.63: Negro o Azul (noche). Con su color de siempre: el blanco va con el negro y el verde con el azul (si tenías el otro de los dos,
@@ -3287,7 +3037,7 @@ class VentanaAjustes(_Panel):
         self.lic_detalle = TextoAjustable('', 13)
         cl.addWidget(self.lic_detalle)
         fb, cfb = caja_h(espacio=10)
-        self.lic_btn = Boton(tr('Actualizar licencia'), self._abrir_licencia, tipo='neutro', alto=42, tam=14)
+        self.lic_btn = opciones_ui.en_boton(Boton(tr('Actualizar licencia'), self._abrir_licencia, tipo='neutro', alto=42, tam=14), 'licencia', 24)
         cfb.addWidget(self.lic_btn)
         self.lic_desact = Boton(tr('Desactivar este equipo'), lambda: desactivar_licencia(self.app, self._pintar_licencia),
                                 tipo='peligro', alto=42, tam=14)
@@ -3312,6 +3062,11 @@ class VentanaAjustes(_Panel):
                 raise OSError('sin logo')
             dpr = max(1.0, float(self.devicePixelRatioF()))
             pm_marca = pm_marca.scaledToHeight(int(round(28 * dpr)), Qt.TransformationMode.SmoothTransformation)
+            if vestido.CLARA:                                    # (v6.14: en una hoja clara, el logotipo en su tinta)
+                q = QPainter(pm_marca)
+                q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+                q.fillRect(pm_marca.rect(), QColorReal(vestido.PIEL.texto))
+                q.end()
             pm_marca.setDevicePixelRatio(dpr)
             marca = QLabel()
             marca.setPixmap(pm_marca)
@@ -3376,9 +3131,7 @@ class VentanaAjustes(_Panel):
         capa.addWidget(self._tut_panel)
         guia_var = BooleanVar(tutoriales.guia_activa())
         self._tut_interruptor = Interruptor('', var=guia_var, comando=lambda: tutoriales.poner_guia_activa(bool(guia_var.get())))
-        f_guia = _Fila(tr('Guía en cada versión nueva'),
-                       tr('Sale sola una vez, la primera vez que abres una versión nueva de CineCaptions. Apágala si ya conoces el '
-                          'programa: los videos siguen aquí.'),
+        f_guia = _Fila(tr('Guía en cada versión nueva'), '',               # (v6.14: sin la explicación: lo cuenta su dibujo)
                        self._tut_interruptor, icono='map-trifold')
         app = self.app
 
@@ -3387,7 +3140,7 @@ class VentanaAjustes(_Panel):
             fn = getattr(app, 'iniciar_recorrido', None)
             if callable(fn):
                 ui.despues(350, lambda: fn(manual=True), app)
-        f_ver = _Fila(tr('Ver la guía ahora'), tr('Recorre todas las páginas paso a paso, cada una con su video.'),
+        f_ver = _Fila(tr('Ver la guía ahora'), '',
                       Boton(tr('Empezar la guía'), empezar, tipo='neutro', alto=46, tam=15), 300, ultima=True, icono='compass')
         capa.addWidget(_grupo(f_guia, f_ver))
 
@@ -3413,7 +3166,7 @@ class VentanaAjustes(_Panel):
         c = QHBoxLayout(t)
         c.setContentsMargins(28, 26, 28, 26)
         c.setSpacing(24)
-        c.addWidget(_azulejo('chat-circle-dots', 56, 28, color='#25D366'), 0, Qt.AlignmentFlag.AlignTop)
+        c.addWidget(opciones_ui.MotionOpcion('ayuda', 84).vigila(t), 0, Qt.AlignmentFlag.AlignVCenter)      # v6.14: preguntas y te contestan
         col, cc = caja_v(espacio=6)
         cc.addWidget(Etiqueta(tr('¿Necesitas ayuda?'), 21, peso='extra', color='#FFFFFF'))
         cc.addWidget(TextoAjustable(tr('El informe se copia solo: pégalo en el chat.'), 14))
@@ -3426,8 +3179,8 @@ class VentanaAjustes(_Panel):
         wa.setStyleSheet('QPushButton { background-color: #25D366; color: #04220F; border: none; border-radius: 12px; padding: 0 18px; }'
                          'QPushButton:hover { background-color: #3EE07C; } QPushButton:pressed { background-color: #1EB858; }')
         cb.addWidget(wa)
-        web = Boton(tr('Visitar cinecaptions.shop'), lambda: registro_ui.abrir_web(registro.WEB_SOPORTE, self), tipo='neutro', alto=46,
-                    tam=14, icono=ui.icono_linea('ph.globe-bold', '#C9D6EC'), lado_icono=19)
+        web = opciones_ui.en_boton(Boton(tr('Visitar cinecaptions.shop'), lambda: registro_ui.abrir_web(registro.WEB_SOPORTE, self), tipo='neutro', alto=46,
+                                         tam=14), 'web', 24)
         cb.addWidget(web)
         botones.setFixedWidth(300)
         c.addWidget(botones, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -3439,7 +3192,7 @@ class VentanaAjustes(_Panel):
         guardar_prefs({'tema': b['tema'], 'acento': b['acento'], 'acento_personal': b['acento_personal'], 'tema_563': True,     # (v5.63: lo elegido manda)
                        'tamano_interfaz': b['tamano'], 'lateral_inicio': b['lateral'], 'motor_voz': b['motor_voz'], 'ia_texto': b.get('ia_texto', 'gemma4'),
                        'canal_beta': False, 'actualizaciones_auto': b.get('actualizaciones_auto', True), 'ventana_encima': b['ventana_encima'], 'avisos_sistema': b['avisos_sistema'], 'go_estilo': b['go_estilo']})
-        reiniciar = any(b.get(k) != self._inicial.get(k) for k in ('tema', 'acento', 'acento_personal', 'tamano'))
+        reiniciar = any(b.get(k) != self._inicial.get(k) for k in ('tema', 'acento', 'acento_personal', 'tamano')) or self._falta_reiniciar()
         if b.get('idioma_ui') != self._inicial.get('idioma_ui'):
             try:
                 import i18n
@@ -3450,6 +3203,8 @@ class VentanaAjustes(_Panel):
             except Exception:
                 pass
         try:
+            import go_vivo_ui
+            go_vivo_ui.montar(self.app)                                   # v6.14: el GO de la apariencia elegida, al momento
             self.app.fondo.poner_pagina(self.app._pagina_actual)          # la aurora del estilo elegido, ya
         except Exception:
             pass
@@ -3461,6 +3216,9 @@ class VentanaAjustes(_Panel):
             pass
         self._inicial = dict(b)
         self.aplicar_btn.setEnabled(False)
+        if vestido.PIEL is not None and not reiniciar:
+            import vida_ui
+            vida_ui.aviso(self, 'guardado')
         if reiniciar:
             self.estado.configure(text=tr('Se aplica al reiniciar CineCaptions.'), text_color=ui.AMBAR)
             self.reiniciar_btn.show()
@@ -3469,7 +3227,7 @@ class VentanaAjustes(_Panel):
         return reiniciar
 
     def _listo(self):
-        if self.aplicar_btn.isEnabled():
+        if self.aplicar_btn.isEnabled() or self._falta_reiniciar():
             if self.aplicar():
                 if messagebox.askyesno(tr('Reiniciar CineCaptions'),
                                        tr('Algunos cambios se ven al reiniciar. ¿Reiniciar ahora?'), parent=self.app):
@@ -3478,16 +3236,56 @@ class VentanaAjustes(_Panel):
         self.cerrar()
 
     def _reiniciar(self):
+        import momentos
+        momentos.comer(self.app, self._borrador['go_estilo'], self._reiniciar_ya)       # v6.14: la apariencia nueva se come a la de ahora
+
+    def _reiniciar_ya(self):
         try:
             self.app.reiniciar_programa()
         except Exception as e:
             messagebox.showerror(tr('Reiniciar'), str(e), parent=self.app)
 
+    def cerrar_ya(self):
+        """v6.14: sin animación propia (la tapa la transición de la apariencia)."""
+        if self._capa is not None and ui.vivo(self._capa):
+            self._capa.cerrar()
+
+    def _rematar(self):
+        """v6.14: cerrada del todo aunque otra transición le quite el sitio a la suya (cerrar y volver a abrir enseguida la dejaba detrás de la nueva, viva)."""
+        if not self._cerrada:
+            return
+        if self._capa is None:                                  # (no llegó a verse)
+            self.deleteLater()
+        else:
+            self.cerrar_ya()
+
     def abrir(self):
+        if self._pagina is not None:
+            import ajustes_escena
+            import momentos
+
+            self._cerrada = False
+
+            def poner():
+                if self._cerrada:                               # (se cerró a mitad de la transición: enseñarla ahora la dejaba viva para siempre, con el video de Tutoriales en marcha)
+                    return
+                self._capa = ajustes_escena.CapaPagina(self.app, self)
+                self.app._marcar_nav('ajustes')
+            momentos.viajar(self.app, 'ajustes', poner, tr('Ajustes'))
+            ui.despues(900, self._preparar_en_reposo, self)
+            return
         self._capa = CapaModal(self.app, self, cerrar_fuera=False)
         ui.despues(260, self._preparar_en_reposo, self)       # (v5.83: lo que falta, en ratos libres tras el fundido de entrada)
 
     def cerrar(self):
+        if self._pagina is not None:                             # (se vuelve a la página de antes)
+            import momentos
+            clave = 'nuevo' if self.app._pagina_actual == 'estilos' else self.app._pagina_actual
+            self._cerrada = True
+            if self._capa is not None and ui.vivo(self._capa):
+                momentos.viajar(self.app, clave, lambda: (self.cerrar_ya(), self.app._marcar_nav(clave)))
+            ui.despues(1800, self._rematar, self)
+            return
         if self._capa is not None and ui.vivo(self._capa):
             self._capa.cerrar()
 

@@ -30,7 +30,14 @@ from PySide6.QtGui import (QBrush, QColor, QFontMetricsF, QImage, QLinearGradien
                            QRadialGradient, QRegion, QTransform)
 from PySide6.QtWidgets import QFrame, QSizePolicy, QWidget
 
+import carteles
+import motions_opciones
+import opciones_ui
 import qt_kit as ui
+import vestido
+if vestido.AP is not None:
+    import piel_ui
+PIEL = vestido.PIEL                    # v6.14: quien dibuja el marco y las piezas de la apariencia (None con las tres de siempre)
 from i18n import tr
 
 CUADROS_S = (0.08, 0.2, 0.36, 0.6, 1.0)        # cuándo llega cada fotograma renderizado (vistas_reales.CUADROS)
@@ -151,6 +158,14 @@ class Carta:
         return self._marco
 
 
+def crear_carrusel():
+    """El slider de la página Estilo: con piel (las apariencias nuevas), el Escenario; con las tres de siempre, CarruselPacks."""
+    if PIEL is not None:
+        from estilos_escena import EscenarioEstilos
+        return EscenarioEstilos()
+    return CarruselPacks(alto=540, flexible=True)
+
+
 class CarruselPacks(QWidget):
     elegida = Signal(str)
     centrada = Signal(object)
@@ -202,6 +217,8 @@ class CarruselPacks(QWidget):
         self._cajas_previas = None               # dónde estaban las motas (para borrarlas)
         self._cielo = None                       # el cielo de detrás (proyecto_ui.TarjetaCielo): cada cuadro suyo nuevo, repintado entero
         self._cielo_visto = None
+        if vestido.AP is not None:
+            vestido.OPACOS.add(self)
         # v5.5.10: con `flexible` el alto pedido es solo el preferido: el mínimo baja para que la página quepa en pantallas pequeñas
         self.setMinimumHeight(int(min(alto, 300)) if flexible else int(alto))
         self._alto_pref = int(alto)
@@ -432,10 +449,36 @@ class CarruselPacks(QWidget):
         return cajas
 
     def _pos_motas(self, t, W, H):
+        if vestido.AP is not None:                       # (v6.14: detrás ya flotan las piezas de la apariencia)
+            return
         for sx, sy, vel, r in self._motas:
             y = H - ((sy * H + t * 9.0 * vel) % (H + 20.0)) + 10.0
             x = sx * W + math.sin(t * 0.35 * vel + sx * 9.0) * 14.0
             yield x, y, r
+
+    def zonas_ocupadas(self):
+        """v6.14: los rectángulos de todas sus tarjetas a la vista (el fondo de la apariencia no pone nada detrás)."""
+        if not self._cartas or not self.width():
+            return []
+        w, h, cx, cy = self._medidas()
+        out = []
+        for k in range(len(self._cartas)):
+            if abs(k - self._pos) < 2.6:
+                r, _e, o = self._transformar(k - self._pos, w, h, cx, cy)
+                if o > 0.02:
+                    out.append(r.adjusted(-10, -14, 10, 14).toAlignedRect().intersected(self.rect()))
+        return out
+
+    def region_opaca(self):
+        """v6.14: lo que tapan sus tres tarjetas del medio (para que el fondo de la apariencia no las repinte al mover sus piezas)."""
+        zona = QRegion()
+        if self._cartas and not self._en_movimiento():
+            w, h, cx, cy = self._medidas()
+            for k in range(max(0, int(round(self._pos)) - 1), min(len(self._cartas), int(round(self._pos)) + 2)):
+                r, _e, _o = self._transformar(k - self._pos, w, h, cx, cy)
+                m = 14 if abs(k - self._pos) < 0.5 else int(r.width() * 0.10)
+                zona += QRegion(r.adjusted(m, m, -m, -m).toAlignedRect())
+        return zona
 
     def _rect_centro(self):
         """El rectángulo de la tarjeta del centro (quieta), con 3 px de margen; None si no hay una justo al centro."""
@@ -488,6 +531,14 @@ class CarruselPacks(QWidget):
         despl = (self.PASO * min(ad, 1.0) + 0.50 * max(0.0, min(ad - 1.0, 1.0)) + 0.40 * max(0.0, ad - 2.0)) * w
         x = cx + math.copysign(despl, d)
         op = 1.0 - 0.30 * min(ad, 1.0) - 0.45 * max(0.0, min(ad - 1.0, 1.0)) - 0.25 * max(0.0, min(ad - 2.0, 1.0))
+        if vestido.AP is not None:                       # (v6.14: sobre un fondo vivo la transparencia ensuciaba las de los lados: opacas y solo se van al salir)
+            op = 1.0 - max(0.0, min(1.0, (ad - 2.05) / 0.75))
+            tope = cx - w * esc / 2.0 - 0.03 * w                 # (opaca, se vería cortada por el borde: la última de cada lado cabe entera)
+            if ad <= 2.05 or despl <= tope:
+                despl = min(despl, tope)
+            else:
+                despl = tope + (ad - 2.05) * 0.40 * w
+            x = cx + math.copysign(despl, d)
         wc, hc = w * esc, h * esc
         y = cy + 16.0 * min(ad, 1.6)
         return QRectF(x - wc / 2, y - hc / 2, wc, hc), esc, max(0.0, op)
@@ -546,6 +597,8 @@ class CarruselPacks(QWidget):
         p.end()
 
     def _dibujar_resplandor(self, p, w, cx, cy):
+        if vestido.AP is not None and (vestido.PLANO or vestido.AP.fondo_claro):
+            return
         # el resplandor detrás de la tarjeta del centro: el color medio de su foto, que va cambiando al deslizar (una elipse que se apaga antes de los bordes)
         radio_g = w * 1.7
         p.save()
@@ -628,7 +681,9 @@ class CarruselPacks(QWidget):
             t.translate(-rect.center().x(), -rect.center().y())
             p.setTransform(t, True)
         # sombra suave debajo (capas translúcidas; las lejanas no la llevan)
-        if ad < 1.4:
+        if PIEL is not None:                             # (v6.14: la sombra la trae el marco de la piel)
+            pass
+        elif ad < 1.4:
             for i in range(3):
                 s = QColor(0, 0, 0, int(34 * (1.0 - i / 3.0) * (1.0 - 0.5 * min(ad, 1.0))))
                 p.setPen(Qt.PenStyle.NoPen)
@@ -645,16 +700,21 @@ class CarruselPacks(QWidget):
             pm = self._pixmap_estatico(carta, w, h)
             p.drawPixmap(rect, pm, QRectF(pm.rect()))
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(4, 8, 16, int(120 * min(ad, 1.0))))              # apagadas
-            p.drawRoundedRect(rect, radio, radio)
+            p.setBrush(self._velo(ad))                                         # apagadas
+            p.drawPath(self._forma(rect, esc, radio))
         else:
             self._pintar_cuerpo(p, carta, rect, esc, d, True, w, h)
             if ad > 0.02:
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(4, 8, 16, int(120 * min(ad, 1.0))))
-                p.drawRoundedRect(rect, radio, radio)
+                p.setBrush(self._velo(ad))
+                p.drawPath(self._forma(rect, esc, radio))
         # borde: el de la que está en uso, resaltado
-        if carta.valor == self._elegido:
+        if PIEL is not None:                             # (v6.14: el marco de la piel, a la escala de la tarjeta)
+            i = self._cartas.index(carta)
+            im = piel_ui.marco_hecho(round(rect.width() / esc), round(rect.height() / esc), 1.0 if carta.valor == self._elegido else 0.0,
+                                     1.0 if self._hover == ('carta', i) else 0.0, i, round(self.devicePixelRatioF(), 2))
+            p.drawImage(rect, im)
+        elif carta.valor == self._elegido:
             for i, a in enumerate((34, 60, 120)):
                 col = QColor(ui.VERDE)
                 col.setAlpha(a)
@@ -671,11 +731,26 @@ class CarruselPacks(QWidget):
             self._dibujar_seleccion(p, rect, radio, sel)
         p.restore()
 
+    @staticmethod
+    def _forma(rect, esc, radio):
+        """La forma con que se recorta una tarjeta: el rectángulo redondeado de siempre, o la de la piel."""
+        if PIEL is None:
+            camino = QPainterPath()
+            camino.addRoundedRect(rect, radio, radio)
+            return camino
+        return QTransform(esc, 0, 0, esc, rect.x(), rect.y()).map(piel_ui.recorte(QRectF(0, 0, rect.width() / esc, rect.height() / esc)))
+
+    @staticmethod
+    def _velo(ad):
+        """Lo que apaga las tarjetas de los lados: el azul noche de siempre, o el panel de la apariencia (más cuanto más lejos)."""
+        if vestido.AP is None:
+            return QColor(4, 8, 16, int(120 * min(ad, 1.0)))
+        return vestido.col(vestido.AP.panel, int(60 * min(ad, 1.0) + 70 * max(0.0, min(1.0, ad - 1.0))))
+
     def _pintar_cuerpo(self, p, carta, rect, esc, d, centro, w, h):
         """La foto (con paralaje), el sombreado, los captions y los textos de una tarjeta dentro de `rect` (w×h = su tamaño sin escalar)."""
         radio = 26.0 * esc
-        camino = QPainterPath()
-        camino.addRoundedRect(rect, radio, radio)
+        camino = self._forma(rect, esc, radio)
         p.save()
         p.setClipPath(camino)
         # v5.4.5: con video, el video (captions de Resolve ya puestos) ocupa la tarjeta; sin él, la foto de siempre con los captions encima
@@ -813,57 +888,51 @@ class CarruselPacks(QWidget):
                 pill = QRectF(c0.x() - pill.width() * s / 2, c0.y() - pill.height() * s / 2, pill.width() * s, pill.height() * s)
                 p.setFont(ui.fuente(max(1.0, 11.5 * esc * s), peso='negrita'))
             p.setPen(Qt.PenStyle.NoPen)
-            col = QColor(ui.VERDE)
+            col = QColor(ui.VERDE) if PIEL is None else QColor(vestido.AP.bien)
             p.setBrush(col)
+            if PIEL is not None:
+                pill.translate(-6 * esc, 6 * esc)                              # (el marco es más ancho)
             p.drawRoundedRect(pill, 11 * esc, 11 * esc)
-            p.setPen(QColor('#06251A'))
+            p.setPen(QColor('#06251A' if vestido.AP is None else ui.texto_sobre(vestido.AP.bien)))
             p.drawText(pill, int(Qt.AlignmentFlag.AlignCenter), texto)
 
     def _dibujar_anadir(self, p, carta, rect, esc, camino, ad):
         fondo = QLinearGradient(rect.topLeft(), rect.bottomRight())
-        fondo.setColorAt(0.0, QColor('#101B31'))
-        fondo.setColorAt(1.0, QColor('#0A1120'))
-        p.fillPath(camino, QBrush(fondo))
-        pen = QPen(QColor(ui.ACCENT_CLARO if self._hover == ('carta', self._cartas.index(carta)) else '#34507F'), 1.8 * esc)
+        fondo.setColorAt(0.0, ui.vestir('#101B31'))
+        fondo.setColorAt(1.0, ui.vestir('#0A1120' if not vestido.PLANO else '#101B31'))
+        if PIEL is not None:                                      # (v6.14: es una tarjeta de la piel)
+            piel_ui.superficie(p, rect, None, n=1, encima=self._hover == ('carta', self._cartas.index(carta)), s=5)
+        else:
+            p.fillPath(camino, QBrush(fondo))
+        pen = QPen(QColor(ui.ACCENT_CLARO if self._hover == ('carta', self._cartas.index(carta)) else ui.vestir('#34507F')), 1.8 * esc)
         pen.setStyle(Qt.PenStyle.CustomDashLine)
         pen.setDashPattern([5, 4])
         p.setPen(pen)
         p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 26 * esc, 26 * esc)
+        if PIEL is None:
+            p.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 26 * esc, 26 * esc)
         c = rect.center()
-        r = 30 * esc
-        p.setPen(Qt.PenStyle.NoPen)
-        col = QColor(ui.VERDE)
-        col.setAlpha(34)
-        p.setBrush(col)
-        p.drawEllipse(QPointF(c.x(), c.y() - 26 * esc), r, r)
         # v5.62 (el usuario: «cámbialo por Crea tu estilo»): la carta del final abre «Crea tu estilo» (antes, «Añadir plantilla (.drb)»; la
-        # importación se quitó), con la chispa del botón «Crea tu estilo» de arriba
-        pm = self._chispa()
-        if pm is not None:
-            lado = 30 * esc
-            p.drawPixmap(QRectF(c.x() - lado / 2, c.y() - 26 * esc - lado / 2, lado, lado), pm, QRectF(pm.rect()))
-        p.setPen(QColor(255, 255, 255, 235))
+        # importación se quitó). v6.14: con su dibujo, una letra a la que se le tira de los puntos (motions_opciones), en vez de la chispa y la frase
+        lado = 230 * esc
+        lat = self._latido('crea_estilo', carteles)
+        lat.senalar(self._hover == ('carta', self._cartas.index(carta)) or self.carta_central() is carta)      # (en el centro, o señalada)
+        carteles.cartel(p, 'crea_estilo', QRectF(c.x() - lado / 2, c.y() - 74 * esc - lado / 2, lado, lado), lat.t)
+        p.setPen(QColor(255, 255, 255, 235) if PIEL is None else QColor(PIEL.texto))
         # v5.5.10: el título se achica hasta caber en la tarjeta (en pantallas pequeñas se salía por los lados)
-        titulo, tam = tr('Crea tu estilo'), 16 * esc
+        titulo, tam = tr('Crea tu estilo'), 22 * esc
         p.setFont(ui.fuente(tam, peso='negrita'))
         while tam > 8 and p.fontMetrics().horizontalAdvance(titulo) > rect.width() - 28:
             tam -= 0.5
             p.setFont(ui.fuente(tam, peso='negrita'))
-        p.drawText(QRectF(rect.left() + 14, c.y() + 18 * esc, rect.width() - 28, 26 * esc), int(Qt.AlignmentFlag.AlignCenter), titulo)
-        p.setPen(QColor(ui.TEXT_MUTED))
-        p.setFont(ui.fuente(min(12 * esc, tam * 0.78)))
-        p.drawText(QRectF(rect.left() + 22, c.y() + 48 * esc, rect.width() - 44, 70 * esc),
-                   int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop) | int(Qt.TextFlag.TextWordWrap),
-                   tr('Mezcla los estilos con tu letra y tus colores'))
+        p.drawText(QRectF(rect.left() + 14, c.y() + 84 * esc, rect.width() - 28, 30 * esc), int(Qt.AlignmentFlag.AlignCenter), titulo)
 
-    def _chispa(self):
-        """La chispa de la carta «Crea tu estilo», rasterizada una vez (64 px × dpr; se pinta escalada con la carta)."""
-        dpr = self.devicePixelRatioF()
-        if getattr(self, '_chispa_pm', None) is None or self._chispa_pm[0] != (round(dpr, 2), ui.VERDE):
-            ic = ui.icono_linea('ph.sparkle', ui.VERDE)
-            self._chispa_pm = ((round(dpr, 2), ui.VERDE), ic.pixmap(QSize(64, 64), dpr) if ic is not None else None)
-        return self._chispa_pm[1]
+    def _latido(self, clave, libro=motions_opciones):
+        """El movimiento de cada dibujo pintado en el slider (la carta «Crea tu estilo» y la píldora de la del centro)."""
+        d = self.__dict__.setdefault('_latidos', {})
+        if clave not in d:
+            d[clave] = opciones_ui.Latido(clave, self.update, lambda: opciones_ui._a_la_vista(self), libro)
+        return d[clave]
 
     # -- elegir (la animación) y la píldora ------------------------------------------------------------------------------
     def _progreso_sel(self, carta):
@@ -929,9 +998,10 @@ class CarruselPacks(QWidget):
         pad = 14.0 * esc
         f = ui.fuente(12.0 * esc, peso='negrita')
         fm = QFontMetricsF(f)
-        textos = ('✦ ' + tr('Con PRO'), tr('Solo captions'))
-        anchos = [fm.horizontalAdvance(t) + 26.0 * esc for t in textos]
-        alto = 32.0 * esc
+        textos = (tr('Con PRO'), tr('Solo captions'))
+        dib = 25.0 * esc                                                        # (v6.14: delante, su dibujo: tu video, solo o con todo lo que pone la PRO)
+        anchos = [fm.horizontalAdvance(t) + 26.0 * esc + dib for t in textos]
+        alto = 36.0 * esc
         total = anchos[0] + anchos[1] + 6.0 * esc
         x0, y0 = max(rect.left() + pad * 0.5, rect.center().x() - total / 2.0), y_pie - alto          # v5.5.10: centrada al pie
         toda = QRectF(x0, y0, total, alto)
@@ -942,21 +1012,35 @@ class CarruselPacks(QWidget):
         p.save()
         p.setPen(QPen(QColor(255, 255, 255, 46), 1.0))
         p.setBrush(QColor(8, 12, 22, 175))
-        p.drawRoundedRect(toda, alto / 2, alto / 2)
+        if PIEL is None:
+            p.drawRoundedRect(toda, alto / 2, alto / 2)
+        else:
+            fuera = PIEL.riel(p, toda, piel_ui.Estado(t=piel_ui.ahora(), nivel=2)) or piel_ui.Tinta(PIEL.texto2)
         sel = QRectF(r_sin.left() + (r_pro.left() - r_sin.left()) * k, r_pro.top(), r_sin.width() + (r_pro.width() - r_sin.width()) * k, r_pro.height())
         oro, azul = QColor('#E7C27D'), QColor(ui.ACCENT)
         mezcla = QColor(int(azul.red() + (oro.red() - azul.red()) * k), int(azul.green() + (oro.green() - azul.green()) * k),
                        int(azul.blue() + (oro.blue() - azul.blue()) * k))
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(mezcla)
-        p.drawRoundedRect(sel, sel.height() / 2, sel.height() / 2)
+        if PIEL is None:
+            p.drawRoundedRect(sel, sel.height() / 2, sel.height() / 2)
+        else:
+            dentro = PIEL.isla_activa(p, sel, piel_ui.Estado(elegido=1.0, t=piel_ui.ahora(), nivel=2)) or fuera
         p.setFont(f)
         for r, texto, activo, clave in ((r_pro, textos[0], k > 0.5, 'pro'), (r_sin, textos[1], k <= 0.5, 'sin')):
+            encima = self._hover == ('pildora', clave)
             if activo:
-                p.setPen(QColor('#1C1406') if clave == 'pro' else QColor('#FFFFFF'))
+                tinta = QColor('#1C1406') if clave == 'pro' else QColor('#FFFFFF' if vestido.AP is None else vestido.AP.sobre_acento)
             else:
-                p.setPen(QColor(255, 255, 255, 235 if self._hover == ('pildora', clave) else 160))
-            p.drawText(r, int(Qt.AlignmentFlag.AlignCenter), texto)
+                tinta = QColor(255, 255, 255, 235 if encima else 160)
+            if PIEL is not None:
+                tinta = QColor((dentro if activo else fuera).color)
+            lat = self._latido('pro' if clave == 'pro' else 'solo_captions')
+            lat.senalar(encima)
+            opciones_ui.pintar_latido(p, lat, QRectF(r.left() + 9.0 * esc, r.center().y() - dib / 2, dib, dib),
+                                      motions_opciones.de_un_color(tinta.name(), mezcla.name()) if activo else None, 1.0 if activo or encima else 0.7)
+            p.setPen(tinta)
+            p.drawText(r.adjusted(dib + 4.0 * esc, 0, 0, 0), int(Qt.AlignmentFlag.AlignCenter), texto)
         p.restore()
 
     def _dibujar_motas(self, p):

@@ -100,8 +100,22 @@ def es_claro(c):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6
 
 
+def _vestido():
+    """v6.14: la apariencia de Ajustes si viste el programa entero (las diez de go_vivo), o None con las tres de siempre."""
+    try:
+        import apariencias
+        a = apariencias.actual()
+        return None if a.clasica else a
+    except Exception:
+        return None
+
+
 def texto_sobre(c):
     """El color del texto sobre un relleno `c`: casi negro si es claro, blanco si no."""
+    a = _vestido()
+    if a is not None and _es_hex(c):                   # (con una apariencia que viste: el que de verdad se lee, medido)
+        import vestido
+        return vestido.encima_de(c)
     return '#0B0B0B' if es_claro(c) else '#FFFFFF'
 
 
@@ -119,8 +133,94 @@ def _hex(h, l, s):
     return '#{:02X}{:02X}{:02X}'.format(round(r * 255), round(g * 255), round(b * 255))
 
 
+def _traductor_vestido(a):
+    """v6.14 (el usuario: «rediseña toda la interfaz con la apariencia que escoja el usuario»): el traductor de una apariencia que viste. Los colores salen de su
+    Piel (pieles/), cuyo panel puede ser OSCURO o CLARO (papel, blanco):
+      * superficies, bordes, letras y grises azulados forman UNA rampa: la tarjeta de siempre cae en `piel.panel`, el texto apagado en `piel.texto2` y el blanco
+        en `piel.texto` (en un panel claro, el blanco de siempre es la tinta: quien quiera blanco de verdad —encima de una foto— usa QColorReal);
+      * azules de acento: a `acento`; los verdes de «en uso», «conectado», «hecho»: a `bien`, oscurecidos o aclarados hasta leerse sobre el panel;
+      * los casi negros que iban ENCIMA del verde: al que se lee encima de `bien`;
+      * violetas apagados (fondos de placas): a las superficies. Rojo, ámbar y los colores de los roles, como están."""
+    import apariencias as ap
+    import vestido
+    piel = vestido.PIEL
+    panel, panel2, texto, texto2 = (vestido.ya(c) for c in (piel.panel, piel.panel2, piel.texto, piel.texto2))
+    clara = vestido.CLARA
+    ha, la, sa = _hls(a.acento)
+    bien = ap.legible(a.bien or a.acento, [panel, panel2], 4.5)
+    hv, lv, sv = _hls(bien)
+    lb, sb = _hls(BASE_ACENTO)[1:]
+    LC, LT2 = _hls('#0D1627')[1], _hls('#8D9BB5')[1]    # (la luz de la tarjeta y la del texto apagado de siempre)
+    acento2 = ap.legible(a.acento2, [panel, panel2], 3.2)
+    fijos = {'#4589FF': vestido.ACENTO_LETRA, '#0F62FE': a.acento.upper(), '#00C8FF': acento2, '#38BDF8': acento2, '#22D3EE': acento2, '#FFFFFF': texto}
+    fijos.update({v: bien for v in VERDES_UI})
+    fijos.update({v: vestido.ya(piel.sobre(bien)) for v in ('#03140D', '#052016', '#06251A', '#04110F', '#05150E', '#062016', '#062117', '#04220F', '#06201A')})
+    # el ámbar, el rojo y los colores de los roles, hasta leerse sobre el panel (los que ya se leen, como están)
+    fijos.update({v: ap.legible(v, [panel, panel2], 5.0) for v in ('#F5B84B', '#FFB86B', '#FF6B6B', '#FFC93C', '#FFD166', '#FF8A80', '#FB7185')})
+    salidas = {v.upper() for v in fijos.values()} | {panel, panel2, texto, texto2}
+
+    def _rampa(l):
+        """La luz de siempre (0 negro · LC tarjeta · LT2 texto apagado · 1 blanco) en la rampa del panel al texto."""
+        if l <= LC:
+            return ap.mezcla(panel, '#000000' if not clara else texto, (LC - l) / LC * (0.34 if not clara else 0.09))
+        if l < LT2:
+            u = (l - LC) / (LT2 - LC)
+            c = ap.mezcla(panel, texto2, u ** (1.12 if not clara else 1.35))
+        else:
+            c = ap.mezcla(texto2, texto, (l - LT2) / (1.0 - LT2))
+        return ap.legible(c, [panel, panel2], 5.0) if l >= 0.47 else c             # (de ahí para arriba son letras: que se lean)
+
+    def _calcular(cu):
+        h, l, s = _hls(cu)
+        tono = h * 360
+        croma = (1 - abs(2 * l - 1)) * s
+        if l < 0.004:
+            return cu
+        if croma < 0.03:                               # grises neutros: los oscuros (fondos), al panel; los claros (letras), a la tinta si el panel es claro
+            return _rampa(l) if l < 0.30 or clara else cu
+        if 190 <= tono <= 250 or (clara and l > 0.86 and croma < 0.16):
+            if croma >= 0.30 and l > 0.24 and l < 0.86:
+                nl = l * la / lb if l <= lb else la + (l - lb) * (1 - la) / (1 - lb)
+                return _hex(ha, nl, min(1.0, s * sa / sb))
+            return _rampa(l)
+        if 250 < tono < 290 and l < 0.42:              # violetas de placa
+            return _rampa(l)
+        if 135 <= tono < 190 and l < 0.30:             # verdes oscuros de placa («hecho», «en uso»)
+            return ap.mezcla(panel, bien, 0.16 + 0.5 * l)
+        if 145 <= tono <= 172 and s >= 0.35:           # los demás verdes de la casa (cada página tenía el suyo)
+            return bien if clara else _hex(hv, max(0.35, min(0.94, lv + (l - 0.52) * 0.6)), sv)
+        if clara and l < 0.24 and (tono < 60 or tono > 290):       # placas rojas y ámbar oscuras: el mismo color, muy lavado
+            return ap.mezcla(panel, _hex(h, 0.55, max(0.6, s)), 0.20)
+        if clara and l > 0.60 and croma > 0.1:         # letras de color claras (rosas, ámbares pálidos): su tono, hasta que se lea
+            return ap.legible(_hex(h, 0.45, min(1.0, s)), [panel, panel2], 4.6)
+        return cu
+
+    @lru_cache(maxsize=None)
+    def traducir(c):
+        cu = c.upper()
+        if not _es_hex(cu):
+            return c
+        if cu in fijos:
+            return fijos[cu]
+        if (cu in EXCLUIDOS and not clara) or cu in salidas:
+            return c
+        if cu in EXCLUIDOS:
+            return ap.legible(cu, [panel, panel2], 3.2)
+        nuevo = _calcular(cu).upper()
+        if nuevo != cu:
+            salidas.add(nuevo)
+            return nuevo
+        return c
+
+    return traducir
+
+
 def traductor(ajustes=None):
     """Una funcion '#RRGGBB' -> '#RRGGBB', o None si el tema es el de fabrica."""
+    if ajustes is None:
+        vest = _vestido()
+        if vest is not None:
+            return _traductor_vestido(vest)
     a = ajustes or leer()
     acento = color_acento(a).upper()
     if a['tema'] == 'noche' and acento == BASE_ACENTO:

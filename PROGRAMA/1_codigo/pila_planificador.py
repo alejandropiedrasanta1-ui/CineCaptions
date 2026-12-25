@@ -31,6 +31,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import guion_planificador as G
+import letra_al_video as LV
+import linea_planificador as LP
 import tipo_planificador as TP
 import viral_captions as VC
 import viral_planificador as VP
@@ -48,7 +50,8 @@ PEQ_ANCHO, PEQ_MIN, PEQ_MAX = 0.38, 0.28, 0.76
 PEQ_ANCHO_ENF, PEQ_MAX_ENF = 0.62, 0.90
 SANGRIA, DER_ARRIBA, DER_ABAJO = 0.70, -0.87, -0.10      # × em de la grande
 AIRE_G = 0.08                        # aire de más entre las palabras de la grande (em; medido 0,24-0,31 de hueco)
-HOLGURA = 0.025                      # lo mínimo entre la tinta de una pequeña y la de la grande (× em de la grande)
+MIN_PEQ = 66.0 / 1080.0              # v6.14: ninguna pequeña por debajo de esto (× ancho; mayúsculas del 2,5 % del alto): una línea larga salía a 28 px y no se leía
+HOLGURA = 0.055                      # (v6.14: era 0,025: se montaban a la vista) lo mínimo entre la tinta de una pequeña y la de la grande (× em de la grande)
 BASE_Y = {'v': 0.575, 'h': 0.72}     # la línea de base de la grande (fracción del alto; la referencia: 0,571-0,580)
 MAX_PALABRAS, MAX_SEGUNDOS = 7, 3.0
 POS_ULTIMA, POS_PRIMERA = 0.70, 0.60     # cuánto pesa la clave si es la última o la primera del bloque (la referencia la deja en medio: 0 de 7 primeras)
@@ -179,11 +182,35 @@ def _texto(pal, k):
     return str(pal[k]['texto']).strip().strip(',.;:!?¿¡…"«»')
 
 
+def _partir_largos(pal, trozos, forzados, ancho_tl, alto_tl):
+    """v6.14: un bloque con tanto delante de la clave («es generar más puentes de / Información») que ni a lo ancho de la zona cabe con la letra mínima se parte en dos,
+    por donde suene natural, si la voz da tiempo a leer los dos."""
+    base_w = VC.ancho_de_diseno(ancho_tl, alto_tl)
+    x0, x1 = ZS.limites_x(ancho_tl, alto_tl, defecto=(0.04, 0.96))
+    cabe, out = (x1 - x0 - 2 * ZS.AIRE_TINTA) * ancho_tl, []
+    for t in trozos:
+        gr = _grande(pal, t, forzados, not out)
+        delante = [_texto(pal, k) for k in t[:t.index(gr[0])]]
+        if len(t) >= 4 and _ancho_linea(delante, PEQ, MIN_PEQ * base_w, ESP_P) > cabe:
+            cortes = [j for j in range(2, len(t) - 1) if pal[t[j]]['t'] - pal[t[0]]['t'] >= MINIMO and pal[t[-1]]['fin'] - pal[t[j]]['t'] >= 0.45]
+            if cortes:
+                j = min(cortes, key=lambda j: TP._coste_corte(pal, t[j - 1], t[j]) + 0.4 * abs(j - len(t) / 2.0))
+                out += [t[:j], t[j:]]
+                continue
+        out.append(t)
+    return out
+
+
+def _al_menos(em, textos, base_w, tope):
+    """v6.14: esa letra, o la mínima que se lee si cabe a lo ancho de la zona."""
+    return max(em, min(MIN_PEQ * base_w, tope / max(1e-6, _ancho_linea(textos, PEQ, 1.0, ESP_P))))
+
+
 # ------------------------------------------------------------------------------------------------------------------ maqueta
 def maquetar(pal, trozo, gr, ancho_tl, alto_tl):
     """La pila de un bloque: [(fila, k, texto, par, em, esp, x (izquierda), base, lima)] en px del cuadro."""
     horizontal = ancho_tl > alto_tl
-    base_w = min(float(ancho_tl), alto_tl * 9.0 / 16.0)
+    base_w = VC.ancho_de_diseno(ancho_tl, alto_tl)                     # v6.13
     zx0, zx1 = ZS.limites_x(ancho_tl, alto_tl, defecto=(0.04, 0.96))
     if not horizontal:                                                  # el brillo lima y la sombra sobresalen ~20 px de la letra: la TINTA dentro de la zona
         zx0, zx1 = zx0 + ZS.AIRE_TINTA, zx1 - ZS.AIRE_TINTA
@@ -214,16 +241,18 @@ def maquetar(pal, trozo, gr, ancho_tl, alto_tl):
     if a_izq or a_der:                                                  # arriba: una sola letra para toda la línea
         textos = [_texto(pal, k) for k in a_izq + a_der]
         em_a = _letra_peq(' '.join(textos), em_g, wg, wg)
+        em_a = _al_menos(em_a, textos, base_w, (zx1 - zx0) * ancho_tl - (0.5 * em_g if a_izq and a_der else 0.0))
         w_i = _ancho_linea([_texto(pal, k) for k in a_izq], PEQ, em_a, ESP_P)
         w_d = _ancho_linea([_texto(pal, k) for k in a_der], PEQ, em_a, ESP_P)
         esp_a = avance(' ', PEQ, em_a, 1.0)
         fila_a, x = [], max(xg, min(xg + SANGRIA * em_g, xg + wg - w_i))
+        x = max(zx0 * ancho_tl, min(x, zx1 * ancho_tl - w_i - ((w_d + 0.5 * em_g) if a_der else 0.0)))      # (v6.14: puede ser más larga que la grande)
         for k in a_izq:
             t = _texto(pal, k)
             fila_a.append(('arriba', k, t, PEQ, em_a, ESP_P, x, b0, False))
             x += avance(t, PEQ, em_a, ESP_P) + esp_a
         if a_der:
-            x_fin = min(xg + wg, max(xg + wg + DER_ARRIBA * em_g, (x - esp_a) + 0.5 * em_g + w_d))
+            x_fin = min(max(xg + wg, zx1 * ancho_tl if x + w_d > xg + wg else 0.0), max(xg + wg + DER_ARRIBA * em_g, (x - esp_a) + 0.5 * em_g + w_d))
             x = x_fin - w_d
             for k in a_der:
                 t = _texto(pal, k)
@@ -232,13 +261,13 @@ def maquetar(pal, trozo, gr, ancho_tl, alto_tl):
         hay, _arr, aba = _perfil([(t, par, em, esp, xx, b) for _f, _k, t, par, em, esp, xx, b, _l in fila_a], caja, red)
         c = hay & hay_g
         base_a = float((arr_g[c] - (aba[c] - b0) - holgura).min()) if c.any() else base_g - cap_g
-        base_a = max(base_g - 1.30 * cap_g, min(base_a, base_g - cap_g + 0.28 * cap_g))   # (ni más honda que la referencia ni flotando)
+        base_a = max(base_g - 1.10 * cap_g - 0.40 * em_a, min(base_a, base_g - cap_g + 0.28 * cap_g))   # (ni más honda que la referencia ni flotando)
         filas += [(f, k, t, par, em, esp, xx, base_a, l) for f, k, t, par, em, esp, xx, _b, l in fila_a]
     if debajo:
         textos = [_texto(pal, k) for k in debajo]
         lima = len(debajo) <= 2 and _remata(pal[debajo[-1]])
         tope = (zx1 - zx0) * ancho_tl - 4
-        em_b = _letra_peq(' '.join(textos), em_g, wg, tope, enfasis=lima)
+        em_b = _al_menos(_letra_peq(' '.join(textos), em_g, wg, tope, enfasis=lima), textos, base_w, tope)
         w_b = _ancho_linea(textos, PEQ, em_b, ESP_P)
         x = max(zx0 * ancho_tl + 2, min(zx1 * ancho_tl - 2, xg + wg + DER_ABAJO * em_g) - w_b)
         esp_b = avance(' ', PEQ, em_b, 1.0)
@@ -250,7 +279,7 @@ def maquetar(pal, trozo, gr, ancho_tl, alto_tl):
         hay, arr, _aba = _perfil([(t, par, em, esp, xx, b) for _f, _k, t, par, em, esp, xx, b, _l in fila_b], caja, red)
         c = hay & hay_g
         base_b = float((aba_g[c] - (arr[c] - b0) + holgura).max()) if c.any() else base_g + 0.70 * em_b
-        base_b = min(base_g + 1.10 * em_b, max(base_b, base_g + 0.30 * em_b))
+        base_b = min(base_g + 1.25 * em_b, max(base_b, base_g + 0.30 * em_b))
         filas += [(f, k, t, par, em, esp, xx, base_b, l) for f, k, t, par, em, esp, xx, _b, l in fila_b]
     return filas
 
@@ -275,13 +304,15 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
     for frase in _frases(pal):
         trozos += _trozos(pal, frase)
     trozos = TP.juntar_rapidos(pal, _sin_colgantes(pal, trozos), tope=MAX_PALABRAS, minimo=MINIMO)     # v6.10: sin retraso con habla rápida
+    trozos = _partir_largos(pal, trozos, forzados, ancho_tl, alto_tl)
     fin_total = float(fin_video) if fin_video else pal[-1]['fin'] + 1.5
     t0s = [max(0.0, pal[t[0]]['t'] - ADELANTO) for t in trozos]
     cues, plan = [], []
     for n, trozo in enumerate(trozos):
         t0 = t0s[n] if not cues else max(t0s[n], cues[-1]['end'])
         sig = t0s[n + 1] if n + 1 < len(trozos) else fin_total
-        t1 = min(max(pal[trozo[-1]]['fin'] + COLA, t0 + MINIMO), max(sig, t0 + MINIMO))
+        dura = LP.minimo_a_tiempo(t0, sig, MINIMO)             # v6.13: el retraso no se acumula con habla rápida
+        t1 = min(max(pal[trozo[-1]]['fin'] + COLA, t0 + dura), max(sig, t0 + dura))
         t1 = min(t1, fin_total) if fin_total > t0 + 0.2 else t1
         gr = _grande(pal, trozo, forzados, n == 0)
         filas = maquetar(pal, trozo, gr, ancho_tl, alto_tl)
@@ -292,6 +323,7 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
                          'x': round((x + avance(t, par, em, esp) / 2.0) / ancho_tl, 5), 'y': round((base - centro(par) * em) / alto_tl, 5),
                          'texto': t, 'size': round(em / (K_PX * ancho_tl / 1080.0), 4), 'sin_cola': True,
                          **({'principal': True} if fila == 'grande' else {})})
+            runs[-1]['fusion'] = LV.fusion('Tema4', runs[-1], ancho_tl)
         for fila, rol in (('arriba', 'context'), ('grande', 'main'), ('abajo', 'complement')):
             sel = [f for f in filas if f[0] == fila]
             if sel:

@@ -49,6 +49,9 @@ def _cara(video, t):
     """(x, y) de la cabeza de la persona más grande en t, en fracciones de la fuente; None si no hay nadie."""
     try:
         import edicion_pro_persona as PE
+        c = _caja_cara(video, t)                             # v6.14: la cara basta (0,1 s); recortar a la persona cargaba otro modelo (hasta 35 s)
+        if c:
+            return (c[0] + c[2]) / 2.0, (c[1] + c[3]) / 2.0
         if not PE.disponible():
             return None
         r = PE.personas(video, t) or {}
@@ -59,6 +62,31 @@ def _cara(video, t):
         return float(x), float(y)
     except Exception:
         return None
+
+
+def _caja_cara(video, t):
+    """(x0, y0, x1, y1) de la cara más grande en t, en fracciones; None si no hay."""
+    try:
+        import edicion_pro_persona as PE
+        img = PE.fotograma(video, t)
+        cs = [c for c in (PE.caras(img) or [])] if img is not None else []
+        return tuple(float(v) for v in max(cs, key=lambda c: (c[2] - c[0]) * (c[3] - c[1]))[:4]) if cs else None
+    except Exception:
+        return None
+
+
+# v6.14: los acercamientos, por turnos (cada palabra grande estrena el suyo): con alguien de CUERPO ENTERO la cámara se quedaba lejos los 25 segundos
+CERCA = (1.16, 1.0, 1.34, 1.34, 1.0, 1.2, 1.38, 1.0)          # cuerpo entero (la cara mide menos del 15 % del alto): hasta de cintura para arriba
+MEDIO = (1.15, 1.0, 1.12, 1.0)                                # plano medio o primer plano: los de siempre
+
+
+def _marco(caja, zoom, fijo):
+    """El punto que no se mueve al acercarse a `zoom`: el eje de la cara y, a lo alto, lo más abajo que deja la cara por debajo de la barra de búsqueda
+    (así las manos no bajan hasta los captions). `fijo` = el de siempre (la cabeza)."""
+    if not caja or zoom <= 1.001:
+        return fijo
+    arriba = caja[1] - 0.45 * (caja[3] - caja[1])              # (la coronilla: YuNet corta por la frente)
+    return (caja[0] + caja[2]) / 2.0, max(fijo[1], min(0.62, (arriba * zoom - 0.125) / (zoom - 1.0)))
 
 
 def plan_placa(video, duracion, captions=None, motions=None, cortes=None):
@@ -83,18 +111,33 @@ def plan_placa(video, duracion, captions=None, motions=None, cortes=None):
     for c in cortes:
         camara.append([c, 1.0, cara(c + 0.3), 'corte'])
     libres = [(m['ini'], m['fin']) for m in (motions or []) if m.get('abajo') or m.get('split') or m['fn'] in ('orbita', 'barrido')]
+    arriba = [(m['ini'], m['fin']) for m in (motions or []) if m['fn'] in ('notificacion', 'etiqueta', 'lineaIcono')]     # (de cerca, la cabeza subía debajo de ellas)
+    lejos = [c for c in (_caja_cara(video, min(dur - 0.1, p + 0.6)) for p in planos[:4]) if c]
+    entero = bool(lejos) and sum(c[3] - c[1] for c in lejos) / len(lejos) < 0.15
+    niveles, turno, nivel, antes, remate = CERCA if entero else MEDIO, 0, 1.0, 0.0, any(m.get('cierre') for m in (motions or []))
     for k, e in enumerate(captions or []):
-        if k % 2:
-            continue
         big = next((it for it in e['a'].get('items') or [] if it['k'] == 'big'), None)
         if not big:
             continue
         t = float(big['t'] if not isinstance(big['t'], list) else big['t'][0]) - 0.06
         fin = float(e['a'].get('tout', t + 1.5))
+        if any(antes < c <= t for c in cortes):                      # (un corte ya devolvió la cámara al plano entero)
+            nivel = 1.0
+        antes = t
         if any(a - 0.3 < fin and t < b + 0.3 for a, b in libres) or any(t - 0.2 < c < fin + 0.2 for c in cortes):
+            if nivel > 1.0 and not any(t - 0.2 < c < fin + 0.2 for c in cortes):      # (bajo la órbita o una tarjeta, el plano entero)
+                camara.append([round(max(camara[-1][0] + 0.3, float(e.get('t0', t))), 3), 1.0, camara[-1][2], 'muelle'])
+                nivel = 1.0
             continue
-        camara.append([round(t, 3), 1.15 if k == 0 else 1.12, cara(t), 'muelle'])
-        camara.append([round(fin + 0.1, 3), 1.0, cara(t), 'muelle'])
+        nuevo = (niveles[2] if entero else 1.15) if remate and k == len(captions) - 1 else niveles[turno % len(niveles)]
+        turno += 1
+        if any(t < b and a < fin + 0.6 for a, b in arriba):
+            nuevo = 1.0
+        if abs(nuevo - nivel) < 0.01:                                # (se queda donde estaba: dos frases seguidas de cerca)
+            continue
+        caja = _caja_cara(video, t) if entero and nuevo > 1.0 else None
+        camara.append([round(t, 3), nuevo, _marco(caja, nuevo, cara(t)) if nuevo > 1.0 else camara[-1][2], 'muelle'])
+        nivel = nuevo
     camara.sort(key=lambda x: x[0])
     desenfoques = []
     for m in motions or []:
@@ -343,10 +386,14 @@ def renderizar(video, plan, salida, ancho=1080, alto=1920, fps=None, progreso=No
             import intros_gancho as IG
             fin_zi = float(IG.ZOOMS[zi]['d']) if zi in IG.ZOOMS else 0.0
 
+        import edicion_pro_fuera as FUERA
+        import render_sin_resolve as RSR
+        derecho = RSR.LectorRGB(vs)                                      # v6.14: ya derecho; un video HDR (HLG de iPhone, PQ), en color normal
+
         def pintar(img, t):
-            out = P.placa(P.grade(RV.derecho_img(img, rot)), t, fps)
-            if zi and t < fin_zi:
-                out = Image.fromarray((np.clip(IG.zoom_np(np.asarray(out, dtype=np.float32) / 255.0, zi, t), 0, 1) * 255 + 0.5).astype(np.uint8))
+            out = P.placa(P.grade(img), t, fps)
+            if zi and t < fin_zi:                                        # (en 8 bits: en coma flotante, 1,7 GB por fotograma en 4K)
+                out = Image.fromarray(np.ascontiguousarray(FUERA._zoom_gancho(np.asarray(out.convert('RGB')), zi, t)))
             return av.VideoFrame.from_image(out)
 
         def escribir(vf):
@@ -359,7 +406,7 @@ def renderizar(video, plan, salida, ancho=1080, alto=1920, fps=None, progreso=No
                 t = n / fps
                 if t >= dur:
                     break
-                cola.append(pool.submit(pintar, fr.to_image(), t))
+                cola.append(pool.submit(pintar, Image.fromarray(derecho(fr)), t))
                 n += 1
                 while len(cola) >= 2 * hilos:
                     escribir(cola.popleft().result())
@@ -447,7 +494,7 @@ def para_pro(video, plan, carpeta, ancho, alto, fps, progreso=None):
                 pp['intro_zoom'] = z
     except Exception:
         pass
-    h = hashlib.sha1(json.dumps([str(video), ancho, alto, round(float(fps), 3), pp], sort_keys=True, default=str).encode('utf-8')).hexdigest()[:12]
+    h = hashlib.sha1(json.dumps([str(video), ancho, alto, round(float(fps), 3), pp, 2], sort_keys=True, default=str).encode('utf-8')).hexdigest()[:12]     # (2: v6.14, color HDR)
     sal = Path(carpeta) / f'placa_neon_{h}.mp4'
     if sal.exists() and sal.stat().st_size > 100000:
         return sal

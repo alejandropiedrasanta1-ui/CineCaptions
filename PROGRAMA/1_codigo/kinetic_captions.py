@@ -80,10 +80,10 @@ def _fuente(par, px):
         cache = getattr(_FUENTES_HILO, 'f', None)
         if cache is None:
             cache = _FUENTES_HILO.f = {}
-    clave = (par, int(round(px)))
+    import fuentes_sistema
+    clave = (par, int(round(px)), fuentes_sistema.ALFABETO)          # (v6.13: con otro alfabeto, la letra suplente)
     if clave not in cache:
         from PIL import ImageFont
-        import fuentes_sistema
         ruta = fuentes_sistema.ruta_de_fuente(par[0], par[1])
         cache[clave] = ImageFont.truetype(str(ruta), max(4, int(round(px)))) if ruta else None
     return cache[clave]
@@ -212,6 +212,9 @@ def apilar(lineas, ancla_y, ancho_tl=1080, alto_tl=1920):
         abajo = max(l['y'] * alto_tl + l['h'] / 2.0 for l in textos)
         caja = (round(arriba / alto_tl, 4), round(abajo / alto_tl, 4))
         ls = _trazos(ls, textos, ancho_tl, alto_tl)
+        if _apartar_del_aro(ls, textos, ancho_tl, alto_tl):                  # v6.13
+            ls = _trazos(ls, textos, ancho_tl, alto_tl)
+            caja = (round(min(l['y'] - l['h'] / 2.0 / alto_tl for l in textos), 4), round(max(l['y'] + l['h'] / 2.0 / alto_tl for l in textos), 4))
         return ls + _partir_grande(textos, ancho_tl), caja
     # posiciones verticales (px desde arriba, relativas al inicio de la pila)
     y = 0.0
@@ -266,6 +269,30 @@ def _partir_grande(textos, ancho_tl):
                 nuevas.append(d)
             x += w + hueco
     return nuevas
+
+
+def _apartar_del_aro(ls, textos, ancho_tl, alto_tl):
+    """v6.13: en la maqueta del kit el aro (o el lazo) cruzaba por encima de la línea pequeña vecina y la tachaba. Las líneas de encima suben y las de
+    debajo bajan lo justo para librarlo. True si movió alguna."""
+    movio = False
+    for a in ls:
+        if _espec(a['k'])['tipo'] != 'trazo':
+            continue
+        refs = _refs(a, textos)
+        medio = float(a['zy']) * PAL.TRAZO_NOMINAL[1] * ancho_tl / 2.0 + PAL.TRAZO_GROSOR * ancho_tl / 2.0
+        techo, suelo = float(a['y']) * alto_tl - medio, float(a['y']) * alto_tl + medio
+        encima, debajo = textos[:textos.index(refs[0])], textos[textos.index(refs[-1]) + 1:]
+        for grupo, sube in ((encima, True), (debajo, False)):
+            if not grupo:
+                continue
+            l = grupo[-1] if sube else grupo[0]
+            alto = float(l.get('h_vis', l['h'])) / 2.0
+            falta = (float(l['y']) * alto_tl + alto + 0.24 * l['h'] - techo) if sube else (suelo - (float(l['y']) * alto_tl - alto - 0.12 * l['h']))
+            if falta > 1.0:
+                for g in grupo:
+                    g['y'] = round(g['y'] + (-falta if sube else falta) / alto_tl, 4)
+                movio = True
+    return movio
 
 
 def _trazos(ls, textos, ancho_tl, alto_tl):
@@ -379,10 +406,12 @@ def construir_cues(bloques, ancho_tl=1080, alto_tl=1920):
     return cues
 
 
-def variantes_trazo(cues):
+def variantes_trazo(cues, relacion=1.0):
     """v5.45 (el usuario: «el dibujo de rings no lo hace bien»): el círculo y el lazo a mano van con la variante del pack que ya tiene su forma
     («k ring trazo lima 36»: alto/ancho 0,36) y un zoom IGUAL en x e y; con ZoomX ≠ ZoomY el trazo salía deformado. Solo para Resolve (el .json de la
-    pista); la vista y GO sin Resolve siguen con zx/zy sobre TRAZO_NOMINAL. Cambia los cues en su sitio."""
+    pista); la vista y GO sin Resolve siguen con zx/zy sobre TRAZO_NOMINAL. Cambia los cues en su sitio.
+    v6.14: `relacion` (formato_cuadro) = alto/ancho del timeline respecto a 9:16. El alto del trazo es fracción del ALTO del cuadro: en un cuadrado cada
+    variante sale al 56 %, así que se elige la que ahí da la forma pedida (en 16:9, con el zoom vertical que aún falte)."""
     nw, nh = PAL.TRAZO_NOMINAL
     for cue in cues or []:
         for r in cue.get('runs') or []:
@@ -397,9 +426,11 @@ def variantes_trazo(cues):
                 continue
             zx, zy = float(r.get('zx') or 1.0), float(r.get('zy') or 1.0)
             ancho, alto = zx * nw, zy * nh
-            a = min(PAL.ASPECTOS_TRAZO, key=lambda v: abs(v - alto / max(ancho, 1e-6)))
+            forma = alto / max(ancho, 1e-6)
+            a = min(PAL.ASPECTOS_TRAZO, key=lambda v: abs(v * relacion - forma))
             z = round(ancho / PAL.TRAZO_VARIANTE_ANCHO, 3)
-            r.update(k=f'{k} {int(round(a * 100))}', zx=z, zy=z)
+            falta = forma / (a * relacion) if relacion < 0.96 else 1.0
+            r.update(k=f'{k} {int(round(a * 100))}', zx=z, zy=round(z * falta, 3) if falta > 1.12 else z)
     return cues
 
 

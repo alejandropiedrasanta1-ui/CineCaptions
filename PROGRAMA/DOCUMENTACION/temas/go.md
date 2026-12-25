@@ -2,6 +2,8 @@
 
 ## go-inicio — GO / Inicio (botón, escena 3D, HUD)
 
+**Inicio y final en movimiento (v6.14):** en reposo, una ficha de vídeo cae, entra en el botón y sale con subtítulos (`motions_inicio.py`, la pinta `escena_go.py`); al terminar, en lugar de «¡Listo!», la línea de tiempo se arma con los bloques y las palabras reales de ese GO (`resultado_ui.py`). Hay diez propuestas de animación completa para el GO, por elegir, en `4_diseno/propuestas_go` (`estudio.py` las dibuja con el OpenGL de Qt; `LAMINA_10.jpg` las enseña).
+
 **Qué:** GO / Inicio
 
 **Dónde:** `un_clic_ui.py`, escena `escena_go.py` (lo común: motas, ondas, pasos, cometas, barra, explosión), lo de cada estilo en `estilos_inicio.py` (tema `estilos-inicio`; el HUD de `mograf_ui` se quitó en v5.49)
@@ -48,6 +50,8 @@
 **Sprites (v5.49, Inicio trabado):** el orbe se repinta 60 veces por segundo y costaba ~4,2 ms por cuadro (408 px a 150 %): gema 1,2 · tres capas girando 1,4 · tres capas fijas 0,95 · halo (degradado radial) ~0,5. Ahora `OrbeMecanica._sprite` pinta UNA vez a los píxeles reales lo que no cambia de un cuadro a otro (halo con la opacidad del cuadro, botones + domo juntos, vidrio, halo y cuerpo facetado de la gema; la gema respira escalando su sprite) y `_copiar` lo copia sin escalar (~0,08 ms; con `SmoothPixmapTransform`, sin él Qt va 3x más lento). Se rehacen si cambia el tamaño, la densidad, las capas buenas del hilo o el color del halo; al pulsar (R algo menor que R_base) se escalan. Durante la entrada (piezas ensamblándose), apagado, con apagón o paralaje se usa el camino de antes, pieza a pieza. Los rayos de la gema siguen en vivo (polígonos). Medido aislado: 4,20 → 2,75 ms; la imagen es la misma (solo cambia el antialias de las aristas de la gema).
 
 ## arrastrar-video — Arrastrar un video a Inicio = GO con timeline nuevo
+
+**Arrastrar con respuesta (v6.14, `arrastre_ui.py`):** la ventana se oscurece, el botón se enciende con la ficha de lo que se trae (MP4, SRT o ✕ si no sirve) y al soltar vuela dentro. Si la animación falla, soltar sigue funcionando.
 
 **Qué:** Arrastrar un video a Inicio = GO solo, con timeline nuevo; pack por defecto de GO
 
@@ -202,7 +206,7 @@ timeline (`_texto_pide_video`: «… o en Ajustes › General elige «Usar con D
 - VIRAL: `viral_captions.CLIPS` (letra = size × 691): fina, negrita con cursiva sintética (`INCLINACION_V` 0,21), shatter (degradado + bisel + halo), select (caja punteada del color), drag (relleno teñido), con los colores de `viral_elementos.py`.
 El centro del Text+ = (x, y) del run con la línea de base (asc − desc)/2 em más abajo (`_centro`); cada elemento entra con un fundido de 0,12 s subiendo 0,1 em (`sube` en `componer`). No copia las animaciones propias de los macros (rebotes, barridos, cristal roto, cursor, mano).
 
-**No hace (todavía):** los efectos visuales (intro, transiciones, zoom), la Edición PRO de los Temas 5/6 (escenas, pasos, Magic Mask) ni los emojis animados. Arnés: `python 1_codigo/herramientas_dev/probar_go_sin_resolve.py <copia del video> [--por-ajuste] [--tema Kinetic|Referencia|VIRAL|Tema4|Tema5|Tema6]` (fuerza el modo, o con `--por-ajuste` el interruptor de Ajustes en memoria; `--tema` elige el tema en memoria; parchea prefs, `proyectos.guardar` y `mostrar_en_carpeta`; sale 0 si GO terminó).
+**No hace:** el zoom y el temblor de cámara de Efectos (lo dice el Registro). La Edición PRO, la intro y los emojis animados sí, desde la v6.14 (abajo). Arnés: `python 1_codigo/herramientas_dev/probar_go_sin_resolve.py <copia del video> [--por-ajuste] [--tema Kinetic|Referencia|VIRAL|Tema4|Tema5|Tema6]` (fuerza el modo, o con `--por-ajuste` el interruptor de Ajustes en memoria; `--tema` elige el tema en memoria; parchea prefs, `proyectos.guardar` y `mostrar_en_carpeta`; sale 0 si GO terminó).
 
 **Audio suelto (v5.70; informe de un cliente: «GO sin Resolve · render: RuntimeError: el archivo no tiene imagen (¿es solo audio?)», que el Registro explicaba como «Resolve no está listo»):** con un .wav/.mp3 `render_sin_resolve.renderizar` ya no se detiene: `solo_audio` → 30 fps, la duración del audio y cada fotograma = `fondo_solo_audio(1080, 1920)` (degradado del azul noche a negro con un brillo suave al centro) con los captions del tema encima, el audio y sus sonidos. `kit_neon_mp4.renderizar` (Tema 1) igual: la duración del audio cuando `edicion_pro.medir` no ve imagen y la base = ese fondo (antes `streams.video[0]` → IndexError y caía al render genérico). `registro_ayuda`: regla propia «No se pudo grabar el video MP4» para `GO sin Resolve|render_sin_resolve`, y la de «Resolve no está listo» ya no atrapa `render_sin_resolve.py` (`(?<!render_)sin_resolve`). Probado con GO real sin Resolve (audio de 58 s, Tema 1 y genérico): MP4 1080×1920 de 58 s con su audio.
 
@@ -214,6 +218,34 @@ El centro del Text+ = (x, y) del run con la línea de base (asc − desc)/2 em m
 
 **Menos trabajo por fotograma (v6.12):** `componer` calcula solo los píxeles de cada texto que pintan algo (`_pixeles`, ~12 %): 9,4 → 3,8 ms por fotograma en 1080×1920 y 25,5 → 9,1 en horizontal, con el MP4 idéntico byte a byte. La conversión a YUV va en los hilos de componer y los fotogramas se leen por adelantado (`adelantados`). En un equipo de 28 hilos el total casi no cambia (manda x264). La voz ya no se suelta al grabar el MP4 (`_soltar_ia_antes_de_colocar`): el siguiente GO la encuentra cargada.
 
+**Palabras pegadas (v6.14):** a 20-30 px Pillow redondea cada letra a píxeles enteros y el tamaño iba también entero: la palabra salía hasta un 12 % más ancha (medido de 16 a 40 px) que en el planificador (y que en Resolve) y se pegaba a la de al lado («Cuántocuesta», Estilos 4 y 8). `render_temas.texto` mide los avances a 400 px y dibuja con el tamaño exacto (`_fuente_fina`).
+
+**Los remates del Estilo 2 como en Resolve (v6.14):** los principales de Amro salían en mayúsculas de color liso. Ahora llevan su pastilla dorada, tachado, subrayado o fuego (`AMRO_CAJA`, medidos en `guia_estilo/crea/p_t2_*.mp4`), con el texto tal cual; en Premiere la caja va en su PNG, debajo de la letra (el tachado también queda debajo).
+
+**La Edición PRO en el MP4 (v6.14):** `_go_grabar_video` pide `edicion_pro_fuera.de_go` y `renderizar(pro=…)` pone cada clip en su sitio: unos bajo los captions y otros
+encima, como las pistas PRO de Resolve. Lo que toca el video (el zoom del gancho, la entrada con zoom del kit, el blanco y negro) lo hace `edicion_pro_fuera.base` y la
+luz va en modo Pantalla. Los captions que taparían una cara o van «detrás de ti» se apartan en `ajustar`. Los clips se leen en orden en un hilo y se mezclan en los de
+componer. Estilo 1: `kit_neon_mp4` ya ponía su kit y su píldora; ahora también los emojis y el gancho («detrás de ti» no: lo dice el Registro).
+
+**La memoria en 4K (v6.14):** un 4K vertical de 17 s con la PRO llegaba a 12 GB. Tres causas, medidas: cada palabra dibujada esperaba su turno en coma flotante (2 GB por
+minuto de voz), el zoom del gancho duplicaba el fotograma por los cuatro lados (1,7 GB cada uno, seis a la vez) y FFmpeg guarda un fotograma por hilo en cada ProRes
+abierto. Ahora las palabras van comprimidas, sin perder nada (`preparar(guardadas=True)`, `_Abiertas`), el zoom trabaja en 8 bits (`edicion_pro_fuera._zoom_gancho`, igual ±1) y
+los clips se leen por franjas: 2,9 GB. En 4K hay menos fotogramas a la vez (`EN_ESPERA`). Caso `un_4k_se_graba_sin_llenar_la_memoria`.
+
+**Color: HDR y BT.709 (v6.14):** el video de un iPhone (HLG) salía apagado y verdoso: se quedaba en 8 bits sin convertir. `LectorRGB` lo pasa a color normal con una tabla
+3D (`_tabla_hdr`: lo que está por debajo del blanco de 203 nits no cambia, lo que brilla más se recoge) y da el fotograma ya derecho; el Registro lo dice. Y TODOS los MP4
+iban con la matriz BT.601 sin etiqueta: el reproductor los lee como BT.709 y los colores se corrían. `_Video709` los convierte y los etiqueta. Quien lea fotogramas del video
+del usuario, con `LectorRGB`, no con `to_image()` (la foto de «Motions completo» salía tumbada en un video girado).
+
+**Horizontal, cuadrado y 4:5 (v6.14):** el manifiesto lleva los captions en el diseño vertical y el grabador los encaja en el cuadro; la PRO los creía hasta un 21 % del alto
+más allá y ponía la barra de una cifra encima del texto. `_captions_en_el_cuadro` le da una copia ya encajada mientras decide (`_diseno` = el bloque original, para quien lo
+dibuje). Los clips del kit neón son verticales: en horizontal el Estilo 1 va sin ellos (se dice) y su «Motions completo», con las tarjetas de los demás estilos.
+
+**Un MP4 sin subtítulos no se da por bueno (v6.14):** `capas_de_cue` se saltaba callada cada palabra que no podía dibujar y salía «Listo» sin una letra. Pasó en una
+prueba: el proceso tenía en memoria `fuentes_sistema` de antes y cargó `render_temas` recién editado (0 de 92 letras; reproducido). En el .exe no se mezclan versiones, pero
+sin memoria o con una letra que no abre pasa igual. Ahora el bloque se repite solo, la palabra que siga faltando se dice en el Registro y, sin ninguna, GO se detiene
+(`exigir_letras`, también en la capa de Premiere).
+
 ## go-premiere — GO en Adobe Premiere Pro: el panel CineCaptions coloca video, captions, sonidos y música (v5.78)
 
 **Pedido:** «en Ajustes > General la opción para activar Premiere Pro; cuando se active debe funcionar tal cual como DaVinci Resolve, que coloca todo en el timeline» (2026-11-09).
@@ -224,7 +256,7 @@ El centro del Text+ = (x, y) del run con la línea de base (asc − desc)/2 em m
 
 **El panel:** cada segundo `CC.revisar()`; cada ~3 s `latido.json` (Premiere vivo). Toma el pedido renombrándolo a `pedido.en_curso.json` (nunca dos veces), sin proyecto abierto crea «<video> (CineCaptions).prproj» junto al video (y lo guarda), importa en la carpeta «CineCaptions» (sonidos en «Sonidos»; lo ya importado se reutiliza), `createNewSequenceFromClips` con el video (V1 + A1), la capa en la primera pista de video libre (V2), cada sonido en la primera pista de audio libre tras las del video (A2, A3… sin pisarse, máx. 6) y la música en la siguiente; faltan pistas → QE `addTracks`; cabezal al 0. `CC.poner` prueba `overwriteClip` con `Time`, segundos y texto y COMPRUEBA que cayó en su segundo (si no, lo quita). JSON propio (`aTexto`; leer con la validación de json2.js).
 
-**Inicio y la barra (el usuario: «que en Inicio diga conexión con Premiere Pro, que ya no diga DaVinci Resolve»):** con «Usar con Premiere Pro», `_recoger_estado` añade `d['premiere'] = premiere.estado()` (exe, latido del panel, proceso) y `premiere.textos_estado` da la línea de Inicio con su tono, igual que la de Resolve («Adobe Premiere Pro 2026 detectado · conectado» en verde; «… abierto · conectando… (si no conecta, reinícialo una vez)» y «… detectado · cerrado: GO lo abre solo» en ámbar; «No encuentro Adobe Premiere Pro…» en rojo) y el título/detalle del punto de la barra y la tarjeta lateral (`_pintar_estado`; «Comprobar conexión» no pregunta a Resolve). GO repite esa línea al empezar (`_go_decir_edicion`). Los chips «Edición PRO» y «Motions completo» no salen (son de Resolve). Al elegir en Ajustes, `elegir()` llama a `app._refrescar_estado()`. Las traducciones de «… detectado · conectado» usan la palabra de `tr('detectado')` de cada catálogo: si no, `LineaGo` no resalta.
+**Inicio y la barra (el usuario: «que en Inicio diga conexión con Premiere Pro, que ya no diga DaVinci Resolve»):** con «Usar con Premiere Pro», `_recoger_estado` añade `d['premiere'] = premiere.estado()` (exe, latido del panel, proceso) y `premiere.textos_estado` da la línea de Inicio con su tono, igual que la de Resolve («Adobe Premiere Pro 2026 detectado · conectado» en verde; «… abierto · conectando… (si no conecta, reinícialo una vez)» y «… detectado · cerrado: GO lo abre solo» en ámbar; «No encuentro Adobe Premiere Pro…» en rojo) y el título/detalle del punto de la barra y la tarjeta lateral (`_pintar_estado`; «Comprobar conexión» no pregunta a Resolve). GO repite esa línea al empezar (`_go_decir_edicion`). Los chips «Edición PRO» y «Motions completo» salen desde la v6.14 (hasta la 6.13 se escondían). Al elegir en Ajustes, `elegir()` llama a `app._refrescar_estado()`. Las traducciones de «… detectado · conectado» usan la palabra de `tr('detectado')` de cada catálogo: si no, `LineaGo` no resalta.
 
 **Con Premiere, nada de Resolve (v5.85; el usuario: «cuando activo para Premiere Pro y arrastro un video me abre DaVinci Resolve»; «si activo usar para Premiere Pro ya no tiene que usar DaVinci Resolve»):** en `_go`, la rama del video soltado lanzaba el hilo `_go_timeline_del_video` (abre Resolve, proyecto «CineCaptions» nuevo, timeline con el video) con solo `hay_mcp`: con Studio instalado salía aunque GO fuera a Premiere o al video sin editores (log del usuario: «Resolve no (Premiere Pro)» y acto seguido «Abriendo DaVinci Resolve…»); y con ese timeline armado, «Quitar pausas» podía recortar en Resolve un video que Premiere recibía entero. Ahora el hilo sale solo con `studio_mcp = hay_mcp and not self._go_sin_resolve` (y el paso dice «uso tu archivo»). Lo de fondo mira `SubtitleApp._con_premiere()` (pref `go_premiere`, barata): la vigilancia de la conexión (`_vigilar_conexion`: en Free lanzaba el Puente por el menú), `_recoger_estado` (no arranca ResolveMCP: `d['mcp'] = {}`), el sondeo al abrir (`resolve_bridge.conectar`), `_precalentar_mcp` y las vistas reales automáticas de Estilos (`_renderizar_reales(silencioso=True)`, timelines temporales en su proyecto). Siguen: instalar/poner al día los scripts de Resolve (copiar archivos) y lo que el usuario pide a mano (Ajustes › «Abrir Resolve»). El arrastre sobre el icono (`main` → `initial_video`) solo deja el video elegido: el GO de Inicio lo toma (`_go`, rama sin Resolve) y pasa por el mismo camino; con el programa YA abierto, el video pasa a esa ventana (`_pasar_video_a_la_abierta`, ver `arrastrar-video`).
 
@@ -248,7 +280,7 @@ El centro del Text+ = (x, y) del run con la línea de base (asc − desc)/2 em m
 
 **Trampa medida:** `frame.reformat(rgba → yuva444p10le)` de PyAV 19 (swscale por franjas) pone alfa 512/1023 en los 8 primeros píxeles de la primera fila de cada franja (96 px por cuadro a 1080×1920: manchas en el borde izquierdo). `planos_yuva10` convierte con numpy (BT.709 limitado) y `_cuadro_yuva10` llena los planos: alfa y color exactos (±3/4095). Para verificar, leer los planos crudos del decodificado (el `reformat` de vuelta tiene el mismo fallo).
 
-**No viaja (es de Fusion):** Edición PRO, transiciones/efectos visuales, voz restaurada del AI Sound Director, Tema 1 neón (va el dibujo genérico del Kinetic), el degradado dentro de la letra y los destellos. Las animaciones de los macros llegan aproximadas (v5.87, «Animación de cada pieza»); los captions son textos editables desde la 5.85 (la capa de video solo si el panel no los admite).
+**No viaja (es de Fusion):** el zoom y el temblor de cámara de Efectos (la Edición PRO sí, v6.14, abajo), voz restaurada del AI Sound Director, Tema 1 neón (va el dibujo genérico del Kinetic), el degradado dentro de la letra y los destellos. Las animaciones de los macros llegan aproximadas (v5.87, «Animación de cada pieza»); los captions son textos editables desde la 5.85 (la capa de video solo si el panel no los admite).
 
 **El panel se pone al día solo (v5.95):** video de un cliente (5.94, Premiere Pro 2027, secuencia abierta): Inicio decía «conectado · reinícialo una vez para estrenar el panel nuevo» aunque reiniciara Premiere y CineCaptions, y GO pedía «primero arrastra tu video». Causa: `instalar_panel` solo corría al encender el interruptor de Ajustes o en `colocar` (un GO CON video); tras actualizar CineCaptions el panel de antes seguía en las extensiones de Adobe, Premiere lo volvía a cargar en cada arranque y sin panel ≥ 3 GO no puede traer la secuencia. Ahora `premiere.poner_al_dia()` (una vez por sesión, desde `estado()`, que solo corre con «Usar con Premiere Pro» y en un hilo) copia el panel de ESTE CineCaptions y deja la marca de `falta_reiniciar`; un reinicio de Premiere basta. `estado()` trae además `trae_secuencia` y `secuencia`, y `textos_estado` dice en verde «… conectado · secuencia «X»: pulsa GO» (o «abre tu secuencia y pulsa GO, o arrastra un video»). `_go_pide_video` explica por qué no usa la secuencia: «Cierra Premiere Pro y vuelve a abrirlo una vez: así GO trabaja con tu secuencia abierta…» (panel viejo cargado) o «Abre tu secuencia en Premiere Pro y pulsa GO…». `CSXS` hasta 16 (Premiere 2027 y siguientes). Caso `premiere_panel_se_pone_al_dia_al_abrir_cinecaptions`. Sin probar en un Premiere real ni en Mac; 5 textos nuevos sin traducir. Con Resolve no cambia nada: GO sin video ya trabaja con el timeline abierto.
 
@@ -267,6 +299,23 @@ El centro del Text+ = (x, y) del run con la línea de base (asc − desc)/2 em m
 **Sin color lineal (v5.97, panel rev 17):** `CC.sinLineal` quita «Componer en color lineal» de la secuencia de CineCaptions (la nueva o la COPIA; la del usuario no se toca; `res.lineal`): con él, el alfa suave de los PNG salía 2-3 veces más fuerte que en Resolve (medido: halo 198 → 111 contra 79 del original; premultiplicar el PNG lo dejaba sin brillo).
 
 **Orden de las pistas (v5.97):** `_carriles` pone lo que va encima en el dibujo (más tarde en la lista) en un carril MÁS ALTO que todo lo anterior con lo que se ve a la vez; luego el primer carril libre con su hueco. Antes, primer carril libre por entrada: la palabra roja del Estilo 7 caía debajo de su copia blanca. Probado en Premiere 26.5.2 real con los 9 estilos (arnés `prem/real.py` del scratchpad 6d81f488: video gris, `prueba_cc.prproj`, fotos del panel junto al dibujo de CineCaptions): 3, 7, 8 y 9 idénticos; 2, 4 y 6 con su brillo; quedan el degradado dentro de la letra (Estilos 1 y 2: tono medio) y el «hueco» del Estilo 5 (la cursiva no muerde la grande). Para comparar, fotos ANTES de la salida (`end - SALIDA_S - 0,15`).
+
+**Estilo 5 legible (v6.14):** la serif blanca iba sobre la grande blanca sin el hueco que hacen Resolve y el MP4, y encima quedaba DEBAJO de ella: la lista va en orden de apilado y la grande entra después. `_lineas_tipo` pone la grande primero y a la serif un contorno oscuro de 0,055 em. Caso `premiere_estilo5_la_serif_se_lee_sobre_la_grande`. El grosor, sin ver en un Premiere real.
+
+**La Edición PRO en Premiere (v6.14):** los clips de Remotion son .mov con alfa y `CC.ponerImagenes` los importa igual que un PNG: van como `imagenes` del pedido, sin tocar
+el panel ni su versión (`edicion_pro_fuera.a_premiere`). Orden, de abajo arriba: V1, píldora y kit, cajas de los captions, textos, emojis, la persona de «detrás de ti», la
+luz del gancho y Motions completo solo en la última. Se copian a la carpeta de elementos del video: la caché de la PRO se limpia sola y Premiere se quedaría sin ellos.
+
+**Lo que toca el clip del usuario (v6.14):** el panel no cambia V1; el zoom del gancho, la entrada del kit y el blanco y negro van como una copia ya hecha de esos segundos
+encima (`_tramos_del_video`). Con un video HDR no (saldría de otro color) ni con la secuencia abierta (no se sabe qué hay en V1): lo dice el Registro. La luz va con alfa en vez
+de Pantalla (algo más opaca): los números de los modos de fusión de Premiere no están documentados.
+
+**HDR, medidas y la secuencia abierta (v6.14):** con un video HDR tampoco va «detrás de ti»: la persona recortada encima de su propio video se vería de otro color. Ningún clip
+de la PRO pasa del final del video (la persona seguía 0,4 s sobre negro). Bajo la placa del Estilo 1 no se pone la copia con el zoom del gancho: la placa ya lo trae. En la
+secuencia abierta GO solo tiene su audio, no ve las caras: el Registro pide mirar que ningún gráfico tape una.
+
+**Probado (v6.14):** `colocar.jsx` real sobre `premiere_falso.js` y las funciones reales de GO; Estilo 4 con todo encendido: 92 textos, 45 imágenes y 6 sonidos, sin pisarse. Sin
+probar en un Premiere de verdad ni en Mac.
 
 ## nota — v5.4.23 · aplicar el tema, coherencia con Efectos y la vista final
 

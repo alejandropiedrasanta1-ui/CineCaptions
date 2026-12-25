@@ -18,12 +18,23 @@ import re
 from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import (QConicalGradient, QFont, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen,
                            QPixmap, QRadialGradient, QTextLayout)
-from PySide6.QtWidgets import (QAbstractButton, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QSizePolicy,
+from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QSizePolicy,
                                QVBoxLayout, QWidget)
 
+import movimiento as mov
 import qt_kit as ui
+import vestido
+import resultado_ui
 from qt_kit import Boton, Enlace, Etiqueta, MarcoVista, QColor, QColorReal, caja_h, caja_v, fuente
 from i18n import tr
+
+
+def _primera_frase(texto):
+    """«Ya está en tu timeline. Pulsa GO para otro.» → «Ya está en tu timeline» (sin partir el nombre de archivo que vaya entre «»)."""
+    texto = str(texto or '')
+    ini = max(0, texto.rfind('»'))
+    m = re.search(r'[.。](?=\s|$)', texto[ini:])
+    return texto[:ini + m.start()] if m else texto
 
 
 def _anim(padre, duracion, al_cambiar, bucle=False, curva=QEasingCurve.Type.Linear):
@@ -187,6 +198,10 @@ class BotonGo(QAbstractButton):
             self._sacudida = max(0.0, self._sacudida - dt)
         if self.isVisible():
             self.update()
+
+    def pulso(self):
+        """v6.13: un brillo corto (llega la chispa de un paso terminado, o la ficha de la invitación de Inicio)."""
+        self._flare = max(self._flare, 0.35)
 
     def seguir_a(self, escena):
         """Un solo reloj para todo Inicio: el botón avanza cuando avanza la escena, así Qt junta los dos repintados en uno."""
@@ -368,6 +383,11 @@ class TituloGo(QWidget):
             import proyecto_ui
             proyecto_ui.RELOJ.baja(self)
         super().hideEvent(e)
+
+    callado = False                             # v6.14: con una animación grande en Inicio no hay título (ya lo dice ella)
+
+    def setVisible(self, si):
+        super().setVisible(bool(si) and not self.callado)
 
     def configure(self, text=None, **_kw):
         if text is not None and text != self._texto:
@@ -800,93 +820,37 @@ class PasosAnimados(QWidget):
         p.end()
 
 
-class ResumenGo(QWidget):
-    """Al terminar: contadores que suben (bloques, palabras, duración…). Un número grande y su etiqueta, en fila."""
-    def __init__(self, padre=None):
-        super().__init__(padre)
-        self._items = []                     # [(valor, etiqueta, formato 'n' | 't')]
-        self._u = 0.0
-        self.setFixedHeight(74)
-        self.setMinimumWidth(520)
-        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self._anim = _anim(self, 1700, self._paso, curva=QEasingCurve.Type.Linear)
-
-    def poner(self, items):
-        self._items = [i for i in items if i[0]]
-        self._u = 0.0
-
-    def animar(self):
-        self._u = 0.0
-        self._anim.stop()
-        if self._items:
-            self._anim.start()
-
-    def _paso(self, v):
-        self._u = float(v)
-        self.update()
-
-    @staticmethod
-    def _txt(valor, formato):
-        if formato == 't':
-            s = int(round(valor))
-            return f'{s // 60}:{s % 60:02d}'
-        return str(int(round(valor)))
-
-    def paintEvent(self, _e):
-        n = len(self._items)
-        if not n:
-            return
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ancho = self.width() / n
-        for i, (valor, etiqueta, formato) in enumerate(self._items):
-            u = max(0.0, min(1.0, (self._u * 1.7 - 0.18 * i) / 1.0))
-            e = 1 - (1 - u) ** 3
-            x0 = i * ancho
-            p.setOpacity(min(1.0, u * 3.0))
-            p.setPen(QColorReal('#FFFFFF'))
-            p.setFont(fuente(28, peso='extra'))
-            p.drawText(QRectF(x0, 4 - (1 - e) * 8, ancho, 40), int(Qt.AlignmentFlag.AlignCenter), self._txt(valor * e, formato))
-            p.setPen(QColorReal('#8FA3C7'))
-            p.setFont(fuente(12, peso='medio'))
-            p.drawText(QRectF(x0, 46, ancho, 22), int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop), etiqueta)
-            if i:
-                p.setPen(QPen(QColorReal(255, 255, 255, 28), 1))
-                p.drawLine(QPointF(x0, 10), QPointF(x0, 60))
-        p.setOpacity(1.0)
-        p.end()
-
-
 class SalidaGo(QWidget):
-    """Los botones de después del final («Ver en Resolve», «Editar palabras»…): se abren con un pequeño rebote."""
+    """Los botones de después del final («Ver en Resolve», «Editar palabras»…): suben uno detrás de otro. v6.13: el sitio se reserva de una vez (antes
+    crecía el alto en cada cuadro y con él se recolocaba todo Inicio); lo que se mueve es cada botón dentro de su hueco."""
     def __init__(self, padre=None):
         super().__init__(padre)
         self.capa = QHBoxLayout(self)
         self.capa.setContentsMargins(0, 0, 0, 0)
         self.capa.setSpacing(10)
-        self._anim = QVariantAnimation(self)
-        self._anim.setDuration(520)
-        self._anim.setStartValue(0.0)
-        self._anim.setEndValue(1.0)
-        self._anim.setEasingCurve(QEasingCurve.Type.OutBack)
-        self._anim.valueChanged.connect(self._paso)
+        self._alto = 56
+        self._anim = _anim(self, mov.ENTRA + 160, self._paso)
         self.setFixedHeight(0)
 
-    def configurar(self, botones):
-        """botones: [(texto, funcion, tipo)]"""
+    def configurar(self, botones, compacto=False):
+        """botones: [(texto, funcion, tipo)]. compacto (v6.14): en la pastilla de las animaciones grandes, sin el botón de 340."""
+        self._alto = 42 if compacto else 56
         while self.capa.count():
             it = self.capa.takeAt(0)
             if it.widget() is not None:
                 it.widget().deleteLater()
         for texto, fn, tipo in botones:
-            grande = tipo == 'cancelar_go'                   # v5.5.8: «Cancelar» de GO, grande y en rojo
+            grande = tipo == 'cancelar_go' and not compacto  # v5.5.8: «Cancelar» de GO, grande y en rojo
             self.capa.addWidget(Boton(texto, fn, tipo=tipo, alto=52 if grande else 42, ancho=340 if grande else 190, tam=16 if grande else 14,
                                       negrita=(tipo == 'primario' or grande)))
 
     def mostrar(self):
+        self.setFixedHeight(self._alto)
         self.show()
         self._anim.stop()
-        self._anim.start()
+        if not mov.quieto():
+            self._paso(0.0)
+            self._anim.start()
 
     def ocultar(self):
         self._anim.stop()
@@ -894,7 +858,12 @@ class SalidaGo(QWidget):
         self.hide()
 
     def _paso(self, v):
-        self.setFixedHeight(max(0, int(56 * float(v))))
+        ms = float(v) * self._anim.duration()
+        for i in range(self.capa.count()):
+            it = self.capa.itemAt(i)
+            if it.widget() is not None:
+                b = it.widget()
+                b.move(b.x(), (self._alto - b.height()) // 2 + int(round(58 * (1.0 - mov.sale((ms - 60 * i) / mov.ENTRA)))))
 
 
 _PERFIL = {'v': None}
@@ -1239,16 +1208,26 @@ class ChipGo(QAbstractButton):
     «Edición PRO activada» de Proyecto), 'apagado' (gris: GO no lo hará) o 'aviso' (ámbar). menu=True: la flecha de «elegir»; cerrar=True:
     una ✕ dibujada (la de texto no está en Inter Bold: salía un cuadro)."""
     ALTO = 38
+    # v6.14: en vez del icono, el dibujo de lo que hace (motions_opciones): se mueve al señalar el chip y da una vuelta cuando su valor cambia
+    DIBUJO = {'ph.palette': 'estilo', 'ph.crown': 'pro', 'ph.film-strip': 'motions_completo', 'ph.arrow-circle-up': 'actualizar',
+              'ph.arrows-out-cardinal': 'mover', 'ph.closed-captioning': 'solo_captions', 'ph.magic-wand': 'asistencia'}
+    _VALOR = {}                                        # (el último valor de cada chip: se rehacen enteros con cada cambio)
 
     def __init__(self, icono, nombre, valor=None, tono='verde', comando=None, menu=False, cerrar=False, padre=None):
         super().__init__(padre)
+        import opciones_ui
+        clave = self.DIBUJO.get(icono)
+        self._latido = opciones_ui.Latido(clave, self.update, lambda: opciones_ui._a_la_vista(self)) if clave else None
+        self._cambio = clave is not None and self._VALOR.get(clave, valor) != valor
+        self._VALOR[clave] = valor
+        self._lado = 27 if clave else 16
         self._icono, self._nombre, self._valor, self._tono, self._menu = icono, nombre, valor, tono, bool(menu)
         self._cerrar = bool(cerrar)
         self._abierto = False                          # v5.78: su panel (menu_estilo_ui) abierto: borde lleno y la flecha hacia arriba
         self._pix = {}                                 # el icono rasterizado por (color, dpr): icono_linea dibuja el glifo en cada llamada
         self._h = 0.0
         self._a_h = QVariantAnimation(self)
-        self._a_h.setDuration(150)
+        self._a_h.setDuration(mov.ENCIMA)
         self._a_h.valueChanged.connect(self._paso_h)
         self._f_nombre, self._f_valor = fuente(13), fuente(13, peso='negrita')
         self.setFixedHeight(self.ALTO)
@@ -1274,7 +1253,7 @@ class ChipGo(QAbstractButton):
 
     def sizeHint(self):
         n, v = self._anchos()
-        return QSize(int(math.ceil(13 + 16 + 8 + n + (8 + v if self._valor else 0) + (14 if self._menu else 0) + (16 if self._cerrar else 0)
+        return QSize(int(math.ceil((10 if self._latido else 13) + self._lado + 8 + n + (8 + v if self._valor else 0) + (14 if self._menu else 0) + (16 if self._cerrar else 0)
                                    + 15)), self.ALTO)
 
     def minimumSizeHint(self):
@@ -1296,11 +1275,28 @@ class ChipGo(QAbstractButton):
 
     def enterEvent(self, e):
         self._ir_h(1.0)
+        if self._latido:
+            self._latido.senalar(True)
         super().enterEvent(e)
 
     def leaveEvent(self, e):
         self._ir_h(0.0)
+        if self._latido:
+            self._latido.senalar(False)
         super().leaveEvent(e)
+
+    def mousePressEvent(self, e):
+        if self._latido:
+            self._latido.pulsar()
+        super().mousePressEvent(e)
+
+    def showEvent(self, e):
+        import opciones_ui
+        super().showEvent(e)
+        if self._cambio:
+            self._cambio = False
+            self._latido.vuelta()
+            QTimer.singleShot(0, lambda: ui.vivo(self) and opciones_ui.golpe_en(self, None, 74))      # (ya colocado en su fila)
 
     def _icono_pm(self, color):
         dpr = self.devicePixelRatioF()
@@ -1327,18 +1323,31 @@ class ChipGo(QAbstractButton):
         b.setAlphaF(min(1.0, (0.30 if self._tono == 'apagado' else 0.45) + 0.35 * h))
         p.setPen(QPen(b, 1.0))
         p.setBrush(g)
-        p.drawRoundedRect(r, rad, rad)
-        p.setPen(QPen(QColor(255, 255, 255, 18), 1.0))              # el filo de arriba del cristal
-        p.drawLine(QPointF(rad, 1.5), QPointF(self.width() - rad, 1.5))
-        x = 13.0
-        pm = self._icono_pm(c_ico)
-        if pm is not None and not pm.isNull():
-            p.drawPixmap(QPointF(x, (self.height() - 16) / 2.0), pm)
-        x += 16 + 8
+        nombre, flecha = QColor(ui.TEXT_MUTED), QColor(ui.TEXT_MUTED)
+        if vestido.PIEL is not None:                                # (v6.14: la ficha de la piel, con su letra)
+            import piel_ui
+            t = piel_ui.superficie(p, self.rect(), self, encima=h, elegido=self._tono not in ('apagado', '', None, 'normal'), pieza='chip')
+            c_val = QColorReal(t.color)
+            nombre = flecha = piel_ui.vestido.col(t.color, 205)
+            p.translate(t.dx, t.dy)
+        else:
+            p.drawRoundedRect(r, rad, rad)
+            p.setPen(QPen(QColor(255, 255, 255, 18), 1.0))              # el filo de arriba del cristal
+            p.drawLine(QPointF(rad, 1.5), QPointF(self.width() - rad, 1.5))
+        x = 10.0 if self._latido else 13.0
+        if self._latido:
+            import opciones_ui
+            opciones_ui.pintar_latido(p, self._latido, QRectF(x, (self.height() - self._lado) / 2.0, self._lado, self._lado), None,
+                                      0.55 + 0.45 * h if self._tono == 'apagado' else 1.0)
+        else:
+            pm = self._icono_pm(c_ico)
+            if pm is not None and not pm.isNull():
+                p.drawPixmap(QPointF(x, (self.height() - 16) / 2.0), pm)
+        x += self._lado + 8
         n, v = self._anchos()
         alto = float(self.height())
         p.setFont(self._f_nombre)
-        p.setPen(QColor(ui.TEXT_MUTED))
+        p.setPen(nombre)
         p.drawText(QRectF(x, 0, n + 2, alto), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self._nombre)
         x += n
         if self._valor:
@@ -1350,14 +1359,14 @@ class ChipGo(QAbstractButton):
         if self._menu:                                                # la flecha de «elegir» (un chevrón, como el de Phosphor)
             x += 7
             cy = alto / 2.0
-            p.setPen(QPen(QColor(ui.TEXT_MUTED), 1.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            p.setPen(QPen(flecha, 1.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             s = -1.0 if self._abierto else 1.0                        # (v5.78: con su panel abierto, hacia arriba)
             p.drawLine(QPointF(x, cy - 2.0 * s), QPointF(x + 3.5, cy + 1.8 * s))
             p.drawLine(QPointF(x + 3.5, cy + 1.8 * s), QPointF(x + 7.0, cy - 2.0 * s))
         if self._cerrar:                                              # la ✕ de «quitar»
             x += 8
             cy = alto / 2.0
-            p.setPen(QPen(QColor('#FFFFFF'), 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.setPen(QPen(QColor('#FFFFFF') if vestido.PIEL is None else c_val, 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             p.drawLine(QPointF(x, cy - 3.5), QPointF(x + 7.0, cy + 3.5))
             p.drawLine(QPointF(x, cy + 3.5), QPointF(x + 7.0, cy - 3.5))
         p.end()
@@ -1374,6 +1383,14 @@ class LineaGo(ui.Elidida):
         super().__init__(*a, **kw)
 
     MEDIDA = re.compile(r'\d[\d.,]*\s*(?:\S{1,3}\s*\d[\d.,]*\s*)?(?:GB|MB|ГБ|МБ)(?!\w)')
+
+    al_medir = None                                   # v6.13: (0..1 | None) cada vez que pasa la medida de una descarga (la escena la dibuja)
+
+    @staticmethod
+    def _fraccion(medida):
+        """«3,2 de 9,6 GB» → 0,33. None si solo hay una cifra."""
+        cifras = [float(x.replace(',', '.')) for x in re.findall(r'\d+(?:[.,]\d+)?', medida)[:2]]
+        return min(1.0, cifras[0] / cifras[1]) if len(cifras) == 2 and cifras[1] > 0 else None
 
     def callar(self, si):
         """v6.13 («menos texto»): mientras GO trabaja, de lo que se escribe aquí solo pasa la medida de una descarga («3,2 de 9,6 GB»); el resto ya se ve en la
@@ -1394,6 +1411,8 @@ class LineaGo(ui.Elidida):
             if self._callada:
                 m = self.MEDIDA.search(str(text))
                 text = m.group(0) if m else ''
+                if m and self.al_medir:
+                    self.al_medir(self._fraccion(text))
         super().configure(text=text, text_color=text_color, **kw)
 
     def setText(self, texto):
@@ -1476,28 +1495,46 @@ class PanelGo(QWidget):
         c.addSpacing(4)
         self.titulo = TituloGo(tr('Un clic y listo'))
         c.addWidget(self.titulo)
+        self._aire = QWidget()                  # v6.13: sin título (el final), la línea no se pega al botón
+        self._aire.setFixedHeight(0)
+        c.addWidget(self._aire)
         c.addSpacing(2)
         self.linea = LineaGo('', 15, color=ui.TEXT_MUTED, alineacion=Qt.AlignmentFlag.AlignCenter)
         self._velo = None                       # v5.62: el velo oscuro detrás de la línea y los chips (dpr, QPixmap); ver paintEvent
         self.linea.setFixedWidth(640)
         c.addWidget(self.linea, 0, Qt.AlignmentFlag.AlignHCenter)
         c.addSpacing(14)
-        self.resumen = ResumenGo()
+        self.resumen = resultado_ui.ResultadoGo()
         c.addWidget(self.resumen, 0, Qt.AlignmentFlag.AlignHCenter)
         self.resumen.hide()
         c.addSpacing(6)
+        # v6.14: los botones de después y los chips, uno sobre otro; con una animación grande, en la misma fila (la pastilla de abajo)
+        self._abajo = QWidget()
+        self._abajo_capa = QBoxLayout(QBoxLayout.Direction.TopToBottom, self._abajo)
+        self._abajo_capa.setContentsMargins(0, 0, 0, 0)
+        self._abajo_capa.setSpacing(8)
+        c.addWidget(self._abajo, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.eta = Etiqueta('', 14, color='#C9D6EC')              # lo que falta, junto a «Cancelar» (solo con una animación grande)
+        self.eta.hide()
+        self._abajo_capa.addWidget(self.eta, 0, Qt.AlignmentFlag.AlignVCenter)
         self.salida = SalidaGo()
-        c.addWidget(self.salida, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._abajo_capa.addWidget(self.salida, 0, Qt.AlignmentFlag.AlignHCenter)
         self.salida.hide()
-        c.addSpacing(8)
+        self.viva = None                        # go_vivo_ui.VistaViva cuando la apariencia trae su animación (poner_viva)
+        self._zona = None
+        self._con_avisos = False
+        self.video_actual = None                # () -> la ruta del video de este GO (para sacarle una foto a la animación)
+        self._entrar_final = None
         self.al_ver_resolve = None              # las pone la app: «Ver en Resolve» y «Editar palabras»
         self.al_editar = None
+        self.bloques_hechos = None              # v6.13: () -> los bloques del último GO (resultado_ui los dibuja con sus palabras)
         self.al_pausar = None                   # v5.4.8: «Pausar» y «Cancelar» mientras GO trabaja (los pone la app)
         self.al_cancelar = None
         self._b_pausa = None
         self._inicio_t = 0.0
         self._ficha = 0                         # para cancelar los temporizadores del final si empieza otro GO
         self._texto_reposo = ''
+        self._esperando_final = False           # v6.13: entre el final de GO y su resultado: el hueco ya está hecho (_poner_reserva)
         self._reserva_final = 0                 # alto que ocupan los contadores y botones del final (el orbe cede ese sitio)
         self.estimador = EstimadorGo()
         self.paso_fallido = None                # el paso en que falló GO (lo pone la app antes de terminar(False))
@@ -1509,7 +1546,7 @@ class PanelGo(QWidget):
         self.opciones_capa = QHBoxLayout(self.opciones)
         self.opciones_capa.setContentsMargins(0, 0, 0, 0)
         self.opciones_capa.setSpacing(10)
-        c.addWidget(self.opciones, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._abajo_capa.addWidget(self.opciones, 0, Qt.AlignmentFlag.AlignHCenter)
         c.addSpacing(16)
         self.pasos = PasosAnimados(self.PASOS)
         c.addWidget(self.pasos, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -1519,6 +1556,7 @@ class PanelGo(QWidget):
         self._reserva.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         c.addWidget(self._reserva)
         c.addStretch(3)
+        self._capa, self._hueco_abajo = c, c.count() - 1
         if al_detalles:
             self.detalles = Enlace(tr('Detalles y estado del sistema'), al_detalles, 13, color=ui.TEXT_MUTED,
                                    color_hover=ui.ACCENT_CLARO, subrayada=False, peso='medio')
@@ -1530,6 +1568,9 @@ class PanelGo(QWidget):
     def paintEvent(self, _e):
         """v5.62 (propuesta A): un velo oscuro y suave (elipse que se apaga hacia fuera) detrás de la línea de Resolve y los chips: el anillo
         del astrolabio pasa por ahí. Solo en reposo (con los chips); una imagen por dpr, porque se pinta en cada cuadro de la escena de debajo."""
+        if self.viva is not None:
+            self._pintar_pastilla()
+            return
         if not self.opciones.isVisible():
             return
         w, h = self.VELO
@@ -1553,7 +1594,103 @@ class PanelGo(QWidget):
             q.end()
             self._velo = (round(dpr, 2), pm)
         p = QPainter(self)
-        p.drawPixmap(QPointF(self.width() / 2.0 - w / 2.0, self.opciones.geometry().top() - h / 2.0), self._velo[1])
+        arriba = self.opciones.mapTo(self, QPoint(0, 0)).y()
+        p.drawPixmap(QPointF(self.width() / 2.0 - w / 2.0, arriba - h / 2.0), self._velo[1])
+        p.end()
+
+    # -- v6.14: una animación grande (go_vivo_ui) en lugar de la escena y del botón ------------------------------------------------------
+    def poner_viva(self, vista, pagina=None):
+        """`vista`: go_vivo_ui.VistaViva, o None = la escena y el botón de siempre. Vale también con un GO en marcha (si el equipo no puede con ella)."""
+        vieja, self.viva = self.viva, vista
+        if self._zona is not None:
+            self._zona.hide()
+            self._zona.deleteLater()
+            self._zona = None
+        if vieja is not None:
+            vieja.cerrar()
+        hay = vista is not None
+        trabajando = self.boton.estado == 'trabajando'
+        if hay:
+            import go_vivo_ui
+            vista.en_final.connect(self._final_a_la_vista)
+            self._zona = go_vivo_ui.ZonaGo(pagina or self.parentWidget(), vista)
+            self._zona.clicked.connect(self._pulsado)
+            self._zona.show()
+            self._zona.raise_()
+            if trabajando:
+                vista.empezar()
+                vista.paso(self.boton.fase or 'timeline')
+                self._foto_del_video()
+            self.resumen.hide()
+        self.titulo.callado = hay
+        self.titulo.setVisible(not hay and not trabajando and not (self.boton.estado == 'hecho' and not self._con_avisos))
+        self.boton.setVisible(not hay)
+        self._capa.setStretch(0, 1 if hay else 2)                      # con ella, lo de abajo se pega abajo
+        self._capa.setStretch(self._hueco_abajo, 0 if hay else 3)
+        self._abajo_capa.setSpacing(14 if hay else 8)
+        self.eta.setVisible(hay and trabajando)
+        self._poner_reserva(self.ALTO_MOTION if trabajando and not hay else 0)
+        self._relayout()
+        self.update()
+
+    def donde_go(self):
+        """El widget que ocupa el GO (la guía lo ilumina)."""
+        return self._zona if self._zona is not None else self.boton
+
+    def _foto_del_video(self):
+        ruta = self.video_actual() if self.video_actual else None
+        vista = self.viva
+        if not ruta or vista is None:
+            return
+        import go_vivo_ui
+        ui.correr_en_hilo(self, lambda: go_vivo_ui.sacar_foto(ruta, vista.foto),
+                          lambda im, _e: vista.foto(im) if ui.vivo(vista) and self.viva is vista else None)
+
+    def _palabras_del_video(self):
+        if self.viva is not None and self.bloques_hechos:
+            import go_vivo_ui
+            self.viva.palabras(go_vivo_ui.palabras_de(self.bloques_hechos()))
+
+    def _final_a_la_vista(self):
+        f, self._entrar_final = self._entrar_final, None
+        if f is not None:
+            QTimer.singleShot(900, f)                                  # (tras el clímax de la animación)
+
+    def _pintar_pastilla(self):
+        """Lo oscuro detrás de la línea, los botones y los chips: hay apariencias con el fondo amarillo, naranja o blanco."""
+        import apariencias
+        caja = QRect()
+        if self.linea.isVisible() and self.linea.text().strip():
+            ancho = min(self.linea.width(), QFontMetricsF(self.linea.font()).horizontalAdvance(self.linea.text()) + 40)
+            g = self.linea.geometry()
+            caja = QRect(int(g.center().x() - ancho / 2), g.y(), int(ancho), g.height())
+        if any(w.isVisible() for w in (self.salida, self.opciones, self.eta)):
+            caja = caja.united(self._abajo.geometry())
+        if caja.isEmpty():
+            return
+        r = QRectF(caja).adjusted(-20, -12, 20, 12)
+        if vestido.PIEL is not None:                                   # (v6.14: una tarjeta de la piel; y sus letras, las de esa tarjeta)
+            import piel_ui
+            p = QPainter(self)
+            p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+            piel_ui.superficie(p, r, self, n=1, s=1)
+            p.end()
+            return
+        a = apariencias.actual()
+        fondo = QColorReal(a.panel or '#0A1222')
+        fondo.setAlpha(236)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        radio = min(r.height() / 2.0, 26.0 * min(1.5, a.radio))
+        if a.plano:                                                    # (plana: su sombra dura, sin difuminar)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColorReal(0, 0, 0, 70))
+            p.drawRoundedRect(r.translated(0, 5), radio, radio)
+        borde = QColorReal(a.borde or '#FFFFFF')
+        borde.setAlpha(150 if a.borde else 26)
+        p.setPen(Qt.PenStyle.NoPen if a.plano else QPen(borde, 1.0))
+        p.setBrush(fondo)
+        p.drawRoundedRect(r, radio, radio)
         p.end()
 
     # -- la escena 3D de fondo ----------------------------------------------------
@@ -1584,6 +1721,8 @@ class PanelGo(QWidget):
         escena.etiquetas_ocultas.connect(self._quitar_reserva)
         escena.datos_barra = self._datos_barra
         self.boton.seguir_a(escena)
+        escena.al_pulso = self.boton.pulso
+        self.linea.al_medir = escena.poner_descarga
 
     def _datos_barra(self):
         """v5.22: lo que pinta la barra de progreso de abajo (EscenaGo._dibujar_barra): el MISMO % que el centro del botón, ya suavizado
@@ -1623,7 +1762,7 @@ class PanelGo(QWidget):
             self._reserva.setFixedHeight(int(alto))
 
     def _quitar_reserva(self):
-        if self.boton.estado != 'trabajando':
+        if self.boton.estado != 'trabajando' and not self._esperando_final:
             self._poner_reserva(0)
             self._relayout()
 
@@ -1645,9 +1784,23 @@ class PanelGo(QWidget):
     def _relayout(self):
         # trabajando, la lista de pasos necesita sitio: el boton cede
         h, w = self.height(), self.width()
+        if self.viva is not None:
+            self.linea.setFixedWidth(int(max(300, min(920, w - 60))))
+            en_fila = QBoxLayout.Direction.LeftToRight if w >= 960 else QBoxLayout.Direction.TopToBottom
+            if self._abajo_capa.direction() != en_fila:
+                self._abajo_capa.setDirection(en_fila)
+            self._aire.setFixedHeight(0)
+            if self._zona is not None:
+                self._zona.ajustar()
+                self._zona.setEnabled(self.boton.estado != 'trabajando')
+            self.update()
+            return
+        if self._abajo_capa.direction() != QBoxLayout.Direction.TopToBottom:
+            self._abajo_capa.setDirection(QBoxLayout.Direction.TopToBottom)
         trabajando = self.boton.estado == 'trabajando'
-        reserva = self._reserva.height()
-        util = max(200, h - reserva - (84 if trabajando else 110) - self._reserva_final)
+        reserva = 0 if self._esperando_final else self._reserva.height()          # (esperando el final, ya va en _reserva_final)
+        self._aire.setFixedHeight(18 if self.titulo.isHidden() and not trabajando else 0)
+        util = max(200, h - reserva - (84 if trabajando else 110 if not self.titulo.isHidden() else 70) - self._reserva_final)
         self.boton.poner_lado(min(util * (1.0 if trabajando else 0.98), h * (0.60 if trabajando else 0.60), w * 0.52))
         self.linea.setFixedWidth(int(max(300, min(920, w - 60))))
 
@@ -1656,6 +1809,7 @@ class PanelGo(QWidget):
         self._inicio_t = _t.time()
         self._ficha += 1
         self._reserva_final = 0
+        self._esperando_final = False
         self.resumen.hide()
         self.salida.ocultar()
         self.titulo.hide()                          # v6.13 («menos texto»): trabajando no hay título ni frase; lo dicen el centro y la animación
@@ -1673,16 +1827,22 @@ class PanelGo(QWidget):
         # v5.5.8 (pedido del usuario): SOLO «Cancelar», grande y en rojo, todo el GO (también mientras coloca en Resolve). Para no cancelar
         # sin querer, sin cuadros: el primer toque lo arma («¿Cancelar todo? Pulsa otra vez») y el segundo lo hace; a los 4 s se desarma.
         botones = [(tr('Cancelar'), self._tocar_cancelar, 'cancelar_go')] if self.al_cancelar else []
-        self.salida.configurar(botones)
+        self.salida.configurar(botones, compacto=self.viva is not None)
         self._b_pausa = None
         self._b_cancelar = self.salida.capa.itemAt(0).widget() if botones else None
         self._cancelar_armado = False
         if botones:
             self.salida.mostrar()
             self._reserva_final = 52
-        self._poner_reserva(self.ALTO_MOTION)
+        self._poner_reserva(0 if self.viva is not None else self.ALTO_MOTION)
         if self.escena is not None:
             self.escena.empezar()
+        self._entrar_final = None
+        if self.viva is not None:
+            self.viva.empezar()
+            self.eta.setText('')
+            self.eta.show()
+            self._foto_del_video()
         self._relayout()
 
     def _tocar_cancelar(self):
@@ -1731,8 +1891,11 @@ class PanelGo(QWidget):
         self.linea.configure(text=texto)
         self.opciones.show()
         self.resumen.hide()
-        self.salida.configurar([(tr('Reanudar'), self._pulsado, 'primario')])
+        self.salida.configurar([(tr('Reanudar'), self._pulsado, 'primario')], compacto=self.viva is not None)
         self.salida.mostrar()
+        self.eta.hide()
+        if self.viva is not None:
+            self.viva.reposo()
         self._reserva_final = 52
         self._relayout()
 
@@ -1742,6 +1905,10 @@ class PanelGo(QWidget):
         self.estimador.paso(clave, estado)
         if self.escena is not None:
             self.escena.paso(clave, estado, detalle)
+        if self.viva is not None and estado == 'activo':
+            self.viva.paso(clave)
+            if clave in ('sfx', 'resolve'):
+                self._palabras_del_video()
         if estado == 'activo':
             self.boton.poner_estado('trabajando', centro='')            # v6.13: el paso se ve en su animación (go_motions)
             self.boton.poner_fase(clave)
@@ -1772,6 +1939,11 @@ class PanelGo(QWidget):
         self.boton.poner_eta(self.estimador.eta_texto())
         if self.escena is not None:
             self.escena.progreso(f)
+        if self.viva is not None:
+            self.viva.avance(f)
+            falta = self.estimador.eta_texto()
+            if falta != self.eta.text():
+                self.eta.setText(falta)
 
     def terminar(self, ok, texto, stats=None):
         """El final. stats: [(valor, etiqueta, 'n'|'t')] para los contadores. Con avisos el orbe se pone ámbar; con error se apaga y se
@@ -1782,7 +1954,6 @@ class PanelGo(QWidget):
         if ok:
             self.estimador.guardar()
         self.linea.callar(False)
-        self.titulo.show()
         nuevos = [e for e in registro.registro().lista() if e.tiempo >= self._inicio_t]
         n_av = sum(1 for e in nuevos if e.nivel == 'aviso')
         errores = [e for e in nuevos if e.nivel == 'error']
@@ -1790,12 +1961,22 @@ class PanelGo(QWidget):
         self._t_fin = _t.time()
         if self.escena is not None:
             self.escena.terminar(ok, tono)
+        self.eta.hide()
+        if self.viva is not None:
+            self._palabras_del_video()
+            self.viva.terminar(ok)
         self.boton.poner_estado('hecho' if ok else 'error', tono=tono)
         if ok:
             self.boton.poner_progreso(1.0)
             QTimer.singleShot(120 + int(self.boton.CARGA * 1000), lambda: self.celebrar.emit(self.boton.centro_global()) if ui.vivo(self) else None)
+        self._con_avisos = bool(n_av)
+        self.titulo.setVisible(not ok or bool(n_av))              # v6.13 («menos texto»): la palomita del botón ya dice «listo»; debajo se ve lo hecho
         if ok:
             self.titulo.configure(text=tr('¡Listo, con avisos!') if n_av else tr('¡Listo!'))
+            if not n_av:
+                texto = _primera_frase(texto)
+            if self.viva is not None and not n_av and '»' not in texto:
+                texto = ''                                         # («Ver en Resolve» ya lo dice; solo se escribe dónde quedó un archivo o que hubo avisos)
             self.linea.configure(text=(texto + '  ·  ' + (tr('1 aviso en el Registro') if n_av == 1 else tr('{n} avisos en el Registro', n=n_av))) if n_av else texto)
         else:
             self.titulo.configure(text=tr('No se pudo'))
@@ -1808,8 +1989,8 @@ class PanelGo(QWidget):
                 except Exception:
                     consejo = ''
             self.linea.configure(text=consejo or __import__('i18n').tr_libre(texto))
-        self.opciones.show()
-        self._relayout()
+            if self.viva is not None:
+                self.linea.poner_estado(ui.ROJO)
         # después del cierre: los contadores y los botones de salida entran con calma
         ficha = self._ficha
         botones = []
@@ -1823,28 +2004,38 @@ class PanelGo(QWidget):
         else:                                                    # v5.5.4 (pedido del usuario): «Refrescar» en vez de «Ver el Registro»
             botones.append((tr('Refrescar'), self._refrescar, 'primario'))
             botones.append((tr('Intentar de nuevo'), self._pulsado, 'neutro'))
-        self.salida.configurar(botones)
+        self.salida.configurar(botones, compacto=self.viva is not None)
         if ok and stats:
-            self.resumen.poner(stats)
+            self.resumen.poner(stats, self.bloques_hechos() if self.bloques_hechos else None)
+        # v6.13: el hueco de lo que va a entrar se hace YA: si no, al llegar no cabía y la línea saltaba un momento encima del botón
+        con_resumen = bool(ok and stats and self.resumen._items) and self.viva is None
+        self._reserva_final = (self.resumen.height() + 6 if con_resumen else 0) + (56 if botones else 0)
+        self._esperando_final = True
+        self.salida.ocultar()
+        self._poner_reserva(0 if self.viva is not None else self._reserva_final + self.opciones.sizeHint().height())
+        if self.escena is not None and ok:
+            self.escena.ocultar_etiquetas()                      # la animación del paso cede el sitio al resultado
+        self._relayout()
 
         def entrar():
-            if ficha != self._ficha or not ui.vivo(self):
+            if ficha != self._ficha or not ui.vivo(self) or not self._esperando_final:
                 return
-            extra = 0
-            if ok and stats and self.resumen._items:
+            self._esperando_final = False
+            self._poner_reserva(0)
+            self.opciones.show()
+            if con_resumen:
                 self.resumen.show()
                 self.resumen.animar()
-                extra += self.resumen.height() + 6
             if botones:
                 self.salida.mostrar()
-                extra += 52
-            if self.escena is not None and ok:
-                self.escena.ocultar_etiquetas()                  # la lista de pasos cede el sitio a los contadores
-            self._reserva_final = extra
             self._relayout()
-        QTimer.singleShot(1300 if ok else 700, entrar)
+        if self.viva is not None and ok:                          # la animación acaba de contar los pasos que faltan y entonces su final (en_final)
+            self._entrar_final = entrar
+            QTimer.singleShot(8000, entrar)                         # (por si está parada: minimizada o tapada)
+        else:
+            QTimer.singleShot(1300 if ok else 700, entrar)
         if ok:
-            QTimer.singleShot(14000, lambda: self._volver_a_reposo(ficha))
+            QTimer.singleShot(14000 if self.viva is None else 21000, lambda: self._volver_a_reposo(ficha))
 
     def _abrir_registro(self):
         try:
@@ -1884,8 +2075,15 @@ class PanelGo(QWidget):
             return
         self._ficha += 1
         self._reserva_final = 0
+        if self._esperando_final:
+            self._esperando_final = False
+            self._poner_reserva(0)
         self.resumen.hide()
         self.salida.ocultar()
+        self.eta.hide()
+        self._entrar_final = None
+        if self.viva is not None:
+            self.viva.reposo()
         if self.escena is not None:
             self.escena.reposo()
         self.boton.poner_estado('listo' if listo else 'apagado')

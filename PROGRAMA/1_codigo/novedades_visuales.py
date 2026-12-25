@@ -14,6 +14,9 @@ from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 import qt_kit as ui
 from i18n import tr
+import vestido
+if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
+    QColor = ui.QColor
 
 CLIPS_POR_VERSION = {
     '5.4.8': [('efectos/previas', 'corte_glitch', 'Glitch RGB en los cortes'),

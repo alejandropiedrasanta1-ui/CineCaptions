@@ -10,6 +10,9 @@ se pueden redistribuir. sonido_skill.biblioteca() la usa cuando no encuentra 5_S
     $PY 3_compilar/empaquetar_sonidos.py              # copia lo que cambió y quita lo que ya no se usa (solo dentro de biblioteca_sonido)
     $PY 3_compilar/empaquetar_sonidos.py --comprobar  # sale con 1 si la copia no está al día (no escribe nada)
 
+v6.14: los juegos de los estilos (21_ESTILOS/*.flac) y los de los motions (22_MOTIONS) NO salen de 5_SFX: los hornea 4_diseno/sonidos_estilos/construir.py
+directamente en la copia. Aquí se respetan (ni se borran ni se pisan), igual que los .wav retirados de la 5.95, que siguen para los proyectos ya hechos.
+
 Lo corre Construir_Instalador.ps1 antes de PyInstaller. Sin 5_SFX (la Mac en GitHub) no hace nada: queda la copia que ya está en Git."""
 import json
 import shutil
@@ -26,9 +29,9 @@ CATALOGO = 'catalogo_sfx.json'
 
 def plan(lib=S.LIB_PROPIA):
     """(catálogo recortado, [rutas relativas]) de lo que debe ir en la copia."""
-    cat = S.catalogo(lib)
+    cat = S.catalogo(lib)                                      # (ya trae los juegos propios de la copia: sonido_skill._con_los_juegos)
     usados = sorted({r for v in S.pools_de(cat, lib).values() for r in v}
-                    | {r for r in cat if r.startswith(S.CARPETA_ESTILOS + '/') and S.curado(r, cat[r])})   # v5.95: los juegos por estilo
+                    | {r for r in cat if r.startswith(S.CARPETA_ESTILOS + '/') or cat[r].get('juego')})   # los juegos por estilo (y los retirados) y los motions
     return {r: cat[r] for r in usados}, usados
 
 
@@ -44,7 +47,7 @@ def main():
         return 0
     cat, usados = plan(lib)
     texto = json.dumps(cat, ensure_ascii=False, indent=1, sort_keys=True) + '\n'
-    copiar = [r for r in usados if not _igual(lib / r, DESTINO / r)]
+    copiar = [r for r in usados if not cat[r].get('juego') and (lib / r).is_file() and not _igual(lib / r, DESTINO / r)]
     sobran = [p for p in (DESTINO / '01_SFX').rglob('*') if p.is_file() and p.relative_to(DESTINO).as_posix() not in cat] \
         if (DESTINO / '01_SFX').is_dir() else []
     viejo = (DESTINO / CATALOGO).read_text(encoding='utf-8') if (DESTINO / CATALOGO).is_file() else ''

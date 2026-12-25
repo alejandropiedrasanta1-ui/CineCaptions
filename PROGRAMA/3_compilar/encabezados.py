@@ -76,6 +76,7 @@ DESCRIPCIONES = {
     '1_codigo/herramientas_dev/probar_director_sonido.py': 'pruebas del «AI Sound Director» SIN pantalla y SIN el Resolve del usuario.',
     '1_codigo/herramientas_dev/hacer_demos_corrector.py': 'los tres videos de ejemplo del Corrector sin audio (2_recursos/creativo).',
     '1_codigo/herramientas_dev/resolve_falso.py': 'un DaVinci Resolve FALSO en memoria para probar los scripts de colocación (colocar_efectos.py) sin el Resolve del usuario.',
+    '1_codigo/herramientas_dev/vigilar_memoria.py': 'lanza una prueba pesada solo cuando hay memoria y la cierra si el equipo se queda sin ella.',
     '1_codigo/herramientas_dev/_voz_sapi.py': 'una voz LIMPIA de referencia (SAPI de Windows, por COM) para los casos sintéticos de probar_director_sonido.py.',
     '1_codigo/director_sonido_epidemic.py': '«AI Sound Director»: cliente de la API de Epidemic Sound (solo backend; la clave, solo del entorno).',
     '1_codigo/herramientas_dev/medir_tokens.py': 'mide dónde se van los tokens de Claude Code en este proyecto: conversación releída, pico de contexto por sesión y qué herramientas y archivos meten más texto',
@@ -139,6 +140,9 @@ DESCRIPCIONES = {
     '2_recursos/motor_qwen/motor_qwen.py': 'motor de voz Qwen3-ASR + alineador (corre en el Python 3.12 del motor).',
     '2_recursos/motor_qwen/motor_texto.py': 'IA de texto Qwen3 Instruct: correcciones, pesos y emojis por frase (modo servidor).',
     '2_recursos/motor_qwen/descargas_ia.py': 'baja los modelos de IA RETOMANDO lo que ya hay (corre en el Python del motor).',
+    '2_recursos/motor_qwen/pasos_grabados.py': 'escribir la respuesta con UN paso grabado en la tarjeta (CUDA Graphs) en vez de miles de llamadas sueltas.',
+    '2_recursos/motor_qwen/sitio_ia.py': 'dónde están los pesos de una IA (la RAM o la tarjeta), su prioridad y cuántos hilos usa.',
+    '2_recursos/motor_qwen/motor_recorte.py': 'el recorte de CALIDAD de la persona: SAM 2.1 la sigue por el vídeo y el fondo limpio da el borde fino.',
     # ---------------------------------------------------------------- compilar
     '3_compilar/Construir_Instalador.ps1': 'arma el instalador de Windows de principio a fin (PyInstaller + autoprueba + C#).',
     '3_compilar/cinecaptions.spec': 'receta de PyInstaller del programa (qué módulos y recursos van dentro del .exe).',

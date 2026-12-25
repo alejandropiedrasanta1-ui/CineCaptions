@@ -148,6 +148,9 @@ def golpes_hasta(info, duracion, desplazamiento=0.0):
     p, f = float(info['periodo']), float(info['fase'])
     salida = []
     k = 0
+    if info.get('ia'):                                                   # v6.14 (ritmo.py): los de verdad, uno a uno; pasado el último, su periodo
+        salida = [round(t - desplazamiento, 3) for t in info['beats'] if 0 <= t - desplazamiento <= duracion]
+        f, k = float(info['beats'][-1]), 1
     while True:
         t = f + k * p - desplazamiento
         if t > duracion:
@@ -163,6 +166,11 @@ def desplazamiento_para(info, t_objetivo):
     if not info:
         return 0.0
     p, f = float(info['periodo']), float(info['fase'])
+    if info.get('ia'):                                                   # v6.14: el primero que abre compás (si no hay, cualquier golpe) de ahí en adelante
+        for lista in (info.get('compas'), info['beats']):
+            d = next((t - float(t_objetivo) for t in lista or [] if 0 <= t - float(t_objetivo) <= 8.0 * p), None)
+            if d is not None:
+                return d
     return (f - float(t_objetivo)) % p
 
 

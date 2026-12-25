@@ -188,6 +188,8 @@ def planificar(video, palabras, duracion, cortes=None, transicion=None, saltos=N
                 al_estado('Preparando la música de fondo…')
             archivo, info = musica_go.elegir(m['ruta'], Path(str(video)).stem if video else '')
             if archivo is not None:
+                import ritmo
+                info = ritmo.afinar(archivo, info)                               # v6.14: los golpes de verdad y dónde abre el compás
                 desp = 0.0
                 if m['alinear'] and info and t_gancho is not None:
                     desp = bpm.desplazamiento_para(info, t_gancho)                  # un golpe de pulso cae EN el golpe de la palabra clave
@@ -195,14 +197,7 @@ def planificar(video, palabras, duracion, cortes=None, transicion=None, saltos=N
                 eventos.append({'tipo': 'musica', 'ini': 0.0, 'archivo': str(wav), 'dur': round(duracion, 3), 'asset': Path(archivo).name, 'bpm': (info or {}).get('bpm'), 'extra': True})
                 resumen.append(f"música «{Path(archivo).stem[:30]}»" + (f" ({info['bpm']:.0f} BPM)" if info else ''))
                 if m['alinear'] and info and eventos_visuales:
-                    golpes = bpm.golpes_hasta(info, duracion, desp)
-                    movidos = 0
-                    for e in eventos_visuales:
-                        if e.get('tipo') in TIPOS_AL_PULSO and float(e.get('ini', 0)) > 0.3:
-                            nuevo = bpm.acercar_al_pulso([float(e['ini'])], golpes, 0.15)[0]
-                            if abs(nuevo - float(e['ini'])) > 1e-6:
-                                e['ini'] = round(nuevo, 3)
-                                movidos += 1
+                    movidos = _al_pulso(eventos_visuales, bpm.golpes_hasta(info, duracion, desp))
                     if movidos:
                         resumen.append(f'{movidos} efectos al pulso')
         except Exception:
@@ -211,4 +206,22 @@ def planificar(video, palabras, duracion, cortes=None, transicion=None, saltos=N
                 registro.excepcion(origen='GO · música de fondo')
             except Exception:
                 pass
+    elif m['alinear'] and not saltos and any(e.get('tipo') in TIPOS_AL_PULSO for e in eventos_visuales or []):
+        import ritmo                                                           # v6.14: sin música elegida, el pulso de la que ya trae el video
+        movidos = _al_pulso(eventos_visuales, ritmo.del_video(str(video)).get('beats') or [])
+        if movidos:
+            resumen.append(f'{movidos} efectos al pulso de tu video')
     return eventos, resumen
+
+
+def _al_pulso(eventos_visuales, golpes):
+    """Los efectos que tienen un golpe a menos de 0,15 s, a él. Cuántos se movieron."""
+    import bpm
+    movidos = 0
+    for e in eventos_visuales or []:
+        if golpes and e.get('tipo') in TIPOS_AL_PULSO and float(e.get('ini', 0)) > 0.3:
+            nuevo = bpm.acercar_al_pulso([float(e['ini'])], golpes, 0.15)[0]
+            if abs(nuevo - float(e['ini'])) > 1e-6:
+                e['ini'] = round(nuevo, 3)
+                movidos += 1
+    return movidos

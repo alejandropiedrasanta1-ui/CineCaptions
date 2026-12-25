@@ -29,6 +29,8 @@ if hasattr(ajustes_ui, 'mezclar_prefs'):
 archivos_seguros.escribir_json = lambda *a, **k: None
 archivos_seguros.mezclar_json = lambda *a, **k: None
 sfx_rules.guardar_modo = lambda *a, **k: None
+import qt_kit
+qt_kit.mostrar_mensaje = lambda *a, **k: None               # (un aviso o una pregunta, como «faltan estas letras», esperaría para siempre a que alguien conteste)
 resolve_mcp.ruta_exe = lambda: None
 resolve_mcp.estado_cacheado = lambda *a, **k: {}
 # v5.82: al crear la ventana, _tras_sondear_resolve copia los .lua del ÁRBOL al menú de Scripts del Resolve REAL si difieren (pasó el

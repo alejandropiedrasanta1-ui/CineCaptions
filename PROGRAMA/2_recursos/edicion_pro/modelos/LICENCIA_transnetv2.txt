@@ -1,0 +1,25 @@
+TransNet V2: https://github.com/soCzech/TransNetV2
+Pesos en PyTorch: https://huggingface.co/magnusdtd/TransNetV2 (c90da43a211d390a5fe2603f78f82419b7e6cd9c), transnetv2-pytorch-weights.pth, SHA-256 eed5336d5d6a013c67f5863505a26e7e835053e64a9ce413d6b089ccba07bb53
+Conversion a ONNX con pesos de 16 bits: CineCaptions (transnetv2.fp16.onnx, SHA-256 b6ce59e355d2d0dd4f931b09a377916696bdd9e078287fd296108994be8e3aaf); diferencia maxima con el original: 0,0004
+
+MIT License
+
+Copyright (c) 2020 Tomáš Souček
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

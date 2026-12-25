@@ -21,6 +21,7 @@ LISTO|ruta, ERROR|t.
 in.json: {"idioma": "es", "palabras": ["Hoy", "te", ...]}
 """
 import argparse
+import contextlib
 import difflib
 import json
 import os
@@ -278,14 +279,16 @@ def vigilar_padre():
         try:
             if os.name == 'nt':
                 import ctypes
-                k = ctypes.windll.kernel32
+                k = ctypes.WinDLL('kernel32', use_last_error=True)
                 k.OpenProcess.restype = ctypes.c_void_p
                 k.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
                 k.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
                 k.WaitForSingleObject.restype = ctypes.c_uint32
                 h = k.OpenProcess(0x00100000, 0, pid)            # SYNCHRONIZE: solo para esperar a que termine
                 if not h:
-                    return                                        # (no se pudo mirar: queda el aviso de siempre por stdin)
+                    if ctypes.get_last_error() != 87:             # (no se pudo mirar: queda el aviso de siempre por stdin)
+                        return
+                    os._exit(0)                                   # v6.14: 87 = ese proceso ya no existe: el programa se cerró mientras esto arrancaba
                 if k.WaitForSingleObject(h, 0xFFFFFFFF) != 0:     # 0 = el programa terminó
                     return
             else:
@@ -416,30 +419,42 @@ def elegir(pedido):
     return ('gemma4' if vram >= 15 else '4B' if vram >= 9.5 else '1.7B'), 'cuda:0', dtype
 
 
-def _cargar_gemma(repo, dtype):
+def _gemma_en_ram(modelo):
     """v5.46: Gemma 4 E4B en ~8,7 GB de GPU: sus «per-layer embeddings» (5,25 GB, solo se CONSULTAN) quedan en la RAM y las torres de audio y
     visión (no se usan) también; el resto va a la GPU (medido: pico de 11 GB con el LOTE de 12). Con device_map de accelerate la parte en la RAM
-    quedaba en «meta» y generate() fallaba (Tensor.item() cannot be called on meta tensors): se reparte a mano."""
+    quedaba en «meta» y generate() fallaba (Tensor.item() cannot be called on meta tensors): se reparte a mano.
+    v6.14: devuelve (modelo, lo que va a la tarjeta), todavía todo en la RAM: lo sube Sitio (sitio_ia)."""
     import torch
-    from transformers import AutoModelForCausalLM
-    modelo = AutoModelForCausalLM.from_pretrained(repo, dtype=dtype, device_map='cpu')
     lm = modelo.model.language_model
     tabla = lm.embed_tokens_per_layer
 
     class EnRam(torch.nn.Module):
+        """v6.14: de la RAM solo salen las filas DISTINTAS (un lote de 12 preguntas repite 12 veces las mismas instrucciones: 15 veces menos que copiar) y la
+        cuenta (× 16, exacta) se hace en la tarjeta. Los mismos números que antes."""
+
         def __init__(self, t):
             super().__init__()
             self.t = t
+            self._cerca = None
 
         def forward(self, ids, *a, **k):
-            return self.t(ids.to('cpu'), *a, **k).to('cuda:0')
-    for nombre, hijo in list(lm.named_children()):
-        if nombre != 'embed_tokens_per_layer':
-            hijo.to('cuda:0')
+            distintas, donde = torch.unique(ids, return_inverse=True)
+            filas = self.t.weight[distintas.to('cpu')].to('cuda:0')
+            return (filas * self.t.scalar_embed_scale)[donde]
+
+        def cerca(self):
+            """Las filas más usadas, en la tarjeta, para escribir sin ir y volver a la RAM en cada palabra (pasos_grabados.Cerca). Aparcar las suelta."""
+            if self._cerca is None:
+                import pasos_grabados as pg
+                self._cerca = pg.Cerca(lambda ids: self.t.weight[torch.tensor(ids)] * self.t.scalar_embed_scale, self.t.weight.shape[0], self.t.weight.shape[1],
+                                       self.t.weight.dtype, torch.device('cuda:0'))
+            return self._cerca
+
+        def soltar(self):
+            self._cerca = None
     lm.embed_tokens_per_layer = EnRam(tabla)
-    modelo.lm_head.to('cuda:0')
     type(modelo).device = property(lambda s: torch.device('cuda:0'))
-    return modelo
+    return modelo, [hijo for nombre, hijo in lm.named_children() if nombre != 'embed_tokens_per_layer'] + [modelo.lm_head]
 
 
 def tramos(palabras):
@@ -641,10 +656,21 @@ def leer_tolerante(texto):
     return r
 
 
-def cargar(pedido):
-    """(tokenizador, modelo, repo, dispositivo) — lo caro, una vez."""
-    import torch  # noqa: F401
+def _carpeta_propia():
+    """El Python del motor es «embebido» y no pone la carpeta del script en sys.path."""
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    if aqui not in sys.path:
+        sys.path.insert(0, aqui)
+
+
+def cargar(pedido, en_ram=False):
+    """(tokenizador, modelo, repo, dispositivo) — lo caro, una vez. v6.14: `en_ram` = todo listo pero sin tocar aún la tarjeta (la está usando la voz):
+    modelo.sitio.subir() la ocupa cuando toque; None si no se puede preparar así (una tarjeta sin bf16, unos pesos que no se dejan abrir). Sin `sitio` (Mac,
+    procesador, tarjetas sin bf16) se carga donde va a trabajar, como siempre."""
+    import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
+    _carpeta_propia()
+    import sitio_ia
     modelo_clave, dispositivo, dtype = elegir(pedido)
     repo = REPOS[modelo_clave]
     decir('ESTADO', f'Cargando la IA de texto ({repo.split("/")[1]})')
@@ -652,12 +678,30 @@ def cargar(pedido):
     fuente = ruta_obligada(repo)                           # (v5.64: lo que ya está en el equipo, sin preguntar a Hugging Face)
     tok = AutoTokenizer.from_pretrained(fuente)
     tok.padding_side = 'left'
-    if modelo_clave == 'gemma4' and str(dispositivo).startswith('cuda'):
-        modelo = _cargar_gemma(fuente, dtype)
+    sitio = None
+    if str(dispositivo).startswith('cuda') and (modelo_clave == 'gemma4' or dtype == torch.bfloat16):
+        modelo = sitio_ia.abrir(fuente, dtype)
+        abierto = modelo is not None
+        if en_ram and not abierto:
+            return None
+        if modelo_clave == 'gemma4':
+            modelo, partes = _gemma_en_ram(modelo if abierto else AutoModelForCausalLM.from_pretrained(fuente, dtype=dtype, device_map='cpu'))
+        elif abierto:
+            partes = [modelo]
+        else:
+            modelo, partes = AutoModelForCausalLM.from_pretrained(fuente, dtype=dtype, device_map=dispositivo), []
+        sitio = sitio_ia.Sitio(partes, dispositivo, al_bajar=modelo.model.language_model.embed_tokens_per_layer.soltar if modelo_clave == 'gemma4' else None)
+        if not en_ram:
+            sitio.subir()
+        if not abierto:                                    # (si hubo que leerlos a memoria propia no se guardan ahí: a la tarjeta, como siempre)
+            sitio = None
+    elif en_ram:
+        return None
     else:
         modelo = AutoModelForCausalLM.from_pretrained(fuente, dtype=dtype, device_map=dispositivo)
     modelo.eval()
-    decir('ESTADO', f'IA de texto lista en {time.time() - t0:.1f} s')
+    modelo.sitio = sitio
+    decir('ESTADO', f'IA de texto lista en {time.time() - t0:.1f} s' + (' (esperando a que la voz deje libre la tarjeta)' if en_ram and sitio else ''))
     return tok, modelo, repo, dispositivo
 
 
@@ -674,6 +718,27 @@ def _es_sin_memoria(e):
     return 'OutOfMemory' in type(e).__name__ or 'out of memory' in str(e).lower()
 
 
+def _escribir_respuesta(modelo, tok, entradas, max_nuevos, extra=None):
+    """v6.14: las palabras que escribe la IA (los números de cada fila, sin la pregunta): con el paso grabado en la tarjeta (pasos_grabados: la misma respuesta
+    en mucho menos tiempo) o, donde no se puede (Mac, procesador) o si falla, con generate() como siempre."""
+    import torch
+    _carpeta_propia()
+    pg = None
+    try:
+        import pasos_grabados as pg
+        if pg.sirve(modelo):
+            return pg.generar(modelo, entradas, max_nuevos, extra)
+    except Exception as e:
+        if _es_sin_memoria(e):
+            raise
+        if pg is not None:
+            pg.apagar()
+        decir('ESTADO', f'Sigo sin el paso grabado ({type(e).__name__})')
+    with torch.inference_mode():
+        out = modelo.generate(**entradas, **(extra or {}), max_new_tokens=max_nuevos, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
+    return out[:, entradas['input_ids'].shape[1]:]
+
+
 def responder(tok, modelo, mensajes, max_nuevos, etiqueta=''):
     """v6.12: las respuestas del modelo a un lote de mensajes (lo que repetían los cinco modos). Si el lote no cabe en la memoria que queda (Resolve
     abierto, un navegador…), se parte en dos y se sigue: antes un «CUDA out of memory» tiraba el análisis entero y GO se quedaba sin la IA.
@@ -683,10 +748,8 @@ def responder(tok, modelo, mensajes, max_nuevos, etiqueta=''):
     con_marcas = not (bos and mensajes and mensajes[0].startswith(bos))
     try:
         entradas = tok(mensajes, return_tensors='pt', padding=True, add_special_tokens=con_marcas).to(modelo.device)
-        with torch.inference_mode():
-            out = modelo.generate(**entradas, max_new_tokens=max_nuevos, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
-        largo = entradas['input_ids'].shape[1]
-        textos = [tok.decode(fila[largo:], skip_special_tokens=True) for fila in out]
+        out = _escribir_respuesta(modelo, tok, entradas, max_nuevos)
+        textos = [tok.decode(fila, skip_special_tokens=True) for fila in out]
     except Exception as e:
         if not _es_sin_memoria(e) or len(mensajes) < 2:
             raise
@@ -723,8 +786,7 @@ def calentar(tok, modelo):
         except TypeError:
             texto = tok.apply_chat_template(conversacion, tokenize=False, add_generation_prompt=True)
         entradas = tok([texto, texto], return_tensors='pt', padding=True).to(modelo.device)
-        with torch.inference_mode():
-            modelo.generate(**entradas, max_new_tokens=16, do_sample=False, pad_token_id=tok.pad_token_id or tok.eos_token_id)
+        _escribir_respuesta(modelo, tok, entradas, 16)
         decir('ESTADO', f'IA de texto calentada en {time.time() - t0:.1f} s')
     except Exception as e:
         decir('ESTADO', f'Calentamiento omitido ({type(e).__name__})')
@@ -776,11 +838,13 @@ def adelantar_pesos(clave):
     return h
 
 
-def servidor(pedido, inactivo):
+def servidor(pedido, inactivo, espera=False):
     """v5.2: el modelo queda cargado y atiende pedidos por stdin (una linea
     JSON {"entrada", "salida"} por pedido) hasta 'inactivo' segundos sin
     trabajo: «Marcar con IA» la segunda vez tarda segundos, no lo que tarda
-    cargar 8 GB. Al terminar escribe FIN (y libera la memoria de la GPU)."""
+    cargar 8 GB. Al terminar escribe FIN (y libera la memoria de la GPU).
+    v6.14: `espera` = arranca mientras la voz aún usa la tarjeta: importa y prepara los pesos en la RAM y no sube hasta que le digan «tarjeta» (o le llegue un
+    pedido). Con «aparcar» deja la tarjeta libre y sigue vivo: el siguiente GO no vuelve a arrancar de cero."""
     import queue
     import threading
     # v5.46: un LATIDO mientras arranca (importar torch) y carga los pesos: Gemma 4 E4B son 16 GB del disco a la RAM y luego a la GPU; sin
@@ -794,9 +858,17 @@ def servidor(pedido, inactivo):
     threading.Thread(target=latido, daemon=True).start()
     adelantar_pesos(pedido)                               # v6.13 (con «auto» no hay clave: como siempre)
     try:
-        tok, modelo, repo, dispositivo = cargar(pedido)
-        if not hay_pedido():                              # v6.12: con un pedido ya esperando, la primera pasada es la suya
-            calentar(tok, modelo)
+        cargado = cargar(pedido, en_ram=True) if espera else cargar(pedido)
+        _carpeta_propia()
+        import sitio_ia
+        fria = bool(espera)                               # (aún sin tocar la tarjeta)
+        # (cargado = None: aquí no se puede preparar en la RAM; se carga cuando digan que la tarjeta está libre, nunca antes: la está usando la voz)
+        tok, modelo, repo, dispositivo = cargado or (None, None, REPOS.get(pedido, str(pedido)), 'cuda:0')
+        sitio = getattr(modelo, 'sitio', None)
+        if not fria:
+            sitio_ia.con_prisa(dispositivo)
+            if not hay_pedido():                          # v6.12: con un pedido ya esperando, la primera pasada es la suya
+                calentar(tok, modelo)
     finally:
         cargando.set()
     cola = queue.Queue()
@@ -807,34 +879,81 @@ def servidor(pedido, inactivo):
         cola.put(None)
     threading.Thread(target=leer, daemon=True).start()
     decir('LISTA', repo)
+
+    def ocupar():
+        """Los pesos, a la tarjeta (si aún no están)."""
+        nonlocal tok, modelo, repo, dispositivo, sitio
+        if modelo is None and cargado is None:
+            tok, modelo, repo, dispositivo = cargar(pedido)
+            sitio = getattr(modelo, 'sitio', None)
+        elif sitio and not sitio.dentro:
+            sitio.subir()
+        else:
+            return False
+        decir('OCUPADA', '')
+        sitio_ia.con_prisa(dispositivo)
+        return True
+
+    @contextlib.contextmanager
+    def con_latido():
+        """v5.71: LATIDO mientras trabaja. En un equipo lento (CPU, GPU ocupada) una tanda de generate() pasa de 100 s sin ninguna línea e ia_texto la mataba por
+        «colgada» (SIN_SENAL_S): dos veces = IA desactivada toda la sesión (lo reportó un cliente). v6.14: también mientras sube a la tarjeta."""
+        hecho = threading.Event()
+
+        def latir():
+            while not hecho.wait(15):
+                decir('LATIDO', '')
+        threading.Thread(target=latir, daemon=True).start()
+        try:
+            yield
+        finally:
+            hecho.set()
     while True:
         try:
-            linea = cola.get(timeout=inactivo)
+            # (esperando a la voz: un video de una hora tarda minutos · aparcada en la RAM no estorba a nadie: aguanta más entre un GO y otro)
+            linea = cola.get(timeout=max(inactivo, 900.0) if fria else inactivo if not sitio or sitio.dentro else max(inactivo, 480.0))
         except queue.Empty:
-            break
+            if sitio and sitio.dentro:                    # v6.14: un rato sin trabajo: primero deja libre la tarjeta y, si sigue sin haberlo, se cierra
+                linea = 'aparcar'
+            else:
+                break
         if linea is None or linea.strip() == 'salir':
             break
         linea = linea.strip()
         if not linea:
             continue
-        # v5.71: LATIDO mientras trabaja. En un equipo lento (CPU, GPU ocupada) una tanda de generate() pasa de 100 s sin ninguna línea e
-        # ia_texto la mataba por «colgada» (SIN_SENAL_S): dos veces = IA desactivada toda la sesión (lo reportó un cliente)
-        trabajando = threading.Event()
-
-        def latido_trabajo():
-            while not trabajando.wait(15):
-                decir('LATIDO', '')
-        threading.Thread(target=latido_trabajo, daemon=True).start()
+        if linea == 'aparcar':
+            if not sitio and str(dispositivo).startswith('cuda') and (modelo is not None or cargado is not None):
+                break                                     # (cargada directamente en la tarjeta: no se puede aparcar)
+            if sitio:
+                sitio.bajar()
+            decir('APARCADA', f'{sitio.retiene():.2f}' if sitio else '')
+            continue
+        if linea == 'tarjeta':
+            try:
+                with con_latido():
+                    t0 = time.time()
+                    if ocupar():
+                        decir('ESTADO', f'IA de texto en la tarjeta en {time.time() - t0:.1f} s')
+                        if fria and cola.empty():
+                            calentar(tok, modelo)
+                        fria = False
+            except Exception as e:                        # (sin sitio ahora: se queda en la RAM; el pedido lo volverá a intentar)
+                decir('ESTADO', f'La IA de texto aún no cabe en la tarjeta ({type(e).__name__})')
+            continue
         try:
-            orden = json.loads(linea)
-            analizar_con(tok, modelo, repo, dispositivo, orden['entrada'], orden['salida'])
+            with con_latido():
+                orden = json.loads(linea)
+                ocupar()
+                fria = False
+                sitio_ia.con_prisa(dispositivo)
+                analizar_con(tok, modelo, repo, dispositivo, orden['entrada'], orden['salida'])
         except Exception as e:
             import traceback
             traceback.print_exc(file=sys.stderr)
             decir('ERROR', f'{type(e).__name__}: {e}'.replace('\n', ' ')[:500])
-        finally:
-            trabajando.set()
     decir('FIN', 'inactivo')
+    os._exit(0)                                           # v6.14: sin desmontar torch pieza a pieza (1-2 s con la tarjeta aún ocupada): el sistema la suelta ya
 
 
 def analizar_con(tok, modelo, repo, dispositivo, entrada, salida):
@@ -844,6 +963,8 @@ def analizar_con(tok, modelo, repo, dispositivo, entrada, salida):
         return analizar_escenas(tok, modelo, repo, dispositivo, datos, salida)
     if datos.get('modo') == 'motions':                       # v5.5.2: el director de motions del kit de la skill (cualquier tema)
         return analizar_motions(tok, modelo, repo, dispositivo, datos, salida)
+    if datos.get('modo') in MODOS_VIENDO:                    # v6.14: mirar, escuchar, repasar y dirigir («Todo por ti»)
+        return MODOS_VIENDO[datos['modo']](tok, modelo, repo, dispositivo, datos, salida)
     if datos.get('modo') == 'perfil':                        # v5.5.2: de qué va el video (categoría, tono, iconos)
         return analizar_perfil(tok, modelo, repo, dispositivo, datos, salida)
     if datos.get('modo') == 'revisar':                       # v5.5.8: el vigilante: ¿lo que muestra cada gráfico encaja con lo que se dice?
@@ -1142,7 +1263,7 @@ def revisar_graficos(tok, modelo, repo, dispositivo, datos, salida):
     mensajes = [_mensaje(tok, sistema, '\n'.join(f'{n}. DICE: «{str(it.get("dicho") or "")[:300]}» — MUESTRA: «{str(it.get("muestra") or "")[:160]}»'
                                                  for n, it in enumerate(tanda))) for tanda in tandas]
     malos = []
-    n_lote = 1 if str(dispositivo).startswith('cpu') else 4
+    n_lote = 1 if str(dispositivo).startswith('cpu') else LOTE        # (v6.14: 12 a la vez, no 4: cada tanda es una pregunta aparte, la respuesta no cambia)
     for k in range(0, len(tandas), n_lote):
         for tanda, respuesta in zip(tandas[k:k + n_lote], responder(tok, modelo, mensajes[k:k + n_lote], 480, 'REVISAR')):
             lista = [x for x in leer_lista(respuesta, 'veredictos') if isinstance(x, dict) and x.get('encaja') in (False, 'false', 'no', 0)]
@@ -1189,6 +1310,316 @@ def analizar_perfil(tok, modelo, repo, dispositivo, datos, salida):
     decir('LISTO', salida)
 
 
+
+# >>> v6.14 ojos y oídos
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+# v6.14: OJOS Y OÍDOS («Todo por ti»: 1_codigo/mirada.py y todo_por_ti.py). Gemma 4 E4B ya traía sus torres de visión (0,33 GB) y de audio (0,61 GB) y
+# se quedaban sin usar en la RAM: suben a la tarjeta SOLO mientras miran o escuchan. Este Python no lleva PIL ni av: el programa manda los fotogramas ya
+# al tamaño que pide el modelo (lados múltiplos de 48) y el audio a 16 kHz en un .npz. Respuestas de UNA línea y en lote: lo que tarda es el número de
+# pasos de la más larga (medido el 2026-12-24: 12 fotogramas a la vez, 31 pasos, pico de 11,0 GB: lo mismo que ya pedía el lote de texto).
+#   'mirar'     {"imagenes": npz (g0… grandes, p0… pequeñas), "dicho": [...], "generos", "ambientes"} → {"fotogramas": [...], "video": {...}}
+#   'escuchar'  {"audio": npz (a0…)} → {"trozos": [{"emocion", "energia", "musica", "risas", "fondo"}]}
+#   'repaso'    {"imagenes": npz, "items": [{"dicho", "puesto"}]} → {"vistos": [{"lee", "tapa", "encaja", "nota"}]}
+#   'director'  {"ficha", "texto", "estilos", "motions"} → {"director": {...}}   (solo texto: también con el modelo ligero)
+# Con un modelo que no ve (Qwen) los tres primeros contestan {"sin_ojos": true}, sin error: el programa sigue con lo que mide él.
+# ---------------------------------------------------------------------------------------------------------------------------------------------
+MARCA = '⟦aquí⟧'                 # dónde va cada imagen o sonido en el texto de la pregunta
+MIRAR_A_LA_VEZ = 12
+
+
+def _con_sentidos(modelo, dispositivo):
+    m = getattr(modelo, 'model', None)
+    return not str(dispositivo).startswith('cpu') and getattr(m, 'vision_tower', None) is not None and getattr(m, 'audio_tower', None) is not None
+
+
+class _Sentido:
+    """La torre de visión o de audio en la tarjeta mientras dura el `with`; al salir la deja libre (v6.14: sin copiar nada de vuelta: sitio_ia.Sitio). En una
+    Mac ya está allí con lo demás y no se mueve."""
+
+    def __init__(self, modelo, torre, puente):
+        partes = [getattr(modelo.model, torre), getattr(modelo.model, puente)]
+        self.sitio = None
+        if next(partes[0].parameters()).device != modelo.device:
+            _carpeta_propia()
+            import sitio_ia
+            guardados = modelo.__dict__.setdefault('_sentidos', {})
+            self.sitio = guardados.get(torre) or guardados.setdefault(torre, sitio_ia.Sitio(partes, modelo.device))
+
+    def __enter__(self):
+        if self.sitio:
+            self.sitio.subir()
+        return self
+
+    def __exit__(self, *_):
+        if self.sitio:
+            self.sitio.bajar()
+
+
+def _parches(im):
+    """Un fotograma (alto, ancho, 3) en uint8 → (parches de 16 × 16 en 0–1, su columna y fila, cuántos huecos ocupa en el texto): la misma cuenta que
+    Gemma4ImageProcessor, que aquí no se puede usar (pide PIL o torchvision)."""
+    import torch
+    alto, ancho = im.shape[0] // 16, im.shape[1] // 16
+    x = torch.from_numpy(im[:alto * 16, :ancho * 16].copy()).float() / 255.0
+    x = x.reshape(alto, 16, ancho, 16, 3).permute(0, 2, 1, 3, 4).reshape(alto * ancho, -1)
+    fila, columna = torch.meshgrid(torch.arange(alto), torch.arange(ancho), indexing='ij')
+    return x, torch.stack([columna, fila], -1).reshape(-1, 2), alto * ancho // 9
+
+
+def _poner(texto, trozos):
+    for t in trozos:
+        texto = texto.replace(MARCA, t, 1)
+    return texto
+
+
+def responder_con(tok, modelo, mensajes, partes, preparar, max_nuevos, etiqueta=''):
+    """Como responder(), pero cada mensaje lleva sus imágenes o su sonido (`partes[k]`, lista). `preparar(partes del lote)` → (lo que se pone en el
+    texto de cada uno, los tensores para el modelo). Sin sitio en la tarjeta, el lote se parte en dos."""
+    import torch
+    textos = None
+    try:
+        huecos, extra = preparar([x for lista in partes for x in lista])
+        it = iter(huecos)
+        entradas = tok([_poner(m, [next(it) for _ in lista]) for m, lista in zip(mensajes, partes)], return_tensors='pt', padding=True,
+                       add_special_tokens=False).to(modelo.device)
+        out = _escribir_respuesta(modelo, tok, entradas, max_nuevos, extra)
+        textos = [tok.decode(f, skip_special_tokens=True) for f in out]
+    except Exception as e:
+        if not _es_sin_memoria(e) or len(mensajes) < 2:
+            raise
+    if textos is None:
+        entradas = out = extra = None
+        torch.cuda.empty_cache()
+        mitad = len(mensajes) // 2
+        decir('ESTADO', f'Poca memoria en la tarjeta: miro de {mitad} en {mitad}')
+        return (responder_con(tok, modelo, mensajes[:mitad], partes[:mitad], preparar, max_nuevos, etiqueta)
+                + responder_con(tok, modelo, mensajes[mitad:], partes[mitad:], preparar, max_nuevos, etiqueta))
+    if os.environ.get('CINECAPTIONS_DEPURAR_IA'):
+        for t in textos:
+            sys.stderr.write(f'RESPUESTA {etiqueta}:\n{t}\n')
+    return textos
+
+
+def _preparar_imagenes(tok, modelo):
+    def hacer(imagenes):
+        import torch
+        hechas = [_parches(i) for i in imagenes]
+        largo = max(x.shape[0] for x, _p, _n in hechas)
+        pix, pos = torch.zeros(len(hechas), largo, 768), torch.full((len(hechas), largo, 2), -1)
+        for k, (x, p, _n) in enumerate(hechas):
+            pix[k, :x.shape[0]], pos[k, :x.shape[0]] = x, p
+        tipo = next(modelo.model.vision_tower.parameters()).dtype
+        return ([tok.boi_token + tok.image_token * n + tok.eoi_token for _x, _p, n in hechas],
+                {'pixel_values': pix.to(modelo.device, tipo), 'image_position_ids': pos.to(modelo.device)})
+    return hacer
+
+
+def _preparar_sonidos(tok, modelo):
+    from transformers.models.gemma4.feature_extraction_gemma4 import Gemma4AudioFeatureExtractor
+    sacar = Gemma4AudioFeatureExtractor()
+
+    def hacer(sonidos):
+        f = sacar(sonidos, sampling_rate=16000, return_tensors='pt', padding='longest')
+        huecos = []
+        for m in f['input_features_mask']:
+            for _ in range(2):                       # (las dos convoluciones de paso 2 del modelo: 1 hueco cada 40 ms)
+                m = m[::2][:(len(m) - 1) // 2 + 1]
+            huecos.append(tok.boa_token + tok.audio_token * int(m.sum()) + tok.eoa_token)
+        tipo = next(modelo.model.audio_tower.parameters()).dtype
+        return huecos, {'input_features': f['input_features'].to(modelo.device, tipo), 'input_features_mask': f['input_features_mask'].to(modelo.device)}
+    return hacer
+
+
+def _del_npz(ruta, letra):
+    import numpy as np
+    with np.load(ruta, allow_pickle=False) as d:
+        return [d[f'{letra}{k}'] for k in range(sum(1 for n in d.files if n.startswith(letra)))]
+
+
+def _escribir(salida, datos):
+    with open(salida, 'w', encoding='utf-8') as f:
+        json.dump(datos, f, ensure_ascii=False)
+    decir('LISTO', salida)
+
+
+def _campos(linea, n):
+    """«a | b | c» → sus n campos sin adornos ('-', «nada», «ninguno» = vacío)."""
+    linea = next((x for x in str(linea).splitlines() if '|' in x), str(linea)).strip().strip('`')
+    c = [x.strip().strip('"«».').strip() for x in linea.split('|')]
+    c = ['' if not any(q.isalnum() for q in x) or x.lower() in ('nada', 'ninguno', 'ninguna', 'none', 'no hay') else x for x in c]
+    return (c + [''] * n)[:n]
+
+
+def _caja(texto):
+    """«y0 x0 y1 x1» de 0 a 1000 (como señala Gemma) → [x0, y0, x1, y1] de 0 a 1, o None."""
+    n = [int(x) for x in re.findall(r'\d+', str(texto))][:4]
+    if len(n) < 4 or max(n) > 1000 or n[2] - n[0] < 20 or n[3] - n[1] < 20:
+        return None
+    return [round(v / 1000.0, 3) for v in (n[1], n[0], n[3], n[2])]
+
+
+TIPOS_VISTA = ('hablando', 'entrevista', 'producto', 'comida', 'lugar', 'pantalla', 'evento', 'accion')
+SISTEMA_MIRAR = (
+    'Eres editor de vídeo. Miras UN fotograma y lees lo que se dice en ese momento. Contesta con UNA sola línea, sin explicar nada, con este formato:\n'
+    'qué se ve | tipo | qué se enseña | caja | rótulos\n'
+    '- qué se ve: 3 a 6 palabras; de las personas, solo qué hacen (nunca su físico, su origen ni su edad).\n'
+    '- tipo: ' + ', '.join(TIPOS_VISTA) + '.\n'
+    '- qué se enseña: la COSA que se muestra a cámara (plato, coche, casa, cocina, vistas, pantalla, cartel…), 1 a 3 palabras; «-» si solo hay una '
+    'persona hablando.\n'
+    '- caja: dónde está esa cosa: y0 x0 y1 x1, de 0 a 1000; «-» si no hay.\n'
+    '- rótulos: si o no: ¿la imagen ya trae un cartel o letras grandes?\n'
+    'Ejemplos:\npersona hablando en un despacho | hablando | - | - | no\nmanos sirviendo pasta | comida | plato de pasta | 420 180 880 830 | no\n'
+    'folleto de una oferta | producto | folleto | 100 60 930 950 | si')
+
+
+def _sistema_video(generos, ambientes):
+    return ('Eres el montador jefe. Ves, en orden, los fotogramas de un vídeo corto con lo que se dice en cada uno. Decide para TODO el vídeo:\n'
+            f'"tipo": {", ".join(TIPOS_VISTA)} u otro.\n"genero": {", ".join(generos)}.\n"ambiente": {", ".join(ambientes)}.\n'
+            '"silencio": los números de los fotogramas (como mucho la tercera parte) donde la IMAGEN ya lo cuenta todo —un paisaje, un abrazo, un plato, una '
+            'actuación, un cartel— y un gráfico encima la estropearía. [] si no hay.\n'
+            '"motion": los números de los fotogramas (como mucho la tercera parte, los mejores primero) donde solo se ve a alguien hablando y lo que DICE '
+            '—una cifra, una lista, un lugar, una comparación— se entendería mejor dibujado. [] si no hay.\n'
+            '"resumen": de qué va el vídeo, 5 a 10 palabras.\n'
+            'Devuelve SOLO un JSON en una línea: {"tipo": "...", "genero": "...", "ambiente": "...", "silencio": [], "motion": [], "resumen": "..."}')
+
+
+def _numeros(lista, n):
+    """[1, "3"] (como los cuenta el modelo, desde 1) → [0, 2], sin repetir ni salirse."""
+    out = []
+    for x in lista if isinstance(lista, list) else []:
+        try:
+            k = int(x) - 1
+        except (TypeError, ValueError):
+            continue
+        if 0 <= k < n and k not in out:
+            out.append(k)
+    return out
+
+
+def analizar_mirada(tok, modelo, repo, dispositivo, datos, salida):
+    if not _con_sentidos(modelo, dispositivo):
+        return _escribir(salida, {'modelo': repo, 'sin_ojos': True})
+    t0 = time.time()
+    grandes, chicas = _del_npz(datos['imagenes'], 'g'), _del_npz(datos['imagenes'], 'p')
+    dicho = [str(x or '')[:220] for x in datos.get('dicho') or []] + [''] * len(grandes)
+    generos, ambientes = [str(x) for x in datos.get('generos') or []], [str(x) for x in datos.get('ambientes') or []]
+    vistos, video = [], {}
+    decir('PROGRESO', '0.0')
+    with _Sentido(modelo, 'vision_tower', 'embed_vision'):
+        hacer = _preparar_imagenes(tok, modelo)
+        for k in range(0, len(grandes), MIRAR_A_LA_VEZ):
+            lote = grandes[k:k + MIRAR_A_LA_VEZ]
+            mensajes = [_mensaje(tok, SISTEMA_MIRAR, f'{MARCA}\nSE DICE: «{dicho[k + j]}»') for j in range(len(lote))]
+            for r in responder_con(tok, modelo, mensajes, [[i] for i in lote], hacer, 56, 'MIRAR'):
+                ve, tipo, ensena, caja, texto = _campos(r, 5)
+                tipo = _sin_tildes(tipo.lower())
+                vistos.append({'ve': ve[:60], 'tipo': tipo if tipo in TIPOS_VISTA else '', 'ensena': ensena[:40], 'caja': _caja(caja) if ensena else None,
+                               'texto': _sin_tildes(texto.lower()).startswith('si')})
+            decir('PROGRESO', f'{0.7 * min(1.0, (k + len(lote)) / len(grandes)):.3f}')
+        if chicas:
+            usuario = '\n'.join(f'Fotograma {k + 1}: {MARCA}\nSe dice: «{dicho[k]}»' for k in range(len(chicas)))
+            r = leer_json(responder_con(tok, modelo, [_mensaje(tok, _sistema_video(generos, ambientes), usuario)], [chicas], hacer, 170, 'VIDEO')[0])
+            video = {'tipo': str(r.get('tipo') or ''), 'genero': str(r.get('genero') or ''), 'ambiente': str(r.get('ambiente') or ''),
+                     'resumen': str(r.get('resumen') or '')[:120], 'silencio': _numeros(r.get('silencio'), len(chicas)), 'motion': _numeros(r.get('motion'), len(chicas))}
+            for clave, vale in (('tipo', TIPOS_VISTA), ('genero', generos), ('ambiente', ambientes)):
+                if video[clave] not in vale:
+                    video[clave] = ''
+    _escribir(salida, {'modelo': repo, 'segundos': round(time.time() - t0, 1), 'fotogramas': vistos, 'video': video})
+
+
+SISTEMA_ESCUCHAR = (
+    'Eres técnico de sonido. Escuchas un trozo de un vídeo. Contesta con UNA línea, sin explicar nada:\nemoción de la voz | energía | música | risas | fondo\n'
+    '- emoción: alegre, emocionada, tranquila, triste, seria, enfadada o neutra; «-» si nadie habla\n- energía de la voz: 0 a 10\n'
+    '- música de fondo: si o no\n- risas o aplausos: si o no\n- fondo: silencio, ruido, publico o calle\n'
+    'Ejemplos:\ntranquila | 4 | no | no | silencio\nemocionada | 8 | si | si | publico')
+EMOCIONES = ('alegre', 'emocionada', 'tranquila', 'triste', 'seria', 'enfadada', 'neutra')
+
+
+def analizar_oido(tok, modelo, repo, dispositivo, datos, salida):
+    if not _con_sentidos(modelo, dispositivo):
+        return _escribir(salida, {'modelo': repo, 'sin_ojos': True})
+    t0 = time.time()
+    trozos, oidos = _del_npz(datos['audio'], 'a'), []
+    with _Sentido(modelo, 'audio_tower', 'embed_audio'):
+        respuestas = responder_con(tok, modelo, [_mensaje(tok, SISTEMA_ESCUCHAR, MARCA)] * len(trozos), [[a] for a in trozos], _preparar_sonidos(tok, modelo), 26,
+                                   'ESCUCHAR') if trozos else []
+    for r in respuestas:
+        emocion, energia, musica, risas, fondo = [_sin_tildes(c.lower()) for c in _campos(r, 5)]
+        n = re.findall(r'\d+', energia)
+        oidos.append({'emocion': emocion if emocion in EMOCIONES else '', 'energia': min(1.0, int(n[0]) / 10.0) if n else None, 'musica': musica.startswith('si'),
+                      'risas': risas.startswith('si'), 'fondo': fondo if fondo in ('silencio', 'ruido', 'publico', 'calle') else ''})
+    _escribir(salida, {'modelo': repo, 'segundos': round(time.time() - t0, 1), 'trozos': oidos})
+
+
+SISTEMA_REPASO = (
+    'Eres un editor exigente y revisas un fotograma YA editado de un vídeo vertical u horizontal: lleva subtítulos y puede llevar un gráfico animado encima. '
+    'Contesta con UNA línea, sin explicar nada:\nsubtítulo | tapa | encaja | qué tapa o qué falla\n'
+    '- subtítulo: bien (se lee sin esfuerzo), mal (no se lee, choca con otra cosa o se corta) o no (no hay)\n'
+    '- tapa: qué cubren los gráficos o las letras: cara, producto o nada\n'
+    '- encaja: ¿el gráfico tiene que ver con lo que se dice? si, no, o «-» si no hay ningún gráfico\n'
+    '- lo último: 2 a 6 palabras; «-» si todo está bien\n'
+    'Ejemplos:\nbien | nada | si | -\nbien | cara | si | la tarjeta cubre los ojos\nmal | nada | no | letras sobre el gráfico; el icono no viene a cuento')
+
+
+def repasar(tok, modelo, repo, dispositivo, datos, salida):
+    if not _con_sentidos(modelo, dispositivo):
+        return _escribir(salida, {'modelo': repo, 'sin_ojos': True})
+    t0 = time.time()
+    fotos = _del_npz(datos['imagenes'], 'g')
+    items = [it if isinstance(it, dict) else {} for it in datos.get('items') or []] + [{}] * len(fotos)
+    mensajes = [_mensaje(tok, SISTEMA_REPASO, f'{MARCA}\nSE DICE: «{str(items[k].get("dicho") or "")[:220]}»\nGRÁFICO PUESTO: {str(items[k].get("puesto") or "ninguno")[:160]}')
+                for k in range(len(fotos))]
+    vistos = []
+    with _Sentido(modelo, 'vision_tower', 'embed_vision'):
+        hacer = _preparar_imagenes(tok, modelo)
+        for k in range(0, len(fotos), MIRAR_A_LA_VEZ):
+            for r in responder_con(tok, modelo, mensajes[k:k + MIRAR_A_LA_VEZ], [[i] for i in fotos[k:k + MIRAR_A_LA_VEZ]], hacer, 40, 'REPASO'):
+                lee, tapa, encaja, nota = _campos(r, 4)
+                lee, tapa, encaja = (_sin_tildes(x.lower()) for x in (lee, tapa, encaja))
+                vistos.append({'lee': lee if lee in ('bien', 'mal', 'no') else '', 'tapa': next((x for x in ('cara', 'producto') if x in tapa), ''),
+                               'encaja': None if not encaja else encaja.startswith('si'), 'nota': nota[:80]})
+    _escribir(salida, {'modelo': repo, 'segundos': round(time.time() - t0, 1), 'vistos': vistos})
+
+
+INTENCIONES = ('vender', 'ensenar', 'informar', 'contar', 'emocionar', 'entretener', 'motivar', 'celebrar')
+
+
+def dirigir(tok, modelo, repo, dispositivo, datos, salida):
+    """El DIRECTOR: con la transcripción y la ficha de lo que se ve y se oye, qué pretende el vídeo y qué estilo de letras le va. Solo texto."""
+    t0 = time.time()
+    estilos = {str(k): str(v) for k, v in (datos.get('estilos') or {}).items()}
+    generos, tonos = [str(x) for x in datos.get('generos') or []], [str(x) for x in datos.get('tonos') or []]
+    sistema = ('Eres director de edición de vídeos cortos. Lees lo que se dice en un vídeo y una ficha de lo que se ve y se oye, y decides cómo editarlo. Devuelve SOLO un '
+               'JSON en una línea con:\n'
+               f'"genero": UNO de: {", ".join(generos)}.\n"tono": UNO de: {", ".join(tonos)}.\n'
+               f'"intencion": UNA de: {", ".join(INTENCIONES)}.\n'
+               '"seriedad": de 0 (broma o fiesta) a 10 (duelo, enfermedad, una noticia grave).\n'
+               '"energia": de 0 (íntimo, pausado) a 10 (anuncio, espectáculo).\n'
+               '"estilos": los 3 estilos de letra que mejor le van, del mejor al peor, SOLO los números de esta lista:\n'
+               + '\n'.join(f'  {k}: {v}' for k, v in estilos.items())
+               + '\nUn testimonio triste pide letras sobrias; un anuncio, espectáculo; una boda, elegancia; un consejo, claridad.\n'
+               'Ejemplo: {"genero": "negocios", "tono": "serio", "intencion": "ensenar", "seriedad": 5, "energia": 6, "estilos": ["4", "2", "3"]}')
+    usuario = str(datos.get('ficha') or '')[:1500] + '\nLO QUE SE DICE:\n' + str(datos.get('texto') or '')[:5000]
+    r = leer_json(responder(tok, modelo, [_mensaje(tok, sistema, usuario)], 130, 'DIRECTOR')[0])
+
+    def numero(x):
+        try:
+            return max(0.0, min(10.0, float(x))) / 10.0
+        except (TypeError, ValueError):
+            return None
+    intencion = _sin_tildes(str(r.get('intencion') or ''))         # («enseñar» → ensenar)
+    elegidos = r.get('estilos') if isinstance(r.get('estilos'), list) else [r.get('estilos') or r.get('estilo')]
+    _escribir(salida, {'modelo': repo, 'segundos': round(time.time() - t0, 1), 'director': {
+        'genero': r.get('genero') if r.get('genero') in generos else '', 'tono': r.get('tono') if r.get('tono') in tonos else '',
+        'intencion': intencion if intencion in INTENCIONES else '',
+        'seriedad': numero(r.get('seriedad')), 'energia': numero(r.get('energia')),
+        'estilos': [e for e in dict.fromkeys(''.join(c for c in str(x) if c.isdigit()) for x in elegidos) if e in estilos][:3]}})
+
+
+MODOS_VIENDO = {'mirar': analizar_mirada, 'escuchar': analizar_oido, 'repaso': repasar, 'director': dirigir}
+# <<< v6.14 ojos y oídos
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--entrada')
@@ -1196,12 +1627,13 @@ def main():
     ap.add_argument('--modelo', default='auto')
     ap.add_argument('--descargar', action='store_true')
     ap.add_argument('--servidor', action='store_true')
+    ap.add_argument('--espera', action='store_true')         # v6.14: preparar los pesos en la RAM y no tocar la tarjeta hasta que lo pidan
     ap.add_argument('--inactivo', type=float, default=180.0)
     a = ap.parse_args()
     vigilar_padre()
     try:
         if a.servidor:
-            servidor(a.modelo, a.inactivo)
+            servidor(a.modelo, a.inactivo, a.espera)
         elif a.descargar:
             aqui = os.path.dirname(os.path.abspath(__file__))      # (el Python embebido no pone la carpeta del script en sys.path)
             if aqui not in sys.path:
@@ -1210,6 +1642,8 @@ def main():
             clave, _, _ = elegir(a.modelo)
             # v5.46: con GPU grande, Gemma 4 E4B + el ligero 1.7B (v6.02: sin Qwen3.5-4B); si uno falla, sigue con los demás
             claves = list(DESCARGAS_GRANDES) if clave == 'gemma4' and a.modelo == 'auto' else [clave]
+            # v6.14: las que tocan con el nivel elegido al instalar (modelos_ia.pedir_texto)
+            claves = [c for c in os.environ.get('CINECAPTIONS_IA_TEXTO', '').split(',') if c in REPOS] or claves
             # v6.06 (informe de un cliente, Mac M2 Pro 32 GB: 8 días sin IA de texto): la LIGERA primero (4 GB, minutos). Detrás de los 16 GB de
             # Gemma, un corte de red o cerrar el programa a mitad dejaba al equipo sin ninguna y el reintento esperaba un día; ahora la 1.7B queda
             # en cuanto se puede y Gemma llega después (LISTO dice la mejor que haya).

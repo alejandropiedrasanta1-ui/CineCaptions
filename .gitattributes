@@ -1,2 +1,7 @@
 # v6.10: el gancho de Git es un script de sh: siempre con LF (con CRLF, sh falla en Windows)
 .githooks/* text eol=lf
+# v6.14: y los guiones del Mac (en un Windows que convierte al bajar salían con CRLF: bash y swiftc no los admiten)
+*.sh text eol=lf
+*.command text eol=lf
+*.swift text eol=lf
+PROGRAMA/7_mac/pkg/scripts/* text eol=lf

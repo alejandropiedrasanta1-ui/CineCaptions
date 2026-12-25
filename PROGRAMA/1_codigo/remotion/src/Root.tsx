@@ -18,9 +18,12 @@ import { Pictos3DE } from './Pictos3D';
 import { KitNeon } from './KitNeon';
 import { EmojiPro } from './EmojiPro';
 import { crearTira } from './Tira';
+import { Unisono } from './Unisono';
+import { MotionTema } from './tema/MotionTema';
+import { ComposicionMontaje } from './montaje/MontajePro';
 import { AroCara, AvionPapel, Persianas, TachadoRojo, VisorRec } from './MotionsPila';
 
-const PLANTILLAS: Record<string, React.FC<any>> = { AvionPapel, VisorRec, TachadoRojo, AroCara, Persianas, EmojiPro, KitNeon,MotionsCompleto, Pictos3DE, ListaRazonesK, MisterioK, RuedaK, AbanicoK, RutaK, TituloNeonK, ConceptoK, MixtoK, RecorteK, SeleccionK, CalendarioK, RedNeonK, PictogramaE, TableroE, PolaroidE, CuadernoE, FechaE, VidrioE, ChatE, CollageE, MovilE, TijerasE, FotoE, PasosT5,DeslizadorT5, EscenaT5, AcompananteT5, VeloCaptionT, TarjetaT5, OrbitaT5, StickerT5, FinalT5, EditorialT6, Titulo, Saludo, Capitulos, Fecha, Pareja, Pastilla, Encuesta, Comentario, Sesion, Ninas, Notificacion, Tarjeta, Grafica, Pasos, Interruptor };
+const PLANTILLAS: Record<string, React.FC<any>> = { Unisono, MotionTema, AvionPapel, VisorRec, TachadoRojo, AroCara, Persianas, EmojiPro, KitNeon,MotionsCompleto, Pictos3DE, ListaRazonesK, MisterioK, RuedaK, AbanicoK, RutaK, TituloNeonK, ConceptoK, MixtoK, RecorteK, SeleccionK, CalendarioK, RedNeonK, PictogramaE, TableroE, PolaroidE, CuadernoE, FechaE, VidrioE, ChatE, CollageE, MovilE, TijerasE, FotoE, PasosT5,DeslizadorT5, EscenaT5, AcompananteT5, VeloCaptionT, TarjetaT5, OrbitaT5, StickerT5, FinalT5, EditorialT6, Titulo, Saludo, Capitulos, Fecha, Pareja, Pastilla, Encuesta, Comentario, Sesion, Ninas, Notificacion, Tarjeta, Grafica, Pasos, Interruptor };
 
 // v5.20: las escenas a pantalla completa aceptan `fondoEscena` (el color del estilo elegido en Efectos › Escenas completas)
 for (const id of ['PictogramaE', 'TableroE', 'PolaroidE', 'CuadernoE', 'FechaE', 'VidrioE', 'ChatE', 'CollageE', 'MovilE', 'TijerasE']) PLANTILLAS[id] = conFondo(PLANTILLAS[id]);
@@ -48,6 +51,7 @@ export const RemotionRoot: React.FC = () => (
     {Object.entries(PLANTILLAS).map(([id, C]) => (
       <Composition key={id} id={id} component={C} width={1080} height={1920} fps={30} durationInFrames={90} defaultProps={PIEZA} calculateMetadata={medida} />
     ))}
+    <ComposicionMontaje />
     <Composition id="Tira" component={Tira as React.FC<any>} width={1080} height={1920} fps={30} durationInFrames={90} defaultProps={{}} calculateMetadata={medida} />
   </>
 );

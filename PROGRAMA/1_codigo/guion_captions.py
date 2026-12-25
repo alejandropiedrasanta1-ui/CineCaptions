@@ -50,10 +50,10 @@ def _fuente(par, px):
         cache = getattr(_FUENTES_HILO, 'f', None)
         if cache is None:
             cache = _FUENTES_HILO.f = {}
-    clave = (par, int(round(px)))
+    import fuentes_sistema
+    clave = (par, int(round(px)), fuentes_sistema.ALFABETO)          # (v6.13: con otro alfabeto, la letra suplente)
     if clave not in cache:
         from PIL import ImageFont
-        import fuentes_sistema
         ruta = fuentes_sistema.ruta_de_fuente(par[0], par[1])
         cache[clave] = ImageFont.truetype(str(ruta), int(round(px))) if ruta else None
     return cache[clave]
@@ -95,6 +95,7 @@ def datos_variantes(pack='Referencia', formato='v'):
 
 
 _VARIANTES = {}
+PASTILLA_K, PASTILLA_LADO = 1.30, 36.0          # v6.13: el «Fondo» de Amro (variante 3) a zoom 1: letra (× Inter Black a 100 px) y lo que sale la pastilla (px)
 
 
 def ancho_main(texto, n, pack='Referencia', ancho_tl=1080):
@@ -123,9 +124,10 @@ def ancho_aprox(texto, n, pack='Referencia', ancho_tl=1080):
     d = datos_variantes(pack).get(int(n or 0))
     if a is not None or not d or not d['amro']:
         return a
-    px = d['tam'] * K_PX * ancho_tl / 1080.0
-    f = _fuente(('Inter', 'Black'), px)
-    return f.getlength(texto.upper()) if f is not None else None
+    # v6.13: medido en el render real de la tarjeta («Amigos», «Entrada»): la letra ocupa 1,30 × Inter Black a 100 px (tal cual, sin mayúsculas) y la
+    # pastilla sobresale 36 px por lado
+    f = _fuente(('Inter', 'Black'), 100)
+    return (PASTILLA_K * f.getlength(texto) + 2 * PASTILLA_LADO) * ancho_tl / 1080.0 if f is not None else None
 
 
 def extension_tinta(texto, n, w, pack='Referencia', ancho_tl=1080, alto_tl=None):
@@ -152,7 +154,8 @@ def extension_tinta(texto, n, w, pack='Referencia', ancho_tl=1080, alto_tl=None)
         ext = AFINADO['amro_ext'].get(int(n))
         if ext:
             a_m = ancho_main(texto, n, pack, ancho_tl)
-            z = (w * ancho_tl / a_m) if a_m else 1.0
+            a_x = None if a_m else ancho_aprox(texto, n, pack, ancho_tl)      # v6.13: la pastilla solo se achica: reserva el alto que ocupa de verdad
+            z = (w * ancho_tl / a_m) if a_m else (min(1.0, w * ancho_tl / a_x) if a_x else 1.0)
             return ext[0] * z / 1920.0, ext[1] * z / 1920.0
         h = (y1 - y0) * k
         return 0.45 * h, 0.75 * h

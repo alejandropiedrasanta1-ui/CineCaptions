@@ -2,11 +2,12 @@
 // 3_compilar/Instalador_ventana.cs — la ventana del instalador y del desinstalador (WPF sobre el .NET Framework 4 que ya trae Windows, C# 5).
 //
 // v6.13. El usuario pidió «sin tanto texto que abruma, en vez de texto motion graphics» y luego «hazlo como Cinema Comprobantes»: el dibujo sale del
-// instalador de ese otro programa suyo, con los colores del logo de CineCaptions. Se explica con movimiento y casi sin texto:
-//   1. ¿Dónde?       un tanque por disco, lleno hasta donde está ocupado; el logo salta al que se señala
-//   2. La carpeta    ahí caen el programa, los estilos, los videos y la voz; debajo, su ruta
-//   3. Instalando    el botón se vuelve una mancha que cruza la ventana y todo llueve dentro de la carpeta
-//   4. Listo.        el video sale de la carpeta con sus subtítulos
+// instalador de ese otro programa suyo, con los colores del logo de CineCaptions. Se explica con movimiento y casi sin texto.
+// v6.14. Al estilo Plano, la apariencia de fábrica: rayos amarillos y el botón GO de protagonista, con ojos y boca:
+//   1. ¿Dónde?       un tanque por disco, lleno hasta donde está ocupado; el botón salta al que se señala
+//   2. GO            cuánta IA (Ligero, Recomendado o Todo: lo que este equipo puede usar, Instalador_ia.cs), sus GB y su tiempo; pulsar GO instala
+//   3. Instalando    el GO se vuelve una mancha que cruza la ventana, y él se come todo lo que cae
+//   4. Listo.        el botón saca el video con sus subtítulos
 //   ¿Quitar?         dos tanques (tus datos y la IA) que se vacían si se quedan
 // Lo que instala, muda y quita está en Instalador.cs: aquí solo se dibuja y se elige. Todo va en un lienzo (sin controles): las zonas que se tocan se
 // apuntan al dibujarlas. /cuadros=<carpeta> [/demo=nuevo|mudar|actualizar|error|quitar] [/cada=N] lo dibuja cuadro a cuadro sin abrir la ventana.
@@ -182,9 +183,9 @@ class Lienzo : FrameworkElement
 {
     public const double W = 1080, H = 640, M = 56;
     // los cuatro colores del logo, algo más hondos para que el blanco se lea encima
-    static readonly Color AZUL = C(0x2459D3), NARANJA = C(0xE4441D), MORADO = C(0x7E27BD), AGUA = C(0x0A8798), MANGO = C(0xFFC93D), TINTA = C(0x1B2140), GRIS = C(0xB9BED6);
+    static readonly Color AZUL = C(0x2257D6), NARANJA = C(0xE4441D), MORADO = C(0x7E27BD), AGUA = C(0x0A8798), MANGO = C(0xFFC93D), TINTA = C(0x1B2140), GRIS = C(0xB9BED6);
+    static readonly Color RAYO = C(0xFFD45F), CAPA = C(0xF0522B), ROJO = C(0xDB3A12), LADRILLO = C(0xAE2C0E), CIAN = C(0x05D6E6);        // el estilo Plano
     static readonly Color[] COLORES = { AZUL, NARANJA, MORADO, AGUA };
-    static readonly Color[] TENUES = { C(0xC4D5FB), C(0xFFD0C2), C(0xE3C8F7), C(0xB5E4EA) };
 
     readonly Letra clash = new Letra("clash.ttf", -0.026), cifras = new Letra("clash.ttf", 0.004), semi = new Letra("poppins-semibold.ttf", -0.004), media = new Letra("poppins-medium.ttf", 0);
     readonly ImageSource icono = Imagen("icono.png"), retrato = Imagen("retrato.jpg");
@@ -195,6 +196,10 @@ class Lienzo : FrameworkElement
     public Func<string, string> Impedimento = delegate { return null; };
     public Func<string, string> ElegirCarpeta = delegate { return null; };
     public Action<string> Instalar = delegate { };
+    public List<PlanIA.Nivel> Niveles = new List<PlanIA.Nivel>();                       // lo que este equipo puede usar, en esa carpeta
+    public Func<string, List<PlanIA.Nivel>> PlanDe = delegate { return null; };
+    public string NivelDeAntes;                                // el que se guardó al instalar (null: es de antes de la 6.14)
+    int cuanta; bool tocado; double gbVisto;                    // el elegido, si lo eligió la persona, y los GB que se ven (cuentan hasta el suyo)
     public Action Cerrar = delegate { }, Minimizar = delegate { };
     public Action AbrirPrograma = delegate { }, AbrirCarpeta = delegate { }, Omitir = delegate { }, Detalles = delegate { };
     public Action<bool, bool> Quitar = delegate { };          // (datos, IA): lo que se borra al desinstalar
@@ -307,6 +312,12 @@ class Lienzo : FrameworkElement
             }
         if (Esc == Escena.Discos) { MoverIcono(dt); mueve |= encimaDe >= 0 || Math.Abs(ivx) + Math.Abs(ivy) > 1; }
         if (Esc == Escena.Instalando) Llover();
+        if (Esc == Escena.Carpeta)
+        {
+            MoverPiezas(dt);
+            double q = Elegido == null ? 0 : Math.Max(1, Math.Round(Elegido.GB));
+            if (Math.Abs(gbVisto - q) > 0.01) { gbVisto = Quieto || Math.Abs(gbVisto - q) < 0.2 ? q : gbVisto + (q - gbVisto) * Math.Min(1, dt * 9); mueve = true; }
+        }
         if (telon >= 0 && t - telon > Dur(telonCierra ? 0.42 : 0.5))
         {
             telon = -1;
@@ -364,6 +375,7 @@ class Lienzo : FrameworkElement
                                Tipo = new[] { 4, 1, 5, 0, 7, 3, 6, 2 }[k % 8] });
     }
 
+    Color Suyo { get { return color == 4 ? Colors.White : COLORES[color]; } }          // el color del disco elegido (blanco: «otra carpeta»)
     void Entrar(Escena e, double despiertaS) { Esc = e; te = t; foco = null; Despertar(despiertaS); }
 
     void Suceso(string tipo, string texto)
@@ -383,8 +395,8 @@ class Lienzo : FrameworkElement
     {
         if (telon >= 0) return;
         Carpeta = Inst.Destino(carpeta);
-        impide = Impedimento(Carpeta);
-        color = i % 4;
+        impide = Impedimento(Carpeta); Planear();
+        color = i % 5;
         origen = desde;
         cae = t;                               // primero el ícono cae dentro del disco; luego el disco se abre
         telon = t + Dur(0.3); telonCierra = false;
@@ -394,7 +406,7 @@ class Lienzo : FrameworkElement
     public void Ir(string c)
     {
         Carpeta = Inst.Destino(c);
-        impide = Impedimento(Carpeta);
+        impide = Impedimento(Carpeta); Planear();
         origen = Col(0);
         Entrar(Escena.Carpeta, 2.6);
     }
@@ -403,9 +415,9 @@ class Lienzo : FrameworkElement
     {
         string c = ElegirCarpeta(Carpeta ?? Actual);
         if (c == null) return;
-        if (Esc == Escena.Discos) { Tocar(0, c, desde); return; }
+        if (Esc == Escena.Discos) { Tocar(4, c, desde); return; }
         Carpeta = Inst.Destino(c);
-        impide = Impedimento(Carpeta);
+        impide = Impedimento(Carpeta); Planear();
         Entrar(Escena.Carpeta, 2.6);
     }
 
@@ -473,9 +485,8 @@ class Lienzo : FrameworkElement
         if (principal && activo)
         {
             Color fondo = sobre == MANGO ? TINTA : MANGO;
-            var g = r; g.Inflate(2.5 * e, 2.5 * e);
-            Rec(fondo, 1, g, g.Height / 2);
-            Texto(clash, s, px, x + (an - clash.Ancho(s, px)) / 2, y + alto / 2 + px * 0.34, B(sobre == MANGO ? Colors.White : TINTA));
+            Canto(fondo, new Rect(r.X, r.Y - 3 * e, r.Width, r.Height), r.Height / 2, 7 + 3 * e);
+            Texto(clash, s, px, x + (an - clash.Ancho(s, px)) / 2, y + alto / 2 + px * 0.34 - 3 * e, B(sobre == MANGO ? Colors.White : TINTA));
         }
         else
         {
@@ -507,7 +518,8 @@ class Lienzo : FrameworkElement
             double u = Vai((t - telon) / Dur(telonCierra ? 0.42 : 0.5));
             if (telonCierra) u = 1 - u;
             manto = Mez(origen, new Rect(0, 0, W, H), u); mantoR = Mez(26, 0, u); mantoTinta = Colors.White;
-            Rec(COLORES[color], 1, manto, mantoR);
+            Rec(Suyo, 1, manto, mantoR);
+            if (color == 4) mantoTinta = TINTA;
         }
         Barra();
         if (Flecha != null) PintarFlecha(Flecha.Value);
@@ -518,14 +530,13 @@ class Lienzo : FrameworkElement
     void Barra()
     {
         if (icono != null) dc.DrawImage(A(icono, 26), new Rect(M - 2, 21, 26, 26));
-        BarraDe(Esc == Escena.Discos || Esc == Escena.Listo || Esc == Escena.Quitar ? TINTA : Colors.White);
-        if (!manto.IsEmpty)
+        Color fuera = Esc == Escena.Instalando || Esc == Escena.Error ? Colors.White : TINTA;
+        if (manto.IsEmpty) BarraDe(fuera);
+        else                                                       // la mancha (o el telón) la parte en dos: cada lado, con su color
         {
-            dc.PushClip(new RectangleGeometry(manto, mantoR, mantoR));
-            Rec(mantoTinta == TINTA ? MANGO : COLORES[color], 1, new Rect(M + 28, 16, 190, 36), 0);
-            Rec(mantoTinta == TINTA ? MANGO : COLORES[color], 1, new Rect(W - 96, 12, 90, 44), 0);
-            BarraDe(mantoTinta);
-            dc.Pop();
+            var m = new RectangleGeometry(manto, mantoR, mantoR);
+            dc.PushClip(new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(0, 0, W, H)), m)); BarraDe(fuera); dc.Pop();
+            dc.PushClip(m); BarraDe(mantoTinta); dc.Pop();
         }
         for (int i = Esc == Escena.Instalando ? 1 : 0; i < 2; i++) Zonas.Add(new Zona { Id = i == 0 ? "cerrar" : "minimizar", R = Boton(i), Al = i == 0 ? Cerrar : Minimizar });
     }
@@ -563,7 +574,7 @@ class Lienzo : FrameworkElement
     void PintarDiscos()
     {
         double s = t - te;
-        Rec(Colors.White, 1, new Rect(0, 0, W, H), 0);
+        Rayos(W / 2, H + 60, MANGO, RAYO);
         Sube(clash, "¿Dónde?", 92, M - 5, 141, B(TINTA), Sal((s - 0.05) / Dur(0.6)));
         int n = Discos.Count;
         for (int i = 0; i <= n; i++)
@@ -578,13 +589,13 @@ class Lienzo : FrameworkElement
             double hunde = telon >= 0 && !telonCierra && c == origen ? 10 * Math.Sin(Math.PI * Lim((t - cae - 0.16) / 0.2)) : 0;
             dc.PushTransform(new TranslateTransform(0, (1 - a) * (H - CY + 20) - 7 * e + hunde));
             var g = new Rect(c.X, c.Y, c.Width, c.Height + 7 * e);
-            Rec(otra ? MANGO : cabe ? COLORES[i % 4] : GRIS, 1, g, 26);
+            Canto(otra ? Colors.White : cabe ? COLORES[i % 4] : GRIS, g, 26, 9);
             if (otra) Mas(c, e);
             else Tanque(disco, g, i, e, Sal((s - 0.45 - i * 0.07) / Dur(1.1)));
             Foco(id, c, 26, TINTA);
             dc.Pop();
             Rect rr = c; int ii = i;
-            if (cabe && a > 0.9) Zona(id, c, otra ? (Action)(() => OtraCarpeta(rr)) : () => Tocar(ii, aqui ? Actual : disco.Raiz, rr));
+            if (cabe && a > 0.9) Zona(id, c, otra ? (Action)(() => OtraCarpeta(rr)) : () => Tocar(ii % 4, aqui ? Actual : disco.Raiz, rr));
         }
         // el ícono, que se suelta dentro del disco elegido
         double u = cae >= 0 ? Lim((t - cae) / Dur(0.26)) : 0, entra = Sal((s - 0.3) / Dur(0.5));
@@ -637,10 +648,19 @@ class Lienzo : FrameworkElement
         dc.DrawLine(p, new Point(cx - L / 2, cy), new Point(cx + L / 2, cy));
         dc.DrawLine(p, new Point(cx, cy - L / 2), new Point(cx, cy + L / 2));
         dc.Pop();
-        if (v > 0.01) { dc.PushOpacity(v); LaCarpeta(cx, cy + 42, 0.3 * (0.7 + 0.3 * v), e, 0, null, TINTA, false); dc.Pop(); }
+        if (v > 0.01) { dc.PushOpacity(v); Carpetita(cx, cy + 34, 0.3 * (0.7 + 0.3 * v), e, TINTA); dc.Pop(); }
     }
 
     // ================= Dibujos =================
+    void Carpetita(double cx, double cy, double k, double abre, Color c)
+    {
+        dc.PushTransform(new MatrixTransform(k, 0, 0, k, cx, cy));
+        Rec(c, 0.55, new Rect(-150, -224, 124, 80), 20);
+        Rec(c, 0.55, new Rect(-150, -198, 300, 198), 22);
+        dc.DrawGeometry(B(c), null, Hoja(300, 300 + 34 * abre, 168 - 40 * abre, 24));
+        dc.Pop();
+    }
+
     // Trapecio con esquinas redondas, con el centro de la base en (0, 0)
     static Geometry Hoja(double abajo, double arriba, double alto, double rad)
     {
@@ -661,29 +681,172 @@ class Lienzo : FrameworkElement
         return g;
     }
 
-    // La carpeta: (cx, cy) es el centro de su base. «dentro» dibuja lo que queda entre el fondo y la tapa
-    void LaCarpeta(double cx, double cy, double k, double abre, double aplasta, Action dentro, Color tapa, bool conIcono)
+    // ---- lo del estilo Plano: rayos que giran despacio, bordes con canto y el botón GO
+    static Color Oscuro(Color c, double k = 0.26) { return Color.FromRgb((byte)(c.R * (1 - k)), (byte)(c.G * (1 - k)), (byte)(c.B * (1 - k))); }
+
+    void Rayos(double cx, double cy, Color fondo, Color rayo)
     {
-        Color fondo = tapa == TINTA ? C(0x3B4270) : TENUES[color];
-        if (dentro != null) dc.DrawEllipse(B(TINTA, 0.13), null, new Point(cx, cy + 5), 158 * k * (1 + aplasta), 13 * k);
-        dc.PushTransform(new MatrixTransform(k * (1 + aplasta * 0.7), 0, 0, k * (1 - aplasta), cx, cy));
-        Rec(fondo, 1, new Rect(-150, -224, 124, 80), 20);
-        Rec(fondo, 1, new Rect(-150, -198, 300, 198), 22);
-        if (dentro != null) dentro();
-        dc.DrawGeometry(B(tapa), null, Hoja(300, 300 + 34 * abre, 168 - 40 * abre, 24));
-        if (conIcono && icono != null) dc.DrawImage(A(icono, 74 * k), new Rect(-37, -121 + 26 * abre, 74, 74 - 9 * abre));
+        Rec(fondo, 1, new Rect(0, 0, W, H), 0);
+        const int N = 16;
+        double gira = Quieto ? 0.06 : t * 0.022;
+        var g = new StreamGeometry();
+        using (StreamGeometryContext q = g.Open())
+            for (int i = 0; i < N; i++)
+            {
+                double a = gira + i * 2 * Math.PI / N, b = a + Math.PI / N;
+                q.BeginFigure(new Point(cx, cy), true, true);
+                q.LineTo(new Point(cx + 1500 * Math.Cos(a), cy + 1500 * Math.Sin(a)), true, false);
+                q.LineTo(new Point(cx + 1500 * Math.Cos(b), cy + 1500 * Math.Sin(b)), true, false);
+            }
+        g.Freeze();
+        dc.DrawGeometry(B(rayo), null, g);
+    }
+
+    void Canto(Color c, Rect r, double radio, double alto)
+    {
+        Rec(Oscuro(c), 1, new Rect(r.X, r.Y + alto, r.Width, r.Height), radio);
+        Rec(c, 1, r, radio);
+    }
+
+    void Disco_(Color c, double alfa, double x, double y, double r) { dc.DrawEllipse(B(c, alfa), null, new Point(x, y), r, r); }
+
+    static Geometry Media(double r, bool arriba)
+    {
+        var g = new StreamGeometry();
+        using (StreamGeometryContext q = g.Open())
+        {
+            q.BeginFigure(new Point(-r, 0), true, true);
+            q.ArcTo(new Point(r, 0), new Size(r, r), 0, false, arriba ? SweepDirection.Clockwise : SweepDirection.Counterclockwise, true, false);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    // «GO»: la O lleva dentro el triángulo de dar al play
+    void Go(double cx, double cy, double px, double a)
+    {
+        double g = clash.Ancho("G", px), an = clash.Ancho("GO", px), x = cx - an / 2, y = cy + px * 0.35;
+        dc.PushOpacity(a);
+        for (int i = 0; i < 2; i++) Texto(clash, "GO", px, x, y + (i == 0 ? px * 0.05 : 0), B(i == 0 ? LADRILLO : Colors.White));
+        double ox = x + g + (an - g) / 2, oy = y - px * 0.35, l = px * 0.15;
+        dc.DrawEllipse(Brushes.White, null, new Point(ox, oy), px * 0.2, px * 0.24);
+        for (int i = 0; i < 2; i++)
+        {
+            double yy = oy + (i == 0 ? -px * 0.018 : 0);
+            var p = new Pen(B(i == 0 ? LADRILLO : ROJO), px * 0.05) { LineJoin = PenLineJoin.Round };
+            var t3 = new StreamGeometry();
+            using (StreamGeometryContext q = t3.Open())
+            {
+                q.BeginFigure(new Point(ox - l * 0.62, yy - l * 0.85), true, true);
+                q.LineTo(new Point(ox + l * 0.9, yy), true, true);
+                q.LineTo(new Point(ox - l * 0.62, yy + l * 0.85), true, true);
+            }
+            t3.Freeze();
+            dc.DrawGeometry(p.Brush, p, t3);
+        }
         dc.Pop();
+    }
+
+    // Los ojos: miran al puntero o a lo que cae. animo: 0 normal · 1 triste · 2 no se pudo
+    void Ojos(double y, double k, int animo, Point mira)
+    {
+        if (k <= 0.02) return;
+        double parpado = Quieto || animo != 0 ? 0 : Math.Max(0, 1 - Math.Abs(Resto(t / 3.7) - 0.5) * 60);
+        for (int i = -1; i <= 1; i += 2)
+        {
+            double x = 45 * i, r = 31 * k;
+            Disco_(TINTA, 0.16, x + 3, y + 6, r);
+            Disco_(Colors.White, 1, x, y, r);
+            if (animo == 2)
+            {
+                var p = new Pen(B(TINTA), 7 * k) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+                dc.DrawLine(p, new Point(x - 10 * k, y - 10 * k), new Point(x + 10 * k, y + 10 * k));
+                dc.DrawLine(p, new Point(x + 10 * k, y - 10 * k), new Point(x - 10 * k, y + 10 * k));
+                continue;
+            }
+            double dx = mira.X - x, dy = mira.Y - y, d = Math.Max(1, Math.Sqrt(dx * dx + dy * dy)), m = Math.Min(13, d * 0.09) * k;
+            Disco_(TINTA, 1, x + dx / d * m, y + dy / d * m, 15.5 * k);
+            Disco_(Colors.White, 1, x + dx / d * m - 5 * k, y + dy / d * m - 5 * k, 4.4 * k);
+            if (parpado > 0 || animo == 1)
+            {
+                dc.PushClip(new EllipseGeometry(new Point(x, y), r + 0.5, r + 0.5));
+                dc.PushTransform(new RotateTransform(animo == 1 ? 20 * i : 0, x, y));
+                Rec(CAPA, 1, new Rect(x - 2 * r, y - 2.3 * r, 4 * r, animo == 1 ? 1.75 * r : 1.3 * r + 2 * r * parpado), 0);
+                dc.Pop(); dc.Pop();
+            }
+        }
+    }
+
+    // El botón GO, con (cx, cy) en el centro. abre: 0 cerrado, 1 con la boca abierta · hunde: cuánto se aprieta · dentro: lo que cae en la boca · ojos: de 0 a 1
+    void ElBoton(double cx, double cy, double k, double abre, double hunde, double aplasta, Action dentro, double ojos, int animo, Point? mira)
+    {
+        const double R = 132;
+        dc.PushTransform(new MatrixTransform(k * (1 + aplasta), 0, 0, k * (1 - aplasta), cx, cy));
+        Disco_(TINTA, 0.13, 7, 30, 160);
+        Point m = mira ?? new Point(0, -400);
+        if (abre <= 0.01) Ojos(-168 + 40 * (1 - Lim(ojos)), ojos, animo, m);            // (asoman por detrás del aro)
+        Disco_(C(0xDADFF3), 1, 0, 9, 156);
+        Disco_(Colors.White, 1, 0, 0, 156);
+        Disco_(C(0xC5CBE8), 1, 0, 4, 139);
+        double alto = 30 * (1 - hunde);
+        if (abre <= 0.01)
+        {
+            Disco_(LADRILLO, 1, 0, 14, R);
+            Rec(LADRILLO, 1, new Rect(-R, 14 - alto, 2 * R, alto), 0);
+            Disco_(CAPA, 1, 0, 14 - alto, R);
+            Brillo(14 - alto);
+            Go(0, 14 - alto, 122, 1);
+        }
+        else
+        {
+            double sube = 62 * abre, baja = 8 * abre;
+            Disco_(C(0x0D1128), 1, 0, 6, R - 2);
+            Rec(C(0x0D1128), 1, new Rect(-R + 2, -sube, 2 * R - 4, sube + 10), 0);
+            // el labio de arriba, con los ojos encima
+            dc.PushTransform(new TranslateTransform(0, -sube - 4));
+            Ojos(-116, Math.Max(ojos, Lim(abre * 1.6)), animo, new Point(m.X, m.Y + sube));
+            Rec(LADRILLO, 1, new Rect(-R, -1, 2 * R, 13), 0);
+            dc.DrawGeometry(B(CAPA), null, Media(R, true));
+            Brillo(0);
+            dc.Pop();
+            if (dentro != null) dentro();
+            // el de abajo tapa lo que ya se ha comido
+            dc.PushTransform(new TranslateTransform(0, baja));
+            dc.PushTransform(new TranslateTransform(0, 14));
+            dc.DrawGeometry(B(LADRILLO), null, Media(R, false));
+            dc.Pop();
+            Rec(LADRILLO, 1, new Rect(-R, 0, 2 * R, 14), 0);
+            dc.DrawGeometry(B(CAPA), null, Media(R, false));
+            Go(0, 56, 74, Lim((abre - 0.25) / 0.4));
+            dc.Pop();
+        }
+        dc.Pop();
+    }
+
+    void Brillo(double y)
+    {
+        var p = new Pen(B(C(0xFFA58C)), 8) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        var g = new StreamGeometry();
+        Func<double, Point> en = grados => new Point(112 * Math.Cos(grados * Math.PI / 180), y + 112 * Math.Sin(grados * Math.PI / 180));
+        using (StreamGeometryContext q = g.Open())
+        {
+            q.BeginFigure(en(205), false, false);
+            q.ArcTo(en(247), new Size(112, 112), 0, false, SweepDirection.Clockwise, true, false);
+            q.BeginFigure(en(256), false, false);
+            q.ArcTo(en(261), new Size(112, 112), 0, false, SweepDirection.Clockwise, true, false);
+        }
+        g.Freeze();
+        dc.DrawGeometry(null, p, g);
     }
 
     // 0 el programa · 1 un estilo de letra · 2 un video con su subtítulo · 3 la voz · 4 a 7 piezas del programa
     void Cosa(int tipo, double x, double y, double giro, double k, int n)
     {
         dc.PushTransform(new MatrixTransform(Matrix.Identity.Girado(giro, k, x, y)));
-        Color otro = COLORES[(color + 1 + n % 3) % 4];
+        Color otro = COLORES[1 + n % 3];                             // (nunca azul: es el fondo mientras se instala)
         if (tipo == 0)
         {
-            for (int i = 6; i > 0; i--) Rec(TINTA, 0.02, new Rect(-43 - i * 1.5, -41 - i * 1.5 + 4, 86 + i * 3, 86 + i * 3), 20 + i * 1.5);
-            if (icono != null) dc.DrawImage(A(icono, 92 * LK), new Rect(-46, -46, 92, 92));
+            ElBoton(0, 0, 0.36, 0, 0, 0, null, Lim((Math.Abs(ivx) + Math.Abs(ivy)) / 260), 0, new Point(ivx, ivy + 40));            // (al saltar abre los ojos)
         }
         else if (tipo == 1)
         {
@@ -705,15 +868,48 @@ class Lienzo : FrameworkElement
         }
         else if (tipo == 3)
         {
-            Rec(MANGO, 1, new Rect(-28, -63, 80, 108), 12);
-            Rec(Colors.White, 1, new Rect(-42, -54, 84, 108), 12);
+            Canto(C(0xFFFFFE), new Rect(-52, -44, 104, 82), 22, 8);
             for (int j = 0; j < 7; j++)
             {
                 double h = 7 + 25 * (Quieto ? 0.3 + 0.1 * (j * 3 % 7) : Math.Abs(Math.Sin(t * 4.2 + j * 1.1 + n) * Math.Sin(t * 1.7 + j * 0.6)));
-                Rec(j == 3 ? COLORES[1] : TINTA, 1, new Rect(-30 + j * 9.2, -h, 5, 2 * h), 2.5);
+                Rec(j == 3 || j == 5 ? CAPA : TINTA, 1, new Rect(-31 + j * 9.4, -3 - h * 0.86, 5.6, 1.72 * h), 2.8);
             }
         }
-        else if (tipo == 4) Rec(otro, 1, new Rect(-24, -24, 48, 48), 13);
+        else if (tipo == 8)                                               // un video
+        {
+            Canto(AZUL, new Rect(-46, -62, 92, 118), 20, 8);
+            dc.DrawGeometry(Brushes.White, new Pen(Brushes.White, 6) { LineJoin = PenLineJoin.Round }, Geometry.Parse("M-11,-18 L19,-2 L-11,14 Z"));
+        }
+        else if (tipo == 9)                                               // un estilo de letra
+        {
+            Canto(AZUL, new Rect(-48, -48, 96, 92), 24, 8);
+            Texto(clash, "Aa", 48, -clash.Ancho("Aa", 48) / 2, 15, B(Colors.White));
+        }
+        else if (tipo == 10)                                              // entiende lo que dices
+        {
+            Canto(MORADO, new Rect(-56, -42, 112, 74), 24, 7);
+            dc.DrawGeometry(B(Oscuro(MORADO)), null, Geometry.Parse("M-30,36 L-34,60 L-6,37 Z"));
+            Rec(Colors.White, 1, new Rect(-36, -22, 72, 9), 4.5);
+            Rec(MANGO, 1, new Rect(-36, -4, Quieto ? 46 : 12 + 48 * Lim(Resto(t * 0.45 + n * 0.3) * 1.4), 9), 4.5);
+        }
+        else if (tipo == 11)                                              // oye mejor: un micrófono
+        {
+            var p = new Pen(B(TINTA), 8) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            dc.DrawGeometry(null, p, Geometry.Parse("M-26,-8 A26,26 0 0 0 26,-8 M0,20 L0,40 M-18,42 L18,42"));
+            Canto(CIAN, new Rect(-16, -52, 32, 54), 16, 5);
+        }
+        else if (tipo == 12)                                              // ve lo que sale: un ojo
+        {
+            Canto(Colors.White, new Rect(-52, -40, 104, 74), 37, 7);
+            double mx = Quieto ? 0 : 11 * Math.Sin(t * 1.3);
+            Disco_(AZUL, 1, mx, -3, 24); Disco_(TINTA, 1, mx, -3, 12); Disco_(Colors.White, 1, mx - 7, -11, 6);
+        }
+        else if (tipo == 13)                                              // la IA grande: una chispa
+        {
+            dc.DrawGeometry(B(LADRILLO), null, Geometry.Parse("M0,-44 Q6,0 44,6 Q6,12 0,56 Q-6,12 -44,6 Q-6,0 0,-44 Z"));
+            dc.DrawGeometry(B(CAPA), null, Geometry.Parse("M0,-50 Q6,-6 44,0 Q6,6 0,50 Q-6,6 -44,0 Q-6,-6 0,-50 Z"));
+        }
+        else if (tipo == 4) Canto(otro, new Rect(-24, -24, 48, 46), 13, 5);
         else if (tipo == 5) dc.DrawEllipse(B(Colors.White), null, new Point(0, 0), 23, 23);
         else if (tipo == 6) Rec(TINTA, 1, new Rect(-30, -13, 60, 26), 13);
         else { dc.PushTransform(new RotateTransform(90)); dc.DrawGeometry(B(otro), null, Hoja(56, 14, 46, 6)); dc.Pop(); }
@@ -733,28 +929,6 @@ class Lienzo : FrameworkElement
         Rec(k % 2 == 1 ? MANGO : TINTA, 1, new Rect(-an / 2 - px * 0.36, -px * 0.72, an + px * 0.72, px * 1.42), px * 0.34);
         Texto(clash, DICHO[k], px, -an / 2, px * 0.35, B(k % 2 == 1 ? TINTA : Colors.White));
         dc.Pop();
-    }
-
-    // Lo que asoma de la carpeta: cada cosa cae a su tiempo y se queda ahí
-    static readonly double[,] ASOMA = { { -92, -190, -14 }, { -31, -214, -5 }, { 38, -222, 6 }, { 98, -190, 15 } };
-    void Abanico(double s, double techo)
-    {
-        for (int i = 0; i < 4; i++)
-        {
-            double u = Quieto ? 1 : Lim((s - 0.25 - i * 0.24) / 0.44);
-            if (u <= 0) continue;
-            double y = Mez(techo, ASOMA[i, 1], u * u);                                    // cae cada vez más rápido
-            double bota = Quieto ? 0 : 16 * Math.Exp(-7 * Math.Max(0, s - 0.69 - i * 0.24)) * Math.Sin(22 * Math.Max(0, s - 0.69 - i * 0.24));
-            Cosa(i, ASOMA[i, 0], y - bota, Mez(ASOMA[i, 2] * 4 + 20, ASOMA[i, 2], Sal(u)), 1, i);
-        }
-    }
-
-    double Aplasta(double s)
-    {
-        double a = 0;
-        if (Quieto) return 0;
-        for (int i = 0; i < 4; i++) { double d = s - 0.69 - i * 0.24; if (d > 0) a += 0.07 * Math.Exp(-9 * d) * Math.Cos(24 * d); }
-        return a;
     }
 
     // ---- 2. La frase
@@ -806,36 +980,118 @@ class Lienzo : FrameworkElement
         return ruta;
     }
 
-    // ---- 2. La carpeta
-    const double KX = W / 2, KY = 428, KK = 1.24;               // dónde está la carpeta aquí…
-    const double LX = 838, LY = 586, LK = 1.2;                  // …y mientras se instala
+    // Lo que sabe hacer cada nivel, flotando alrededor del botón: (x, y, giro, escala, desde qué nivel, qué es)
+    static readonly double[,] PIEZAS = { { 556, 158, -8, 1.02, 0, 8 }, { 1000, 150, 10, 1.0, 0, 9 }, { 1006, 486, -7, 1.0, 0, 3 },
+                                         { 540, 480, 7, 1.0, 1, 10 }, { 508, 330, -5, 0.86, 1, 11 }, { 1026, 322, 6, 0.86, 2, 12 }, { 640, 566, 14, 0.8, 2, 13 }, { 905, 580, -12, 0.8, 2, 5 } };
+    readonly double[] sale = new double[8], saleV = new double[8];
+
+    void Pieza(int i, double s)
+    {
+        double k = Quieto ? (sale[i] > 0.5 ? 1 : 0) : sale[i];
+        if (k <= 0.01) return;
+        double flota = Quieto ? 0 : Math.Sin(t * 1.5 + i * 1.9) * 5;
+        double x = PIEZAS[i, 0], y = PIEZAS[i, 1] + flota, lejos = 1 - Math.Min(1, k);
+        x = Mez(x, GX, lejos * 0.7); y = Mez(y, GY, lejos * 0.7);                       // (salen de detrás del botón)
+        Cosa((int)PIEZAS[i, 5], x, y, PIEZAS[i, 2] + (Quieto ? 0 : 2.5 * Math.Sin(t * 1.1 + i)) + 60 * lejos, PIEZAS[i, 3] * k, i);
+    }
+
+    void MoverPiezas(double dt)
+    {
+        for (int i = 0; i < sale.Length; i++)
+        {
+            double q = Esc == Escena.Carpeta && impide == null && t - te > 0.25 + i * 0.07 && PIEZAS[i, 4] <= cuanta ? 1 : 0;
+            for (int n = 0; n < 4; n++) { double h = dt / 4; saleV[i] += ((q - sale[i]) * 210 - saleV[i] * 17) * h; sale[i] += saleV[i] * h; }
+        }
+    }
+
+    // ---- 2. GO: cuánta IA, y dónde
+    const double GX = 772, GY = 326, GK = 1.14;                 // dónde está el botón aquí…
+    const double LX = 812, LY = 392, LK = 1.16;                 // …y mientras se instala
+
+    PlanIA.Nivel Elegido { get { return Niveles.Count == 0 ? null : Niveles[Math.Max(0, Math.Min(cuanta, Niveles.Count - 1))]; } }
+    public string NivelElegido { get { return Elegido == null ? null : Elegido.Id; } }
+
+    void Planear()
+    {
+        Niveles = PlanDe(Carpeta) ?? new List<PlanIA.Nivel>();
+        // «Recomendado», salvo que se haya elegido otro; a quien ya lo tenía, lo que eligió (o todo, como hasta la 6.13): actualizar nunca le quita IA
+        if (!tocado) cuanta = Actual == null ? 1 : NivelDeAntes == null ? Niveles.Count - 1 : Niveles.FindIndex(n => n.Id == NivelDeAntes);
+        if (cuanta < 0) cuanta = Niveles.Count - 1;                            // (el suyo ya no cabe: el mayor que sí)
+        cuanta = Math.Max(0, Math.Min(cuanta, Niveles.Count - 1));
+    }
 
     void PintarCarpeta()
     {
         double s = t - te;
-        Rec(COLORES[color], 1, new Rect(0, 0, W, H), 0);
-        double llega = Quieto ? 1 : 1 - Math.Exp(-7 * s) * Math.Cos(9 * s);
-        double niega = impide != null && !Quieto ? 13 * Math.Exp(-5 * Math.Max(0, s - 1.6)) * Math.Sin(34 * Math.Max(0, s - 1.6)) : 0;
-        LaCarpeta(KX + niega, KY + (1 - llega) * 260, KK, impide != null ? 0 : 1 - 0.35 * Encima("instalar"), Aplasta(s), () => Abanico(s, -480), Colors.White, true);
-        double b = Sal((s - 0.7) / Dur(0.5));
-        string ruta = clash.Recortar(Carpeta, 27, W - 2 * M);
-        double an = clash.Ancho(ruta, 27), x = KX - an / 2;
-        Sube(clash, ruta, 27, x, 492, B(Colors.White), b);
-        Rec(Colors.White, 0.35 + 0.65 * Encima("ruta"), new Rect(x, 501, an * b, 2), 1);
-        if (b > 0.5) Zona("ruta", new Rect(x - 10, 462, an + 20, 46), () => OtraCarpeta(Rect.Empty));
+        Rayos(GX, GY, MANGO, RAYO);
+        if (!Quieto && s < 0.55) Disco_(Suyo, 1, GX, GY, 1060 * (1 - Vai(s / 0.55)));          // el color del disco se recoge dentro del botón
         bool aqui = Actual != null && Ubicacion.Igual(Actual, Carpeta);
         string que = aqui ? "Actualizar" : Actual != null ? "Mudar" : "Instalar";
-        double ab = clash.Ancho(que, 27) + 68 * 1.02;
+        double a1 = Sal((s - 0.1) / Dur(0.6)), b = Sal((s - 0.45) / Dur(0.5));
+        for (int i = 0; i < sale.Length; i++) Pieza(i, s);
+        double llega = Quieto ? 1 : 1 - Math.Exp(-7 * s) * Math.Cos(9 * s);
+        double niega = impide != null && !Quieto ? 13 * Math.Exp(-5 * Math.Max(0, s - 0.9)) * Math.Sin(34 * Math.Max(0, s - 0.9)) : 0;
+        double e = Encima("instalar"), late = Quieto || impide != null ? 0 : 0.012 * Math.Sin(t * 3.2);
+        Point mira = new Point((raton.X - GX) / GK, (raton.Y - GY) / GK);
+        ElBoton(GX + niega, GY + (1 - llega) * 420, GK * (1 + late + 0.02 * e), 0, impide != null ? 0.55 : Math.Max(0.35 * e, Pulsado > 0 && e > 0.5 ? Pulsado : 0), 0, null, Lim(e * 1.1), impide != null ? 2 : 0, mira);
+        if (conTeclado && foco == "instalar") dc.DrawEllipse(null, new Pen(B(TINTA), 4), new Point(GX, GY), 156 * GK + 9, 156 * GK + 9);
+        PlanIA.Nivel n = Elegido;
+        double yb = 0;
         if (impide != null)
         {
-            Texto(semi, impide, 18, KX - semi.Ancho(impide, 18) / 2, 545, B(MANGO, b));
-            Redondo("volver", 0, KX - 62, 566, 56, Volver, b);
-            Redondo("cambiar", 1, KX + 6, 566, 56, () => OtraCarpeta(Rect.Empty), b);
-            return;
+            var ps = new List<Palabra>();
+            Decir(ps, impide, false);
+            Sube(clash, "Aquí no", 78, M - 4, 208, B(TINTA), a1);
+            Repartir(ps, semi, 21, 390, 1.35);
+            Frase(ps, semi, 21, M, 236, B(TINTA), B(TINTA), false, 0.3, 1.35);
         }
-        boton = Pastilla("instalar", que, KX - ab / 2, 532, 27, true, COLORES[color], Empezar, b);
-        Redondo("volver", 0, boton.X - 68, 538, 56, Volver, b);
-        Redondo("cambiar", 1, boton.Right + 12, 538, 56, () => OtraCarpeta(Rect.Empty), b);
+        else if (n == null || n.GB < 0.05)
+        {
+            double px = Math.Min(92, 92 * 400 / clash.Ancho(que, 92));
+            Sube(clash, que, px, M - 4, 268, B(TINTA), a1);
+            Sube(semi, n == null ? "CineCaptions " + Programa.Version : "La IA ya está: no se baja otra vez", 19, M, 306, B(TINTA, 0.8), b);
+        }
+        else
+        {
+            if (Actual != null) Sube(clash, que, 40, M - 2, 114, B(TINTA), a1);
+            string num = Math.Round(gbVisto).ToString("0");
+            Sube(cifras, num, 168, M - 9, 262, B(TINTA), a1);
+            Sube(clash, "GB", 52, M + cifras.Ancho(num, 168) + 6, 262, B(TINTA), a1);
+            string tiempo = PlanIA.Tiempo(n.GB);
+            Sube(semi, Red.SinInternet ? "Sin internet: la IA se baja después" : tiempo.Length > 0 ? tiempo : que, 20, M, 298, B(TINTA, 0.85), b);
+            if (Niveles.Count > 1)
+                for (int i = 0; i < Niveles.Count; i++)
+                {
+                    double a = Sal((s - 0.35 - i * 0.07) / Dur(0.55));
+                    string id = "nivel" + i;
+                    double sel = i == cuanta ? 1 : 0, ee = Encima(id);
+                    var r = new Rect(M, 326 + i * 66 - 3 * ee * (1 - sel), 372, 54);
+                    dc.PushOpacity(a);
+                    dc.PushTransform(new TranslateTransform((1 - a) * -60, 0));
+                    if (sel > 0) Canto(TINTA, r, 18, 6); else Rec(Colors.White, 0.42 + 0.3 * ee, r, 18);
+                    Color c = sel > 0 ? Colors.White : TINTA;
+                    Disco_(sel > 0 ? CAPA : TINTA, sel > 0 ? 1 : 0.18, r.X + 28, r.Y + 27, 9);
+                    Texto(clash, Niveles[i].Nombre, 23, r.X + 50, r.Y + 35, B(c));
+                    string gb = Niveles[i].GB < 0.05 ? "ya está" : Math.Max(1, Math.Round(Niveles[i].GB)) + " GB";
+                    Texto(semi, gb, 17, r.Right - 20 - semi.Ancho(gb, 17), r.Y + 33, B(c, 0.85));
+                    Foco(id, r, 18, TINTA);
+                    dc.Pop(); dc.Pop();
+                    int ii = i;
+                    if (a > 0.6) Zona(id, r, () => { cuanta = ii; tocado = true; Despertar(2); });
+                }
+        }
+        // dónde queda: volver a los discos, y la ruta, que se toca para cambiarla
+        yb = 560;
+        Redondo("volver", 0, M, yb, 46, Volver, b, true);
+        string ruta = semi.Recortar(Carpeta, 17, 318);
+        double an = semi.Ancho(ruta, 17);
+        Sube(semi, ruta, 17, M + 60, yb + 29, B(TINTA), b);
+        Rec(TINTA, 0.3 + 0.7 * Encima("ruta"), new Rect(M + 60, yb + 35, an * b, 2), 1);
+        if (b > 0.5) Zona("ruta", new Rect(M + 54, yb, an + 12, 46), () => OtraCarpeta(Rect.Empty));
+        Foco("ruta", new Rect(M + 54, yb + 2, an + 12, 42), 10, TINTA);
+        if (impide != null) return;
+        boton = new Rect(GX - 156 * GK, GY - 156 * GK, 312 * GK, 312 * GK);
+        if (llega > 0.6 || s > 0.8) Zona("instalar", boton, Empezar);
     }
 
     // Un botón redondo con dibujo. 0: volver a los discos · 1: otra carpeta · 2: el registro, con todo lo que pasó
@@ -869,18 +1125,18 @@ class Lienzo : FrameworkElement
         if (a > 0.5) Zona(id, new Rect(x, y, d, d), al);
     }
 
-    // ---- 3. Instalando: la mancha mango cruza la ventana, el número cambia de color al tocarla y todo llueve en la carpeta
+    // ---- 3. Instalando: la mancha cruza la ventana, el número cambia de color al tocarla y el botón se lo come todo
     void PintarInstalando()
     {
         double s = t - te, u = Vai(s / Dur(0.65));
-        Rec(COLORES[color], 1, new Rect(0, 0, W, H), 0);
+        Rayos(LX, LY, AZUL, C(0x2C63E4));
         Rect m = Mez(boton, new Rect(0, 0, Math.Max(Avance / 100 * W, 12), H), u);
         double radio = Mez(boton.Height / 2, 0, u), entra = Sal((s - 0.35) / Dur(0.6));
         string n = ((int)Math.Floor(Avance)).ToString();
         Sube(cifras, n, 282, M - 15, 416, B(Colors.White), entra);
         manto = m; mantoR = radio; mantoTinta = TINTA;
-        Rec(MANGO, 1, m, radio);
         dc.PushClip(new RectangleGeometry(m, radio, radio));
+        Rayos(LX, LY, MANGO, RAYO);
         Sube(cifras, n, 282, M - 15, 416, B(TINTA), entra);
         dc.Pop();
         // qué hace y cuánto falta, en una línea; cambia de color con la mancha, como el número
@@ -892,15 +1148,18 @@ class Lienzo : FrameworkElement
             Texto(media, medida, 16, M, 498, B(c, 0.8 * entra));
             if (i == 1) dc.Pop();
         }
-        Color sobre = Avance / 100 * W > M + 90 ? MANGO : COLORES[color];
+        Color sobre = Avance / 100 * W > M + 90 ? MANGO : AZUL;
         double xb = M;
         if (puedeOmitir) xb = Pastilla("omitir", "Después", M, 540, 17, false, sobre, () => { puedeOmitir = false; Omitir(); }, entra).Right + 10;
         Redondo("detalles", 2, xb, 540, 42, () => Detalles(), entra, sobre == MANGO);
-        double abre = Desinstala ? 1 - Lim((Avance - 90) / 10) : 1;
-        LaCarpeta(Mez(Desinstala ? LX : KX, LX, u), Mez(Desinstala ? LY : KY, LY, u), Mez(Desinstala ? LK : KK, LK, u), abre, Rebote(), () => { Llueve(); if (!Desinstala) Abanico(9, 0); }, Colors.White, true);
+        // come: la boca se cierra un momento cada vez que le cae algo
+        double come = Quieto ? 0 : 0.62 * Math.Exp(-11 * Math.Max(0, t - golpe)), abre = Lim((s - 0.45) / 0.3) * (1 - come) * (acabo ? 1 - Lim((Avance - 94) / 6) : 1);
+        Point mira = new Point(0, -400);
+        if (lluvia.Count > 0) { Caida c = lluvia[lluvia.Count - 1]; double v = Lim((t - c.T0) / 0.62); mira = new Point(c.X, Mez(-400, 0, v * v)); }
+        ElBoton(Mez(Desinstala ? LX : GX, LX, u), Mez(Desinstala ? LY : GY, LY, u), Mez(Desinstala ? LK : GK, LK, u), abre, 1 - Lim(s / 0.4), Rebote(), Llueve, Lim(s * 3), 0, mira);
     }
 
-    double Rebote() { double d = t - golpe; return Quieto || d < 0 ? 0 : 0.045 * Math.Exp(-9 * d) * Math.Cos(22 * d); }
+    double Rebote() { double d = t - golpe; return Quieto || d < 0 ? 0 : 0.03 * Math.Exp(-9 * d) * Math.Cos(22 * d); }
 
     void Llueve()
     {
@@ -908,7 +1167,7 @@ class Lienzo : FrameworkElement
         {
             double u = Lim((t - c.T0) / 0.62);
             double cae01 = Desinstala ? 1 - Sal(u * 0.8) : u * u;                  // (al quitarlo, todo sale volando)
-            Cosa(c.Tipo, c.X * (Desinstala ? 0.6 + 1.2 * u : 1 - 0.35 * u), Mez(-LY / LK - 90, -150, cae01), c.Giro * (1 - u) * 3, c.Tipo < 4 ? 0.86 : 1, c.N);
+            Cosa(c.Tipo, c.X * (Desinstala ? 0.6 + 1.2 * u : 1 - 0.5 * u), Mez(-LY / LK - 90, 34, cae01), c.Giro * (1 - u) * 3, (c.Tipo < 4 ? 0.8 : 1) * (1 - 0.2 * u), c.N);
         }
     }
 
@@ -917,29 +1176,40 @@ class Lienzo : FrameworkElement
     {
         const double PAUSA = 0.45;                                  // el 100 se queda un momento a la vista
         double s = t - te - PAUSA, asi = Math.Max(0, s);
-        Rec(MANGO, 1, new Rect(0, 0, W, H), 0);
+        Rayos(LX, LY, MANGO, RAYO);
         double g = Quieto ? 1 : 1 - Math.Exp(-5 * asi) * Math.Cos(8.5 * asi);
-        double salta = Quieto ? 0 : 0.09 * Math.Exp(-7 * asi) * Math.Sin(20 * asi);
-        LaCarpeta(LX, LY, LK, Desinstala ? 0 : 1, salta, delegate
+        double salta = Quieto ? 0 : 0.07 * Math.Exp(-7 * asi) * Math.Sin(20 * asi);
+        double cy = LY + 40;
+        if (Desinstala) ElBoton(LX, cy, LK, 0, 0.8 * Sal(asi / Dur(0.6)), salta, null, 1 - Lim(asi / Dur(1.4)), 1, null);
+        else
         {
-            if (Desinstala) return;
-            Abanico(9, 0);
-            if (asi <= 0 || retrato == null) return;
-            double an = 240, al = an * retrato.Height / retrato.Width;       // el video sale de la carpeta, ya con sus subtítulos
-            dc.PushTransform(new MatrixTransform(Matrix.Identity.Girado(4.5 * g, 1, 4, Mez(-90, -266, g))));
-            for (int i = 7; i > 0; i--) Rec(TINTA, 0.026, new Rect(-an / 2 - i * 2, -al / 2 - i * 2 + 7, an + i * 4, al + i * 4), 18 + i * 2);
-            Rec(Colors.White, 1, new Rect(-an / 2 - 6, -al / 2 - 6, an + 12, al + 12), 20);
-            dc.PushClip(new RectangleGeometry(new Rect(-an / 2, -al / 2, an, al), 15, 15));
-            dc.DrawImage(A(retrato, an * LK), new Rect(-an / 2, -al / 2, an, al));
-            dc.Pop();
-            Subtitulo(0, 34, 46, 0);
-            dc.Pop();
-        }, Colors.White, true);
+            const double an = 196;
+            double al = retrato == null ? an * 1.5 : an * retrato.Height / retrato.Width, yv = Mez(150, -150, g);
+            // los ojos asoman por encima del video que acaba de sacar
+            if (asi > 0)
+            {
+                dc.PushTransform(new MatrixTransform(LK, 0, 0, LK, LX, cy));
+                Ojos(yv - al / 2 - 6, Lim(asi * 3), 0, new Point(-300, 0));
+                dc.Pop();
+            }
+            ElBoton(LX, cy, LK, Lim(asi / 0.15), 0, salta, delegate
+            {
+                if (asi <= 0 || retrato == null) return;
+                dc.PushTransform(new MatrixTransform(Matrix.Identity.Girado(4 * g, 1, 4, yv)));            // el video sale, ya con sus subtítulos
+                for (int i = 7; i > 0; i--) Rec(TINTA, 0.026, new Rect(-an / 2 - i * 2, -al / 2 - i * 2 + 7, an + i * 4, al + i * 4), 18 + i * 2);
+                Rec(Colors.White, 1, new Rect(-an / 2 - 6, -al / 2 - 6, an + 12, al + 12), 20);
+                dc.PushClip(new RectangleGeometry(new Rect(-an / 2, -al / 2, an, al), 15, 15));
+                dc.DrawImage(A(retrato, an * LK), new Rect(-an / 2, -al / 2, an, al));
+                dc.Pop();
+                Subtitulo(0, 40, 39, 0);
+                dc.Pop();
+            }, 0, 0, new Point(-300, -100));
+        }
         if (!Quieto && asi > 0 && asi < 2.4 && !Desinstala)
             for (int i = 0; i < 26; i++)                                    // y saltan las piezas
             {
                 double v = 330 + (i * i * 61 + i * 173) % 720, ang = (-90 + ((i * i * 29 + i * 71) % 130 - 65)) * Math.PI / 180;
-                double x = LX + Math.Cos(ang) * v * asi * 0.9, y = LY - 220 + Math.Sin(ang) * v * asi + 620 * asi * asi;
+                double x = LX + Math.Cos(ang) * v * asi * 0.9, y = LY - 60 + Math.Sin(ang) * v * asi + 620 * asi * asi;
                 if (y < H + 60) Cosa(4 + i % 4, x, y, (i % 2 == 0 ? 1 : -1) * 260 * asi + i * 31, 0.42 + (i % 3) * 0.1, i);
             }
         if (s < 0.4)
@@ -956,7 +1226,7 @@ class Lienzo : FrameworkElement
             var ps = new List<Palabra>();
             Decir(ps, avisos[0], false);
             double px = 19;
-            while (Repartir(ps, semi, px, 500, 1.4) > 110 && px > 12) px -= 1;
+            while (Repartir(ps, semi, px, 460, 1.4) > 110 && px > 12) px -= 1;
             Frase(ps, semi, px, M, 316, B(TINTA, 0.85), B(TINTA), false, PAUSA + 0.7, 1.4);
         }
         else if (!Desinstala)
@@ -993,17 +1263,16 @@ class Lienzo : FrameworkElement
     void PintarError()
     {
         double s = t - te;
-        Rec(COLORES[color], 1, new Rect(0, 0, W, H), 0);
+        Rayos(LX, LY, AZUL, C(0x2C63E4));
         double queda = Avance / 100 * W * (1 - Vai(s / Dur(0.5)));              // la mancha se devuelve
-        if (queda > 1) { manto = new Rect(0, 0, queda, H); mantoR = 0; mantoTinta = TINTA; Rec(MANGO, 1, manto, 0); }
-        // lo de adentro sale volando y la carpeta se cierra diciendo que no
+        if (queda > 1) { manto = new Rect(0, 0, queda, H); mantoR = 0; mantoTinta = TINTA; dc.PushClip(new RectangleGeometry(manto)); Rayos(LX, LY, MANGO, RAYO); dc.Pop(); }
+        // lo que tenía en la boca sale volando y la cierra diciendo que no
         double no = Quieto ? 0 : 15 * Math.Exp(-4 * Math.Max(0, s - 0.35)) * Math.Sin(30 * Math.Max(0, s - 0.35));
-        LaCarpeta(LX + no, LY, LK, 1 - Sal((s - 0.15) / Dur(0.45)), 0, delegate
+        ElBoton(LX + no, LY, LK, 1 - Sal((s - 0.15) / Dur(0.45)), 0.5 * Lim((s - 0.5) / 0.3), 0, delegate
         {
             if (Quieto || s > 0.9) return;
-            for (int i = 0; i < 4; i++)
-                Cosa(i, ASOMA[i, 0] * (1 + 1.3 * s), ASOMA[i, 1] - 860 * s, ASOMA[i, 2] + (i < 2 ? -190 : 190) * s, 1, i);
-        }, Colors.White, true);
+            for (int i = 0; i < 4; i++) Cosa(i == 0 ? 10 : i, (i - 1.5) * 60 * (1 + 1.3 * s), -40 - 860 * s, (i < 2 ? -190 : 190) * s, 0.9, i);
+        }, 1, s > 0.4 ? 2 : 0, null);
         Sube(clash, "No se", 116, M - 7, 226, B(Colors.White), Sal((s - 0.3) / Dur(0.6)));
         Sube(clash, "pudo.", 116, M - 7, 336, B(Colors.White), Sal((s - 0.38) / Dur(0.6)));
         var ps = new List<Palabra>();
@@ -1012,8 +1281,8 @@ class Lienzo : FrameworkElement
         while (Repartir(ps, semi, px, 510, 1.4) > 118 && px > 12) px -= 1;
         Frase(ps, semi, px, M, 372, B(Colors.White), B(Colors.White), false, 0.55, 1.4);
         double b = Sal((s - 0.8) / Dur(0.5));
-        if (Desinstala) { Rect c = Pastilla("cerrar2", "Cerrar", M, 526, 27, true, COLORES[color], Cerrar, b); Redondo("detalles", 2, c.Right + 12, 532, 56, () => Detalles(), b); return; }
-        Rect q = Pastilla("otro", "Otra vez", M, 526, 27, true, COLORES[color], () => { boton = Centrado("otro"); Empezar(); }, b);
+        if (Desinstala) { Rect c = Pastilla("cerrar2", "Cerrar", M, 526, 27, true, AZUL, Cerrar, b); Redondo("detalles", 2, c.Right + 12, 532, 56, () => Detalles(), b); return; }
+        Rect q = Pastilla("otro", "Otra vez", M, 526, 27, true, AZUL, () => { boton = Centrado("otro"); Empezar(); }, b);
         Redondo("volver", 0, q.Right + 12, 532, 56, Volver, b);
         Redondo("detalles", 2, q.Right + 80, 532, 56, () => Detalles(), b);
     }
@@ -1024,7 +1293,7 @@ class Lienzo : FrameworkElement
     void PintarQuitar()
     {
         double s = t - te;
-        Rec(Colors.White, 1, new Rect(0, 0, W, H), 0);
+        Rayos(W / 2, H + 60, MANGO, RAYO);
         Sube(clash, "¿Quitar?", 92, M - 5, 141, B(TINTA), Sal((s - 0.05) / Dur(0.6)));
         string[] que = { "Datos", "IA" }, tam = { TamDatos, TamIA };
         const double an = 316, alto = 306, y0 = 196;
@@ -1035,8 +1304,8 @@ class Lienzo : FrameworkElement
             double e = Encima(id), v = nivel[i];
             var r = new Rect(M + i * (an + 10), y0, an, alto);
             dc.PushTransform(new TranslateTransform(0, (1 - a) * (H - y0 + 20) - 6 * e));
-            Rec(GRIS, 1, r, 26);
-            dc.PushOpacity(v); Rec(COLORES[1 + i], 1, r, 26); dc.Pop();
+            Canto(GRIS, r, 26, 9);
+            dc.PushOpacity(v); Canto(COLORES[1 + i], r, 26, 9); dc.Pop();
             dc.PushClip(new RectangleGeometry(r, 26, 26));
             Olas(r, r.Bottom - r.Height * (0.08 + 0.62 * v), (Quieto ? 0 : 3 + 6 * e) * (0.3 + 0.7 * v), i);
             Texto(clash, que[i], 68, r.X + 24, r.Y + 88, B(Colors.White));
@@ -1049,7 +1318,7 @@ class Lienzo : FrameworkElement
             if (a > 0.9) Zona(id, r, () => { borra[ii] = !borra[ii]; Despertar(1.5); });
         }
         double b = Sal((s - 0.5) / Dur(0.5));
-        LaCarpeta(LX + 42, 502, 0.86, 1, 0, () => Abanico(s - 0.2, -520), TINTA, true);
+        ElBoton(888, 356 + (1 - Sal((s - 0.2) / Dur(0.6))) * 420, 0.86, 0, 0.35 + 0.65 * Encima("instalar"), 0, null, 1, 1, new Point((raton.X - 888) / 0.86, (raton.Y - 356) / 0.86));       // (sabe lo que viene)
         boton = Pastilla("instalar", "Quitar", M, 532, 27, true, MANGO, Empezar, b);
     }
 
@@ -1135,10 +1404,15 @@ class Ventana : Window
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int atributo, ref int valor, int tam);
 
+    readonly double grafica = PlanIA.Grafica(), memoria = PlanIA.Memoria();
+    readonly List<string> ya;
+
     public Ventana(Opciones op)
     {
         this.op = op;
         Inst.Op = op;
+        ya = op.Desinstalar ? new List<string>() : PlanIA.Ya();
+        if (!op.Desinstalar && !op.SinModelo && !op.Empezar && !Sitio.EsPrueba) Red.Medir();
         Title = (op.Desinstalar ? "Desinstalar " : "Instalar ") + Programa.Nombre;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.CanMinimize;
@@ -1155,7 +1429,14 @@ class Ventana : Window
         l.Actual = Inst.Actual;
         l.Impedimento = Inst.Impedimento;
         l.ElegirCarpeta = c => Elegir.Carpeta(new WindowInteropHelper(this).Handle, c);
-        l.Instalar = c => { Inst.Usar(c); Correr(); };
+        l.NivelDeAntes = PlanIA.Guardado();
+        l.PlanDe = c =>
+        {
+            if (op.SinModelo) return null;
+            long libre = Instalacion.LibreEn(c);
+            return PlanIA.Niveles(grafica, memoria, libre < 0 ? -1 : libre / 1e9, ya);
+        };
+        l.Instalar = c => { Inst.Usar(c); if (op.NivelIA == null || !l.Solo) op.NivelIA = l.NivelElegido; Correr(); };
         l.Quitar = (datos, ia) => { op.BorrarDatos = datos; op.BorrarModelos = ia; Correr(); };
         l.Omitir = () => { if (ins != null) ins.OmitirDescarga(); };
         l.Detalles = () => Inst.Abrir(Registro.Ruta);
@@ -1369,6 +1650,8 @@ static class Demo
         l.Discos.Add(new Disco { Raiz = "E:\\", Nombre = "Cinema", Libre = 88 * G, Total = 465 * G });
         if (cual == "mudar" || cual == "actualizar") l.Actual = @"D:\CineCaptions";
         if (cual == "quitar") { l.Desinstala = true; l.Esc = Escena.Quitar; l.TamDatos = "84 MB"; l.TamIA = "24 GB"; }
+        l.PlanDe = c => PlanIA.Niveles(16, 32, c.StartsWith("E") ? 88 : 500, cual == "actualizar" ? new[] { "motor_aux", "whisper", "motor_cuda", "voz_1.7B", "voz_0.6B", "alineador", "1.7B", "gemma4", "frases" } : null);
+        Red.Mbps = 180;
         string elegido = cual == "actualizar" ? "disco1" : "disco2";
         double T = 0, instala = -1;
         l.Instalar = c => instala = T;
@@ -1377,11 +1660,12 @@ static class Demo
         l.Arrange(new Rect(0, 0, Lienzo.W, Lienzo.H));
         // el puntero: (cuándo llega, a qué, si hace clic)
         var guion = new List<Tuple<double, string, bool>> {
-            Tuple.Create(2.3, elegido == "disco2" ? "disco0" : "otra", false), Tuple.Create(3.5, elegido, true), Tuple.Create(6.6, "instalar", true) };
+            Tuple.Create(2.3, elegido == "disco2" ? "disco0" : "otra", false), Tuple.Create(3.5, elegido, true), Tuple.Create(cual == "nuevo" ? 6.4 : 6.0, cual == "nuevo" ? "nivel2" : "ruta", cual == "nuevo"),
+            Tuple.Create(8.8, "instalar", true) };
         if (cual == "quitar") { guion.Clear(); guion.Add(Tuple.Create(2.6, "borra0", true)); guion.Add(Tuple.Create(5.6, "instalar", true)); }
         var pos = new Point(900, 700);
         int hechos = 0;
-        double fin = cual == "error" ? 14 : 17.5, clic = -9;
+        double fin = cual == "error" ? 16 : cual == "quitar" ? 17.5 : 20, clic = -9;
         Point de = pos; double tDe = 1.4;
         int dejar = 0;
         for (int f = 0; f / 30.0 < fin; f++)

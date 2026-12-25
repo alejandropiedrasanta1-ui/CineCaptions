@@ -19,8 +19,12 @@ from PySide6.QtGui import QBrush, QCursor, QFontMetricsF, QLinearGradient, QPain
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QComboBox,
                                QFrame, QLabel, QLineEdit, QScrollArea, QStackedWidget, QTextEdit, QApplication, QWidget)
 
+import opciones_ui
 import qt_kit as ui
-from qt_kit import QColor, Resorte, fuente, motor_resortes
+import vestido
+if vestido.AP is not None:
+    import piel_ui
+from qt_kit import QColor, QColorReal, Resorte, fuente, motor_resortes
 from i18n import tr
 
 ALTO = 50                  # alto de la capsula
@@ -50,7 +54,7 @@ def _pixmap(clave, color, lado):
     k = (clave, color, lado)
     pm = _CACHE_ICONOS.get(k)
     if pm is None:
-        ic = ui.icono_linea(ICONOS.get(clave, clave), color)
+        ic = ui.icono_linea(ICONOS.get(clave, clave), color, crudo=vestido.PIEL is not None)
         pm = ic.pixmap(QSize(lado, lado)) if ic is not None else QPixmap()
         _CACHE_ICONOS[k] = pm
     return pm
@@ -64,8 +68,8 @@ class _Item:
         self.tipo = tipo                         # 'nav' | 'accion' | 'sep'
         self.texto = texto
         self.hover = Resorte(0.0, 420.0, 26.0)
-        self.press = Resorte(0.0, 620.0, 19.0)
-        self.sel = Resorte(0.0, 300.0, 24.0)      # 1 = pagina elegida (etiqueta abierta)
+        self.press = Resorte(0.0, 620.0, 34.0)
+        self.sel = Resorte(0.0, 340.0, 34.0)      # 1 = pagina elegida (etiqueta abierta)
         self.rect = QRectF()
         self.ancho_texto = 0.0
         self.extra = Resorte(0.0, 160.0, 14.0)    # giro del engranaje / inclinacion de la chincheta
@@ -89,6 +93,7 @@ class IslaNav(QWidget):
         self._items.append(_Item('s1', 'sep'))
         self._items.append(_Item('estado', 'accion', tr('Resolve')))
         self._items.append(_Item('ajustes', 'accion', tr('Ajustes')))
+        self._items[-1].ancho_texto = self._fm.horizontalAdvance(tr('Ajustes'))
         # v5.97 (el usuario: «elimina esto»): sin el alfiler «Mantener encima de Resolve» en la isla
         self._todos = list(self._items)                 # v5.97: poner_visible oculta páginas (Efectos solo con la Edición PRO)
         self._ocultas = set()
@@ -96,16 +101,17 @@ class IslaNav(QWidget):
         self._pin = False
         self._color_estado = QColor('#6B7C99')
         self._pulso = 0.0
-        self._pastilla = [Resorte(0.0, 340.0, 26.0), Resorte(40.0, 340.0, 26.0)]       # x y ancho de la pastilla
+        self._pastilla = [Resorte(0.0, 380.0, 36.0), Resorte(40.0, 380.0, 36.0)]       # x y ancho de la pastilla
         self._entrada = Resorte(0.0, 90.0, 13.0)          # la isla baja desde arriba al arrancar
         self._entrada.objetivo = 1.0
         self._t0 = time.perf_counter()
         self._hover = None
         self._presionado = None
         self._arrastre = None
+        self._tinta = self._tinta_dentro = None           # v6.14: la letra que pide la piel, fuera y dentro de la página elegida
         self._reloj = QTimer(self)
         self._reloj.setTimerType(Qt.TimerType.PreciseTimer)   # (v5.82: el normal de Windows redondea a 15,6 ms: 33 → ~47 ms, el punto respiraba a saltos)
-        self._reloj.setInterval(33)
+        self._reloj.setInterval(66)
         self._reloj.timeout.connect(self._respirar)
         self._reloj.start()
         self._medir()
@@ -116,9 +122,19 @@ class IslaNav(QWidget):
         """La pagina elegida: su pastilla se desliza y su etiqueta se abre; las demas se cierran."""
         self._actual = clave
         for it in self._items:
-            if it.tipo == 'nav':
+            if it.tipo == 'nav' or it.clave == 'ajustes':                          # (v6.14: con una apariencia, Ajustes es una página más)
                 it.sel.objetivo = 1.0 if it.clave == clave else 0.0
         motor_resortes.pedir(self)
+
+    def asentar(self):
+        """La página elegida, ya en su sitio (la ventana se cambió tapada por una transición: momentos.py)."""
+        self._entrada.poner(1.0)
+        for it in self._items:
+            it.sel.poner(it.sel.objetivo)
+        self._medir()
+        for r in self._pastilla:
+            r.poner(r.objetivo)
+        self.update()
 
     def poner_visible(self, clave, si):
         """v5.97: muestra u oculta la página `clave` en la isla (la isla se encoge y se recentra sola)."""
@@ -146,7 +162,7 @@ class IslaNav(QWidget):
         self.update()
 
     def poner_estado(self, color):
-        self._color_estado = QColor(color)
+        self._color_estado = QColor(color) if vestido.AP is None else QColorReal(vestido.AP.bien if vestido.crudo(color).upper() == '#24D18F' else vestido.crudo(color))
         self.update()
 
     def rect_de(self, clave):
@@ -179,7 +195,7 @@ class IslaNav(QWidget):
         self.reposicionar()
         # la pastilla sigue a la pagina elegida
         for it in self._items:
-            if it.tipo == 'nav' and it.clave == self._actual:
+            if it.clave == self._actual:
                 self._pastilla[0].objetivo = it.rect.x()
                 self._pastilla[1].objetivo = it.rect.width()
                 if self._pastilla[1].x < 4:
@@ -210,13 +226,14 @@ class IslaNav(QWidget):
     def _respirar(self):
         # el punto de Resolve respira (muy sutil); solo repinta si la isla se ve
         quieta = not self.isVisible() or self.window().isMinimized()
-        ms = 500 if quieta else 33                      # v5.5.7: minimizada, 2 tics por segundo (no 30) solo para ver si vuelve
+        ms = 500 if quieta else 66                      # v5.5.7: minimizada, 2 tics por segundo solo para ver si vuelve (v6.14: respira a 15, que no se distingue de 30)
         if self._reloj.interval() != ms:
             self._reloj.setInterval(ms)
         if quieta:
             return
         self._pulso = 0.5 + 0.5 * math.sin((time.perf_counter() - self._t0) * 2.2)
-        self.update(QRectF(self._rect_item('estado')).adjusted(-6, -6, 6, 6).toRect())
+        r = QRectF(self._rect_item('estado'))
+        self.update(QRectF(r.left() + W_ICONO / 2.0 - 14.0, r.center().y() - 14.0, 28.0, 28.0).toAlignedRect())        # (solo el punto, no su botón entero)
 
     def _rect_item(self, clave):
         for it in self._items:
@@ -242,6 +259,10 @@ class IslaNav(QWidget):
         # cada cuadro de la escena de detrás (~50 por segundo) y rehacía sus degradados y su recorte cada vez
         dpr = self.devicePixelRatioF()
         clave = (self.width(), self.height(), round(dpr, 3), acento.rgba())
+        if vestido.PIEL is not None:                   # v6.14: la cápsula y la elegida las dibuja la piel de la apariencia
+            self._tinta = vestido.PIEL.isla(p, caps, piel_ui.estado(self, nivel=0, pieza='isla')) or piel_ui.Tinta(vestido.PIEL.texto)
+            self._pintar_contenido(p, _e)
+            return
         capsula = getattr(self, '_capsula', None)
         if capsula is None or capsula[0] != clave:
             from PySide6.QtGui import QPixmap
@@ -291,15 +312,23 @@ class IslaNav(QWidget):
         # la pastilla elegida (desliza entre iconos)
         if self._actual is not None and self._pastilla[1].x > 4:
             pa = QRectF(self._pastilla[0].x, MARGEN + (ALTO - H_ITEM) / 2.0, self._pastilla[1].x, H_ITEM)
-            for grosor, alfa in ((10, 26), (5, 56)):
+            piel = vestido.PIEL
+            if piel is not None:
+                dentro = piel.isla_activa(p, pa, piel_ui.Estado(elegido=1.0, pulsado=max([0.0] + [it.press.x for it in self._items if it.clave == self._actual]), t=piel_ui.ahora(), nivel=1))
+                self._tinta_dentro = dentro or self._tinta
+                if 'isla_activa' in piel.MUEVE:
+                    piel_ui.MOTOR.sola(self)
+            for grosor, alfa in ((10, 26), (5, 56)) if piel is None else ():
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QColor(acento.red(), acento.green(), acento.blue(), alfa))
                 p.drawRoundedRect(pa.adjusted(-grosor / 2, -grosor / 2, grosor / 2, grosor / 2), H_ITEM / 2 + grosor / 2, H_ITEM / 2 + grosor / 2)
             pg = QLinearGradient(pa.topLeft(), pa.bottomLeft())
             pg.setColorAt(0.0, acento.lighter(125))
             pg.setColorAt(1.0, acento)
+            p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(QBrush(pg))
-            p.drawRoundedRect(pa, H_ITEM / 2, H_ITEM / 2)
+            if piel is None:
+                p.drawRoundedRect(pa, H_ITEM / 2, H_ITEM / 2)
         # los items (v5.82: solo los que tocan lo que se repinta: el punto de Resolve respira 30 veces por segundo y no hace falta rehacer
         # el resto, que Qt recortaría igual)
         zona = QRectF(_e.rect())
@@ -308,27 +337,28 @@ class IslaNav(QWidget):
                 continue
             if it.tipo == 'sep':
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(255, 255, 255, 34))
+                p.setBrush(QColor(255, 255, 255, 34) if vestido.PIEL is None else vestido.col(self._tinta.color, 60))
                 p.drawRect(it.rect)
                 continue
             r = it.rect
             h = max(0.0, min(1.0, it.hover.x))
             esc = 1.0 + 0.12 * h - 0.10 * max(0.0, it.press.x)
-            elegida = it.tipo == 'nav' and it.sel.x > 0.5
+            elegida = it.tipo in ('nav', 'accion') and it.sel.x > 0.5
             if h > 0.02 and not elegida:
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(255, 255, 255, int(26 * h)))
+                p.setBrush(QColor(255, 255, 255, int(26 * h)) if vestido.PIEL is None else vestido.col(self._tinta.color, 34 * h))
                 p.drawRoundedRect(r, H_ITEM / 2, H_ITEM / 2)
             color = ui.texto_acento() if elegida else ('#E8EEF8' if h > 0.3 else '#9FB0CC')     # (v5.63: oscuro sobre el acento blanco)
             if it.clave == 'marca':
                 color = ui.ACCENT_CLARO
+            if vestido.PIEL is not None:
+                t = self._tinta_dentro if elegida else self._tinta
+                color = QColorReal(t.color).name()
             lado = 20
             cx, cy = r.left() + W_ICONO / 2.0, r.center().y()
             p.save()
             p.translate(cx, cy)
-            if it.clave == 'ajustes':
-                p.rotate(70.0 * max(0.0, min(1.0, it.hover.x)))           # el engranaje gira al pasar el mouse
-            elif it.clave == 'pin':
+            if it.clave == 'pin':
                 p.rotate(-30.0 * (1.0 - max(0.0, min(1.0, it.extra.x))))  # la chincheta se endereza al fijarse
             p.scale(esc, esc)
             if it.clave == 'estado':
@@ -341,13 +371,18 @@ class IslaNav(QWidget):
                 p.setBrush(QColor(self._color_estado))
                 p.drawEllipse(QPointF(0, 0), 4.6, 4.6)
             else:
-                pm = _pixmap(it.clave, color if isinstance(color, str) else color, lado * 2)
-                if not pm.isNull():
-                    p.drawPixmap(QRectF(-lado / 2, -lado / 2, lado, lado), pm, QRectF(pm.rect()))
+                if vestido.PIEL is not None and not elegida:
+                    p.setOpacity(0.74 + 0.26 * h)
+                if not opciones_ui.pintar_nav(p, self, it.clave, 22, color, acento, it is self._hover, it is self._presionado):      # v6.14: su gesto (motions_opciones)
+                    pm = _pixmap(it.clave, color if isinstance(color, str) else color, lado * 2)
+                    if not pm.isNull():
+                        p.drawPixmap(QRectF(-lado / 2, -lado / 2, lado, lado), pm, QRectF(pm.rect()))
             p.restore()
-            if it.tipo == 'nav' and it.sel.x > 0.02:
+            if it.tipo in ('nav', 'accion') and it.sel.x > 0.02:
                 a = max(0.0, min(1.0, (it.sel.x - 0.15) / 0.85))
                 tinta = QColor(ui.texto_acento())                  # (v5.63: oscura sobre el acento blanco)
+                if vestido.PIEL is not None:
+                    tinta = QColorReal(self._tinta_dentro.color)
                 tinta.setAlpha(int(255 * a))
                 p.setPen(tinta)
                 p.setFont(fuente(13, peso='medio'))
@@ -366,6 +401,9 @@ class IslaNav(QWidget):
             self._hover = it
             if it is not None:
                 it.hover.objetivo = 1.0
+                if vestido.PIEL is not None and (it.tipo == 'nav' or it.clave == 'ajustes'):
+                    import momentos
+                    momentos.preparar(self.window(), it.clave)
                 self.setCursor(Qt.CursorShape.PointingHandCursor)
                 self.setToolTip(it.texto if it.tipo == 'accion' or it.sel.x < 0.5 else '')
             else:
@@ -420,7 +458,7 @@ class ControlesVentana(QWidget):
         self.setMouseTracking(True)
         self._claves = ['min', 'max', 'cerrar']
         self._hover = [Resorte(0.0, 420.0, 26.0) for _ in self._claves]
-        self._press = [Resorte(0.0, 620.0, 19.0) for _ in self._claves]
+        self._press = [Resorte(0.0, 620.0, 34.0) for _ in self._claves]
         self._maximizada = False
         self._i_hover = -1
         self._i_press = -1
@@ -459,7 +497,9 @@ class ControlesVentana(QWidget):
         caps = QRectF(MARGEN + 0.5, MARGEN + 0.5, self.width() - 2 * MARGEN - 1, 39)
         radio = caps.height() / 2.0
         p.setPen(Qt.PenStyle.NoPen)
-        for grosor, alfa in ((12, 10), (6, 22)):
+        piel = vestido.PIEL
+        tinta = piel.isla(p, caps, piel_ui.estado(self, nivel=0)) or piel_ui.Tinta(piel.texto) if piel is not None else None
+        for grosor, alfa in ((12, 10), (6, 22)) if piel is None else ():
             p.setBrush(QColor(0, 0, 0, alfa))
             p.drawRoundedRect(caps.adjusted(-grosor / 2, -grosor / 2 + 4, grosor / 2, grosor / 2 + 4), radio + grosor / 2, radio + grosor / 2)
         g = QLinearGradient(caps.topLeft(), caps.bottomLeft())
@@ -467,7 +507,8 @@ class ControlesVentana(QWidget):
         g.setColorAt(1.0, QColor('#0B1220'))
         p.setBrush(QBrush(g))
         p.setPen(QPen(QColor(255, 255, 255, 30), 1.0))
-        p.drawRoundedRect(caps, radio, radio)
+        if piel is None:
+            p.drawRoundedRect(caps, radio, radio)
         for i, clave in enumerate(self._claves):
             r = self._rect(i)
             h = max(0.0, min(1.0, self._hover[i].x))
@@ -481,10 +522,12 @@ class ControlesVentana(QWidget):
                         p.drawEllipse(r.adjusted(2 - grosor / 2, 2 - grosor / 2, -2 + grosor / 2, -2 + grosor / 2))
                     p.setBrush(QColor(239, 68, 68, int(230 * h)))
                 else:
-                    p.setBrush(QColor(255, 255, 255, int(30 * h)))
+                    p.setBrush(QColor(255, 255, 255, int(30 * h)) if piel is None else vestido.col(tinta.color, 40 * h))
                 p.drawEllipse(r.adjusted(2, 2, -2, -2))
             nombre = 'restaurar' if (clave == 'max' and self._maximizada) else clave
             color = '#FFFFFF' if (h > 0.3) else '#9FB0CC'
+            if piel is not None:
+                color = '#FFFFFF' if peligro and h > 0.3 else QColorReal(tinta.color).name()
             pm = _pixmap(nombre, color, 32)
             if not pm.isNull():
                 p.save()
@@ -553,17 +596,31 @@ class MarcaCinema(QWidget):
         self._pm = None
         self._dpr = 0.0
         self._en_inicio = False
+        self._oscura = False
         self.hide()
+
+    def _sobre_claro(self):
+        """v6.14: ¿detrás hay un fondo claro? La animación de la apariencia, si es clara; sin tarjeta gráfica que la mueva, queda la escena oscura de siempre."""
+        if vestido.AP is None or not vestido.AP.fondo_claro:
+            return False
+        go = getattr(self.window(), 'go_panel', None)
+        return go is None or getattr(go, 'viva', None) is not None
 
     def _preparar(self):
         dpr = max(1.0, float(self.devicePixelRatioF()))
-        if self._pm is None or abs(dpr - self._dpr) > 0.01:
-            self._dpr = dpr
+        oscura = self._sobre_claro()
+        if self._pm is None or abs(dpr - self._dpr) > 0.01 or oscura != self._oscura:
+            self._dpr, self._oscura = dpr, oscura
             if self._origen.isNull():
                 self._pm = QPixmap()
             else:
                 self._pm = self._origen.scaledToHeight(int(round(self.ALTO_LOGO * dpr)), Qt.TransformationMode.SmoothTransformation)
                 self._pm.setDevicePixelRatio(dpr)
+                if self._oscura:                       # v6.14: sobre amarillo, naranja o blanco, la marca en la tinta de la página
+                    q = QPainter(self._pm)
+                    q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+                    q.fillRect(self._pm.rect(), QColor(vestido.AP.sobre_fondo))
+                    q.end()
             self.setFixedSize(int(round(self._pm.width() / dpr)), int(round(self._pm.height() / dpr))) if not self._pm.isNull() else self.setFixedSize(1, 1)
 
     def poner_en_inicio(self, si):
@@ -590,6 +647,8 @@ class MarcaCinema(QWidget):
         self.raise_()
 
     def paintEvent(self, _e):
+        if vestido.AP is not None and self._pm is not None and self._sobre_claro() != self._oscura:
+            self._preparar()                           # (la animación se rindió y volvió la escena oscura, o al revés)
         if self._pm is None or self._pm.isNull():
             return
         p = QPainter(self)
@@ -612,7 +671,7 @@ class MarcoVentana(QWidget):
         if r.left() > 1 and r.top() > 1 and r.right() < self.width() - 2 and r.bottom() < self.height() - 2:
             return
         p = QPainter(self)
-        p.setPen(QPen(QColor(255, 255, 255, 36), 1.0))
+        p.setPen(QPen(QColor(255, 255, 255, 36) if vestido.AP is None else vestido.col(vestido.AP.sobre_fondo, 60), 1.0))
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5))
         p.end()
@@ -678,10 +737,22 @@ class BordesVentana(QObject):
             n += 1
         return True
 
+    def _mano(self, cerrada):
+        """v6.14: el cursor sobre una pieza del fondo: mano abierta (False), cerrada (True) o la flecha (None)."""
+        if cerrada != getattr(self, '_mano_puesta', None):
+            self._mano_puesta = cerrada
+            f = self._v.fondo
+            f.unsetCursor() if cerrada is None else f.setCursor(Qt.CursorShape.ClosedHandCursor if cerrada else Qt.CursorShape.OpenHandCursor)
+
     def eventFilter(self, obj, ev):
         t = ev.type()
         if t == QEvent.Type.MouseButtonRelease:
             self._ini = None
+            cuerpos = getattr(getattr(self._v, 'fondo', None), 'cuerpos', None)                  # v6.14: tenía cogida una pieza del fondo: la lanza
+            if cuerpos is not None and cuerpos.cogida is not None:
+                cuerpos.soltar()
+                self._mano(None)
+                return True
             return False
         if t not in (QEvent.Type.MouseMove, QEvent.Type.MouseButtonPress):
             return False
@@ -719,6 +790,12 @@ class BordesVentana(QObject):
                     elif getattr(self, '_cursor_puesto', False):
                         QApplication.restoreOverrideCursor()
                         self._cursor_puesto = False
+                    if vestido.PIEL is not None:
+                        f = self._v.fondo
+                        q = f.mapFromGlobal(g.toPoint())
+                        self._mano(False if not isinstance(obj, self._INTERACTIVOS) and not f._cubierto and f.cuerpos.pieza_en(q.x(), q.y()) is not None else None)
+                elif vestido.PIEL is not None and self._v.fondo.cuerpos.cogida is not None:
+                    return True
                 return False
             # clic
             if ev.button() != Qt.MouseButton.LeftButton:
@@ -732,6 +809,9 @@ class BordesVentana(QObject):
             p = self._v.mapFromGlobal(g.toPoint())
             if p.y() <= self.FRANJA and not self._v.isMaximized():
                 h.startSystemMove()
+                return True
+            if vestido.PIEL is not None and not isinstance(obj, self._INTERACTIVOS) and self._v.fondo.coger(self._v.fondo.mapFrom(self._v, p)):
+                self._mano(True)
                 return True
             self._ini = g if (not self._v.isMaximized() and self._arrastrable(obj)) else None
         except Exception:

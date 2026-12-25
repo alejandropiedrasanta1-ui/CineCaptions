@@ -75,7 +75,7 @@ jobs:
           mkdir -p /Applications/CineCaptions.app/Contents/MacOS; cp "$F/Contents/MacOS/CineCaptions" /Applications/CineCaptions.app/Contents/MacOS/
           sed 's/5.92/5.80/' "$F/Contents/Info.plist" > /Applications/CineCaptions.app/Contents/Info.plist
           T0=$(python3 -c 'import time;print(time.time())')
-          open "$A"
+          open "$A" --args --empezar
           for n in $(seq -w 1 40); do sleep 0.6; screencapture -x ~/act/capturas/v04_real_$n.png; pgrep -x instalar >/dev/null || break; done
           python3 -c "print('instalado y cerrado en %.1f s' % ($(python3 -c 'import time;print(time.time())')-$T0))"
           defaults read /Applications/CineCaptions.app/Contents/Info CFBundleShortVersionString
@@ -256,7 +256,7 @@ jobs:
           defaults write -g AppleLanguages -array es-ES es; defaults write -g AppleLocale es_ES; killall Finder 2>/dev/null || true; sleep 2
           open ~/act/web/CineCaptions_Mac_AppleSilicon_5.98.dmg
           for i in $(seq 1 60); do ls -d "/Volumes/CineCaptions 5.98" >/dev/null 2>&1 && break; sleep 1; done
-          open "/Volumes/CineCaptions 5.98/Instalar CineCaptions.app"
+          open "/Volumes/CineCaptions 5.98/Instalar CineCaptions.app" --args --empezar
           for i in $(seq 1 150); do sleep 1; pgrep -x instalar >/dev/null || break; done
           sleep 3; pkill -f 'CineCaptions.app/Contents/MacOS' || true; sleep 2
           echo "instalada: $(defaults read "$APPI/Contents/Info" CFBundleShortVersionString)"
@@ -444,7 +444,7 @@ jobs:
           VOL=$(ls -d /Volumes/CineCaptions* | head -1)
           mkdir -p /tmp/trasladada && ditto "$VOL/Instalar CineCaptions.app" "/tmp/trasladada/Instalar CineCaptions.app"
           T0=$(python3 -c 'import time;print(time.time())')
-          open "/tmp/trasladada/Instalar CineCaptions.app"
+          open "/tmp/trasladada/Instalar CineCaptions.app" --args --empezar
           for n in $(seq -w 1 90); do sleep 0.6; screencapture -x ~/act/capturas/02_instalando_$n.png; pgrep -x instalar >/dev/null || break; done
           python3 -c "print('instalado y cerrado en %.1f s' % ($(python3 -c 'import time;print(time.time())')-$T0))"
           sleep 6; screencapture -x ~/act/capturas/03_abierta.png
@@ -465,7 +465,7 @@ jobs:
           pkill -f 'CineCaptions.app/Contents/MacOS' || true; sleep 2
           open "$DMG"; for i in $(seq 1 60); do ls -d /Volumes/CineCaptions* >/dev/null 2>&1 && break; sleep 1; done
           VOL=$(ls -d /Volumes/CineCaptions* | head -1)
-          T0=$(date +%s); open "$VOL/Instalar CineCaptions.app"
+          T0=$(date +%s); open "$VOL/Instalar CineCaptions.app" --args --empezar
           for i in $(seq 1 40); do pgrep -f "^$APPI/Contents/MacOS/CineCaptions" >/dev/null && break; sleep 0.5; done
           echo "CineCaptions abierta a los $(( $(date +%s) - T0 )) s"; sleep 1.5; screencapture -x ~/act/capturas/04_segunda_vez.png
           sleep 6; pgrep -x instalar && echo "EL INSTALADOR SIGUE ABIERTO" || echo "el instalador se cerró solo"
@@ -501,7 +501,7 @@ jobs:
           sudo launchctl print system/$ETQ | grep -E 'state|program' || echo "SERVICIO DE ROOT NO CARGADO"
           open "$DMG"; for i in $(seq 1 60); do ls -d /Volumes/CineCaptions* >/dev/null 2>&1 && break; sleep 1; done
           VOL=$(ls -d /Volumes/CineCaptions* | head -1)
-          T0=$(date +%s); open "$VOL/Instalar CineCaptions.app"
+          T0=$(date +%s); open "$VOL/Instalar CineCaptions.app" --args --empezar
           # (aquí su servicio de root compara con la versión PUBLICADA y, como este disco de prueba no es el publicado, baja e instala la
           # publicada: lo que se mira es que la cambie él, sin contraseña, y que el instalador siga y termine)
           for i in $(seq 1 600); do sleep 1; [ $i = 10 ] && screencapture -x ~/act/capturas/05_root_su_servicio.png; pgrep -x instalar >/dev/null || break; done

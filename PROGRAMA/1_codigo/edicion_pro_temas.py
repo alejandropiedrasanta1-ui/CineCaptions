@@ -94,14 +94,14 @@ def _piezas(info, video, idioma, W, H, fps, mover, plan, bloques=None, con_emoji
     try:
         conv = []
         for b in bloques:
-            ps = [{'texto': str(x), 't': round(max(0.0, float(t) - b['ini']), 3), 'grande': bool(resto and resto[0])}
+            ps = [{'texto': str(x), 't': round(max(0.0, float(t) - b['ini']), 3), 'grande': bool(resto and resto[0]) or str(x) in (b.get('grandes') or ())}
                   for x, t, *resto in b.get('palabras') or [] if str(x).strip()]
             if ps:
                 conv.append({'ini': b['ini'], 'fin': b['fin'], 'palabras': ps, '_b': b})
         acento = EP.NEON['acento'] if (plan or {}).get('tema') == 'neon' else T5.acento_de_video(video)      # v5.5.13: el Tema 1 va en neón
         aspecto = 'cristal'
         dur = max(b['fin'] for b in bloques)
-        ocupado = [(p['ini'] - 0.2, p['fin'] + 0.2) for p in plan.get('piezas') or [] if p.get('capa') in ('delante', 'fondo')
+        ocupado = [(p['ini'] - 0.2, p['fin'] + 0.2) for p in plan.get('piezas') or [] if p.get('capa') in ('delante', 'fondo') or p.get('pieza') == 'emoji'
                    or (p.get('pieza') == 'neon_motion' and p.get('capa') != 'iconos')]      # v5.5.17: el Tema 1 reparte sus motions en velo/detrás/delante
         ocupado += _con_emoji()                                          # donde el tema ya enseña su emoji, no: serían dos cosas a la vez
         for c in AC.acompanantes(conv, idioma, ocupado, acento, aspecto, dur, frozenset(T5.DEBILES), con_emojis=con_emojis):
@@ -109,11 +109,12 @@ def _piezas(info, video, idioma, W, H, fps, mover, plan, bloques=None, con_emoji
             if b is None:
                 continue
             s = subir.get(round(b['ini'], 1), 0.0) / H
-            y = (b['abajo'] - s) * 100.0 + 5.5
-            # v5.76 (zona segura, vertical): la píldora (~5 % de alto) tampoco baja a la descripción del reel ni sube a la barra de búsqueda
-            tope_abajo, tope_arriba = (ZS.ABAJO * 100.0 - 2.8, ZS.ARRIBA * 100.0 + 2.8) if ZS.vertical(W, H) else (86.0, 14.0)
+            medio = 95.0 * min(W, H) / 1080.0 / H * 100.0                # v6.14: lo que ocupa de su centro para arriba y para abajo, con su objeto (estilo/Pildora.tsx)
+            y = (b['abajo'] - s) * 100.0 + medio + 1.0
+            # v5.76 (zona segura, vertical): la píldora tampoco baja a la descripción del reel ni sube a la barra de búsqueda
+            tope_abajo, tope_arriba = (ZS.ABAJO * 100.0 - medio, ZS.ARRIBA * 100.0 + medio) if ZS.vertical(W, H) else (91.0 - medio, 9.0 + medio)
             if y > tope_abajo:                                           # no cabe debajo sin salirse por abajo: ENCIMA del caption, si cabe (v5.5.17)
-                y = (b['arriba'] - s) * 100.0 - 7.5
+                y = (b['arriba'] - s) * 100.0 - medio - 2.0
                 if y < tope_arriba:
                     continue
             c['valores']['y'] = round(y, 1)

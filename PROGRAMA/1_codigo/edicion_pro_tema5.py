@@ -273,7 +273,7 @@ def planificar(plan, vertical=True, densidad='media', video='', det_de=None, fot
     todas = [(b['ini'] + w['t'], _plegar(w['texto']), w['texto'], n, j) for n, b in enumerate(bl) for j, w in enumerate(b['palabras'])]
     dur = max(b['fin'] for b in bl)
     ocupado = [(float(m.get('ini', 0)) - 0.3, float(m.get('ini', 0)) + float(m.get('dur', 0)) + 0.3) for m in plan.get('broll') or []]
-    ocupado += [(p['ini'] - 0.3, p['fin'] + 0.3) for p in plan.get('piezas') or [] if p.get('pieza') in PIEZAS_QUE_QUEDAN]
+    ocupado += [(p['ini'] - 0.3, p['fin'] + 0.3) for p in plan.get('piezas') or [] if p.get('pieza') in PIEZAS_QUE_QUEDAN or p.get('pieza') == 'tema']
 
     def libre(a, b, extra=()):
         return not any(a < o1 and o0 < b for o0, o1 in list(ocupado) + list(extra))

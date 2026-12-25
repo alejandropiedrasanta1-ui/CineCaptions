@@ -10,6 +10,9 @@ import registro
 import tiempos_onda as TO
 from i18n import tr
 from qt_kit import Boton, Dialogo, Etiqueta, caja_h
+import vestido
+if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
+    QColor = ui.QColor
 
 AGARRE = 8                              # a cuántos píxeles de un borde se agarra
 BARRA = 3
@@ -141,7 +144,7 @@ class AjustarTiempos(Dialogo):
         capa = QVBoxLayout(self)
         capa.setContentsMargins(24, 20, 24, 18)
         capa.setSpacing(12)
-        capa.addWidget(Etiqueta(tr('Arrastra los bordes de la palabra hasta donde suena.'), 14, color='#DCE6F5', envolver=True))
+        capa.addWidget(Etiqueta(tr('Arrastra los bordes'), 14, color='#DCE6F5', envolver=True))
         self._onda = OndaPalabras(self._cambio, self._ir)
         capa.addWidget(self._onda, 1)
         self._tiempos = Etiqueta('', 13, color='#A9B4C8')
@@ -149,7 +152,8 @@ class AjustarTiempos(Dialogo):
         fila, cf = caja_h(espacio=10)
         self._ant = Boton(tr('Anterior'), lambda: self._ir(self._i - 1), tipo='neutro', alto=38, tam=13)
         self._sig = Boton(tr('Siguiente'), lambda: self._ir(self._i + 1), tipo='neutro', alto=38, tam=13)
-        self._oir_btn = Boton(tr('Escuchar'), self._oir, tipo='neutro', alto=38, tam=13)
+        import opciones_ui
+        self._oir_btn = opciones_ui.en_boton(Boton(tr('Escuchar'), self._oir, tipo='neutro', alto=38, tam=13), 'sonido', 22)
         for b in (self._ant, self._sig, self._oir_btn):
             cf.addWidget(b)
         cf.addStretch(1)

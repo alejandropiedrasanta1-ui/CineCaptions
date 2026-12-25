@@ -546,6 +546,10 @@ class OrbeMecanica:
             halo = self._sprite('halo', 2.48 * Rb, dpr, lambda q, L: self._pintar_halo(q, L / 2, rgb), rgb)
             self._copiar(p, halo, min(1.0, a), R / Rb)
         base = (0.45 if apagado else 1.0) * (1.0 - 0.55 * apagon)
+        if apagon > 0.01 and estado == 'error':           # v6.13: al apagarse se transparentaba y las órbitas de detrás lo cruzaban
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(8, 11, 15, int(255 * min(1.0, apagon * 4.0))))
+            p.drawEllipse(QPointF(0, 0), R * 0.97, R * 0.97)
         ensamblando = entrada < 1.4
         fijas = not ensamblando and base >= 0.999 and not par[0] and not par[1]       # botones, domo y vidrio: sprites (ver _sprite)
 
@@ -669,7 +673,14 @@ class OrbeMecanica:
             self._palomita(p, R, r_domo, marca, 1.0, acento)
         elif estado == 'error':
             self._gema(p, R, t, hover, respira, 0.2 * (1.0 - apagon))
-            p.setPen(QColor(255, 150, 150, int(255 * (1.0 - 0.5 * apagon))))
+            # v6.13: la luz roja va DENTRO del cristal y en el filo (antes, un disco rojo liso encima de todo el bronce)
+            g = QRadialGradient(QPointF(0, 0), r_domo)
+            g.setColorAt(0.0, QColor(255, 72, 72, int((170 + 30 * math.sin(t * 2.6)) * min(1.0, rojo + apagon))))
+            g.setColorAt(1.0, QColor(120, 14, 20, int(190 * min(1.0, rojo + apagon))))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QBrush(g))
+            p.drawEllipse(QPointF(0, 0), r_domo * 0.97, r_domo * 0.97)
+            p.setPen(QColor(255, 236, 236, int(255 * (1.0 - 0.1 * apagon))))
             p.setFont(fuente(max(36, int(R * 0.5)), peso='extra'))
             p.drawText(QRectF(-r_domo, -r_domo, 2 * r_domo, 2 * r_domo), int(Qt.AlignmentFlag.AlignCenter), '!')
         if fijas:
@@ -692,9 +703,10 @@ class OrbeMecanica:
             p.drawEllipse(QPointF(0, 0), R * (0.45 + 0.85 * f), R * (0.45 + 0.85 * f))
             p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         if estado == 'error' and rojo > 0:
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(255, 60, 60, int(60 * rojo + 50 * apagon)))
-            p.drawEllipse(QPointF(0, 0), R * 0.99, R * 0.99)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            for grueso, alfa in ((0.075, 46), (0.022, 235)):
+                p.setPen(QPen(QColor(255, 92, 92, int(alfa * rojo)), max(1.5, R * grueso)))
+                p.drawEllipse(QPointF(0, 0), R * 0.985, R * 0.985)
         p.restore()
 
     def _luz_cursor(self, p, R, lx, ly, k):

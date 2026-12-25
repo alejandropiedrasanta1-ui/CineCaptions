@@ -10,6 +10,10 @@
 
 **La cifra entera (v6.13):** `cifras` lee con `numeros_hablados` (como la PRO y el Estilo 1) y `cantidades_sueltas` evita que `pegar_sueltas(saltar=…)` una la cifra a la palabra de antes. Palabra a palabra, «430 mil dólares» salía «$1,000» en grande, «noventa y nueve pesos» «$9» y «doscientos cincuenta dólares» «$50». Los años («en 2026», «dos mil veintiséis»), «iPhone 15», «Tardé 3 días» y «24k» no son cantidades y salen igual que antes. A/B con 39 frases: 17 cambian (todas estaban mal) y 22 son idénticas.
 
+**La pastilla no encoge (v6.14):** el «Fondo» de Amro (estilo 3) no tiene su ancho medido (`amro_k` None) y el ancho mínimo de la grande quedaba en 0: tras una línea corta se achicaba al ancho de esa línea («y / Listo», a la quinta parte; se ve en la tarjeta: «La / Entrada»). El mínimo es ahora su tamaño natural, medido en el render de la tarjeta (`PASTILLA_K` 1,30 × Inter Black + 36 px por lado), y su hueco se achica con ella. Caso `estilo2_el_remate_tras_una_linea_corta_no_encoge`.
+
+**Cuadrado, 4:5 y horizontal en Resolve (v6.14, Estilos 1, 2, 5 y 6):** sus packs solo existen en vertical: en un timeline cuadrado u horizontal caían al «diseño de siempre» y en 4:5 las líneas se montaban (la altura es fracción del alto; la letra, del ancho). `formato_cuadro.adaptar` pasa los bloques ya planificados al timeline con el MISMO encaje que el MP4; el colocador no cambia (sin pack del formato ya usaba el vertical). Los remates de Amro y las pegatinas del Estilo 1 llevan alturas escritas para 9:16: ahí van con un principal de siempre y como texto de color, y queda en el Registro («formato del timeline»). Los Estilos 3, 4, 7, 8 y 9 ya miran el ancho y el alto: en un cuadrado solo les faltaba pasar la puerta de `_generar_con_kinetic`. La mezcla de «Crea tu estilo» sigue solo en vertical. Caso `los_9_estilos_en_cuadrado_4_5_y_horizontal`. Sin probar en un Resolve real.
+
 ## creativo-guion — Creativo con el estilo «guion»
 
 **Qué:** Editor **Creativo** con el estilo «guion» (pack Referencia): marcas → bloques; «Así se verá este bloque» == lo que Generar coloca

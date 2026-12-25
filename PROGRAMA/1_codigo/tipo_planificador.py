@@ -19,6 +19,8 @@ en texto principal en Crea tu estilo» (solo los captions: sus escenas PRO, paso
 import math
 
 import guion_planificador as G
+import letra_al_video as LV
+import linea_planificador as LP
 import viral_captions as VC
 import viral_planificador as VP
 import zona_segura as ZS
@@ -34,7 +36,10 @@ CAP = {GRANDE: 0.700, SERIF: 0.661}          # altura de mayúsculas / em (Pillo
 XS = 0.47                                    # la «x» de la serif / em, como en la maqueta
 # la maqueta (en px de un cuadro de 720 de ancho; se escala con el cuadro)
 ANCHO = 600.0 / 720.0                        # lo que puede ocupar la palabra grande del ancho
-TOPE_G, TOPE_S = 0.30, 0.38                  # altura de mayúsculas máxima de la grande (× ANCHO) y la «x» de la serif (× mayúsculas de la grande)
+TOPE_G, TOPE_S = 0.30, 0.56                  # altura de mayúsculas máxima de la grande (× ANCHO) y la «x» de la serif (× mayúsculas de la grande; v6.14: era 0,38)
+MIN_S = 72.0 / 1080.0                        # v6.14: la serif nunca más pequeña que esto (× ancho; mayúsculas del 2,5 % del alto): con palabras largas no se leía
+MUERDE, BAJO = 0.06, 1.16                    # v6.14: lo que la serif de encima se mete en la grande (× sus mayúsculas; era 0,20 y con su hueco no se leía ninguna de las
+                                             # dos: ahora solo la muerden sus colas —p, g, j—) y dónde va la de abajo
 CENTRO_Y = 0.58                              # el centro del bloque (fracción del alto, desde arriba)
 MAX_PALABRAS, MAX_SEGUNDOS = 5, 3.0
 ADELANTO, ANTES, COLA, MINIMO = 0.03, 0.02, 0.5, 0.6
@@ -174,10 +179,22 @@ def _clave(pal, trozo, forzados, primera):
     return max(trozo, key=lambda k: len(pal[k]['plano']))
 
 
+def _alto_bajo(texto, em, xg, x0, x1):
+    """v6.13: lo más alto (× em) que llega la tinta de la palabra grande (desde xg) entre x0 y x1: con una Ñ o una tilde, más que las mayúsculas."""
+    f = VC._fuente(GRANDE, 100)
+    alto, x = CAP[GRANDE], xg
+    for ch in texto if f is not None else '':
+        a = f.getlength(ch) * em / 100.0
+        if x < x1 and x + a > x0:
+            alto = max(alto, -f.getbbox(ch, anchor='ls')[1] / 100.0)
+        x += a
+    return alto
+
+
 def maquetar(lineas, ancho_tl, alto_tl):
     """lineas [(texto, 'g'|'s')] (la grande una sola vez) -> [{'texto', 'par', 'size', 'cx', 'cy' (Fusion: y desde abajo), 'x0', 'x1', 'arriba',
     'abajo' (px desde arriba)}] con la maqueta de la propuesta."""
-    base_w = min(float(ancho_tl), alto_tl * 9.0 / 16.0)
+    base_w = VC.ancho_de_diseno(ancho_tl, alto_tl)                     # v6.13
     esc = base_w / 720.0
     ancho = min(ANCHO * base_w, ZS.ancho(1.0, ancho_tl, alto_tl) * ancho_tl)    # v5.76: en vertical, el ancho de la zona segura (los iconos del reel)
     cx = ancho_tl / 2.0
@@ -193,7 +210,8 @@ def maquetar(lineas, ancho_tl, alto_tl):
     ancho_g = max((f['ancho'] for f in grandes), default=ancho * 0.8)
     for f in filas:
         if f['tipo'] == 's':
-            f['em'] = min(100.0 * max(0.74 * ancho_g, 0.6 * ancho) / f['w100'], TOPE_S * cap_ref / XS)
+            f['em'] = min(100.0 * max(0.90 * ancho_g, 0.6 * ancho) / f['w100'], TOPE_S * cap_ref / XS)
+            f['em'] = max(f['em'], min(MIN_S * base_w, 100.0 * ancho / f['w100']))
             f['ancho'] = f['w100'] * f['em'] / 100.0
     base, prev = 0.0, None
     for f in filas:                                     # líneas de base (px, desde arriba del bloque)
@@ -202,9 +220,16 @@ def maquetar(lineas, ancho_tl, alto_tl):
         elif f['tipo'] == 'g' and prev['tipo'] == 'g':
             base = prev['base'] + f['em'] * CAP[GRANDE] + prev['em'] * CAP[GRANDE] * 0.10
         elif f['tipo'] == 'g':
-            base = prev['base'] + f['em'] * CAP[GRANDE] * 0.80
+            cap_f = f['em'] * CAP[GRANDE]
+            base = prev['base'] + cap_f - min(MUERDE * cap_f, 0.30 * XS * prev['em'])   # v6.13: una serif pequeña muerde menos (entera dentro de la grande no se leía)
+            if cap_f < 0.075 * base_w:                                                  # v6.14: a una palabra larga (baja) no la muerde: solo la tocan sus colas
+                base = prev['base'] + cap_f + 0.08 * prev['em']
+            xg = cx - f['ancho'] / 2.0
+            tilde = _alto_bajo(f['texto'], f['em'], xg, xg + 6.0 * esc, xg + 6.0 * esc + prev['ancho'])
+            if tilde > CAP[GRANDE] + 0.06:                                              # v6.13: con una Ñ o una tilde debajo, la serif va encima de ella
+                base = max(base, prev['base'] + f['em'] * tilde + 0.05 * prev['em'])
         else:
-            base = prev['base'] + f['em'] * XS * 0.95
+            base = prev['base'] + f['em'] * XS * BAJO
         f['base'] = base
         prev = f
     alto = filas[-1]['base'] + 10.0 * esc
@@ -217,6 +242,8 @@ def maquetar(lineas, ancho_tl, alto_tl):
             x = cx - f['ancho'] / 2.0
         else:
             x = (izq + 6.0 * esc) if i == 0 else (der - f['ancho'] - 4.0 * esc)
+            if f['ancho'] > ancho_g - 6.0 * esc:                # (más larga que la grande: centrada con ella)
+                x = cx - f['ancho'] / 2.0
         linea_base = y0 + f['base']
         par, em = f['par'], f['em']
         centro_y = linea_base - CAP[par] * em / 2.0 + DY_EM[par] * em
@@ -257,6 +284,16 @@ def decodificar(texto):
     return sal
 
 
+def bajar(texto, d):
+    """v6.14: el mismo texto codificado con sus líneas `d` más abajo (fracción del alto; las 'cy' cuentan desde abajo)."""
+    campos = str(texto or '').split('|')
+    for i in (3, 4, 5) if len(campos) == 9 else ():
+        p = campos[i].split(';')
+        if len(p) == 3:
+            campos[i] = f'{p[0]};{p[1]};{float(p[2]) - d:.5f}'
+    return '|'.join(campos)
+
+
 def _tabla(palabras, tiempos):
     """[(segundo, fracción de letras)] para revelar las palabras de una línea una a una (la fracción cae en el espacio que sigue a cada palabra:
     sirve igual si el Write On redondea hacia arriba o hacia abajo)."""
@@ -295,7 +332,8 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
     for n, trozo in enumerate(trozos):
         t0 = t0s[n] if not cues else max(t0s[n], cues[-1]['end'])
         sig = t0s[n + 1] if n + 1 < len(trozos) else fin_total
-        t1 = min(max(pal[trozo[-1]]['fin'] + COLA, t0 + MINIMO), max(sig, t0 + MINIMO))
+        dura = LP.minimo_a_tiempo(t0, sig, MINIMO, suelo=0.45)             # v6.13: el retraso no se acumula con habla rápida
+        t1 = min(max(pal[trozo[-1]]['fin'] + COLA, t0 + dura), max(sig, t0 + dura))
         t1 = min(t1, fin_total) if fin_total > t0 + 0.2 else t1
         h = _clave(pal, trozo, forzados, n == 0)
         pos = trozo.index(h)
@@ -335,6 +373,7 @@ def planificar(palabras, idioma='es', ancho_tl=1080, alto_tl=1920, ancla=None, m
         legible = ' '.join(x for x in (textos['arriba'], textos['grande'], textos['abajo']) if x)
         run = {'k': CLIP, 't': round(t0, 3), 'fin': round(t1, 3), 'x': 0.5, 'y': 0.5, 'texto': legible, 'codigo': texto, 'size': round(g['size'], 4),
                't0_tipo': round(t0, 3)}
+        run['fusion'] = LV.fusion('Tema5', run, ancho_tl)
         lines.sort(key=lambda l: l['start'])
         # «detrás de ti» (edicion_pro.bloques_de_cues): la cabeza tapa media línea de ABAJO y solo si es la grande (con la serif debajo no va detrás)
         ultima = max(maq, key=lambda m: m['abajo'])

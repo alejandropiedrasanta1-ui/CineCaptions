@@ -23,6 +23,9 @@ class AsistenteResolve(Dialogo):
         capa.setSpacing(14)
         self._titulo = Etiqueta(tr('Mirando cómo está DaVinci Resolve…'), 18, peso='medio', color='#FFFFFF', envolver=True)
         capa.addWidget(self._titulo)
+        from motion_ui import MotionVivo
+        from PySide6.QtCore import Qt
+        capa.addWidget(MotionVivo('resolve', activa=True), 0, Qt.AlignmentFlag.AlignHCenter)
         self._lista, self._cl = caja_v(espacio=12)
         capa.addWidget(self._lista)
         self._aviso = Etiqueta('', 12, color='#E0A030', envolver=True)

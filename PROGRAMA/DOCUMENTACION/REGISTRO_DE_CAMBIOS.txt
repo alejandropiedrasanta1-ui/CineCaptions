@@ -12,6 +12,220 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-25 10:55  ·  v6.14  ·  (automático)
+    nuevos (19):
+      + 1_codigo/herramientas_dev/buscar_parpadeos.py
+      + 1_codigo/herramientas_dev/mesa_sonido.py
+      + 1_codigo/herramientas_dev/sonido_estilos_8_9.py
+      + 1_codigo/herramientas_dev/sonidos_estilos67.py
+      + 1_codigo/herramientas_dev/tira_video.py
+      + 1_codigo/remotion/public/fuentes/estilos/Montserrat-ExtraBold.ttf
+      + 1_codigo/remotion/public/fuentes/estilos/Montserrat-Medium.ttf
+      + 1_codigo/remotion/src/montaje/pro45.ts
+      + 1_codigo/remotion/src/montaje/pro67.ts
+      + 1_codigo/remotion/src/montaje/pro89.ts
+      + 2_recursos/edicion_pro/remotion/bundle/fuentes.txt
+      + 2_recursos/edicion_pro/remotion/bundle/public/fuentes/estilos/Inter-Black.ttf
+      … y 7 más
+    modificados (102):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/arranque_seguro.py
+      ~ 1_codigo/edicion_pro_persona.py
+      ~ 1_codigo/efectos_escena.py
+      ~ 1_codigo/efectos_pagina.py
+      ~ 1_codigo/escenario_ui.py
+      ~ 1_codigo/fondos_apariencia.py
+      ~ 1_codigo/go_ligero.py
+      ~ 1_codigo/go_vivo_proceso.py
+      ~ 1_codigo/go_vivo_ui.py
+      ~ 1_codigo/herramientas_dev/casos_instalador.py
+      … y 90 más
+    quitados (4):
+      - 1_codigo/remotion/public/fuentes/estilos/DMSerifText-Italic.ttf
+      - 1_codigo/remotion/public/fuentes/estilos/Inter-Bold.ttf
+      - 1_codigo/remotion/public/fuentes/estilos/Inter-ExtraBold.ttf
+      - 1_codigo/remotion/public/fuentes/estilos/Montserrat-Black.ttf
+
+2026-12-25 09:48  ·  v6.13  ·  cambio explicado
+    Cuatro IA locales más: el texto que el video ya trae (textos_imagen.py, PP-OCRv5: captions y motions no lo pisan), cortes, fundidos y pasos a negro sin confundirse con destellos (planos.py, TransNet V2), quién habla con dos colores en los captions (quien_habla.py, LR-ASD; apagado) y bajar o quitar la canción con DeepFilterNet3 (pro_musica_video; apagado). Spleeter se midió y se descartó: 39 MB y separa peor.
+    nuevos (21):
+      + 1_codigo/herramientas_dev/casos_planos.py
+      + 1_codigo/herramientas_dev/laminas_montaje.py
+      + 1_codigo/herramientas_dev/revisar_capas.py
+      + 1_codigo/mejoras_ui.py
+      + 1_codigo/montaje_directo.py
+      + 1_codigo/montaje_placa.py
+      + 1_codigo/pieles/recuerdo.py
+      + 1_codigo/planos.py
+      + 1_codigo/quien_habla.py
+      + 1_codigo/remotion/public/fuentes/estilos/DMSerifText-Italic.ttf
+      + 1_codigo/remotion/public/fuentes/estilos/Inter-Bold.ttf
+      + 1_codigo/remotion/public/fuentes/estilos/Inter-ExtraBold.ttf
+      … y 9 más
+    modificados (93):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/cortes_cache.py
+      ~ 1_codigo/efectos_escena.py
+      ~ 1_codigo/efectos_pagina.py
+      ~ 1_codigo/escena_lienzo.py
+      ~ 1_codigo/escenario_ui.py
+      ~ 1_codigo/fondos_apariencia.py
+      ~ 1_codigo/herramientas_dev/casos_instalador.py
+      ~ 1_codigo/herramientas_dev/casos_montaje.py
+      ~ 1_codigo/herramientas_dev/casos_todo.py
+      ~ 1_codigo/herramientas_dev/probar_instalador_carpeta.py
+      ~ 1_codigo/herramientas_dev/probar_ventanas_humo.py
+      … y 81 más
+
+2026-12-25 07:40  ·  v6.13  ·  cambio explicado
+    IA locales pequeñas: voz sin ruido (voz_limpia.py, DeepFilterNet3; pro_voz_limpia, automática con «Todo por ti»), pausas cortadas donde calla la voz (voz_activa.py, Silero), el sentido de la frase para los motions (semantica.py, E5 por descarga), el pulso de verdad (ritmo.py, Beat This!) y cámara lenta (camara_lenta.py, RIFE; apagada de fábrica). seguimiento.py (TAPIR) queda listo pero nadie lo usa. Descartadas tras medirlas: nitidez (Real-ESRGAN), expresión de la cara y transcribir con la voz limpia. Los clips ProRes van marcados BT.709: en el MP4 cambiaban de color.
+    nuevos (8):
+      + 1_codigo/montaje_prof.py
+      + 1_codigo/remotion/public/fuentes/estilos/Inter-Black.ttf
+      + 1_codigo/remotion/public/fuentes/estilos/Inter-Italic.ttf
+      + 1_codigo/remotion/public/fuentes/estilos/Poppins-Bold.ttf
+      + 1_codigo/remotion/public/fuentes/estilos/Poppins-Light.ttf
+      + 1_codigo/remotion/public/fuentes/estilos/Poppins-Regular.ttf
+      + 1_codigo/remotion/src/montaje/pro23.ts
+      + 1_codigo/remotion/src/montaje/profundidad.ts
+    modificados (25):
+      ~ 1_codigo/camara_lenta.py
+      ~ 1_codigo/herramientas_dev/casos_montaje.py
+      ~ 1_codigo/herramientas_dev/montaje_seco.mjs
+      ~ 1_codigo/herramientas_dev/referencia_ia.npz
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/herramientas_dev/verificar_ia.py
+      ~ 1_codigo/modelos_ia.py
+      ~ 1_codigo/montaje_obra.py
+      ~ 1_codigo/montaje_pro.py
+      ~ 1_codigo/motor_compat.py
+      ~ 1_codigo/probar_ia.py
+      ~ 1_codigo/profundidad.py
+      … y 13 más
+    quitados (1):
+      - 1_codigo/expresion.py
+
+2026-12-25 07:13  ·  v6.13  ·  cambio explicado
+    Instalador 6.14: la ventana nueva va al estilo Plano, con el GO que se come lo que instala, y deja elegir cuánta IA bajar (Ligero, Recomendado o Todo), solo la que ese equipo puede usar y con su tiempo; lo demás llega al usarlo. Los dos .spec salen de contenido.py: los paquetes nuevos (go_vivo, pieles) no se copiaban y la 6.14 no compilaba en ningún sistema. El Mac rehace las animaciones de Remotion si cambiaron. Clash Display sale del repositorio por su licencia y se baja al compilar. Cada IA se prueba contra una referencia en Windows y Mac.
+    nuevos (4):
+      + 1_codigo/herramientas_dev/vigilar_memoria.py
+      + 2_recursos/edicion_pro/modelos/LICENCIA_rife.txt
+      + 2_recursos/edicion_pro/modelos/rife_v425lite.onnx
+      + 2_recursos/edicion_pro/remotion/runtime/chrome/chrome-headless-shell-win64/chrome_debug.log
+    modificados (21):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/herramientas_dev/verificar_apariencias.py
+      ~ 1_codigo/ia_texto.py
+      ~ 1_codigo/modelos_ia.py
+      ~ 1_codigo/montaje_medios.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/paquete_editable.py
+      ~ 1_codigo/paquete_resolve.py
+      ~ 1_codigo/pieles/garganta_vivo.py
+      ~ 1_codigo/probar_ia.py
+      ~ 1_codigo/profundidad.py
+      ~ 1_codigo/semantica.py
+      … y 9 más
+
+2026-12-25 06:44  ·  v6.13  ·  cambio explicado
+    Todo por ti por planos (montaje_pro, montaje_obra, montaje_medios y remotion/src/montaje): el video se corta y se rehace plano a plano con un plan de datos y motor 3D propio; apagado (pro_montaje) hasta verlo en video con dos personas
+    nuevos (25):
+      + 1_codigo/camara_lenta.py
+      + 1_codigo/expresion.py
+      + 1_codigo/herramientas_dev/casos_instalador.py
+      + 1_codigo/herramientas_dev/casos_montaje.py
+      + 1_codigo/herramientas_dev/casos_todo.py
+      + 1_codigo/herramientas_dev/montaje_seco.mjs
+      + 1_codigo/herramientas_dev/probar_instalador_ia.py
+      + 1_codigo/modelos_ia.py
+      + 1_codigo/pieles/astrolabio_vivo.py
+      + 1_codigo/pieles/enjambre_vivo.py
+      + 1_codigo/preparar_ias.py
+      + 1_codigo/remotion/src/montaje/pro2.ts
+      … y 13 más
+    modificados (76):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/actualizar_ui.py
+      ~ 1_codigo/apariencia_ui.py
+      ~ 1_codigo/bpm.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_persona.py
+      ~ 1_codigo/escena_lienzo.py
+      ~ 1_codigo/fondo_fisica.py
+      ~ 1_codigo/fondos_apariencia.py
+      ~ 1_codigo/herramientas_dev/casos_sonido.py
+      ~ 1_codigo/herramientas_dev/probar_instalador_carpeta.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      … y 64 más
+    quitados (4):
+      - 2_recursos/edicion_pro/modelos/LICENCIA_realesrgan.txt
+      - 2_recursos/edicion_pro/modelos/realesrgan/model.data
+      - 2_recursos/edicion_pro/modelos/realesrgan/model.onnx
+      - 2_recursos/edicion_pro/remotion/runtime/chrome/chrome-headless-shell-win64/chrome_debug.log
+
+2026-12-25 05:44  ·  v6.13  ·  cambio explicado
+    Pantalla de las tres propuestas de «Todo por ti» (propuestas_ui.py): A, B y C en el Escenario; el progreso es ver cómo se montan, se eligen viéndolas y se puede cambiar de idea. Las clásicas, con una piel de cristal propia (pieles/clasica.py) solo para esta pantalla. Contraste medido en Estilo y Efectos: los dibujos apagados del muelle suben del 55 al 70 %.
+    nuevos (992):
+      + 1_codigo/fondo_fisica.py
+      + 1_codigo/go_ligero.py
+      + 1_codigo/herramientas_dev/casos_sonido.py
+      + 1_codigo/herramientas_dev/grabar_motions_tema.py
+      + 1_codigo/herramientas_dev/hacer_vectores_motions.py
+      + 1_codigo/herramientas_dev/referencia_ia.npz
+      + 1_codigo/herramientas_dev/verificar_apariencias.py
+      + 1_codigo/herramientas_dev/verificar_ia.py
+      + 1_codigo/letra_al_video.py
+      + 1_codigo/montaje_medios.py
+      + 1_codigo/montaje_obra.py
+      + 1_codigo/montaje_pro.py
+      … y 980 más
+    modificados (136):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/actualizar_ui.py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/ambar_planificador.py
+      ~ 1_codigo/apariencia_ui.py
+      ~ 1_codigo/arrastre_ui.py
+      ~ 1_codigo/director_sonido_medir.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_fuera.py
+      ~ 1_codigo/edicion_pro_persona.py
+      ~ 1_codigo/edicion_pro_remotion.py
+      ~ 1_codigo/edicion_pro_tema5.py
+      … y 124 más
+
+2026-12-25 01:11  ·  v6.13  ·  cambio explicado
+    v6.14: las páginas Efectos y Estilo pasan a la composición «Escenario» (propuesta C elegida por el usuario) con las diez apariencias nuevas: un lienzo único con piezas que vuelan (escena_lienzo, escenario_ui, efectos_escena, estilos_escena). Las tres clásicas no cambian.
+    nuevos (464):
+      + 1_codigo/ajustes_escena.py
+      + 1_codigo/apariencia_ui.py
+      + 1_codigo/apariencias.py
+      + 1_codigo/arrastre_ui.py
+      + 1_codigo/carteles.py
+      + 1_codigo/corrector_escena.py
+      + 1_codigo/edicion_pro_fuera.py
+      + 1_codigo/edicion_pro_unisono.py
+      + 1_codigo/efectos_escena.py
+      + 1_codigo/escena_lienzo.py
+      + 1_codigo/escenario_ui.py
+      + 1_codigo/estilos_escena.py
+      … y 452 más
+    modificados (91):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/actualizar_ui.py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/ambar_planificador.py
+      ~ 1_codigo/asistente_resolve_ui.py
+      ~ 1_codigo/brillo_ui.py
+      ~ 1_codigo/crea_estilo_ui.py
+      ~ 1_codigo/director_sonido.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_persona.py
+      ~ 1_codigo/edicion_pro_remotion.py
+      ~ 1_codigo/edicion_pro_tema5_acomp.py
+      … y 79 más
+
 2026-12-24 18:12  ·  v6.13  ·  (automático)
     nuevos (7):
       + 1_codigo/go_motions.py
@@ -363,13 +577,9 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
       ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
       … y 9 más
 
-2026-12-15 08:02  ·  v6.08  ·  cambio explicado
-    Librerias del programa al dia (pedido del usuario 2026-12-15): PySide6-Essentials/shiboken6 6.12.0->6.12.1, av 19.0.2->19.1.0, pyinstaller-hooks-contrib 2026.10->2026.11 (y pip 26.3.1 en venv315). Todo parche/menor; probado sin pantalla: Qt pinta, av decodifica h264, la ventana abre en Inicio. Driver NVIDIA 621.47, VC++ 14.52 y Windows Update ya estaban al dia; motores auxiliares fijados, no se tocan.
-    modificados (1):
-      ~ 3_compilar/requirements.txt
 
-2026-12-09 15:16  ·  v6.08  ·  (automático)
-    modificados (22):
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
+odificados (21):
       ~ 1_codigo/ajustes_ui.py
       ~ 1_codigo/version.py
       ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
@@ -382,190 +592,7 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
       ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
       ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
       ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
-      … y 10 más
-
-2026-12-09 15:08  ·  v6.07  ·  cambio explicado
-    Informe de errores del 9 dic (14 fallos). Ya cubiertos por lo del 4 dic: GO atascado en sfx (#154/#155) y avisos de disco/IA de texto (#160/#161). Nuevo: 'ValueError: write to closed file' (#167-169): un pedido esperaba el candado de motor_compat._Servidor mientras otro lo cerraba por 180 s sin señal y luego escribia en la tuberia cerrada; ahora el servicio queda marcado cerrado, el pedido lanza _ServicioCerrado y _pedir lo repite una vez con un servicio nuevo. Actualizar sin espacio (#164, Errno 28 a mitad de bajar): actualizaciones._comprobar_espacio pide ~2,5x el instalador + 300 MB antes de bajar y lo dice claro. La telemetria ya no manda como fallo nada que falle solo por disco lleno (Errno 28, 'no cabe en el disco'). Sin tocar: timeline sin abrir (#157/#163, estado del usuario en versiones viejas), Resolve caido (#158/#170, equipos con 0,5-2 GB libres de RAM) y Premiere sin importar el video (#171, sin datos). simular_equipos 169/169. Sin probar en el .exe.
-    modificados (3):
-      ~ 1_codigo/actualizaciones.py
-      ~ 1_codigo/motor_compat.py
-      ~ 1_codigo/telemetria_errores.py
-
-2026-12-04 14:57  ·  v6.07  ·  cambio explicado
-    Informe de errores del 4 dic (27 fallos; casi todos ya arreglados en 6.01-6.07). Vivo en 6.07: GO 'atascado' 3-7 min en el paso sfx en equipos sin NVIDIA y poca RAM: la Edicion PRO llamaba a la IA de texto (titulares, perfil, director de motions, escenas del Estilo 5, revision) aunque GO ya la habia saltado por no caber; ahora ia_texto.cabe_ahora() (la regla de motor_voz.ia_texto_cabe, 60 s de memoria) y van las reglas. Ademas: render de la capa/MP4 y WAV de sonidos con el anterior abierto en Premiere/Resolve (WinError 32 / Errno 13) quedan al lado con otro nombre (archivos_seguros.poner_aunque_este_abierto, nombre_libre); Whisper por lotes CUDA con IndexError al recorrer los segmentos vuelve al proceso normal (worker.py); la telemetria no manda como fallo el disco casi lleno ni 'Al abrir: falta la IA de texto' y junta en uno el mismo error visto desde 3 sitios en 15 s; regla 'El disco esta casi lleno' en registro_ayuda (12 idiomas). simular_equipos 169/169. Sin probar en el .exe.
-    nuevos (2):
-      + 3_compilar/fondo_instalador.jpg
-      + 4_diseno/banner/crear_fondo_instalador.py
-    modificados (26):
-      ~ 1_codigo/archivos_seguros.py
-      ~ 1_codigo/edicion_pro.py
-      ~ 1_codigo/edicion_pro_tema5.py
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 1_codigo/ia_texto.py
-      ~ 1_codigo/kit_neon_mp4.py
-      ~ 1_codigo/licencia.py
-      ~ 1_codigo/motions_completo.py
-      ~ 1_codigo/registro_ayuda.py
-      ~ 1_codigo/render_sin_resolve.py
-      ~ 1_codigo/sonido_skill.py
-      ~ 1_codigo/telemetria_errores.py
-      … y 14 más
-
-2026-12-01 10:21  ·  v6.07  ·  (automático)
-    modificados (20):
-      ~ 1_codigo/version.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
-      ~ 2_recursos/resolve_scripts/CineCaptions.py
-      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
-      … y 8 más
-
-2026-12-01 09:59  ·  v6.06  ·  cambio explicado
-    v6.07 segunda pasada: (1) alineador de palabras en el procesador con la voz 1.7B en la tarjeta (--alineador cpu): pico 6,15→4,44 GB, mismo WER 1,46 % y tiempos idénticos, 4,5x; nivel intermedio antes del 0.6B (3x más errores). (2) descargas.rueda_de_pypi buscaba solo la última versión y nvidia-cublas-cu12 12.9.3.13 no tiene rueda de Windows: Whisper iba por CPU y fallaba en cada arranque; ahora la más nueva que la tenga. (3) el vigía de congelaciones guarda también qué hacían los otros hilos.
-    modificados (5):
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/descargas.py
-      ~ 1_codigo/motor_voz.py
-      ~ 1_codigo/registro.py
-      ~ 2_recursos/motor_qwen/motor_qwen.py
-
-2026-12-01 09:42  ·  v6.06  ·  cambio explicado
-    v6.07 memoria de la IA (usuarios con tarjetas de 3-8 GB y Mac: lento, trabado, Resolve a tirones): la voz se elige por la memoria LIBRE (1.7B si cabe su pico de 6,15 GB; si no 0.6B; si ni ese cabe y sobra RAM, 0.6B en el procesador), la IA de texto se salta en GO si no cabe o no hay NVIDIA, las IA sueltan la tarjeta al empezar a colocar (antes al final), lote 1 en el motor de voz (medido 7,9x→9,1x y 6,8→6,15 GB, mismo WER), voz ligera descargada en tarjetas de <20 GB y descargas sin Xet (con Xet se paraba).
-    modificados (6):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/motor_voz.py
-      ~ 1_codigo/tareas_instalador.py
-      ~ 2_recursos/motor_qwen/motor_qwen.py
-      ~ 2_recursos/motor_qwen/motor_texto.py
-
-2026-12-01 09:22  ·  v6.06  ·  cambio explicado
-    v6.07 datos reales: el tiempo restante de GO usa el ritmo medido del avance real (voz, IA, render sin Resolve) en vez de la tabla; la onda de Fuente se mide con todo el audio (el muestreo de 2 fragmentos por barra inventaba silencios) y un video sin audio lo dice. Colocar en Resolve sigue con el reloj: los gemelos no informan avance.
-    modificados (12):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/un_clic_ui.py
-      ~ 2_recursos/locales/de.json
-      ~ 2_recursos/locales/en.json
-      ~ 2_recursos/locales/fr.json
-      ~ 2_recursos/locales/it.json
-      ~ 2_recursos/locales/ja.json
-      ~ 2_recursos/locales/ko.json
-      ~ 2_recursos/locales/pt.json
-      ~ 2_recursos/locales/ru.json
-      ~ 2_recursos/locales/zh.json
-
-2026-11-30 17:54  ·  v6.06  ·  (automático)
-    modificados (20):
-      ~ 1_codigo/version.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
-      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
-      ~ 2_recursos/resolve_scripts/CineCaptions.py
-      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
-      ~ 2_recursos/resolve_scripts/CineCaptions_Efectos.lua
-      … y 8 más
-
-2026-11-30 17:51  ·  v6.05  ·  cambio explicado
-    6.06: licencia maestra decidida por la tienda (el programa manda a cinecaptions.shop las claves de solo letras y numeros; la palabra y su huella no estan en este repositorio publico; ilimitada y revocable desde pagos/licencia.php). Arreglos de informes de clientes: Resolve Free 21.1 'no hay pendiente.json.free.lua' era una carrera (sidecar_lua.escribir_par escribe ahora los .lua antes del .json: 0/200 frente a 200/200); Mac Studio con ResolveMCP que no arranca sigue por el Puente vivo en vez de detener GO (y 10 min directo por el Puente); Mac sin IA de texto: se descarga primero la 1.7B y salud ya no habla de 'tarjeta de 21 GB'. El caso agrandar_con_un_fallo del simulador estaba desfasado desde la 6.04 (faltaba comp_de). simular_equipos: 169/169.
-    modificados (8):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/herramientas_dev/simular_equipos.py
-      ~ 1_codigo/licencia.py
-      ~ 1_codigo/salud.py
-      ~ 1_codigo/sidecar_lua.py
-      ~ 1_codigo/ventana_licencia.py
-      ~ 2_recursos/motor_qwen/motor_texto.py
-
-2026-11-30 15:41  ·  v6.05  ·  (automático)
-    modificados (146):
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/version.py
-      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1660.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1685.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1788.bundle.js
-      … y 134 más
-
-2026-11-30 15:14  ·  v6.04  ·  cambio explicado
-    Interfaz sin parones al crear hilos (pedido: «mejora el rendimiento, que no tenga nada lagueado o trabado, mejora las animaciones»): Thread.start() espera a que el hilo arranque y, con el equipo cargado, dejaba la interfaz parada 100-700 ms al entrar al Editor o a Estilo, al volver a Inicio y en la precarga de emojis. Nuevo qt_kit.lanzar_hilo (y correr_en_hilo) que nunca espera: sin obrero libre lo crea el hilo cc-arrancador y quedan 3 de reserva. ir_a('editor') 513 -> 14 ms, ir_a('estilos') 293 -> 86 ms (medido con el equipo cargado). El catalogo de motions del panel PRO se importa antes, a trozos. La entrada animada de las tarjetas pide su imagen cada 0,12 s como mucho: una tarjeta con video dentro ya no se rasteriza entera en cada cuadro (64 -> 5 pintados). Humo de ventanas: 0 fallos. Sin probar en el .exe.
-    modificados (153):
-      ~ 1_codigo/CineCaptions (script principal).py
-      ~ 1_codigo/cola_trabajos.py
-      ~ 1_codigo/emojis_animados.py
-      ~ 1_codigo/mograf_ui.py
-      ~ 1_codigo/orbe_mecanica.py
-      ~ 1_codigo/qt_kit.py
-      ~ 1_codigo/remotion/package-lock.json
-      ~ 1_codigo/remotion/package.json
-      ~ 1_codigo/ritmo_ui.py
-      ~ 1_codigo/un_clic_ui.py
-      ~ 1_codigo/version.py
-      ~ 1_codigo/vistas_slider.py
-      … y 141 más
-
-2026-11-30 02:36  ·  v6.04  ·  (automático)
-    nuevos (94):
-      + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js
-      + 2_recursos/edicion_pro/remotion/bundle/1418.bundle.js.map
-      + 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js
-      + 2_recursos/edicion_pro/remotion/bundle/1717.bundle.js.map
-      + 2_recursos/edicion_pro/remotion/bundle/1980.bundle.js
-      + 2_recursos/edicion_pro/remotion/bundle/1980.bundle.js.map
-      + 2_recursos/edicion_pro/remotion/bundle/2153.bundle.js
-      + 2_recursos/edicion_pro/remotion/bundle/2153.bundle.js.map
-      + 2_recursos/edicion_pro/remotion/bundle/2189.bundle.js
-      + 2_recursos/edicion_pro/remotion/bundle/2189.bundle.js.map
-      + 2_recursos/edicion_pro/remotion/bundle/2219.bundle.js
-      + 2_recursos/edicion_pro/remotion/bundle/2219.bundle.js.map
-      … y 82 más
-    modificados (415):
-      ~ 1_codigo/ajustes_ui.py
-      ~ 1_codigo/version.py
-      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1023.bundle.js.map
-      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1037.bundle.js.map
-      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1078.bundle.js.map
-      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/123.bundle.js.map
-      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js
-      ~ 2_recursos/edicion_pro/remotion/bundle/1262.bundle.js.map
-      … y 403 más
-    quitados (42):
-      - 2_recursos/edicion_pro/remotion/bundle/1241.bundle.js
-      - 2_recursos/edicion_pro/remotion/bundle/1241.bundle.js.map
-      - 2_recursos/edicion_pro/remotion/bundle/1642.bundle.js
-      - 2_recursos/edicion_pro/remotion/bundle/1642.bundle.js.map
-      - 2_recursos/edicion_pro/remotion/bundle/1873.bundle.js
-      - 2_recursos/edicion_pro/remotion/bundle/1873.bundle.js.map
-      - 2_recursos/edicion_pro/remotion/bundle/2379.bundle.js
-      - 2_recursos/edicion_pro/remotion/bundle/2379.bundle.js.map
-      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js
-      - 2_recursos/edicion_pro/remotion/bundle/3601.bundle.js.map
-      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js
-      - 2_recursos/edicion_pro/remotion/bundle/3926.bundle.js.map
-      … y 30 más
+      … y 9 más
 
 
 (Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)

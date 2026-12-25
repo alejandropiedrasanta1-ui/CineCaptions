@@ -27,6 +27,9 @@ from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QWidget
 
 import qt_kit as ui
 from i18n import tr
+import vestido
+if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
+    QColor = ui.QColor
 
 OPCIONES = [
     # v5.26 (el usuario lo pidió): «Gancho del inicio» la primera, «Captions detrás de ti» la segunda y «Emojis animados» la tercera
@@ -731,7 +734,7 @@ class PanelMotionsPro(QWidget):
         if info > 0.01:
             self._pintar_etiqueta(p, barra, cabeza, rb, info)
         # la gota: cabeza + cola unidas por un cuello que se adelgaza al estirarse
-        p.setBrush(QColor('#FFFFFF'))
+        p.setBrush(ui.QColorReal('#FFFFFF'))
         dist = cola - cabeza
         rc = rb * (1.0 - min(0.45, abs(dist) / (paso * 2.4)))
         if abs(dist) > 1.0:
@@ -756,7 +759,7 @@ class PanelMotionsPro(QWidget):
         c = QRectF(cx - 20 * s, barra.bottom() - 54 * s, 40 * s, 40 * s)
         h = max(0.0, self._hov['efectos'].x)
         c = c.adjusted(-2 * s * h, -2 * s * h, 2 * s * h, 2 * s * h)
-        blanco, menta = QColor('#FFFFFF'), QColor(ui.tc('#7FE0B5'))
+        blanco, menta = ui.QColorReal('#FFFFFF'), QColor(ui.tc('#7FE0B5'))
         p.setBrush(QColor(int(blanco.red() + (menta.red() - blanco.red()) * h), int(blanco.green() + (menta.green() - blanco.green()) * h),
                           int(blanco.blue() + (menta.blue() - blanco.blue()) * h)))
         p.drawEllipse(c)
@@ -778,7 +781,7 @@ class PanelMotionsPro(QWidget):
         ancho = alto + (max(alto, self._et_w.x) - alto) * crece
         et = QRectF(max(2.0, derecha - ancho), cabeza - alto / 2, ancho, alto)
         p.save()
-        p.setBrush(QColor('#FFFFFF'))
+        p.setBrush(ui.QColorReal('#FFFFFF'))
         # el cuello: une la píldora con la burbuja mientras sale y se corta al separarse
         corte = max(0.0, min(1.0, (info - 0.45) / 0.35))
         if corte < 0.999:
@@ -827,9 +830,9 @@ class PanelMotionsPro(QWidget):
             r = QRectF(x, y, w, 19 * se)
             elegido = clave == nivel
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(ui.VERDE) if elegido else QColor('#EEF1F6'))
+            p.setBrush(QColor(ui.VERDE) if elegido else ui.QColorReal('#EEF1F6'))
             p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
-            p.setPen(QColor('#FFFFFF') if elegido else QColor('#4A5568'))
+            p.setPen((ui.QColorReal('#FFFFFF') if ui._vest.PIEL is None else ui.QColorReal(ui._vest.encima_de(ui.VERDE))) if elegido else ui.QColorReal('#4A5568'))
             p.drawText(r, Qt.AlignmentFlag.AlignCenter, txt)
             self._niveles_rects.append((QRectF(r), clave))
             x += w + 8 * se
