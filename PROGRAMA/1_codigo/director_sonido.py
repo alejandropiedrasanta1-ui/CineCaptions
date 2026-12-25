@@ -723,6 +723,17 @@ def redisenar_pro(plan, sonidos, fps=30.0):
     suenan = [e for e in estado.get('sound_events') or [] if e.get('decision') == 'GENERATE']
     acentos = [float(e['ancla']) for e in suenan if e.get('origen') in ('caption', 'dato', 'gancho', 'cierre')]
     hechos = [float(e['ancla']) for e in suenan if e.get('origen') == 'motion']       # (los motions que el director ya vio y sonorizó: no se repiten)
+    # v6.13: el motor de fábrica (sonido_skill) no escribe 'sound_events': sus sonidos están en 'filas'. Sin mirarlas, cada motion sonaba dos veces
+    # y la PRO caía encima de los acentos de los captions
+    sk = estado.get('sonido_skill') or {}
+    filas = [f for f in sk.get('filas') or [] if f.get('visual') is not None]
+    cerca = 0.3
+    if filas:
+        def es_motion(f):
+            return str(f.get('por_que') or '').startswith(('PRO:', 'motion Estilo 1:'))
+        hechos, cerca = [float(f['visual']) for f in filas if es_motion(f)], 0.45
+        acentos = [float(f['visual']) for f in filas if not es_motion(f)]
+        suenan = [{'ancla': f['visual']} for f in filas]
     candidatos = []
     for k, e in enumerate(sonidos):
         try:
@@ -743,7 +754,7 @@ def redisenar_pro(plan, sonidos, fps=30.0):
         t0 = float(e.get('ini') or 0) / float(fps)
         ancla = t0 + (largo if tipo == 'riser' else pico)
         imp = {'riser': 0.6, 'golpe': 0.6, 'whoosh': 0.55 if 'grande' in que or 'escena' in que or 'cortinilla' in que else 0.5, 'pop': 0.42}.get(tipo, 0.35)
-        if (tipo not in ('riser',) and any(abs(ancla - a) < D3.CHOQUE_S for a in acentos)) or any(abs(ancla - a) < 0.3 for a in hechos):
+        if (tipo not in ('riser',) and any(abs(ancla - a) < D3.CHOQUE_S for a in acentos)) or any(abs(ancla - a) < cerca for a in hechos):
             continue
         d = float(np.clip(largo, 0.25, 1.2)) if tipo == 'whoosh' else (min(2.0, largo) if tipo == 'riser' else (0.6 if tipo == 'golpe' else 0.25))
         params = {'brillo': brillo, 'semilla': D3._semilla('pro', tipo, round(ancla, 3), video)}
@@ -757,6 +768,9 @@ def redisenar_pro(plan, sonidos, fps=30.0):
                            'params': params, 'decision': 'GENERATE', 'por_que': f"PRO: {e.get('que') or pista}", 'importancia': imp, 'origen': 'pro',
                            'ref': None, 'clave': f"pro|{tipo}|{round(ancla, 1)}", '_pista_pro': pista or 'PRO-TEXTURA'})
     tope = int(round(2 + 4 * densidad)) + 1                           # (los de la PRO acompañan a motions que se VEN: uno más de margen)
+    if filas:                                                         # (el tope de la biblioteca: con el de aquí, los captions solos ya lo llenaban)
+        import sonido_skill
+        tope = sonido_skill.max10(sk['estilo'] if sk.get('estilo') in sonido_skill.ESTILO else 'dinamico')
     ya = [float(e['ancla']) for e in suenan]
     for k0 in np.arange(0, max([c['ancla'] for c in candidatos] or [0.0]) + 10.0, 10.0):
         dentro = [c for c in candidatos if k0 <= c['ancla'] < k0 + 10 and c['decision'] == 'GENERATE']

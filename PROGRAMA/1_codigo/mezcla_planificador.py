@@ -748,7 +748,7 @@ def _etiqueta(motor, c):
 
 
 def planificar(palabras, looks, idioma='es', ancho_tl=1080, alto_tl=1920, ancla_kinetic='bajo', ancla_viral='bajo', ancla_guion='medio', mains=None, fin_video=None,
-               video=None):
+               video=None, reparto=''):
     """palabras [{'word','start','end'}] y `looks` (ids en el orden en que se turnan: temas enteros 't1'…'t6' y/o looks sueltos de antes) → ver el
     docstring del módulo. `mains`: las marcas «Principal» de Creativo (índices de `palabras` o textos); `video`: la ruta del video (Tema 5)."""
     elegidos = _elegidos(looks)
@@ -758,9 +758,14 @@ def planificar(palabras, looks, idioma='es', ancho_tl=1080, alto_tl=1920, ancla_
     if not partes:
         return _vacio()
     info = []
+    turno = [n % len(elegidos) for n in range(len(partes))]
+    if reparto == 'emocion':                                                        # v6.13 (plan C14): el estilo de cada tramo, por lo que se dice en él
+        import emociones
+        turno = emociones.repartir([' '.join(str(p.get('word') or '').strip() + (p.get('signo') or '') for p in palabras[i0:i1 + 1]) for i0, i1 in partes],
+                                   len(elegidos))      # ('signo': GO ya quitó los signos de las palabras, ia_texto.sin_signos)
     for n, (i0, i1) in enumerate(partes):
         inicio = palabras[i0].get('start')
-        info.append({'n': n, 'i0': i0, 'i1': i1, 'look': elegidos[n % len(elegidos)], 'inicio': float(inicio) if inicio is not None else None})
+        info.append({'n': n, 'i0': i0, 'i1': i1, 'look': elegidos[turno[n]], 'inicio': float(inicio) if inicio is not None else None})
     for n, t in enumerate(info):
         t['fin'] = info[n + 1]['inicio'] if n + 1 < len(info) else fin_video        # el último bloque del tramo no pisa el tramo siguiente
         sig = next((u for u in info[n + 1:] if u['look']['id'] != t['look']['id']), None)
@@ -1012,7 +1017,7 @@ def _es_pack_ajeno(carpeta):
         return False
 
 
-def crear_estilo(nombre, temas, ajustes=None, carpeta_packs=None, poster=None, base_texto=None):
+def crear_estilo(nombre, temas, ajustes=None, carpeta_packs=None, poster=None, base_texto=None, reparto=''):
     """v5.56 «Crea tu estilo»: guarda el estilo del usuario como un pack (CONTRATO 3) en carpeta_de_packs()/nombre_seguro(nombre):
         2 o más:   {"version": 2, "nombre", "guion": "mezcla", "looks": ["t2:6", "t3:select", "t5"] (orden de toque), "formatos": {"v": {"mezcla": true}}, "ajustes"}
         1 tema entero: {"version": 2, "nombre", "base": "VIRAL", "ajustes"}   (pack DERIVADO: GO lo trata como ese tema con sus ajustes, no como mezcla)
@@ -1056,6 +1061,8 @@ def crear_estilo(nombre, temas, ajustes=None, carpeta_packs=None, poster=None, b
         datos = {'version': 2, 'nombre': nombre, 'guion': 'mezcla', 'looks': ids, 'formatos': {'v': {'mezcla': True}}, 'ajustes': ajustes}
     if texto_base:
         datos['base_texto'] = texto_base['id']
+    if reparto == 'emocion' and len(ids) > 1:
+        datos['reparto'] = 'emocion'                          # v6.13 (plan C14): cada emoción, su estilo (emociones.repartir); si no, se turnan
     carpeta.mkdir(parents=True, exist_ok=True)
     archivos_seguros.escribir_json(carpeta / 'pack.json', datos, indent=2)
     _guardar_poster(carpeta, ids, poster)

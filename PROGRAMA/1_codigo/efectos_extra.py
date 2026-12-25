@@ -421,11 +421,11 @@ def _codificar_video(ruta, fotogramas, ancho, alto, fps=FPS, crf=14):
     cont = av.open(str(ruta), 'w')
     try:
         flujo = cont.add_stream('libx264', rate=fps)
-        flujo.width, flujo.height = ancho - ancho % 2, alto - alto % 2
-        flujo.pix_fmt = 'yuv420p'
-        flujo.options = {'crf': str(crf), 'preset': 'veryfast'}
+        flujo.codec_context.width, flujo.codec_context.height = ancho - ancho % 2, alto - alto % 2
+        flujo.codec_context.pix_fmt = 'yuv420p'
+        flujo.codec_context.options = {'crf': str(crf), 'preset': 'veryfast'}
         for arr in fotogramas:
-            fr = av.VideoFrame.from_ndarray(arr[:flujo.height, :flujo.width], format='rgb24')
+            fr = av.VideoFrame.from_ndarray(arr[:flujo.codec_context.height, :flujo.codec_context.width], format='rgb24')
             for paquete in flujo.encode(fr):
                 cont.mux(paquete)
         for paquete in flujo.encode():

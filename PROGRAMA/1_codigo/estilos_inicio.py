@@ -1098,6 +1098,8 @@ class Astrolabio(Estilo):
         f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 118)
         p.setFont(f)
         for i, est in enumerate(estados):
+            if est not in ('activo', 'cayendo') or st.fin:              # v6.13 («menos texto»): solo el nombre del paso en curso
+                continue
             caja = QRectF(pos[i].x() - 90, pos[i].y() + 17, 180, 22)
             texto = NOMBRES_PASO[FASES[i]].upper()
             p.setPen(_c('#000000', 170))

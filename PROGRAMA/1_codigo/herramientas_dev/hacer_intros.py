@@ -99,9 +99,9 @@ def hacer_luces():
         ruta = destino / f'luz_{nombre}.mp4'
         with av.open(str(ruta), 'w') as out:
             s = out.add_stream('libx264', rate=IG.FPS_LUZ)
-            s.width, s.height = LADO[0] * 2, LADO[1]
-            s.pix_fmt = 'yuv420p'
-            s.options = {'crf': '14', 'preset': 'slow', 'tune': 'grain'}
+            s.codec_context.width, s.codec_context.height = LADO[0] * 2, LADO[1]
+            s.codec_context.pix_fmt = 'yuv420p'
+            s.codec_context.options = {'crf': '14', 'preset': 'slow', 'tune': 'grain'}
             for i in range(n):
                 g8 = np.concatenate([lum[i], tono[i]], axis=1)
                 rgb = np.repeat((g8 * 255 + 0.5).astype(np.uint8)[..., None], 3, axis=2)
@@ -356,8 +356,8 @@ def hacer_previas(solo=None, lateral=False):
         tmp = destino / f'{clave}_tmp.mp4'
         with av.open(str(tmp), 'w') as out:
             s = out.add_stream('libx264', rate=FPS)
-            s.width, s.height, s.pix_fmt = W, H, 'yuv420p'
-            s.options = {'crf': '26', 'preset': 'slow'}
+            s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = W, H, 'yuv420p'
+            s.codec_context.options = {'crf': '26', 'preset': 'slow'}
             for c in cuadros:
                 for p in s.encode(av.VideoFrame.from_ndarray(c, format='rgb24')):
                     out.mux(p)

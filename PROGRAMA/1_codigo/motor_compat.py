@@ -157,13 +157,11 @@ def _entorno_proceso():
 
 
 def _pip_orden(argumentos, timeout=TIEMPO_MAX_PIP_S):
-    p = subprocess.run([str(python_motor()), '-s', '-m', 'pip', '--disable-pip-version-check', *argumentos],
-                       capture_output=True, text=True, encoding='utf-8', errors='replace',
-                       env=_entorno_proceso(), creationflags=SIN_VENTANA, timeout=timeout,
-                       cwd=str(carpeta()))
-    if p.returncode:
-        cola = (p.stderr or p.stdout or '').strip().splitlines()[-8:]
-        raise RuntimeError('pip: ' + ' | '.join(cola))
+    import pip_motor
+    codigo, cola = pip_motor.correr([str(python_motor()), '-s', '-m', 'pip', '--disable-pip-version-check', *argumentos], _entorno_proceso(), timeout,
+                                    carpeta(), cwd=str(carpeta()))                # v6.13: termina aunque se cierre el programa
+    if codigo:
+        raise RuntimeError('pip: ' + ' | '.join(cola[-8:]))
 
 
 def _pip(argumentos, timeout=TIEMPO_MAX_PIP_S):
@@ -236,6 +234,8 @@ def instalar(progreso=None, aviso=None):
     v5.72: de uno en uno (al abrir el programa lo pone al día vigilancia.poner_motores_al_dia en segundo plano, y _servidor() lo llama si
     hace falta): el segundo espera y, como ya no queda nada pendiente, termina en un momento."""
     with _LOCK_INSTALAR:
+        import pip_motor
+        pip_motor.esperar(carpeta())             # v6.13: el pip que dejara trabajando una sesión que se cerró
         try:
             return _instalar(progreso, aviso)
         except Exception as e:

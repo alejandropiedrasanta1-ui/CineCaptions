@@ -17,6 +17,7 @@ import { MotionsCompleto } from './MotionsCompleto';
 import { Pictos3DE } from './Pictos3D';
 import { KitNeon } from './KitNeon';
 import { EmojiPro } from './EmojiPro';
+import { crearTira } from './Tira';
 import { AroCara, AvionPapel, Persianas, TachadoRojo, VisorRec } from './MotionsPila';
 
 const PLANTILLAS: Record<string, React.FC<any>> = { AvionPapel, VisorRec, TachadoRojo, AroCara, Persianas, EmojiPro, KitNeon,MotionsCompleto, Pictos3DE, ListaRazonesK, MisterioK, RuedaK, AbanicoK, RutaK, TituloNeonK, ConceptoK, MixtoK, RecorteK, SeleccionK, CalendarioK, RedNeonK, PictogramaE, TableroE, PolaroidE, CuadernoE, FechaE, VidrioE, ChatE, CollageE, MovilE, TijerasE, FotoE, PasosT5,DeslizadorT5, EscenaT5, AcompananteT5, VeloCaptionT, TarjetaT5, OrbitaT5, StickerT5, FinalT5, EditorialT6, Titulo, Saludo, Capitulos, Fecha, Pareja, Pastilla, Encuesta, Comentario, Sesion, Ninas, Notificacion, Tarjeta, Grafica, Pasos, Interruptor };
@@ -30,15 +31,23 @@ const medida = ({ props }: { props: Record<string, unknown> & Meta }) => {
   return { width: Number(props._ancho) || 1080, height: Number(props._alto) || 1920, fps, durationInFrames: Math.max(2, Math.round((Number(props._dur) || 3.5) * fps)) };
 };
 
+const UBICACION = { pais: 'gt', kicker: 'ESTAMOS EN', acento: '#c9a46a' };
+const SUBTITULO = { palabras: [{ texto: 'Esto', t: 0.05 }, { texto: 'es', t: 0.3, rol: 'context' }, { texto: 'increíble', t: 0.5, rol: 'main' }], modo: 'normal' };
+const PIEZA = { titulo: 'Casa de la novia' };
+// v6.13: todos los clips de una tanda en una sola composición (Tira.tsx); cada uno con los mismos valores por defecto que suelto
+const Tira = crearTira({ ...PLANTILLAS, Ubicacion: Ubicacion as React.FC<any>, Subtitulo: Subtitulo as React.FC<any> },
+                       (id) => (id === 'Ubicacion' ? UBICACION : id === 'Subtitulo' ? SUBTITULO : PIEZA));
+
 export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="Ubicacion" component={Ubicacion as React.FC<Record<string, unknown>>} width={1080} height={1920} fps={30} durationInFrames={105}
-                 defaultProps={{ pais: 'gt', kicker: 'ESTAMOS EN', acento: '#c9a46a' }} calculateMetadata={medida} />
+                 defaultProps={UBICACION} calculateMetadata={medida} />
     <Composition id="Subtitulo" component={Subtitulo as React.FC<Record<string, unknown>>} width={1080} height={1920} fps={30} durationInFrames={60}
-                 defaultProps={{ palabras: [{ texto: 'Esto', t: 0.05 }, { texto: 'es', t: 0.3, rol: 'context' }, { texto: 'increíble', t: 0.5, rol: 'main' }], modo: 'normal' }}
+                 defaultProps={SUBTITULO}
                  calculateMetadata={medida} />
     {Object.entries(PLANTILLAS).map(([id, C]) => (
-      <Composition key={id} id={id} component={C} width={1080} height={1920} fps={30} durationInFrames={90} defaultProps={{ titulo: 'Casa de la novia' }} calculateMetadata={medida} />
+      <Composition key={id} id={id} component={C} width={1080} height={1920} fps={30} durationInFrames={90} defaultProps={PIEZA} calculateMetadata={medida} />
     ))}
+    <Composition id="Tira" component={Tira as React.FC<any>} width={1080} height={1920} fps={30} durationInFrames={90} defaultProps={{}} calculateMetadata={medida} />
   </>
 );

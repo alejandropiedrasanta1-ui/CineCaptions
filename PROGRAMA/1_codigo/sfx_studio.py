@@ -2486,11 +2486,36 @@ class SfxStudio(QWidget):
             if not hay:
                 messagebox.showwarning(tr('Sin sonidos'), tr('No encontré archivos de audio en:\n{carpeta}\n\nElige la carpeta que contiene los .wav/.mp3.', carpeta=carpeta), parent=self)
                 return
+        # v6.13 (plan S13): ¿ya tenía alguno de esos sonidos? (en un hilo: compara el contenido de los que pesan igual)
+        import sonidos_duplicados
+        self.status.configure(text=tr('Mirando si ya tienes alguno de esos sonidos…'), text_color='gray70')
+        otras = list(self.carpetas_usuario)
+        ui.correr_en_hilo(self, lambda: sonidos_duplicados.revisar(carpeta, otras, self.carpeta_libreria), lambda r, e: self._carpeta_revisada(carpeta, r, e))
+    def _carpeta_revisada(self, carpeta, resultado, error):
+        """Agrega la carpeta; con sonidos repetidos pregunta si solo los nuevos. Los archivos del usuario no se tocan."""
+        import sonidos_duplicados
+        if not ui.vivo(self) or carpeta in self.carpetas_usuario:
+            return
+        total, repetidos = resultado if resultado and not error else (0, {})
+        solo_nuevos = False
+        if repetidos and len(repetidos) == total:
+            if not messagebox.askyesno(tr('Sonidos repetidos'), tr('Los {n} sonidos de esa carpeta ya están en tu biblioteca.\n\n¿Agregarla de todas formas?', n=total), parent=self):
+                self.status.configure(text=tr('No se agregó: ya tenías todos esos sonidos.'), text_color='gray70')
+                return
+        elif repetidos:
+            solo_nuevos = messagebox.askyesno(tr('Sonidos repetidos'), tr('{r} de los {n} sonidos de esa carpeta ya están en tu biblioteca.\n\n¿Agregar solo los nuevos?', r=len(repetidos), n=total), parent=self)
+        if solo_nuevos:
+            sonidos_duplicados.ocultar(repetidos)
+        else:
+            sonidos_duplicados.olvidar(carpeta)
         self.carpetas_usuario.append(carpeta)
         guardar_carpetas_usuario(self.carpetas_usuario)
         self._recargar_arbol()
         self._pintar_marcadores()
-        self.status.configure(text=tr('Carpeta agregada (queda recordada): {carpeta}', carpeta=carpeta), text_color='#8FC7FF')
+        if solo_nuevos:
+            self.status.configure(text=tr('Carpeta agregada con {n} sonidos nuevos: {carpeta}', n=total - len(repetidos), carpeta=carpeta), text_color='#8FC7FF')
+        else:
+            self.status.configure(text=tr('Carpeta agregada (queda recordada): {carpeta}', carpeta=carpeta), text_color='#8FC7FF')
     # -- sonido ----------------------------------------------------------------
     def _procesar_actual(self):
         if self.audio_original is None:

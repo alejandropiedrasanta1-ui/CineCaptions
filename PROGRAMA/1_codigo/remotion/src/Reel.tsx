@@ -12,6 +12,7 @@ import React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FAMILIA, clamp, useResorte } from './comun';
 import { EmojiAnimado } from './Emoji';
+import { tamTitular } from './Hueco';
 
 export type PalabraR = { t: number; texto: string; estilo?: 'clave' | 'tachado' | 'gris' | 'caja' | 'pildora' | 'azul' };
 // v5.5.9: el color de cada tarjeta es una variable CSS (--cc-azul, --cc-lila, --cc-lilaf) que pone MotionsCompleto por tarjeta (azul, naranja, morado,
@@ -70,8 +71,7 @@ export const RTitular: React.FC<{ palabras: PalabraR[]; arriba?: string; top: nu
   const U = useU();
   const { width } = useVideoConfig();
   const R = useResorte();
-  const largo = palabras.reduce((n, p) => n + p.texto.length + 1, 0);
-  const tam = Math.max(92, Math.min(132, (width / U) * 2.6 / Math.max(10, largo))) * U;
+  const tam = tamTitular(palabras, width, U);
   const qa = R(0.0, { damping: 13, stiffness: 160 });
   return (
     <div style={{ position: 'absolute', top, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

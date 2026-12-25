@@ -15,6 +15,7 @@ quita lo viejo (90 días) o lo que pase de 200 MB.
 """
 import hashlib
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -33,26 +34,17 @@ def _motor():
         return 'qwen3'
 
 
-_GENERACION = {}
+# v6.13: se sube A MANO, solo si cambia lo que se OYE: el modelo, el corte en tramos, el vocabulario, el alineado o casar_con_texto (o un transformers/torch
+# que dé otro texto). Antes era el hash del archivo entero: un comentario o la forma de descargar obligaban a transcribir otra vez todos los videos (pasó en
+# la 6.03, la 6.04 y habría pasado en la 6.13). Los valores son los que calculaba la 6.12 (en la Mac los archivos van con otro fin de línea): su caché vale
+GENERACION_VOZ = '4a25bdf64d' if sys.platform == 'darwin' else '936f7e0b4a'
 
 
 def _generacion(motor):
-    """v5.5.17: la GENERACIÓN del motor Qwen (sus requisitos y su script, que viajan con el programa): al mejorar el motor cambia y cada video se
-    vuelve a transcribir UNA vez con el nuevo. Antes la huella solo decía «qwen3»: tras el motor 2.0 (Transformers nativo, mucho mejor: «Xela»,
-    «FIFA», «Glass Collective») GO seguía sirviendo lo del motor viejo («Shela», «cifas», «Glasgow»)."""
-    if motor != 'qwen3':
-        return ''
-    if motor not in _GENERACION:
-        try:
-            import motor_voz
-            base = motor_voz._base_recursos() / 'motor_qwen'
-            h = hashlib.sha1()
-            for n in ('requisitos_motor_qwen.txt', 'motor_qwen.py'):
-                h.update((base / n).read_bytes())
-            _GENERACION[motor] = h.hexdigest()[:10]
-        except Exception:
-            _GENERACION[motor] = ''
-    return _GENERACION[motor]
+    """v5.5.17: la GENERACIÓN del motor Qwen: al mejorar cambia y cada video se vuelve a transcribir UNA vez con el nuevo. Antes la huella solo decía
+    «qwen3»: tras el motor 2.0 (Transformers nativo, mucho mejor: «Xela», «FIFA», «Glass Collective») GO seguía sirviendo lo del motor viejo («Shela»,
+    «cifas», «Glasgow»)."""
+    return GENERACION_VOZ if motor == 'qwen3' else ''
 
 
 def huella(ruta, idioma, modelo=''):

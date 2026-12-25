@@ -123,8 +123,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         desktop.ini
         requirements.txt
         worker.py
-    motor_qwen\   (5 archivos)  — motor de voz e IA (corren en su propio Python 3.12) y sus versiones fijas
+    motor_qwen\   (6 archivos)  — motor de voz e IA (corren en su propio Python 3.12) y sus versiones fijas
         .cf\   (1 archivos)
+        descargas_ia.py
+            baja los modelos de IA RETOMANDO lo que ya hay (corre en el Python del motor).
         desktop.ini
         motor_qwen.py
             motor de voz Qwen3-ASR + alineador (corre en el Python 3.12 del motor).

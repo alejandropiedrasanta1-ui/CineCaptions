@@ -55,6 +55,11 @@ IDIOMAS = {'es': 'español', 'en': 'inglés', 'pt': 'portugués', 'fr': 'francé
            'nl': 'neerlandés', 'tr': 'turco', 'pl': 'polaco', 'ca': 'catalán', 'ar': 'árabe', 'hi': 'hindi', 'id': 'indonesio',
            'sv': 'sueco', 'da': 'danés', 'fi': 'finés', 'cs': 'checo', 'ro': 'rumano', 'hu': 'húngaro', 'el': 'griego', 'vi': 'vietnamita',
            'th': 'tailandés', 'fa': 'persa', 'ms': 'malayo', 'uk': 'ucraniano', 'no': 'noruego'}
+# v6.13: los mismos, en inglés, para las instrucciones en inglés (SISTEMA_EN) de los vídeos que no son en español
+IDIOMAS_EN = {'en': 'English', 'pt': 'Portuguese', 'fr': 'French', 'de': 'German', 'it': 'Italian', 'ja': 'Japanese', 'ko': 'Korean',
+              'ru': 'Russian', 'zh': 'Chinese', 'nl': 'Dutch', 'tr': 'Turkish', 'pl': 'Polish', 'ca': 'Catalan', 'ar': 'Arabic', 'hi': 'Hindi',
+              'id': 'Indonesian', 'sv': 'Swedish', 'da': 'Danish', 'fi': 'Finnish', 'cs': 'Czech', 'ro': 'Romanian', 'hu': 'Hungarian',
+              'el': 'Greek', 'vi': 'Vietnamese', 'th': 'Thai', 'fa': 'Persian', 'ms': 'Malay', 'uk': 'Ukrainian', 'no': 'Norwegian'}
 
 # v5.2: la paleta de emojis de los videos virales. La IA elige SOLO de aqui
 # (todos tienen imagen en el catalogo del programa: lo que llega a Resolve).
@@ -95,6 +100,128 @@ SISTEMA = (
     '{"f": 3, "principal": [18, "paso"], "secundaria": null, "emoji": null}]}\n'
     'Copia el número Y la palabra exactamente como aparecen. Escribe el JSON compacto, en UNA sola línea, sin saltos de línea ni sangría.'
 ).replace('__PALETA__', PALETA)                     # (v5.5.17: «compacto»: el 1.7B lo sangraba = 2–3 veces más tokens y más espera)
+
+
+# v6.13 (pedido: «mejora todas las IAs»; banco de 7 textos con Qwen3-1.7B): con las instrucciones y el ejemplo en español, un vídeo en inglés o en
+# portugués salía «corregido» al español («study» -> «estudiar», «algorythm» -> «algoritmo», «invista» -> «investe»). Para los idiomas que no
+# son español, las MISMAS reglas en inglés y con un ejemplo en inglés.
+SISTEMA_EN = (
+    'You are the best editor of viral subtitles (TikTok, Reels, Shorts, Hormozi style). You get the automatic transcript of a video split '
+    'into sentences (F1, F2…); every word has its number in brackets in front. Return ONLY a JSON:\n'
+    '1) "correcciones": clear speech-recognition mistakes: a misheard word that does not fit, SPELLING MISTAKES (wrong, extra or missing '
+    'letters: «sistem» -> «system», «recieve» -> «receive», «thats» -> «that\'s»; check EVERY word), missing accents or diacritics, '
+    'misspelled names or brands. ONE word for ONE word: never join, split, add or remove words. Do not change the speaker\'s style: only '
+    'mistakes. Keep the SAME language as the text: NEVER translate a word into another language and never answer in Spanish. If a word is '
+    'fine, do not list it.\n'
+    '2) "frases": for EACH sentence, without skipping any:\n'
+    '   "principal": the word that makes someone stop scrolling: the figure, the result, the emotion, the noun that gives the twist or the '
+    'strong action verb («doubled», «exploded», «free», «never», «secret», «mistake»). Never a generic verb («be», «have», «do», «go», '
+    '«say», «know»), nor articles, prepositions, conjunctions, pronouns or filler words.\n'
+    '   "secundaria": another strong word of the same sentence, or null.\n'
+    '   "emoji": one emoji from this palette that represents the MEANING of the sentence (if figurative, the figurative sense), or null. '
+    'Only in the sentences with a clear visual or emotional idea (about half), never the same one in consecutive sentences. '
+    'Palette: __PALETA__\n'
+    'Example. Input:\n'
+    'F1: [0]This [1]is [2]how [3]we [4]made [5]10,000 [6]dollars [7]in [8]a [9]month.\n'
+    'F2: [10]And [11]nobody [12]tells [13]you [14]about [15]this [16]mistake.\n'
+    'F3: [17]I [18]will [19]explane [20]it [21]step [22]by [23]step.\n'
+    'Output:\n'
+    '{"correcciones": [[19, "explane", "explain"]], "frases": [{"f": 1, "principal": [5, "10,000"], "secundaria": [4, "made"], '
+    '"emoji": "💰"}, {"f": 2, "principal": [16, "mistake"], "secundaria": [11, "nobody"], "emoji": "❌"}, '
+    '{"f": 3, "principal": [21, "step"], "secundaria": null, "emoji": null}]}\n'
+    'Copy the number AND the word exactly as they appear. Write the JSON compact, on ONE line, with no line breaks or indentation.'
+).replace('__PALETA__', PALETA)
+
+# v6.13: la IA LIGERA (Qwen3-1.7B) se perdía contando palabras numeradas: daba el número de una y el texto de otra, elegía artículos y listaba como
+# «corregidas» palabras que ya estaban bien. Ella recibe el texto NATURAL, sin números, y contesta con la palabra; aquí se busca en su frase.
+SISTEMA_LIGERO = (
+    'Eres editor de subtítulos virales. Recibes frases numeradas (F1, F2…) de la transcripción automática de un vídeo. Devuelve SOLO un JSON en una '
+    'línea con dos listas.\n'
+    '"frases": un objeto por CADA frase, en orden:\n'
+    '  "principal": la palabra de ESA frase con más fuerza: una cifra, un resultado, una emoción o el sustantivo clave. Nunca artículos, '
+    'preposiciones, pronombres ni verbos comunes (ser, ir, hacer, tener, decir).\n'
+    '  "secundaria": otra palabra fuerte de la misma frase, o null.\n'
+    '  "emoji": uno de esta paleta que represente la idea de la frase, o null si no hay una idea visual clara. Paleta: __PALETA__\n'
+    '"correcciones": pares ["mal escrita", "bien escrita"] SOLO de palabras con faltas o mal oídas («boy» -> «voy», «jente» -> «gente», «despues» -> '
+    '«después»). Las palabras bien escritas NO se ponen. Mismo idioma del texto. Si no hay faltas: [].\n'
+    'Ejemplo 1. Entrada:\nF1: Así ganamos 10.000 euros en un mes.\nF2: Y nadie te cuenta este error.\nF3: Te lo boy a explicar paso a paso.\n'
+    'Salida:\n{"frases": [{"f": 1, "principal": "10.000", "secundaria": "ganamos", "emoji": "💰"}, {"f": 2, "principal": "error", "secundaria": '
+    '"nadie", "emoji": "❌"}, {"f": 3, "principal": "paso", "secundaria": null, "emoji": null}], "correcciones": [["boy", "voy"]]}\n'
+    'Ejemplo 2. Entrada:\nF1: La constancia lo es todo en el gimnasio.\nF2: Entrena aunque no tengas ganas.\n'
+    'Salida:\n{"frases": [{"f": 1, "principal": "constancia", "secundaria": "gimnasio", "emoji": "💪"}, {"f": 2, "principal": "Entrena", '
+    '"secundaria": "ganas", "emoji": null}], "correcciones": []}'
+).replace('__PALETA__', PALETA)
+SISTEMA_LIGERO_EN = (
+    'You are an editor of viral subtitles. You get numbered sentences (F1, F2…) from the automatic transcript of a video. Return ONLY a JSON on one '
+    'line with two lists.\n'
+    '"frases": one object for EACH sentence, in order:\n'
+    '  "principal": the strongest word of THAT sentence: a figure, a result, an emotion or the key noun. Never articles, prepositions, pronouns or '
+    'common verbs (be, have, do, go, say).\n'
+    '  "secundaria": another strong word of the same sentence, or null.\n'
+    '  "emoji": one from this palette that represents the idea of the sentence, or null if there is no clear visual idea. Palette: __PALETA__\n'
+    '"correcciones": pairs ["misspelled", "fixed"] ONLY for misspelled or misheard words («sistem» -> «system», «thats» -> «that\'s»). Correct words '
+    'are NOT listed. Keep the language of the text, never translate. If there are no mistakes: [].\n'
+    'Example 1. Input:\nF1: This is how we made 10,000 dollars in a month.\nF2: And nobody tells you about this mistake.\nF3: I will explane it step '
+    'by step.\n'
+    'Output:\n{"frases": [{"f": 1, "principal": "10,000", "secundaria": "dollars", "emoji": "💰"}, {"f": 2, "principal": "mistake", "secundaria": '
+    '"nobody", "emoji": "❌"}, {"f": 3, "principal": "step", "secundaria": null, "emoji": null}], "correcciones": [["explane", "explain"]]}\n'
+    'Example 2. Input:\nF1: Consistency is everything at the gym.\nF2: Train even when you are tired.\n'
+    'Output:\n{"frases": [{"f": 1, "principal": "Consistency", "secundaria": "gym", "emoji": "💪"}, {"f": 2, "principal": "Train", "secundaria": '
+    '"tired", "emoji": null}], "correcciones": []}'
+).replace('__PALETA__', PALETA)
+
+# v6.13: palabras SIN CARGA (sin tildes): la IA ligera las daba como palabra clave («las», «el», «que», «tu»; 46 de 122 en el banco). No pueden
+# ser principal ni secundaria; si la principal es una de estas y la secundaria no, la secundaria pasa a principal.
+VACIAS = {
+    'es': 'a al algo ante aqui asi aun aunque cada casi como con cual cuando de del desde donde el ella ellas ellos en entre era eran eres es esa '
+          'esas ese eso esos esta estaba estan estas este esto estos fue fueron ha han hasta hay he la las le les lo los mas me mi mis muy ni no '
+          'nos o os para pero por porque pues que quien se sea ser si sin sobre son su sus tambien te ti tu tus un una unas uno unos y ya yo usted '
+          'ustedes voy va vamos van tengo tiene tienen hacer hace hago estar estoy',
+    'en': 'a an and are as at be been but by can do does for from had has have he her his how i if in into is it its just me my no not of on or '
+          'our she so than that the their them then there these they this to up us was we were what when which who will with would you your im '
+          'thats dont am did get got',
+    'pt': 'a o as os um uma uns umas de do da dos das em no na nos nas por para com sem que e ou mas se me te lhe eu tu ele ela voce voces meu '
+          'minha seu sua isso isto esse essa este esta aquele ao aos pelo pela como mais muito ja nao sim foi era ser sao estao tem ter vou vai',
+    'fr': 'le la les un une des de du au aux et ou mais donc or ni car que qui quoi dont ce cet cette ces je tu il elle on nous vous ils elles me '
+          'te se moi toi lui leur mon ma mes ton ta tes son sa ses notre votre en dans sur sous avec sans pour par pas ne plus tres est sont etait '
+          'ete etre avoir ai as ont suis es y si comme',
+    'de': 'der die das den dem des ein eine einen einem einer eines und oder aber denn weil dass ob ich du er sie es wir ihr mich dich sich mir '
+          'dir ihm ihn uns euch mein dein sein ihre unser in im an am auf aus bei mit nach von vom zu zum zur fur uber unter vor nicht kein auch '
+          'nur noch schon so wie was wer ist sind war waren hat haben habe wird werden bin bist',
+    'it': 'il lo la i gli le un uno una di a da in con su per tra fra e o ma se che chi cui non piu come anche io tu lui lei noi voi loro mi ti si '
+          'ci vi mio tuo suo nostro del della dei delle al alla ai alle nel nella dal dalla sul sulla sono era ha hanno ho sei siamo questo questa '
+          'quello quella',
+}
+VACIAS = {k: frozenset(v.split()) for k, v in VACIAS.items()}
+_PALETA_LIMPIA = frozenset(g.replace('\ufe0f', '') for g in PALETA.split())
+
+
+def vacia(palabra, codigo):
+    """v6.13: ¿una palabra sin carga (artículo, preposición, pronombre, verbo comodín)? Las cifras nunca lo son."""
+    t = ''.join(c for c in unicodedata.normalize('NFD', str(palabra).lower()) if unicodedata.category(c)[0] in 'LN')
+    if not t:
+        return True
+    if any(c.isdigit() for c in t):
+        return False
+    if t.isascii() and len(t) < 3:
+        return True
+    return t in VACIAS.get(str(codigo or '')[:2], ())
+
+
+def tope_respuesta(n_palabras, n_frases):
+    """v6.13: lo que como mucho ocupa una respuesta BIEN hecha (≈ 46 tokens por frase y 12 por corrección). Con 900 fijos, la IA ligera seguía
+    escribiendo frases inventadas hasta agotar el espacio: 15–20 s por tanda donde bastaban 6."""
+    return int(min(900, 140 + 46 * n_frases + 4 * n_palabras))
+
+
+def correccion_util(original, final):
+    """v6.13: ¿la corrección, ya con su puntuación, CAMBIA algo y no estropea? Fuera: la que deja la palabra igual («suerte,» -> «suerte,»: 15 de
+    las 34 del banco), la que toca una cifra («7,5%» -> «7.5%») y la que solo quita una mayúscula («Vendimos» -> «vendimos» al empezar frase)."""
+    if final == original or any(c.isdigit() for c in original):
+        return False
+    if final.lower() == original.lower() and sum(c.isupper() for c in final) < sum(c.isupper() for c in original):
+        return False
+    return True
 
 
 def frases_de(palabras, desde, hasta, largo_max=16):
@@ -231,6 +358,21 @@ def ya_descargado(repo):
     return ruta_local(repo) is not None
 
 
+def _a_medias_gb(clave):
+    """v6.13: GB de esa IA que ya están en el disco en un trozo a medias (se retoman: no hay que volver a tener sitio para ellos)."""
+    try:
+        from huggingface_hub import constants
+        blobs = os.path.join(constants.HF_HUB_CACHE, 'models--' + REPOS[clave].replace('/', '--'), 'blobs')
+        mayor = {}
+        for n in os.listdir(blobs):
+            if n.endswith('.incomplete'):
+                sha = n.split('.')[0]
+                mayor[sha] = max(mayor.get(sha, 0), os.path.getsize(os.path.join(blobs, n)))
+        return sum(mayor.values()) / 1024 ** 3
+    except Exception:
+        return 0.0
+
+
 def cabe_en_disco(clave):
     """v5.64: (cabe, GB libres) en el disco de la caché de Hugging Face para bajar esa IA (+ 2 GB de margen)."""
     try:
@@ -242,7 +384,7 @@ def cabe_en_disco(clave):
         libre = shutil.disk_usage(carpeta or '.').free / 1024 ** 3
     except Exception:
         return True, None
-    return libre >= TAMANO_GB.get(clave, 10.0) + 2.0, round(libre, 1)
+    return libre + _a_medias_gb(clave) >= TAMANO_GB.get(clave, 10.0) + 2.0, round(libre, 1)
 
 
 def _mps(torch):
@@ -373,6 +515,35 @@ def ubicar(palabras, desde, hasta, g, texto, corregidas=None):
                                    or (j in corregidas and _sin_tildes(corregidas[j]) == objetivo)):
             return j
     return None
+
+
+def ubicar_en(palabras, a, b, g, texto, corregidas=None):
+    """v6.13: como ubicar(), pero SOLO dentro de una frase [a, b): la aparición de esa palabra más cercana al número que dio el modelo."""
+    objetivo = _sin_tildes(texto)
+    if not objetivo:
+        return None
+    corregidas = corregidas or {}
+    hay = [j for j in range(a, b) if _sin_tildes(palabras[j]) == objetivo or (j in corregidas and _sin_tildes(corregidas[j]) == objetivo)]
+    return min(hay, key=lambda j: abs(j - g)) if hay else None
+
+
+def _elegida(par):
+    """La palabra que nombró el modelo: [12, "error"] -> (12, 'error') o "error" -> (None, 'error'). (None, '') si no hay."""
+    if isinstance(par, str):
+        return None, par
+    try:
+        return int(par[0]), str(par[1])
+    except Exception:
+        return None, ''
+
+
+def donde_corregir(palabras, desde, hasta, vieja, nueva):
+    """v6.13: las posiciones de una corrección SIN número. Con la palabra una sola vez en el trozo, esa. Repetida, todas solo si es una falta de
+    verdad («jente»): si lo único que cambia es la tilde («mas» -> «más», «esta» -> «está») unas pueden estar bien y otras no, y no se toca ninguna."""
+    def pelada(w):
+        return w.strip('.,;:!?…¿¡"«»“”()[]').lower()
+    hay = [j for j in range(desde, hasta) if pelada(palabras[j]) == pelada(vieja)]
+    return hay if len(hay) == 1 or _sin_tildes(vieja) != _sin_tildes(nueva) else []
 
 
 def leer_json(texto):
@@ -577,6 +748,34 @@ def hay_pedido():
         return False
 
 
+def adelantar_pesos(clave):
+    """v6.13: lo que ya hacía la voz (motor_qwen.adelantar_pesos, v6.12: 23,2 -> 16,1 s en frío): mientras se importan torch y transformers, un hilo
+    lee los pesos para que al cargarlos ya estén en la memoria de archivos del sistema. Solo si caben en la RAM LIBRE con holgura: si no, Windows
+    tiraría lo leído (y lo de los demás programas) para nada. Devuelve el hilo, o None."""
+    import threading
+    try:
+        carpeta = ruta_local(REPOS[clave])
+        archivos = [os.path.join(carpeta, n) for n in sorted(os.listdir(carpeta)) if n.endswith('.safetensors')]
+        import psutil
+        if sum(os.path.getsize(a) for a in archivos) * 1.4 > psutil.virtual_memory().available:
+            return None
+    except Exception:
+        return None
+
+    def leer():
+        trozo = bytearray(8 << 20)
+        try:
+            for a in archivos:
+                with open(a, 'rb', buffering=0) as f:
+                    while f.readinto(trozo):
+                        pass
+        except OSError:
+            pass
+    h = threading.Thread(target=leer, daemon=True, name='adelantar-pesos')
+    h.start()
+    return h
+
+
 def servidor(pedido, inactivo):
     """v5.2: el modelo queda cargado y atiende pedidos por stdin (una linea
     JSON {"entrada", "salida"} por pedido) hasta 'inactivo' segundos sin
@@ -593,6 +792,7 @@ def servidor(pedido, inactivo):
         while not cargando.wait(15):
             decir('ESTADO', f'Cargando la IA de texto… {int(time.time() - t0)} s')
     threading.Thread(target=latido, daemon=True).start()
+    adelantar_pesos(pedido)                               # v6.13 (con «auto» no hay clave: como siempre)
     try:
         tok, modelo, repo, dispositivo = cargar(pedido)
         if not hay_pedido():                              # v6.12: con un pedido ya esperando, la primera pasada es la suya
@@ -658,18 +858,45 @@ def analizar_con(tok, modelo, repo, dispositivo, entrada, salida):
     decir('PROGRESO', '0.0')
     # v5.71: en CPU un lote de 12 tarda más que el corte por «no avanza» de ia_texto (SIN_AVANCE_S): lotes de 2 dan PROGRESO cada ~1 min
     n_lote = 2 if str(dispositivo).startswith('cpu') else LOTE
+    en_espanol = codigo in ('es', '')
+    ligera = repo == REPOS['1.7B'] and modo != 'ortografia'
+    sistema = (SISTEMA_ORTO if modo == 'ortografia' else (SISTEMA_LIGERO if en_espanol else SISTEMA_LIGERO_EN) if ligera else
+               SISTEMA if en_espanol else SISTEMA_EN)
+    ultimo_emoji = None
     for k in range(0, len(trozos), n_lote):
         lote = trozos[k:k + n_lote]
-        mensajes = []
+        mensajes, cortes, tope = [], [], 0
         for desde, hasta in lote:
             lineas = []
-            for f, (a, b) in enumerate(frases_de(palabras, desde, hasta), 1):
-                lineas.append(f'F{f}: ' + ' '.join(f'[{i - desde}]{palabras[i]}' for i in range(a, b)))
-            usuario = f'Idioma: {idioma}.\n' + '\n'.join(lineas)
-            mensajes.append(_mensaje(tok, SISTEMA_ORTO if modo == 'ortografia' else SISTEMA, usuario))
-        for (desde, hasta), respuesta in zip(lote, responder(tok, modelo, mensajes, 400 if modo == 'ortografia' else 900)):
+            fr = frases_de(palabras, desde, hasta)
+            cortes.append(fr)
+            for f, (a, b) in enumerate(fr, 1):
+                lineas.append(f'F{f}: ' + ' '.join(palabras[i] if ligera else f'[{i - desde}]{palabras[i]}' for i in range(a, b)))
+            if modo == 'ortografia':
+                usuario = f'Idioma: {idioma}.\n' + '\n'.join(lineas)
+            elif en_espanol:
+                # v6.13: cuántas frases hay, dicho al final: la IA ligera devolvía hasta 9 «frases» de un trozo con 3 (las inventaba)
+                usuario = (f'Idioma: {idioma}.\n' + '\n'.join(lineas) +
+                           f'\nSon {len(fr)} frases (F1 a F{len(fr)}): devuelve {len(fr)} objetos en "frases", ni uno más.')
+            else:
+                usuario = (f'Language: {IDIOMAS_EN.get(codigo, "the language of the text")}.\n' + '\n'.join(lineas) +
+                           f'\nThere are {len(fr)} sentences (F1 to F{len(fr)}): return {len(fr)} objects in "frases", not one more.')
+            tope = max(tope, tope_respuesta(hasta - desde, len(fr)))
+            mensajes.append(_mensaje(tok, sistema, usuario))
+        for (desde, hasta), fr, respuesta in zip(lote, cortes, responder(tok, modelo, mensajes, 400 if modo == 'ortografia' else tope)):
             r = leer_tolerante(respuesta)
             for par in r.get('correcciones') or []:
+                if ligera:
+                    try:
+                        vieja, nueva = str(par[0]), str(par[1])
+                    except Exception:
+                        continue
+                    for g in donde_corregir(palabras, desde, hasta, vieja, nueva):
+                        if ' ' not in nueva.strip() and not traduce(palabras[g], nueva, codigo) and correccion_aceptable(palabras[g], nueva):
+                            final = con_puntuacion(palabras[g], nueva)
+                            if correccion_util(palabras[g], final):
+                                correcciones[g] = final
+                    continue
                 try:
                     if len(par) >= 3:
                         i, vieja, nueva = (int(par[0]) if par[0] is not None else None), str(par[1]), str(par[2])
@@ -685,25 +912,53 @@ def analizar_con(tok, modelo, repo, dispositivo, entrada, salida):
                     g = ubicar(palabras, desde, hasta, desde + i, vieja)
                 if g is not None and ' ' not in nueva.strip() and not traduce(palabras[g], nueva, codigo) \
                         and correccion_aceptable(palabras[g], nueva, 0.74 if modo == 'ortografia' else 0.55):
-                    correcciones[g] = con_puntuacion(palabras[g], nueva)
+                    final = con_puntuacion(palabras[g], nueva)
+                    if correccion_util(palabras[g], final):
+                        correcciones[g] = final
+            # v6.13: cada frase REAL del trozo recibe como mucho una principal y una secundaria, las dos DENTRO de ella y con carga. La frase la
+            # dice la palabra (los modelos numeran mal: «f»: 0, «f»: 7 en un trozo de 3); lo que cae en una frase ya resuelta es inventado.
+            resueltas = set()
             for frase in r.get('frases') or []:
                 if not isinstance(frase, dict):
                     continue
-                principal = None
-                for clave, peso in (('principal', 1.0), ('secundaria', 0.6)):
-                    par = frase.get(clave)
-                    try:
-                        i, texto = int(par[0]), str(par[1])
-                    except Exception:
+                try:
+                    f = int(frase.get('f')) - 1
+                except Exception:
+                    f = -1
+                n_frase, ubicadas = None, []
+                for clave in ('principal', 'secundaria'):
+                    i, texto = _elegida(frase.get(clave))
+                    if not texto:
                         continue
-                    g = ubicar(palabras, desde, hasta, desde + i, texto, correcciones)
-                    if g is not None:
-                        pesos[g] = max(pesos.get(g, 0.0), peso)
-                        if clave == 'principal':
-                            principal = g
+                    if i is None:
+                        i = fr[f][0] - desde if 0 <= f < len(fr) else 0
+                    g = None
+                    if n_frase is not None:                       # la segunda palabra, en la frase de la primera
+                        g = ubicar_en(palabras, fr[n_frase][0], fr[n_frase][1], desde + i, texto, correcciones)
+                    else:
+                        if 0 <= f < len(fr):
+                            g = ubicar_en(palabras, fr[f][0], fr[f][1], desde + i, texto, correcciones)
+                        if g is None:
+                            g = ubicar(palabras, desde, hasta, desde + i, texto, correcciones)
+                        if g is not None:
+                            n_frase = next(n for n, (a, b) in enumerate(fr) if a <= g < b)
+                    if g is not None and g not in ubicadas:
+                        ubicadas.append(g)
+                if n_frase is None or n_frase in resueltas:
+                    continue
+                # (una principal sin carga —«las», «el»— se cae y la secundaria ocupa su sitio)
+                elegidas = [g for g in ubicadas if not vacia(correcciones.get(g, palabras[g]), codigo)]
+                if not elegidas:
+                    continue
+                resueltas.add(n_frase)
+                pesos[elegidas[0]] = 1.0
+                if len(elegidas) > 1:
+                    pesos[elegidas[1]] = max(pesos.get(elegidas[1], 0.0), 0.6)
+                # v6.13: el emoji, solo de la paleta (la ligera ponía 👥 📌 🍝 🚫: 10 de 91) y nunca el mismo que el de la frase anterior
                 glifo = str(frase.get('emoji') or '').strip()
-                if principal is not None and glifo and glifo.lower() != 'null' and len(glifo) <= 8:
-                    emojis[principal] = glifo
+                if glifo.replace('\ufe0f', '') in _PALETA_LIMPIA and glifo != ultimo_emoji:
+                    emojis[elegidas[0]] = glifo
+                ultimo_emoji = glifo                          # (el de ESTA frase, se haya puesto o no: una frase sin emoji deja libre el anterior)
             hechos += 1
         decir('PROGRESO', f'{hechos / max(1, len(trozos)):.3f}')
     resultado = {'modelo': repo, 'dispositivo': dispositivo, 'segundos': round(time.time() - t0, 1),
@@ -948,7 +1203,10 @@ def main():
         if a.servidor:
             servidor(a.modelo, a.inactivo)
         elif a.descargar:
-            from huggingface_hub import snapshot_download
+            aqui = os.path.dirname(os.path.abspath(__file__))      # (el Python embebido no pone la carpeta del script en sys.path)
+            if aqui not in sys.path:
+                sys.path.insert(0, aqui)
+            from descargas_ia import descargar_repo                # v6.13: retoma lo que quedó a medias
             clave, _, _ = elegir(a.modelo)
             # v5.46: con GPU grande, Gemma 4 E4B + el ligero 1.7B (v6.02: sin Qwen3.5-4B); si uno falla, sigue con los demás
             claves = list(DESCARGAS_GRANDES) if clave == 'gemma4' and a.modelo == 'auto' else [clave]
@@ -971,7 +1229,7 @@ def main():
                         decir('ESTADO', f'No descargo {REPOS[c]}: necesita unos {TAMANO_GB.get(c, 10) + 2.0:.0f} GB libres y en el disco quedan {libre} GB')
                         continue
                     decir('ESTADO', f'Descargando {REPOS[c]}')
-                    snapshot_download(repo_id=REPOS[c])
+                    descargar_repo(REPOS[c], lambda texto: decir('ESTADO', texto))
                     listas.append(c)
                 except Exception as e:
                     # (v5.82: con el porqué, para que «Reparar» diga si fue la red o el disco)

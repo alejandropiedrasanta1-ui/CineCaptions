@@ -164,10 +164,10 @@ Las versiones nuevas llegan firmadas y se instalan con un clic.
 | 🍎 Mac con chip Apple (M1, M2, M3, M4) | `CineCaptions_Mac_AppleSilicon_<versión>.dmg` |
 | 🍎 Mac con Intel | `CineCaptions_Mac_Intel_<versión>.dmg` |
 
-1. **Compra tu licencia** en [cinecaptions.shop](https://cinecaptions.shop/#precio). La clave llega a tu correo.
-2. **Descarga** el instalador de tu sistema desde [Releases](../../releases/latest).
-3. **Instala:** en Windows, doble clic al `.exe` (sin permisos de administrador). En Mac, abre el `.dmg` y sigue sus dos pasos.
-4. **Activa** pegando tu clave al abrir CineCaptions, ¡y pulsa GO!
+1. **Descarga** el instalador de tu sistema desde [Releases](../../releases/latest).
+2. **Instala:** en Windows, doble clic al `.exe` (sin permisos de administrador), elige la carpeta o el disco donde irá todo y pulsa INSTALAR. En Mac, abre el `.dmg` y sigue sus dos pasos.
+3. **Pruébalo gratis 3 días**, con el programa completo, ¡y pulsa GO!
+4. **Compra tu licencia** en [cinecaptions.shop](https://cinecaptions.shop/#precio) cuando quieras seguir: la clave llega a tu correo y la pegas al abrir CineCaptions.
 
 > [!TIP]
 > Con una tarjeta **NVIDIA** en Windows, la voz se transcribe en la GPU y todo va mucho más rápido. Sin ella también funciona.

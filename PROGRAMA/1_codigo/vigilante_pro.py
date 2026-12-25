@@ -124,7 +124,7 @@ def revisar_ia(piezas, palabras, idioma='es', estado=None):
         return []
     try:
         import ia_texto
-        malos = ia_texto.revisar(items[:40], idioma, estado=estado) if ia_texto.cabe_ahora() else []   # v6.08: en el procesador, minutos
+        malos = ia_texto.revisar(items, idioma, estado=estado) if ia_texto.cabe_ahora() else []   # v6.08: en el procesador, minutos (v6.13: todos; el motor ya va por tandas)
     except Exception:
         malos = []
     avisos = []

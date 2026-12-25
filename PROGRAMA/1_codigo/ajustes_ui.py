@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QBoxLayout, QFrame
                                QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 import qt_kit as ui
+from motion_ui import MotionVivo
 from qt_kit import (BooleanVar, Boton, Combo, Desplazable, Segmentado, Enlace, Etiqueta, Interruptor, Punto,
                     Separador, StringVar, Tooltip, caja_h, caja_v, correr_en_hilo, ejecutar_en_ui,
                     fuente, messagebox)
@@ -533,7 +534,8 @@ class _TituloQueCabe(Etiqueta):
 def _cabecera(sobre, titulo, al_cerrar, tam=30):
     w, c = caja_h(espacio=12)
     col, cc = caja_v(espacio=4)
-    cc.addWidget(_etiqueta_seccion(sobre))
+    if sobre:                                             # (v6.13, «menos texto»: el título solo)
+        cc.addWidget(_etiqueta_seccion(sobre))
     cc.addWidget(_TituloQueCabe(titulo, tam, peso='extra', color='#FFFFFF'))
     c.addWidget(col, 1)
     x = BotonIcono('cerrar', tr('Cerrar (Esc)'), lado=36, borde=False, radio=10)
@@ -595,6 +597,19 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.13', [
+        'Prueba gratis: quien aún no tiene licencia puede usar CineCaptions completo durante 3 días.',
+        'El instalador de Windows pregunta dónde ponerlo todo: una sola carpeta o disco para el programa, los motores, los modelos de IA, tus datos y los temporales. Si ya lo tienes, vuelve a pasar el instalador, elige otra carpeta y todo se muda ahí.',
+        'La IA que elige las palabras clave acierta mucho más en equipos con poca tarjeta gráfica: una palabra con fuerza en cada frase, sin cambiar palabras bien escritas ni traducirlas, y en mucho menos tiempo.',
+        'Repetir GO es más rápido: la ortografía y los cortes del video ya no se calculan otra vez.',
+        'La descarga de los modelos de IA sigue donde se cortó, y cerrar el programa mientras se actualiza ya no deja nada a medias.',
+        'Un video sin voz, o en un idioma como turco o árabe, ya no apaga la IA de voz para los siguientes.',
+        'Estilo 2: las cifras salen enteras («430 mil dólares» es $430,000). Estilo 7: sus subtítulos ya tienen sonidos.',
+        'Tus estilos se pueden duplicar, exportar e importar, y «Crea tu estilo» puede elegir el estilo de cada frase por su emoción.',
+        'En el Corrector: ajusta el tiempo de cada palabra sobre la onda de voz y pon a mano el efecto que quieras en el momento que quieras.',
+        'En el Corrector, clic derecho en una palabra › «Mis palabras…»: elige qué sonido lleva cada una. Y en Ajustes, un asistente te guía para conectar con DaVinci Resolve.',
+        'Menos texto y más movimiento: mientras GO trabaja se ve cada paso animado, y el instalador es nuevo.',
+    ]),
     ('6.12', [
         'La voz carga antes: el primer texto aparece unos segundos más rápido y, en «Video sin editores», el siguiente GO ya no espera a que vuelva a cargar.',
         'Las cifras salen como las dices: «7,5 %», «250 metros» o «3,5 millones» en tarjetas y gráficas, sin datos inventados, y el anillo de porcentaje se llena en su proporción.',
@@ -1887,7 +1902,7 @@ class PanelRapido(_Panel):
         externo = QVBoxLayout(self)
         externo.setContentsMargins(0, 20, 0, 0)
         externo.setSpacing(12)
-        self._cab = _cabecera(tr('Ajustes de la aplicación'), tr('Acerca de CineCaptions'), self.cerrar, tam=26)
+        self._cab = _cabecera('', tr('CineCaptions'), self.cerrar, tam=26)
         self._cab_cont = QWidget()
         lc = QVBoxLayout(self._cab_cont)
         lc.setContentsMargins(28, 0, 28, 0)
@@ -1950,8 +1965,6 @@ class PanelRapido(_Panel):
         c3.addStretch(1)
         c3.addWidget(Etiqueta(tr('Versión instalada'), 12, color=ui.TEXT_MUTED))
         cn.addWidget(f3)
-        cn.addWidget(TextoAjustable(tr('Consulta los cambios de esta versión de CineCaptions incluso sin conexión.'), 13,
-                                    ancho=self.ANCHO - 56 - 36))
         cn.addSpacing(4)
         cn.addWidget(Enlace(tr('Leer notas de la versión'), lambda: mostrar_notas(self.app), 13, color=ui.ACCENT_CLARO,
                             color_hover='#FFFFFF', subrayada=False, peso='negrita'))
@@ -1959,6 +1972,8 @@ class PanelRapido(_Panel):
         self.control_act = ControlActualizacion(self.app)
         self.estado_act = self.control_act.estado
         c.addWidget(self.control_act)
+        if self._resolve_sin_conectar():                 # v6.13 (plan K6): el asistente, solo cuando hace falta
+            c.addWidget(Boton(tr('Conectar con DaVinci Resolve'), self._conectar_resolve, tipo='primario', alto=46))
         exp = Boton(tr('Expandir ajustes'), lambda: (self.cerrar(), al_expandir()), tipo='neutro', alto=46)
         exp.setIcon(icono('expandir', '#C9D6EC'))
         exp.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
@@ -1980,6 +1995,20 @@ class PanelRapido(_Panel):
         self.lic_desactivar.setVisible(d['activa'])
         self.lic_actualizar.configure(text=tr('Ver mi licencia') if d['activa'] else tr('Activar licencia'))
         self.lic_actualizar.setVisible(d['configurada'])
+
+    def _resolve_sin_conectar(self):
+        """GO va a Resolve (ni Premiere ni «sin editores») y lo último que se supo es que no está conectado."""
+        try:
+            p = leer_prefs()
+            d = getattr(self.app, '_estado_sistema', None) or {}
+            return not p.get('go_premiere') and not p.get('go_salida_mp4') and d.get('modo') not in ('mcp', 'studio', 'puente')
+        except Exception:
+            return False
+
+    def _conectar_resolve(self):
+        self.cerrar()
+        import asistente_resolve_ui
+        asistente_resolve_ui.abrir(self.app)
 
     def _abrir_licencia(self):
         self.cerrar()
@@ -2187,7 +2216,8 @@ class _Fila(QFrame):
     """Una fila de ajuste: titulo y explicacion a la izquierda, control a la derecha. v5.70: con `icono` (Phosphor) lleva su cuadrito delante."""
 
     def __init__(self, titulo, explicacion='', control=None, ancho_control=None, ultima=False, vertical=False, expandir=False, icono=None,
-                 logo=None, arriba=False):
+                 logo=None, arriba=False, motion=None):
+        """`motion` (v6.13): un MotionVivo entre el título y el control: enseña lo que antes se explicaba."""
         super().__init__()
         self.setObjectName('filaAjuste')
         if not ultima:
@@ -2213,6 +2243,9 @@ class _Fila(QFrame):
             # titulo y explicacion juntos y centrados frente al control
             # (sin esto el sobrante de alto se repartia entre los dos)
             c.addWidget(col, 1, alin)
+        self.motion = motion
+        if motion is not None:
+            c.addWidget(motion.vigila(self), 0, alin)
         if control is not None:
             if ancho_control and not vertical:
                 control.setFixedWidth(ancho_control)
@@ -2316,10 +2349,10 @@ class _TarjetaEstilo(QAbstractButton):
         self._reloj.timeout.connect(self._tic)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedSize(292, 216)
+        self.setFixedSize(292, 184)                     # (v6.13: sin la descripción: la miniatura ya se mueve)
 
     def sizeHint(self):
-        return QSize(292, 216)
+        return QSize(292, 184)
 
     def _tic(self):
         self._t += 1 / 30.0
@@ -2391,9 +2424,6 @@ class _TarjetaEstilo(QAbstractButton):
         p.setFont(fuente(15, peso='negrita'))
         p.drawText(QRectF(r.left() + 14, y, r.width() - 80, 22), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), self._clase.nombre)
         # (v5.63: sin el punto del color que traía: la escena ya no cambia el color de resaltado; va en «Color de resaltado»)
-        p.setPen(QColor('#8D9BB5'))
-        p.setFont(fuente(11))
-        p.drawText(QRectF(r.left() + 14, y + 23, r.width() - 28, 32), int(Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap), self._clase.descr)
         # borde
         if elegido:
             p.setPen(QPen(QColor(ui.ACCENT), 2.2))
@@ -2768,7 +2798,7 @@ class VentanaAjustes(_Panel):
         cab = QWidget()
         cc = QVBoxLayout(cab)
         cc.setContentsMargins(46, 30, 34, 12)
-        cc.addWidget(_cabecera(tr('Ajustes de la aplicación'), tr('Ajustes de CineCaptions'), self.cerrar, tam=32))   # (v5.70: más baja)
+        cc.addWidget(_cabecera('', tr('Ajustes'), self.cerrar, tam=32))   # (v5.70: más baja)
         c.addWidget(cab)
         nombres = [(tr('General'), 'gear-six'), (tr('Interfaz'), 'paint-brush'),
                    (tr('Tutoriales'), 'play-circle'), (tr('Ayuda'), 'lifebuoy')]          # v5.70: con su ícono
@@ -2795,7 +2825,7 @@ class VentanaAjustes(_Panel):
         cp = QHBoxLayout(pie)
         cp.setContentsMargins(46, 18, 34, 22)
         cp.setSpacing(12)
-        self.estado = Etiqueta(tr('Las preferencias están actualizadas.'), 14, color=ui.TEXT_MUTED)
+        self.estado = Etiqueta('', 14, color=ui.TEXT_MUTED)            # (v6.13: solo dice algo si hay cambios sin aplicar)
         cp.addWidget(self.estado)
         self.reiniciar_btn = Enlace(tr('Reiniciar ahora'), self._reiniciar, 14, color=ui.ACCENT_CLARO,
                                     color_hover='#FFFFFF', subrayada=False, peso='negrita')
@@ -2873,7 +2903,7 @@ class VentanaAjustes(_Panel):
         self._borrador[clave] = valor
         pendiente = any(self._borrador.get(k) != self._inicial.get(k) for k in self._borrador)
         self.aplicar_btn.setEnabled(pendiente)
-        self.estado.configure(text=tr('Hay cambios sin aplicar.') if pendiente else tr('Las preferencias están actualizadas.'))
+        self.estado.configure(text=tr('Hay cambios sin aplicar.') if pendiente else '')
 
     def _cabeza_pagina(self, capa, sobre, titulo, texto, icono=None):
         """v5.70 (el usuario: «quita los títulos de cada página, solo deja los del menú, es redundante»): las páginas ya no llevan encabezado;
@@ -2937,12 +2967,15 @@ class VentanaAjustes(_Panel):
         prefs_go = leer_prefs()
         modo = 'premiere' if prefs_go.get('go_premiere') else ('mp4' if prefs_go.get('go_salida_mp4') else 'resolve')
         vars_modo = {m: BooleanVar(m == modo) for m in ('resolve', 'premiere', 'mp4')}
+        filas_modo = {}
 
         def elegir(m):
             if not vars_modo[m].get():                   # se apagó Premiere o el video: vuelve a Resolve (el de fábrica)
                 m = 'resolve'
             for clave, var in vars_modo.items():
                 var.set(clave == m)
+                if clave in filas_modo:
+                    filas_modo[clave].motion.activar(clave == m)
             guardar_prefs({'go_premiere': m == 'premiere', 'go_salida_mp4': m == 'mp4'})
             if m == 'premiere':
                 self._preparar_premiere()
@@ -2951,18 +2984,15 @@ class VentanaAjustes(_Panel):
             except Exception:
                 pass
         f_resolve = _Fila(tr('Usar con DaVinci Resolve'),
-                          tr('GO coloca los subtítulos, los sonidos y los efectos en tu timeline de DaVinci Resolve (Studio o Free). '
-                             'Si Resolve no está instalado, te devuelve el video con los subtítulos grabados en un MP4.'),
-                          Interruptor('', var=vars_modo['resolve'], comando=lambda: elegir('resolve')), icono='film-strip', logo='resolve.png')
+                          '', Interruptor('', var=vars_modo['resolve'], comando=lambda: elegir('resolve')), icono='film-strip', logo='resolve.png',
+                          motion=MotionVivo('resolve', activa=vars_modo['resolve'].get()))
         f_premiere = _Fila(tr('Usar con Premiere Pro'),
-                           tr('GO coloca todo en Premiere Pro: una secuencia nueva con tu video, los subtítulos del estilo elegido encima '
-                              '(con sus emojis) y los sonidos en sus pistas. Suelta un video y pulsa GO; si Premiere está cerrado, se abre solo.'),
-                           Interruptor('', var=vars_modo['premiere'], comando=lambda: elegir('premiere')), icono='video-camera',
-                           logo='premiere.png')
-        f_mp4 = _Fila(tr('Video sin editores (DaVinci y Premiere)'),
-                      tr('GO graba los subtítulos del estilo elegido (con sus sonidos) en una copia MP4 de tu video, junto al original, '
-                         'sin usar DaVinci Resolve ni Premiere Pro.'),
-                      Interruptor('', var=vars_modo['mp4'], comando=lambda: elegir('mp4')), ultima=True, icono='monitor-play')
+                           '', Interruptor('', var=vars_modo['premiere'], comando=lambda: elegir('premiere')), icono='video-camera',
+                           logo='premiere.png', motion=MotionVivo('resolve', '#B9A2FF', activa=vars_modo['premiere'].get()))
+        f_mp4 = _Fila(tr('Video sin editores'),
+                      '', Interruptor('', var=vars_modo['mp4'], comando=lambda: elegir('mp4')), ultima=True, icono='monitor-play',
+                      motion=MotionVivo('grabar', activa=vars_modo['mp4'].get()))
+        filas_modo.update(resolve=f_resolve, premiere=f_premiere, mp4=f_mp4)
         # v5.22: «Copias de seguridad» quitada de Ajustes (el usuario lo pidió); copias.py queda sin uso
         # v5.52: quitadas «Reproducir al terminar», «Abrir siempre en vertical» y «Vista de Resolve al terminar» (el usuario lo pidió): van SIEMPRE
         # activadas (go_reproducir / go_vertical / go_vista_resolve ya no se leen); la vista que GO aplica es la que ya estuviera guardada
@@ -3122,10 +3152,10 @@ class VentanaAjustes(_Panel):
         # v5.71 (propuesta B): bandera + nombre; abre el panel de tarjetas con los 13 idiomas
         self.boton_idioma = idioma_ui.BotonIdioma(i18n.idioma())
         self.boton_idioma.clicked.connect(lambda _=False: self._abrir_idiomas())
-        f_lat = _Fila(tr('Idioma de la interfaz'), tr('Cambia el idioma de TODA la interfaz. Se aplica al reiniciar CineCaptions.'),
+        f_lat = _Fila(tr('Idioma de la interfaz'), '',
                       self.boton_idioma, 380, icono='translate')
         tam_var = StringVar(f"{self._borrador['tamano']}%")
-        f_tam = _Fila(tr('Tamaño de interfaz'), tr('Agranda o achica todo el programa. Se aplica al reiniciar.'),
+        f_tam = _Fila(tr('Tamaño de interfaz'), '',
                       Combo([f'{t}%' for t in tema.TAMANOS], var=tam_var, alto=52, tam=16,
                             comando=lambda v: self._cambio('tamano', int(v.rstrip('%')))), 380, icono='text-aa')
         # v5.49: 3 estilos de Inicio (Nebulosa, Astrolabio de fábrica, Proceso), todos con el astrolabio; cada uno trae su aurora
@@ -3145,8 +3175,7 @@ class VentanaAjustes(_Panel):
         self._carrusel = _CarruselEstilos(self._tarjetas_estilo, elegido)
         ce.addWidget(self._carrusel)
         f_estilos = _Fila(tr('Estilo de la interfaz'),
-                          tr('Tres escenas para Inicio, las tres con el astrolabio de bronce: cada una con sus animaciones y su manera de '
-                             'enseñar el proceso de GO. También cambian la luz de fondo de TODAS las páginas. Pasa el ratón por una tarjeta para verla en movimiento.'),
+                          '',
                           caja_est, vertical=True, expandir=True, icono='sparkle')
         # v5.63 (el usuario: «deja la opción de azul en Ajustes › Interfaz por si el usuario no quiere tanto negro»): el fondo de toda la
         # interfaz, Azul (el azul noche, con su acento verde; de fábrica desde la v5.64) o Negro (con el acento blanco)
@@ -3265,7 +3294,7 @@ class VentanaAjustes(_Panel):
         cfb.addWidget(self.lic_desact)
         self._lic_fila = cfb
         cl.addWidget(fb)
-        f_lic = _Fila(tr('Licencia'), tr('Tu clave de cinecaptions.shop. Desactiva este equipo para activarla en otra computadora.'),
+        f_lic = _Fila(tr('Licencia'), '',
                       caja_lic, 380, icono='key', arriba=True)   # (v5.99: arriba, frente a los datos; centrada dejaba un hueco)
         self._pintar_licencia()
         # v5.69: quitadas «Notas de la versión» y «Actualizaciones» (el usuario lo pidió): las novedades salen solas tras actualizar, la versión
@@ -3387,8 +3416,7 @@ class VentanaAjustes(_Panel):
         c.addWidget(_azulejo('chat-circle-dots', 56, 28, color='#25D366'), 0, Qt.AlignmentFlag.AlignTop)
         col, cc = caja_v(espacio=6)
         cc.addWidget(Etiqueta(tr('¿Necesitas ayuda?'), 21, peso='extra', color='#FFFFFF'))
-        cc.addWidget(TextoAjustable(tr('Escríbenos por WhatsApp: el informe de tu equipo se copia solo y el mensaje ya va escrito; '
-                                       'pegas el informe y lo envías.'), 14))
+        cc.addWidget(TextoAjustable(tr('El informe se copia solo: pégalo en el chat.'), 14))
         cc.addSpacing(2)
         cc.addWidget(Etiqueta('WhatsApp  +502 3657 3658   ·   cinecaptions.shop', 13, color=ui.TEXT_MUTED))
         c.addWidget(col, 1, Qt.AlignmentFlag.AlignVCenter)
@@ -3437,7 +3465,7 @@ class VentanaAjustes(_Panel):
             self.estado.configure(text=tr('Se aplica al reiniciar CineCaptions.'), text_color=ui.AMBAR)
             self.reiniciar_btn.show()
         else:
-            self.estado.configure(text=tr('Las preferencias están actualizadas.'), text_color=ui.TEXT_MUTED)
+            self.estado.configure(text='', text_color=ui.TEXT_MUTED)
         return reiniciar
 
     def _listo(self):

@@ -75,7 +75,10 @@ def _hay_cuda_usable():
         return False
     try:
         import motor_compat
-        return motor_compat.cuda_disponible()
+        if not motor_compat.cuda_disponible():
+            return False
+        import cuda_libs                                   # v6.13: con menos de 3 GB no cabe (tipo_de_calculo → None): directo a la CPU, sin intento perdido
+        return cuda_libs.tipo_de_calculo() is not None
     except Exception:
         return False
 def _es_error_de_memoria(exc) -> bool:

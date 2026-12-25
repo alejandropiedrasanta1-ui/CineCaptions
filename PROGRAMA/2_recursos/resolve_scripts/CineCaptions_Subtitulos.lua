@@ -50,7 +50,7 @@ function frames_de_audio(item, fps)
     return n
 end
 
-local VERSION = "6.12 (subtitulos)"
+local VERSION = "6.13 (subtitulos)"
 
 -- La ENTREGA del Puente (v1.0.43): el resolve validado llega como
 -- argumento del chunk, porque las globales del Puente NO cruzan el
@@ -2216,6 +2216,56 @@ function NOMBRES.audio_es_nuestro(it)
         if ruta:find(c, 1, true) then return true end
     end
     return false
+end
+
+-- v6.13 (gemelo de _sfx_puesto_por_go / _retirar_sfx_de_go del .py): los sonidos que COLOCO GO salen de «DaVinciSubtitles/sfx_volumen» (las copias
+-- con el volumen ya puesto, que solo fabrica GO). Se quitan clip a clip de las pistas «SFX», «SFX 2»… (nombre exacto: las «AI SFX …» del AI Sound
+-- Director, «SFX-MODIFICADO» y «SFX-MARCADORES» no entran); lo demas de esas pistas es del usuario y se queda.
+function NOMBRES.sfx_puesto_por_go(it)
+    local ok, ruta = pcall(function()
+        local mpi = it:GetMediaPoolItem()
+        return mpi and mpi:GetClipProperty("File Path") or ""
+    end)
+    return ok and NOMBRES.norma_ruta(ruta):find("davincisubtitles/sfx_volumen/", 1, true) ~= nil
+end
+function NOMBRES.retirar_sfx_de_go(timeline, nombre_pista, motivo)
+    nombre_pista = tostring(nombre_pista or "SFX")
+    local base = nombre_pista:gsub("^%s+", ""):gsub("%s+$", ""):upper()
+    local quitados, suyos = 0, 0
+    local ok_n, cantidad = pcall(function() return timeline:GetTrackCount("audio") end)
+    if not ok_n then return 0 end
+    for t = 1, (cantidad or 0) do
+        local ok, items = pcall(function()
+            local nombre = tostring(timeline:GetTrackName("audio", t) or ""):gsub("^%s+", ""):gsub("%s+$", ""):upper()
+            if nombre ~= base and not (nombre:sub(1, #base + 1) == base .. " " and nombre:sub(#base + 2):match("^%d+$")) then return nil end
+            if pista_bloqueada(timeline, "audio", t) then return nil end
+            return timeline:GetItemListInTrack("audio", t)
+        end)
+        if ok and items then
+            local de_go = {}
+            for _, it in ipairs(lista_api(items)) do
+                if NOMBRES.sfx_puesto_por_go(it) then de_go[#de_go + 1] = it else suyos = suyos + 1 end
+            end
+            if #de_go > 0 then
+                local ok_b, res = pcall(function() return timeline:DeleteClips(de_go) end)
+                if ok_b and res then
+                    quitados = quitados + #de_go
+                else
+                    for _, it in ipairs(de_go) do
+                        local ok_1, res_1 = pcall(function() return timeline:DeleteClips({ it }) end)
+                        if ok_1 and res_1 then quitados = quitados + 1 end
+                    end
+                end
+            end
+        end
+    end
+    if quitados > 0 then
+        print(string.format("  Retire %d sonidos de la vez anterior de la pista '%s': %s.", quitados, nombre_pista, motivo))
+        if suyos > 0 then
+            print(string.format("  En esa pista hay %d sonidos que no puso GO: los dejo como estan.", suyos))
+        end
+    end
+    return quitados
 end
 
 local function pista_audio_reutilizable(timeline, indice, duracion_maxima_frames)
@@ -6887,7 +6937,9 @@ function place_sfx(timeline, media_pool, cues, track, fps, start_frame)
     if idx == nil then
         if ocupadas_audio > 0 then
             print("  La pista '" .. tostring(nombre_pista) .. "' tiene audio tuyo: "
-                  .. "la dejo intacta y creo una nueva encima.")
+                  .. "no lo toco y creo una nueva encima.")
+            -- v6.13: pero los sonidos que puso GO ahi la vez anterior si se van (si no, sonarian dos veces: los viejos y los de la pista nueva)
+            NOMBRES.retirar_sfx_de_go(timeline, nombre_pista, "los nuevos van en su propia pista")
         end
         local error_msg
         idx, error_msg = crear_pista_verificada(timeline, "audio", nombre_pista, "stereo")
@@ -8042,6 +8094,13 @@ local function main()
             if not ok_s then print("  Aviso: los sonidos de la mezcla: " .. tostring(err_s)) end
         end
         MEZCLA_ACUM = nil
+    end
+
+    -- v6.13 (gemelo del .py): GO con los sonidos apagados sobre un timeline que ya los tenia: la app lo dice en el manifiesto y se retiran los de la
+    -- vez anterior (antes se quedaban sonando). Solo si se coloco algo: si esta corrida fallo, el timeline se queda como estaba.
+    if (total_lineas or 0) > 0 and type(manifest.retirar_sfx) == "table" then
+        local ok_r, err_r = pcall(NOMBRES.retirar_sfx_de_go, timeline, manifest.retirar_sfx.nombre_pista_audio or "SFX", "esta corrida va sin sonidos")
+        if not ok_r then print("  Aviso: no pude retirar los sonidos anteriores (" .. tostring(err_r) .. ").") end
     end
 
     if (total_lineas or 0) > 0 then

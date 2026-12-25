@@ -74,8 +74,8 @@ def para_resolve(ruta, al_estado=None):
             ain = i.streams.audio[0]
             vout = o.add_stream_from_template(vin) if vin is not None else None
             aout = o.add_stream('aac', rate=48000)
-            aout.layout = 'stereo'
-            aout.bit_rate = 256000
+            aout.codec_context.layout = 'stereo'
+            aout.codec_context.bit_rate = 256000
             rs = av.AudioResampler(format='fltp', layout='stereo', rate=48000)
             flujos = [s for s in (vin, ain) if s is not None]
             for pk in i.demux(*flujos):

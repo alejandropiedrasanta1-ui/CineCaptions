@@ -44,7 +44,7 @@ def main():
     palabras = json.loads(fuente.read_text(encoding='utf-8'))['words']
     with av.open(str(video)) as c:
         s = c.streams.video[0]
-        W, H, fps = s.width, s.height, float(s.average_rate or 30)
+        W, H, fps = s.codec_context.width, s.codec_context.height, float(s.average_rate or 30)
     vertical = H > W
     cues, _ = T4.cues_de(palabras, 'es', 'Tema5', 1080)
     tmp = Path(tempfile.mkdtemp(prefix='vista_t5_'))
@@ -113,8 +113,8 @@ def main():
     poster, mejor = None, -1
     with av.open(str(video)) as src, av.open(str(salida), 'w', options={'movflags': '+faststart'}) as out:
         vs = out.add_stream('libx264', rate=round(fps))
-        vs.width, vs.height, vs.pix_fmt = a.ancho, alto, 'yuv420p'
-        vs.options = {'crf': str(a.crf), 'preset': 'slow'}
+        vs.codec_context.width, vs.codec_context.height, vs.codec_context.pix_fmt = a.ancho, alto, 'yuv420p'
+        vs.codec_context.options = {'crf': str(a.crf), 'preset': 'slow'}
         def cuadros():                                                                   # un paquete dañado se salta
             for pk in src.demux(src.streams.video[0]):
                 try:

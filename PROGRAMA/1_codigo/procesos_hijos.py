@@ -8,6 +8,7 @@ pasarse del tope de tiempo se mataba Node pero no sus Chrome.
 
     atar(p)     el proceso y TODO lo que lance se cierran con la app, pase lo que pase (también si se mata de golpe)
     matar(p)    corta ya el proceso y lo que lanzó
+    proteger(pid) / desproteger(pid)    v6.13: mantenimiento (el pip y las descargas de las IA): Cancelar un GO no lo corta (colocacion.parar_todo)
 
 Windows: un «Job Object» con KILL_ON_JOB_CLOSE (el sistema lo cierra solo cuando desaparece la app). Mac: `terminar_todos()` al salir. No lanzan.
 """
@@ -18,6 +19,17 @@ import threading
 _JOB = {'h': None, 'probado': False}
 _VIVOS = set()
 _LOCK = threading.Lock()
+MANTENIMIENTO = set()
+
+
+def proteger(pid):
+    with _LOCK:
+        MANTENIMIENTO.add(int(pid))
+
+
+def desproteger(pid):
+    with _LOCK:
+        MANTENIMIENTO.discard(int(pid))
 
 
 def _job():

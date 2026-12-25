@@ -6,6 +6,10 @@
 
 **Dónde:** script principal · `class WordTagWindow`, `_poner_rol`, `_actualizar_contador_pronto`, `_bloques_actuales`; lienzo: `class LienzoPalabras`
 
+**Ajustar tiempos (v6.13, plan C11):** `tiempos_onda.py` (sin interfaz) y `tiempos_onda_ui.py`: la onda de la voz alrededor de la palabra; se arrastra su principio, su final o entera. Una palabra nunca se queda sin tiempo ni pasa a su vecina, y con «Quitar pausas» se mueve igual su tiempo en el video original (`src_start`).
+
+**Poner efecto aquí (v6.13, plan C16):** `efectos_a_mano.py`: la palabra guarda `{'efecto': {tipo, asset}}` en sus marcas y al colocar sale con los demás efectos, aunque los automáticos estén apagados; quita el automático del mismo tipo a menos de 1 s.
+
 ## creativo-ui — Editor Creativo: barra, tarjeta, play, Asistencia, Generar
 
 **Qué:** Editor Creativo: barra, tarjeta del párrafo, play, panel de avance (Asistencia / Generar)

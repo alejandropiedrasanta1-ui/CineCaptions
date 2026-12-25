@@ -129,8 +129,13 @@ def contexto(extra=None):
     return ', '.join(out)
 
 
-def huella_contexto(texto):
-    return hashlib.sha1(str(texto or '').encode('utf-8')).hexdigest()[:8] if texto else ''
+def huella_contexto(texto, de_antes=False):
+    """v6.13: sin mirar el ORDEN: contexto() ordena por usos, y corregir otra vez un nombre ya aprendido obligaba a transcribir de nuevo todos los
+    videos. `de_antes`: la de hasta la 6.12 (con orden), para seguir encontrando lo ya transcrito."""
+    if not texto:
+        return ''
+    texto = str(texto) if de_antes else ', '.join(sorted(str(texto).split(', ')))
+    return hashlib.sha1(texto.encode('utf-8')).hexdigest()[:8]
 
 
 def _con_signos(original, nuevo):

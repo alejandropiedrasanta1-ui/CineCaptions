@@ -465,7 +465,6 @@ class DialogoRegistro(Dialogo):
         cab, cc = caja_h(espacio=12)
         col, ct = caja_v(espacio=2)
         ct.addWidget(Etiqueta(tr('Registro'), 22, peso='extra', color='#FFFFFF'))
-        ct.addWidget(Etiqueta(tr('Qué pasó en CineCaptions y qué hacer. Toca una tarjeta para ver los pasos.'), 13, color='#8D9BB5'))
         cc.addWidget(col, 1)
         self._opciones = [tr('Errores'), tr('Información')]
         self._var = StringVar(self._opciones[0])

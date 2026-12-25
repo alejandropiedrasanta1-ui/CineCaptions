@@ -61,7 +61,7 @@ def analizar(ruta) -> dict:
         trozos, sr = [], 48000
         with av.open(str(ruta)) as c:
             st = c.streams.audio[0]
-            sr = int(st.rate or 48000)
+            sr = int(st.codec_context.rate or 48000)
             for fr in c.decode(st):
                 escala = {'s16': 32768.0, 's16p': 32768.0, 's32': 2147483648.0, 's32p': 2147483648.0, 'u8': 128.0, 'u8p': 128.0}.get(fr.format.name, 1.0)
                 a = fr.to_ndarray().astype('float32') / escala                # a ±1 (los WAV suelen venir en enteros de 16 bits)

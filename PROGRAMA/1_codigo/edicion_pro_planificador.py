@@ -546,7 +546,7 @@ def candidatos(palabras, frases, pesos=None, idioma='es'):
                 texto = ' '.join(ws[j].strip(' ¿?.,;:!') for j in toks)
                 out.append({'tipo': 'pregunta', 'i': idx[toks[0]], 'fin_i': idx[toks[-1]], 'frase': fi, 'puntos': 6.0, 'texto': '¿' + texto + '?'})
         # llamada a la acción
-        if any(w in _CTA for w in lw):
+        if any(w in _CTA and (w != 'entre' or str(idioma)[:2] == 'pt') for w in lw):      # (v6.13: «entre» solo invita en portugués: «entre en contato»)
             out.append({'tipo': 'cta', 'i': idx[0], 'fin_i': idx[-1], 'frase': fi, 'puntos': 5.0, 'texto': ' '.join(ws)})
     return out
 
@@ -588,7 +588,7 @@ DENSIDAD = {'sobria': 6.5, 'media': 3.6, 'espectaculo': 2.0}        # segundos m
 
 
 def planificar(palabras, duracion, idioma='es', genero='auto', densidad='media', cortes=None, vertical=True, pesos=None, semilla=0, tema=None, video='',
-               con_captions=True, bloqueado=None, con_ia=True):
+               con_captions=True, bloqueado=None, con_ia=True, permitido=None):
     """`con_captions` (GO con los Temas 1–4: siempre): los captions ya escriben lo que se dice, así que la PRO NO lo repite (ni titulares ni rótulos
     con las mismas palabras; esos momentos fuertes pasan a `plan['detras_pref']`: ahí los captions van detrás de la persona) y pone lo que los
     captions no dan: escenas de motion graphics e infografía (iconos, cifras, listas, lugares), con la persona recortada delante del fondo
@@ -639,9 +639,13 @@ def planificar(palabras, duracion, idioma='es', genero='auto', densidad='media',
 
     # --- 1) la llamada a la acción (al final, si se pide algo) ---
     cta = next((c for c in reversed(cands) if c['tipo'] == 'cta' and st(c['i']) > duracion * 0.55), None)
+    # v6.13: `permitido` (edicion_pro: lo que el usuario deja en el menú). La ficha final quita todo lo que coincide con ella hasta el último segundo;
+    # si luego ella misma no puede salir («Gráficos» está fuera del menú), decir «mensaje» o «compra» a mitad del video lo dejaba sin motions
+    if cta and permitido and not permitido('ograf:cta'):
+        cta = None
     datos_cta = []
     # --- 1b) bodas y XV: los nombres primero («Ana & Luis», «Mis XV · Valeria»), detrás de la persona ---
-    if g in ('boda', 'xv'):
+    if g in ('boda', 'xv') and (permitido is None or permitido('ograf:nombres')):      # (v6.13: lo mismo: ocupaba su sitio para luego quitarse)
         nombres = [c for c in cands if c['tipo'] in ('pareja', 'presentacion')] or [c for c in cands if c['tipo'] == 'nombre']
         if nombres:
             c = max(nombres, key=lambda c: (c['puntos'], -st(c['i'])))

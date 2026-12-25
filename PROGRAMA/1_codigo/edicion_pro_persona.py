@@ -755,8 +755,8 @@ def recorte_prores(video, t0, t1, destino, al_progreso=None, lado_max=1920, cort
             ow, oh = int(W * esc) // 2 * 2, int(H * esc) // 2 * 2
             with av.open(str(tmp), 'w') as o:
                 os_ = o.add_stream('prores_ks', rate=fps)
-                os_.width, os_.height, os_.pix_fmt = ow, oh, 'yuva444p10le'
-                os_.options = {'profile': '4', 'vendor': 'apl0', 'qscale': '4'}   # (v5.31: más calidad; el fondo negro casi no pesa)
+                os_.codec_context.width, os_.codec_context.height, os_.codec_context.pix_fmt = ow, oh, 'yuva444p10le'
+                os_.codec_context.options = {'profile': '4', 'vendor': 'apl0', 'qscale': '4'}   # (v5.31: más calidad; el fondo negro casi no pesa)
                 c.seek(max(0, int((t0 - 0.5 - PRERROLLO / float(fps)) / tb)), stream=vs, backward=True, any_frame=False)
                 previo, n, total = None, 0, max(1, int((t1 - t0) * float(fps)))
                 estado = {}                                            # (la zona de la persona, la misma en todo el tramo)

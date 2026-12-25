@@ -616,45 +616,56 @@ def _intencion(texto):
     return ()
 
 
+def _grupos_de_cifras(pal):
+    """Las cantidades de `pal`, enteras (numeros_hablados: «430 mil», «noventa y nueve», «siete coma cinco»), con los signos que limpiar() apartó."""
+    import numeros_hablados as NH
+    return NH.grupos([p['texto'] + (p.get('signo') or '') for p in pal])
+
+
+def _moneda_detras(pal, j):
+    """(signo, índice) si tras la cantidad viene la moneda, con o sin «de» («430 dólares», «500 millones de pesos»); si no, ('', None)."""
+    for k in (j, j + 1):
+        if k < len(pal) and pal[k]['plano'] in _MONEDAS:
+            return _MONEDAS[pal[k]['plano']], k
+        if k < len(pal) and pal[k]['plano'] != 'de':
+            break
+    return '', None
+
+
+def cantidades_sueltas(pal):
+    """v6.13: los índices de `pal` que son una cantidad de verdad: no se pegan a la palabra de antes como «iPhone 15» («Gané 430 | mil dólares»)."""
+    fuera = set()
+    for g in _grupos_de_cifras(pal):
+        if g['letra'] or g['pct'] or g['escala'] is not None or pal[g['ini']]['texto'][:1] in '$€£' or _moneda_detras(pal, g['fin'])[0]:
+            fuera |= set(range(g['ini'], g['fin']))
+    return fuera
+
+
 def cifras(pal):
     """{índice: (texto para el Luxe Count, [índices de la cantidad])} de las palabras que son una cantidad: '430,000' · '$430,000' · '50%' · '9.99'
     · 'tres' -> '3'. «mil» / «millones» detrás van con su número («430 mil» -> '430,000', «dos millones» -> '2,000,000'). Si va pegada a una moneda
     («430 mil dólares», «500 quetzales») o ya la trae, lleva su signo delante. «1.500» (punto de miles) -> «1,500». («uno/una» no: casi siempre
-    son artículos.)"""
-    salida, k = {}, 0
-    while k < len(pal):
+    son artículos.)
+    v6.13: la cantidad ENTERA la lee numeros_hablados, como en la PRO y el Estilo 1: palabra a palabra, «noventa y nueve pesos» salía «$9»,
+    «doscientos cincuenta dólares» «$50» y «7,5%» «75%»."""
+    salida = {}
+    for g in _grupos_de_cifras(pal):
+        k, valor = g['ini'], g['valor']
         t = pal[k]['texto'].strip().strip(',;:!?¡¿').rstrip('.')
-        signo = t[0] if t[:1] in '$€£' else ''
-        cuerpo = t[len(signo):]
-        pct = cuerpo.endswith('%')
-        cuerpo = cuerpo.rstrip('%')
-        if re.fullmatch(r'\d{1,3}(\.\d{3})+', cuerpo):
-            cuerpo = cuerpo.replace('.', ',')
-        if not signo and not pct and re.fullmatch(r'(19|20)\d\d', cuerpo):
-            k += 1                                        # un año («en 2026») no es una cantidad: no cuenta ni lleva comas
-            continue
-        if re.fullmatch(r'\d[\d,]*(\.\d{1,2})?', cuerpo):
-            valor = float(cuerpo.replace(',', ''))
-        elif not signo and not pct and pal[k]['plano'] in _NUMEROS:
-            valor = float(_NUMEROS[pal[k]['plano']].replace(',', ''))
-        else:
-            k += 1
-            continue
-        grupo = [k]
-        if not pct and k + 1 < len(pal) and pal[k + 1]['plano'] in ('mil', 'millones', 'millon', 'thousand', 'million', 'millions'):
-            valor *= 1000 if pal[k + 1]['plano'] in ('mil', 'thousand') else 1000000
-            grupo.append(k + 1)
+        if not g['letra'] and re.search(r'\d[kKmM]$', t):
+            continue                                      # «24k», «10M»: se quedan como se escribieron
+        signo = t[0] if t[:1] in '$€£' else 'Q' if re.match(r'[qQ]\d', t) else ''
+        grupo = list(range(k, g['fin']))
         if not signo:
-            for j in (grupo[-1] + 1, grupo[-1] + 2):          # «430 dólares», «500 millones de pesos»
-                if j < len(pal) and pal[j]['plano'] in _MONEDAS:
-                    signo = _MONEDAS[pal[j]['plano']]
-                    grupo += list(range(grupo[-1] + 1, j + 1))   # la palabra de la moneda (y el «de») ya la dice el signo: va dentro de la cifra
-                    break
-                if j < len(pal) and pal[j]['plano'] != 'de':
-                    break
-        decimales = len(cuerpo.split('.')[1]) if '.' in cuerpo and valor == float(cuerpo.replace(',', '')) else 0
-        salida[k] = (signo + f'{valor:,.{decimales}f}' + ('%' if pct else ''), grupo)
-        k = grupo[-1] + 1
+            signo, j = _moneda_detras(pal, g['fin'])
+            if j is not None:
+                grupo += list(range(g['fin'], j + 1))     # la palabra de la moneda (y el «de») ya la dice el signo: va dentro de la cifra
+        if not signo and not g['pct'] and 1900 <= valor <= 2099 and (valor != 2000 or not g['letra']) and g['escala'] in (None, k + 1) \
+                and (g['letra'] or re.fullmatch(r'(19|20)\d\d', t)):
+            continue                                      # un año («en 2026», «dos mil veintiséis») no es una cantidad: no cuenta ni lleva comas
+        dec = re.search(r'\d[.,](\d{1,2})%?$', t) if not g['letra'] and g['escala'] is None else None
+        decimales = len(dec.group(1)) if dec else 0 if valor == int(valor) else len(f'{valor:.2f}'.rstrip('0').split('.')[1])
+        salida[k] = (signo + f'{valor:,.{decimales}f}' + ('%' if g['pct'] else ''), grupo)
     return salida
 
 
@@ -711,7 +722,8 @@ def planificar(palabras, idioma='es', pack='Referencia', ancho_tl=1080, ancla='m
     """
     A = AFINADO
     import tipo_planificador as TP
-    pal = TP.pegar_sueltas(_preparar(palabras))       # v5.97: «veinte C» juntas (solo los Estilos 2 y 6: el 3 y el 7 no pasan por aquí)
+    pal = _preparar(palabras)
+    pal = TP.pegar_sueltas(pal, saltar=cantidades_sueltas(pal))       # v5.97: «veinte C» juntas (solo los Estilos 2 y 6: el 3 y el 7 no pasan por aquí)
     if not pal:
         return [], []
     forzar_peso, forzar_estilo = {}, {}

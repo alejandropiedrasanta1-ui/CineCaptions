@@ -18,6 +18,8 @@ Hotmart ni Lemon Squeezy». Antes (v5.2.1-5.51) eran Lemon Squeezy y Gumroad, co
     computadora: copiado a otra no vale, y si se edita a mano deja de valer. Sin internet
     funciona LIC_DIAS_SIN_INTERNET días desde la última verificación correcta (si el reloj se
     atrasa, pide verificar en línea).
+  - v6.13: antes de comprar, 3 días de prueba con el programa completo (prueba_gratis.py): vigente() la
+    cuenta como una licencia; al terminar se pide la clave o la compra.
   - Se exige en la interfaz (al abrir, en GO, al generar y al regenerar) y TAMBIÉN en el motor
     (_run_pipeline): sin licencia vigente no se transcribe ni se coloca nada.
 
@@ -39,6 +41,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import prueba_gratis
 from i18n import tr
 
 # ---------------------------------------------------------------- configuración
@@ -349,8 +352,8 @@ def _vigente(datos, ahora=None):
 
 
 def vigente():
-    """True si CineCaptions puede trabajar ahora en esta computadora (sin red: el estado guardado)."""
-    return _vigente(local())
+    """True si CineCaptions puede trabajar ahora en esta computadora (sin red: el estado guardado). v6.13: también durante los 3 días de prueba."""
+    return _vigente(local()) or prueba_gratis.vigente()
 
 
 def toca_revalidar(horas=None):
@@ -362,6 +365,8 @@ def toca_revalidar(horas=None):
 
 
 def mensaje_sin_licencia():
+    if local() is None and prueba_gratis.estado()['usada'] and not prueba_gratis.vigente():
+        return prueba_gratis.texto_terminada()
     return tr('Para generar subtítulos CineCaptions necesita una licencia activa en esta computadora. '
               'Activa tu clave (o conéctate a internet para verificarla).')
 
@@ -386,6 +391,10 @@ def comprobar():
     estado guardado."""
     datos = local()
     if not datos:
+        if prueba_gratis.vigente():
+            return ResultadoLicencia(True, 'prueba', prueba_gratis.texto_quedan())
+        if prueba_gratis.estado()['usada']:
+            return ResultadoLicencia(False, 'prueba_terminada', prueba_gratis.texto_terminada())
         return ResultadoLicencia(False, 'sin_licencia', tr('CineCaptions todavía no está activado en esta computadora.'))
     try:
         r = _pedir('verificar', datos['clave'])
@@ -478,6 +487,10 @@ def resumen(datos=None):
     """{'estado', 'detalle', 'nivel' ('ok'|'aviso'|'error'), 'activa', 'hay_clave'} para la tarjeta
     de Inicio y Ajustes. Sin red."""
     datos = local() if datos is None else datos
+    if not datos and prueba_gratis.vigente():
+        return {'estado': tr('Prueba gratis'), 'detalle': prueba_gratis.texto_quedan(), 'nivel': 'aviso', 'activa': True, 'hay_clave': False}
+    if not datos and prueba_gratis.estado()['usada']:
+        return {'estado': tr('Prueba terminada'), 'detalle': prueba_gratis.texto_terminada(), 'nivel': 'error', 'activa': False, 'hay_clave': False}
     if not datos:
         return {'estado': tr('Sin activar'), 'detalle': tr('Activa tu clave de licencia de CineCaptions.'),
                 'nivel': 'error', 'activa': False, 'hay_clave': False}
@@ -501,6 +514,8 @@ def texto(datos=None):
     """Resumen legible de la licencia guardada (varias líneas)."""
     datos = local() if datos is None else datos
     if not datos:
+        if prueba_gratis.estado()['usada']:
+            return prueba_gratis.texto_quedan() if prueba_gratis.vigente() else prueba_gratis.texto_terminada()
         return tr('CineCaptions no está activado en esta computadora.')
     lineas = ['%s · %s%s' % (tr('Licencia activa') if _vigente(datos) else tr('Licencia SIN verificar'),
                              tienda_de(datos), (' · ' + tr('clave de PRUEBA')) if datos.get('prueba') else '')]

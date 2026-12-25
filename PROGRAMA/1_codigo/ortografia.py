@@ -218,6 +218,31 @@ def _variante_que_suena_igual(bajo, idioma):
     return elegidas[0] if len(elegidas) == 1 else None
 
 
+# v6.13: la búsqueda a dos letras del diccionario cuesta 0,1-0,8 s y se repetía por CADA aparición («reels», «marketing»…): con 8,7 min de voz, 56 s
+# de más en cada GO en español, también al repetirlo. Lo que sale depende solo de la palabra: se calcula una vez. {(diccionario, palabra): corrección o None}
+_MEJORES = {}
+
+
+def _mejor_correccion(corrector, bajo, idioma):
+    """La corrección clara de una palabra (en minúsculas) que el diccionario no conoce, o None."""
+    clave = _clave_fonetica(bajo)
+    try:
+        candidatas = [c for c in (corrector.candidates(bajo) or set()) if c != bajo]
+    except Exception:
+        candidatas = []
+    candidatas += [c for c in _por_clave(corrector).get(clave, ()) if c != bajo]     # v5.5.7: «aser» → «hacer», «kiero» → «quiero» (a 2 letras o más)
+    if not candidatas:
+        return _variante_que_suena_igual(bajo, idioma)               # v5.5.17: «envíácelo» → «envíaselo» (verbos con pronombres pegados)
+    elegidas = [c for c in candidatas if _clave_fonetica(c) == clave and corrector.word_frequency[c] >= 8000]   # v5.5.7: nada de rarezas («Voy» → «boy»)
+    tenia_tilde = any(unicodedata.category(c) == 'Mn' for c in unicodedata.normalize('NFD', bajo) if c not in '̃')
+    if tenia_tilde:         # nunca se QUITA una tilde («quedó» -> «quedo» seria un error nuevo)
+        elegidas = [c for c in elegidas if any(unicodedata.category(x) == 'Mn' for x in unicodedata.normalize('NFD', c))]
+    if not elegidas:
+        # v6.12: había parecidas pero ninguna SUENA igual («necesitar» para «nesesita»): la forma conjugada o en plural que sí
+        return _variante_que_suena_igual(bajo, idioma)
+    return max(elegidas, key=lambda c: corrector.word_frequency[c])
+
+
 def corregir_fonetico(palabras, idioma):
     """{indice: palabra corregida} de las palabras que el diccionario no conoce y tienen una correccion clara. Solo español."""
     if _normalizar_codigo(idioma) != 'es':
@@ -235,27 +260,11 @@ def corregir_fonetico(palabras, idioma):
         if ortografia_es.ERRATAS.get(bajo, bajo) != bajo:            # v5.5.7: «kiero» → «quiero», «esque» → «es que» (inequívocas)
             cambios[i] = aplicar(texto, _con_el_mismo_caso(orig, ortografia_es.ERRATAS[bajo]))
             continue
-        clave = _clave_fonetica(bajo)
-        try:
-            candidatas = [c for c in (corrector.candidates(bajo) or set()) if c != bajo]
-        except Exception:
-            candidatas = []
-        candidatas += [c for c in _por_clave(corrector).get(clave, ()) if c != bajo]     # v5.5.7: «aser» → «hacer», «kiero» → «quiero» (a 2 letras)
-        if not candidatas:
-            mejor = _variante_que_suena_igual(bajo, idioma)              # v5.5.17: «envíácelo» → «envíaselo» (verbos con pronombres pegados)
-            if mejor:
-                cambios[i] = aplicar(texto, _con_el_mismo_caso(orig, mejor))
-            continue
-        elegidas = [c for c in candidatas if _clave_fonetica(c) == clave and corrector.word_frequency[c] >= 8000]   # v5.5.7: nada de rarezas («Voy» → «Boy»)
-        tenia_tilde = any(unicodedata.category(c) == 'Mn' for c in unicodedata.normalize('NFD', bajo) if c not in '̃')
-        if tenia_tilde:         # nunca se QUITA una tilde («quedó» -> «quedo» seria un error nuevo)
-            elegidas = [c for c in elegidas if any(unicodedata.category(x) == 'Mn' for x in unicodedata.normalize('NFD', c))]
-        if not elegidas:
-            # v6.12: había parecidas pero ninguna SUENA igual («necesitar» para «nesesita»): la forma conjugada o en plural que sí
-            mejor = _variante_que_suena_igual(bajo, idioma)
-            if mejor:
-                cambios[i] = aplicar(texto, _con_el_mismo_caso(orig, mejor))
-            continue
-        mejor = max(elegidas, key=lambda c: corrector.word_frequency[c])
-        cambios[i] = aplicar(texto, _con_el_mismo_caso(orig, mejor))
+        if (id(corrector), bajo) not in _MEJORES:
+            if len(_MEJORES) > 20000:
+                _MEJORES.clear()
+            _MEJORES[id(corrector), bajo] = _mejor_correccion(corrector, bajo, idioma)
+        mejor = _MEJORES[id(corrector), bajo]
+        if mejor:
+            cambios[i] = aplicar(texto, _con_el_mismo_caso(orig, mejor))
     return cambios

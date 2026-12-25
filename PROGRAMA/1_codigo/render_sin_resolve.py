@@ -391,12 +391,12 @@ def _abrir_codificador(out, fps, ancho, alto):
             continue
         try:
             vs = out.add_stream(nombre, rate=fps)
-            vs.width, vs.height = ancho, alto
-            vs.pix_fmt = 'yuv420p'
+            vs.codec_context.width, vs.codec_context.height = ancho, alto
+            vs.codec_context.pix_fmt = 'yuv420p'
             if opciones:
-                vs.options = opciones
+                vs.codec_context.options = opciones
             else:                                               # v5.82: 14 Mbps a 1080×1920, crece con los píxeles (4K: 56 Mbps; antes 14 fijo)
-                vs.bit_rate = int(14_000_000 * max(1.0, (ancho * alto) / float(1080 * 1920)))
+                vs.codec_context.bit_rate = int(14_000_000 * max(1.0, (ancho * alto) / float(1080 * 1920)))
             return vs, nombre
         except Exception:
             continue
@@ -504,7 +504,7 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
                 aus = out.add_stream('aac', rate=SR, layout='stereo')
             except TypeError:
                 aus = out.add_stream('aac', rate=SR)
-            aus.bit_rate = 192_000
+            aus.codec_context.bit_rate = 192_000
         pos_audio = 0
         bloque_audio = 1024
 
@@ -585,7 +585,7 @@ def renderizar(video, cues, salida=None, progreso=None, cancelado=None, emoji_ar
             t = float(pts * tb) if pts is not None else i / float(fps)
             componer(arr, capas, t)
             nf = av.VideoFrame.from_ndarray(arr, format='rgb24')
-            if vs.pix_fmt == 'yuv420p':
+            if vs.codec_context.pix_fmt == 'yuv420p':
                 nf = nf.reformat(format='yuv420p')         # v6.12: aquí, en paralelo (encode() lo hacía él, en el hilo que codifica; mismo resultado)
             if pts is not None:
                 nf.pts = pts
@@ -790,9 +790,9 @@ def _abrir_codificador_alfa(out, fps, ancho, alto):
     try:
         av.codec.Codec('prores_ks', 'w')
         vs = out.add_stream('prores_ks', rate=fps)
-        vs.width, vs.height = ancho, alto
-        vs.pix_fmt = 'yuva444p10le'
-        vs.options = {'profile': '4444', 'vendor': 'apl0'}
+        vs.codec_context.width, vs.codec_context.height = ancho, alto
+        vs.codec_context.pix_fmt = 'yuva444p10le'
+        vs.codec_context.options = {'profile': '4444', 'vendor': 'apl0'}
         cc = vs.codec_context
         cc.thread_count = 0
         cc.thread_type = 'AUTO'                          # medido: 48 → 24 ms por fotograma 1080×1920
@@ -804,8 +804,8 @@ def _abrir_codificador_alfa(out, fps, ancho, alto):
         return vs, 'prores_ks', 'yuva444p10le'
     except Exception:
         vs = out.add_stream('qtrle', rate=fps)
-        vs.width, vs.height = ancho, alto
-        vs.pix_fmt = 'argb'
+        vs.codec_context.width, vs.codec_context.height = ancho, alto
+        vs.codec_context.pix_fmt = 'argb'
         return vs, 'qtrle', None
 
 

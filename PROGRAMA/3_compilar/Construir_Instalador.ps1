@@ -12,7 +12,7 @@
 #     requirements.txt ........... librerias del programa principal (Python 3.15.3 + PySide6)
 #     cinecaptions.spec + rthook_stanza_stub.py   PyInstaller
 #     Instalador.cs + app.manifest            el instalador/desinstalador (csc.exe de .NET Framework 4, viene con Windows)
-#     fondo_instalador.jpg ....... la escena del instalador: los tres retratos (va dentro del .exe; la dibuja 4_diseno\banner\crear_fondo_instalador.py)
+#     Instalador_ventana.cs ...... v6.13: su ventana (WPF); instalador_piezas\ son sus imagenes y letras (las hace 4_diseno\banner\crear_piezas_instalador.py)
 # Deja:
 #   _compilacion\ ................ Python 3.15.3, venv315, build de PyInstaller (se puede borrar: se rehace)
 #   INSTALADORES\Windows\Instalar_CineCaptions_<version>.exe  lo unico que se entrega (con la version en el nombre; los anteriores se borran)
@@ -203,10 +203,12 @@ $cs = Join-Path $tmp 'Instalador.cs'
 $base = Join-Path $tmp 'Desinstalar.exe'
 $fw = Split-Path -Parent $csc
 $logo = Join-Path $recursos 'logo_cinecaptions.png'
-& $csc /nologo /optimize+ /target:winexe /platform:anycpu /codepage:65001 "/out:$base" `
+$piezas = Join-Path $aqui 'instalador_piezas'          # v6.13: la ventana es WPF (Instalador_ventana.cs); las letras se buscan por el nombre del ensamblado: Desinstalar
+& $csc /nologo /optimize+ /target:winexe /platform:anycpu /codepage:65001 /nowarn:1685,1701,1702 "/out:$base" `
     "/win32icon:$(Join-Path $recursos 'logo_cinecaptions.ico')" "/win32manifest:$(Join-Path $aqui 'app.manifest')" `
-    "/resource:$logo,logo.png" "/resource:$(Join-Path $aqui 'fondo_instalador.jpg'),fondo.jpg" `
-    "/resource:$(Join-Path $recursos 'fonts\DMSerifText-Italic.ttf'),serif.ttf" "/reference:$fw\System.IO.Compression.dll" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll $cs
+    "/resource:$(Join-Path $piezas 'icono.png'),icono.png" "/resource:$(Join-Path $piezas 'retrato.jpg'),retrato.jpg" "/resource:$(Join-Path $piezas 'letras.resources'),Desinstalar.g.resources" `
+    "/reference:$fw\System.IO.Compression.dll" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$fw\System.Xaml.dll" `
+    "/reference:$fw\WPF\PresentationCore.dll" "/reference:$fw\WPF\PresentationFramework.dll" "/reference:$fw\WPF\WindowsBase.dll" $cs (Join-Path $aqui 'Instalador_ventana.cs')
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $base)) { throw 'No se pudo compilar Instalador.cs' }
 [void](FirmarArchivos @($base))          # v5.5.7: el desinstalador/instalador base tambien (si hay firma.json)
 

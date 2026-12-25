@@ -59,6 +59,8 @@ static class Programa
         catch { }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        for (int i = 0; i < args.Length; i++)
+            if (args[i].StartsWith("/cuadros=")) { new System.Windows.Application(); return Demo.Hacer(args[i].Substring(9), Valor(args, "/demo=") ?? "nuevo", int.Parse(Valor(args, "/cada=") ?? "1")); }
         Opciones op = Opciones.Leer(args);
         // Un proceso que arranca con su carpeta de trabajo DENTRO de la carpeta del programa impide renombrarla («está siendo utilizado en otro
         // proceso»). Pasa justo al actualizar desde el propio programa (v5.3.8): CineCaptions.exe corre con esa carpeta de trabajo (así lo dejan los accesos
@@ -102,8 +104,9 @@ static class Programa
                 }
                 return ins.HuboError ? 1 : 0;
             }
-            Ventana v = new Ventana(op);
-            Application.Run(v);
+            System.Windows.Application wpf = new System.Windows.Application();
+            Ventana v = new Ventana(op);              // (Instalador_ventana.cs, WPF)
+            wpf.Run(v);
             return v.CodigoSalida;
         }
         catch (Exception ex)
@@ -119,6 +122,12 @@ static class Programa
     // v5.88 (el usuario: «prueba diferentes modelos de Windows»): el programa es x64 con Python 3.15 y Qt 6.12 (Windows 10 u 11). En Windows
     // 7/8, en uno de 32 bits o en Windows 10 en ARM (solo emula x86: los portátiles Snapdragon con Windows 10) se instalaba igual y luego no
     // abría sin decir por qué. Windows 11 en ARM sí: emula x64 (probado en las Windows 11 ARM de GitHub, verificar_windows.yml).
+    static string Valor(string[] args, string clave)
+    {
+        foreach (string a in args) if (a.StartsWith(clave)) return a.Substring(clave.Length);
+        return null;
+    }
+
     // INICIO Compatibilidad (simular_equipos.py la compila y la prueba tal cual: no cambiar estas marcas)
     public static string Compatibilidad(int build, bool es64, ushort nativo)
     {
@@ -229,6 +238,14 @@ static class Sitio
     {
         get
         {
+            if (Ubicacion.Base != null) return Ubicacion.Modelos;
+            return CacheModelosDeAntes;
+        }
+    }
+    public static string CacheModelosDeAntes
+    {
+        get
+        {
             string hub = EsPrueba ? null : Environment.GetEnvironmentVariable("HF_HUB_CACHE");
             if (string.IsNullOrEmpty(hub))
             {
@@ -243,6 +260,218 @@ static class Sitio
     {
         if (EsPrueba) return Registry.CurrentUser.CreateSubKey(@"Software\CineCaptionsPrueba");
         return Registry.CurrentUser;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// v6.13 (el usuario: «que el instalador seleccione dónde se va a instalar todo, sin excepción: que no salga nada de esa carpeta o disco»):
+// UNA carpeta para todo. <Base>\Programa, \Motores (los Python de la voz y la IA), \Modelos (hasta 25 GB), \Datos (proyectos, licencia, ajustes),
+// \Videos y \Temp, con la marca cinecaptions_base.json (1_codigo/ubicacion.py la lee). ~\DaVinciSubtitles y %LOCALAPPDATA%\CineCaptions quedan como
+// ENLACES (junctions, 0 bytes) a Datos y Motores: los scripts de Resolve y Tráiler automático los siguen encontrando donde siempre.
+// Fuera solo queda lo que Windows y Resolve leen únicamente en su sitio: el acceso directo, la entrada de «Aplicaciones», los scripts del menú de
+// Resolve y las tipografías (unos MB). Una instalación de las de antes (sin marca) se actualiza donde está hasta que se elija una carpeta.
+static class Ubicacion
+{
+    public const string Marca = "cinecaptions_base.json";
+    public static string Base;                        // null = instalación de las de antes
+
+    public static string Programa_ { get { return Path.Combine(Base, "Programa"); } }
+    public static string Motores { get { return Path.Combine(Base, "Motores"); } }
+    public static string Modelos { get { return Path.Combine(Base, "Modelos"); } }
+    public static string Datos { get { return Path.Combine(Base, "Datos"); } }
+    public static string Temp { get { return Path.Combine(Base, "Temp"); } }
+    public static string EnlaceMotores { get { return Path.Combine(Sitio.Local, "CineCaptions"); } }
+
+    /// La carpeta elegida a la que pertenece ese programa, o null.
+    public static string BaseDe(string dirPrograma)
+    {
+        try
+        {
+            string padre = Path.GetDirectoryName(Path.GetFullPath(dirPrograma).TrimEnd('\\'));
+            return padre != null && File.Exists(Path.Combine(padre, Marca)) ? padre : null;
+        }
+        catch { return null; }
+    }
+
+    public static string PorDefecto() { return Path.Combine(Sitio.Local, @"Programs\" + Programa.Nombre); }
+
+    /// Lo que elige la persona → la carpeta base. Un disco entero o una carpeta con otras cosas: una subcarpeta propia, para no mezclar.
+    public static string Elegida(string carpeta)
+    {
+        string c = Path.GetFullPath(carpeta);
+        if (c.Length > 3) c = c.TrimEnd('\\');
+        if (File.Exists(Path.Combine(c, Marca))) return c;
+        if (BaseDe(c) != null) return BaseDe(c);                          // eligió <Base>\Programa
+        if (c.Length <= 3) return Path.Combine(c, Programa.Nombre);
+        try { if (Directory.Exists(c) && Directory.GetFileSystemEntries(c).Length > 0) return Path.Combine(c, Programa.Nombre); } catch { }
+        return c;
+    }
+
+    /// null si esa carpeta sirve; si no, por qué no (para la persona).
+    public static string Problema(string b)
+    {
+        try
+        {
+            string raiz = Path.GetPathRoot(b);
+            if (raiz.StartsWith(@"\\")) return "Una carpeta de red no sirve: elige un disco de este equipo.";
+            DriveInfo d = new DriveInfo(raiz);
+            if (d.DriveType == DriveType.Network) return "Una unidad de red no sirve: elige un disco de este equipo.";
+            if (d.DriveType == DriveType.CDRom || !d.IsReady) return "Ese disco no está listo o no se puede escribir en él. Elige otro.";
+            foreach (string mala in new string[] { Sitio.DatosUsuario, EnlaceMotores, Environment.GetEnvironmentVariable("SystemRoot") ?? @"C:\Windows",
+                                                   Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) })
+                if (!string.IsNullOrEmpty(mala) && (Igual(b, mala) || Programa.DentroDe(b, mala)))
+                    return "Esa carpeta es del sistema o de los datos de CineCaptions. Elige otra (por ejemplo " + raiz + "CineCaptions).";
+            bool creada = !Directory.Exists(b);
+            Directory.CreateDirectory(b);
+            string prueba = Path.Combine(b, ".prueba_" + Guid.NewGuid().ToString("N").Substring(0, 6));
+            File.WriteAllText(prueba, "x");
+            File.Delete(prueba);
+            if (creada) { try { Directory.Delete(b); } catch { } }
+            return null;
+        }
+        catch (Exception ex) { return "No puedo escribir en esa carpeta (" + ex.Message.TrimEnd('.') + "). Elige otra."; }
+    }
+
+    static string Norma(string p) { return p.Replace(@"\\?\", "").TrimEnd('\\'); }
+    public static bool Igual(string a, string b) { return string.Equals(Norma(a), Norma(b), StringComparison.OrdinalIgnoreCase); }
+    public static bool MismoDisco(string a, string b)
+    {
+        return string.Equals(Path.GetPathRoot(Path.GetFullPath(a)), Path.GetPathRoot(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ---- enlaces ------------------------------------------------------------------------
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string n, uint acceso, uint comparte, IntPtr seg, uint modo, uint atributos, IntPtr plantilla);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern uint GetFinalPathNameByHandleW(Microsoft.Win32.SafeHandles.SafeFileHandle h, StringBuilder ruta, uint tam, uint flags);
+
+    public static bool EsEnlace(string ruta)
+    {
+        try { return (File.GetAttributes(ruta) & FileAttributes.ReparsePoint) != 0; } catch { return false; }
+    }
+
+    /// Adónde lleva un enlace, o null (no lo es, o su destino ya no existe).
+    public static string DestinoDe(string enlace)
+    {
+        if (!EsEnlace(enlace)) return null;
+        using (Microsoft.Win32.SafeHandles.SafeFileHandle h = CreateFileW(enlace, 0, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero))      // OPEN_EXISTING, BACKUP_SEMANTICS
+        {
+            if (h.IsInvalid) return null;
+            StringBuilder sb = new StringBuilder(1024);
+            uint n = GetFinalPathNameByHandleW(h, sb, 1024, 0);
+            return n > 0 && n < 1024 ? Norma(sb.ToString()) : null;
+        }
+    }
+
+    /// `enlace` → `destino`, y comprobado escribiendo a través de él. Lanza si no se puede.
+    public static void Enlazar(string enlace, string destino)
+    {
+        if (EsEnlace(enlace))
+        {
+            string va = DestinoDe(enlace);
+            if (va != null && Igual(va, destino)) return;
+            Borrado.Arbol(enlace, null);                                  // (un enlace: se quita él, nunca lo que hay al otro lado)
+        }
+        else if (Directory.Exists(enlace) && Directory.GetFileSystemEntries(enlace).Length == 0) Directory.Delete(enlace);
+        if (Borrado.Existe(enlace)) throw new Exception(enlace + " sigue teniendo archivos");
+        Directory.CreateDirectory(Path.GetDirectoryName(enlace));
+        ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c mklink /J \"" + enlace + "\" \"" + destino + "\"");
+        psi.CreateNoWindow = true; psi.UseShellExecute = false; psi.RedirectStandardOutput = true; psi.RedirectStandardError = true;
+        using (Process p = Process.Start(psi)) { p.StandardOutput.ReadToEnd(); p.WaitForExit(20000); }
+        string prueba = Path.Combine(enlace, ".enlace_" + Guid.NewGuid().ToString("N").Substring(0, 6));
+        File.WriteAllText(prueba, "x");
+        bool llego = File.Exists(Path.Combine(destino, Path.GetFileName(prueba)));
+        File.Delete(prueba);
+        if (!llego) throw new Exception("el enlace " + enlace + " no lleva a " + destino);
+    }
+
+    // ---- mudanza ------------------------------------------------------------------------
+    /// (archivos, bytes) de una carpeta, sin seguir enlaces a carpetas.
+    public static void Contar(string dir, ref long archivos, ref long bytes)
+    {
+        foreach (FileSystemInfo f in new DirectoryInfo(Borrado.Largo(dir)).EnumerateFileSystemInfos())
+        {
+            if ((f.Attributes & FileAttributes.Directory) != 0)
+            {
+                if ((f.Attributes & FileAttributes.ReparsePoint) == 0) Contar(f.FullName, ref archivos, ref bytes);
+            }
+            else { archivos++; if ((f.Attributes & FileAttributes.ReparsePoint) == 0) bytes += ((FileInfo)f).Length; }
+        }
+    }
+
+    public static long Bytes(string dir)
+    {
+        long a = 0, b = 0;
+        try { if (Directory.Exists(dir)) Contar(DestinoDe(dir) ?? dir, ref a, ref b); } catch { }
+        return b;
+    }
+
+    /// Lleva `origen` a `destino` y no borra nada hasta comprobar que llegó entero. Si `origen` era un enlace, lleva lo que había al otro lado.
+    public static void Mudar(string origen, string destino, Action<string, int> avisa, Action<string> log)
+    {
+        string real = DestinoDe(origen);
+        if (real != null && Igual(real, destino)) return;                  // ya está
+        if (EsEnlace(origen))
+        {
+            Borrado.Arbol(origen, log);
+            if (real == null) { Directory.CreateDirectory(destino); return; }
+            origen = real;
+        }
+        // una mudanza que se cortó (se fue la luz): lo apartado vuelve a su sitio y se empieza de nuevo
+        string apartado = origen + ".mudando";
+        if (!Directory.Exists(origen) && Directory.Exists(apartado)) Directory.Move(apartado, origen);
+        if (!Directory.Exists(origen) || Directory.GetFileSystemEntries(origen).Length == 0) { Directory.CreateDirectory(destino); return; }
+        if (Directory.Exists(destino))
+        {
+            if (Directory.GetFileSystemEntries(destino).Length == 0) Directory.Delete(destino);
+            else
+            {
+                // lo que ya hubiera en la carpeta elegida (una instalación anterior) no se mezcla ni se pierde: se aparta
+                string aparte = destino + " (antes del " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ")";
+                Directory.Move(destino, aparte);
+                if (log != null) log("Ya había una carpeta " + destino + ": la aparté en " + aparte);
+            }
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(destino));
+        if (log != null) log("Mudando " + origen + " -> " + destino);
+        if (MismoDisco(origen, destino)) { Directory.Move(origen, destino); return; }
+        // todo o nada: Windows no deja renombrar una carpeta con algo abierto dentro, así que esto falla AQUÍ, sin haber tocado nada. (Copiar y luego
+        // borrar dejaba el original a medias si otro programa tenía un archivo del motor abierto)
+        if (Directory.Exists(apartado)) Borrado.Arbol(apartado, log);
+        Directory.Move(origen, apartado);
+        long n0 = 0, b0 = 0, n1 = 0, b1 = 0;
+        int codigo = -1;
+        try
+        {
+        Contar(apartado, ref n0, ref b0);
+        long libre0 = Instalacion.LibreEn(destino);
+        ProcessStartInfo psi = new ProcessStartInfo("robocopy.exe", "\"" + apartado + "\" \"" + destino + "\" /E /SL /SJ /COPY:DAT /DCOPY:DAT /R:3 /W:2 /MT:8 /NFL /NDL /NJH /NJS /NP");
+        psi.CreateNoWindow = true; psi.UseShellExecute = false;
+        using (Process p = Process.Start(psi))
+        {
+            while (!p.WaitForExit(700))
+            {
+                long va = Math.Max(0, Math.Min(b0, libre0 - Instalacion.LibreEn(destino)));
+                if (avisa != null) avisa(string.Format("{0:N1} de {1:N1} GB", va / 1073741824.0, b0 / 1073741824.0), b0 > 0 ? (int)(100 * va / b0) : 0);
+            }
+            codigo = p.ExitCode;
+        }
+        Contar(destino, ref n1, ref b1);
+        if (codigo >= 8 || n1 != n0 || b1 != b0) throw new Exception(string.Format("no se copió entero (robocopy {0}; {1} de {2} archivos)", codigo, n1, n0));
+        }
+        catch
+        {
+            Borrado.Arbol(destino, log);                                  // la copia a medias fuera, y el original de vuelta a su sitio
+            Directory.Move(apartado, origen);
+            throw;
+        }
+        if (!Borrado.Arbol(apartado, log) && log != null) log("Quedaron restos en " + apartado);
+    }
+
+    public static void EscribirMarca()
+    {
+        foreach (string d in new string[] { Motores, Modelos, Datos, Temp }) Directory.CreateDirectory(d);
+        File.WriteAllText(Path.Combine(Base, Marca), "{\"programa\": \"CineCaptions\", \"version\": \"" + Programa.Version + "\"}\r\n", new UTF8Encoding(false));
     }
 }
 
@@ -491,16 +720,23 @@ class Opciones
     public bool Desinstalar, Silencioso, SinModelo, SinEscritorio, NoAbrir, SinAccesos, SinLimpiar, YaReubicado, Empezar;
     public bool BorrarDatos, BorrarModelos;      // al desinstalar: tambien tus datos / licencia y los modelos descargados (/borrardatos /borrarmodelos /todo)
     public string Dir;
+    public string Base;                          // v6.13: la carpeta elegida para TODO (Dir = Base\Programa); null = instalacion de las de antes
+    public bool Elegida;                         // la persona (o /base) acaba de elegirla
+    public string DirAnterior;                   // donde estaba el programa segun el registro
 
-    public static string DirPorDefecto()
+    /// Todo dentro de `b`.
+    public void PonerBase(string b)
     {
-        return Path.Combine(Sitio.Local, @"Programs\" + Programa.Nombre);
+        Base = b; Elegida = true;
+        Ubicacion.Base = b;
+        Dir = Ubicacion.Programa_;
     }
 
     public static Opciones Leer(string[] args)
     {
         Opciones o = new Opciones();
         o.Dir = null;
+        string laBase = null;
         foreach (string a0 in args)
         {
             string a = a0.Trim();
@@ -518,18 +754,32 @@ class Opciones
             else if (l == "borrarmodelos") o.BorrarModelos = true;
             else if (l == "todo") { o.BorrarDatos = true; o.BorrarModelos = true; }
             else if (l.StartsWith("dir=")) o.Dir = a.Substring(a.IndexOf('=') + 1).Trim().Trim('"');
+            else if (l.StartsWith("base=")) laBase = a.Substring(a.IndexOf('=') + 1).Trim().Trim('"');
         }
+        string reg = Registro.LeerHKCU(Programa.ClaveDesinstalar, "InstallLocation");
+        if (!string.IsNullOrEmpty(reg) && File.Exists(Path.Combine(reg, Programa.ExePrograma))) o.DirAnterior = reg.TrimEnd('\\');
         if (string.IsNullOrEmpty(o.Dir))
         {
-            o.Dir = DirPorDefecto();
             if (o.Desinstalar)
             {
                 // Desinstalar.exe vive en la carpeta instalada; si no, la que diga el registro
                 string propia = Path.GetDirectoryName(Application.ExecutablePath);
-                string reg = Registro.LeerHKCU(Programa.ClaveDesinstalar, "InstallLocation");
                 if (File.Exists(Path.Combine(propia, Programa.ExePrograma))) o.Dir = propia;
                 else if (!string.IsNullOrEmpty(reg)) o.Dir = reg;
+                else o.Dir = Ubicacion.PorDefecto();
             }
+            else if (o.DirAnterior != null) o.Dir = o.DirAnterior;       // v6.13: se actualiza DONDE ESTA (antes, siempre la carpeta por defecto: a quien lo
+        }                                                                // tenia en otro disco la actualizacion automatica le ponia otra copia en C:)
+        if (!string.IsNullOrEmpty(o.Dir))
+        {
+            o.Base = Ubicacion.BaseDe(o.Dir);
+            Ubicacion.Base = o.Base;
+        }
+        if (!string.IsNullOrEmpty(laBase)) o.PonerBase(Ubicacion.Elegida(laBase));
+        else if (string.IsNullOrEmpty(o.Dir))
+        {
+            o.PonerBase(Ubicacion.PorDefecto());                         // la primera vez: carpeta unica, y la ventana pregunta cual
+            o.Elegida = false;
         }
         return o;
     }
@@ -548,7 +798,8 @@ class Opciones
         if (Empezar) sb.Append(" /empezar");
         if (BorrarDatos) sb.Append(" /borrardatos");
         if (BorrarModelos) sb.Append(" /borrarmodelos");
-        sb.Append(" \"/dir=" + Dir + "\"");
+        if (Elegida && Base != null) sb.Append(" \"/base=" + Base + "\"");
+        else sb.Append(" \"/dir=" + Dir + "\"");
         return sb.ToString().Trim();
     }
 }
@@ -569,7 +820,7 @@ static class Registro
                 string d;
                 try
                 {
-                    if (EnTemp) d = Sitio.Temp;
+                    if (EnTemp || (Ubicacion.Base != null && !Borrado.Existe(Sitio.DatosUsuario))) d = Sitio.Temp;      // (v6.13: sin crear ~\DaVinciSubtitles antes de enlazarla)
                     else
                     {
                         d = Path.Combine(Sitio.DatosUsuario, "instalador");
@@ -580,6 +831,23 @@ static class Registro
                 ruta = Path.Combine(d, (EnTemp ? "cinecaptions_desinstalar_" : "instalador_") + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".log");
             }
             return ruta;
+        }
+    }
+
+    /// v6.13: con la carpeta de datos ya en su sitio, el registro que empezo en temporales sigue en ella.
+    public static void Mudar()
+    {
+        lock (cerrojo)
+        {
+            try
+            {
+                string d = Path.Combine(Sitio.DatosUsuario, "instalador");
+                Directory.CreateDirectory(d);
+                string nueva = Path.Combine(d, Path.GetFileName(Ruta));
+                if (!File.Exists(nueva) && File.Exists(Ruta)) { File.Copy(Ruta, nueva); File.Delete(Ruta); }
+                ruta = nueva;
+            }
+            catch { }
         }
     }
 
@@ -705,7 +973,7 @@ class Instalacion
     volatile Process tareaActual;
     volatile bool omitirModelo;
 
-    Paso pPreparar, pCopiar, pEquipo, pMotorCompat, pVerificar, pScripts, pFuentes, pModelo, pMotorIA, pAccesos;
+    Paso pPreparar, pUbicacion, pCopiar, pEquipo, pMotorCompat, pVerificar, pScripts, pFuentes, pModelo, pMotorIA, pAccesos;
     Paso dCerrar, dLicencia, dScripts, dFuentes, dAccesos, dArchivos, dDatos, dRastros;
 
     public bool DescargarModelo = true, AccesoEscritorio = true;
@@ -718,27 +986,28 @@ class Instalacion
         AccesoEscritorio = !op.SinEscritorio;
         if (op.Desinstalar)
         {
-            dCerrar = Nuevo("Cerrar el programa y sus motores", "Cerrando el programa y sus motores...", 1);
-            dLicencia = Nuevo("Liberar la licencia de este equipo", "Liberando la licencia...", 1);
-            dScripts = Nuevo("Scripts del menú de DaVinci Resolve", "Quitando los scripts de Resolve...", 1);
-            dFuentes = Nuevo("Tipografías de las plantillas", "Quitando las tipografías...", 1);
-            dAccesos = Nuevo("Accesos directos y registro", "Quitando los accesos directos...", 1);
-            dArchivos = Nuevo("Programa y motor de voz e IA", "Borrando los archivos del programa...", 4);
-            dDatos = Nuevo("Tus datos y modelos descargados", "Borrando tus datos y modelos...", 4);
-            dRastros = Nuevo("Rastros y comprobación final", "Comprobando que no quede nada...", 1);
+            dCerrar = Nuevo("Cerrar el programa y sus motores", "Cerrando el programa", 1);
+            dLicencia = Nuevo("Liberar la licencia de este equipo", "Liberando la licencia", 1);
+            dScripts = Nuevo("Scripts del menú de DaVinci Resolve", "Quitando los scripts de Resolve", 1);
+            dFuentes = Nuevo("Tipografías de las plantillas", "Quitando tipografías", 1);
+            dAccesos = Nuevo("Accesos directos y registro", "Quitando accesos directos", 1);
+            dArchivos = Nuevo("Programa y motor de voz e IA", "Borrando el programa", 4);
+            dDatos = Nuevo("Tus datos y modelos descargados", "Borrando datos y modelos", 4);
+            dRastros = Nuevo("Rastros y comprobación final", "Comprobando que no quede nada", 1);
         }
         else
         {
-            pPreparar = Nuevo("Preparar el equipo", "Preparando el equipo...", 1);
-            pCopiar = Nuevo("Programa CineCaptions", "Copiando el programa...", 10);
-            pEquipo = Nuevo("Tu equipo", "Revisando y poniendo al día tu equipo...", 2);
-            pMotorCompat = Nuevo("Motor compatible con Whisper y traducción", "Instalando Python 3.14 auxiliar...", 8);
-            pVerificar = Nuevo("Comprobar que funciona en este equipo", "Comprobando que todo funciona...", 2);
-            pScripts = Nuevo("Scripts de DaVinci Resolve", "Instalando los scripts en Resolve...", 1);
-            pFuentes = Nuevo("Tipografías de las plantillas", "Instalando las tipografías...", 1);
-            pModelo = Nuevo("Voz de respaldo: Whisper turbo (1,6 GB)", "Descargando el modelo de voz...", 8);
-            pMotorIA = Nuevo("Voz e IA: Qwen3-ASR + Gemma 4 E4B (4-30 GB)","Instalando Qwen3-ASR y la IA de texto (Gemma 4 E4B)...", 20);
-            pAccesos = Nuevo("Accesos directos", "Creando los accesos directos...", 1);
+            pPreparar = Nuevo("Preparar el equipo", "Preparando el equipo", 1);
+            if (op.Base != null) pUbicacion = Nuevo("Una sola carpeta para todo", "Preparando tu carpeta", 3);
+            pCopiar = Nuevo("Programa CineCaptions", "Copiando el programa", 10);
+            pEquipo = Nuevo("Tu equipo", "Poniendo al día tu equipo", 2);
+            pMotorCompat = Nuevo("Motor compatible con Whisper y traducción", "Instalando el motor de voz", 8);
+            pVerificar = Nuevo("Comprobar que funciona en este equipo", "Comprobando que funciona", 2);
+            pScripts = Nuevo("Scripts de DaVinci Resolve", "Conectando con DaVinci Resolve", 1);
+            pFuentes = Nuevo("Tipografías de las plantillas", "Instalando tipografías", 1);
+            pModelo = Nuevo("Voz de respaldo: Whisper turbo (1,6 GB)", "Descargando la voz", 8);
+            pMotorIA = Nuevo("Voz e IA: Qwen3-ASR + Gemma 4 E4B (4-30 GB)","Instalando la voz y la IA", 20);
+            pAccesos = Nuevo("Accesos directos", "Creando accesos directos", 1);
         }
     }
 
@@ -844,9 +1113,13 @@ class Instalacion
         string notas = cerrados > 0 ? "Se cerró el programa que estaba abierto. " : "";
         Terminar(pPreparar, EstadoPaso.Hecho, (notas + string.Format("Windows de 64 bits, {0:N1} GB libres.", libre / 1073741824.0)).Trim());
 
+        // 1b) v6.13: la carpeta elegida: datos, motores y modelos, dentro ------------------
+        if (pUbicacion != null) PrepararUbicacion();
+
         // 2) copiar -----------------------------------------------------------------
         Empezar(pCopiar, "Abriendo el paquete");
         CopiarPrograma(tamPrograma);
+        if (op.Base != null) QuitarProgramaAnterior();
 
         // 2b) v5.72: tu equipo (tareas_instalador._tarea_equipo): la ficha del hardware y lo que le falta para CineCaptions, puesto al
         // día con las ventanas ocultas: Visual C++ y el driver de la GPU por Windows Update (UNA ventana de permiso de Windows, solo si
@@ -883,6 +1156,7 @@ class Instalacion
         Tarea(pFuentes, "fuentes", 300, EstadoPaso.Aviso);
 
         // 6) modelo de voz -------------------------------------------------------------
+        if (DescargarModelo && ModeloYaDescargado()) DescargarModelo = false;             // (v6.13: pudo llegar con la mudanza)
         if (!DescargarModelo)
         {
             if (ModeloYaDescargado()) Terminar(pModelo, EstadoPaso.Hecho, "Ya estaba en este equipo");
@@ -901,7 +1175,7 @@ class Instalacion
         // falla o se omite, CineCaptions funciona igual con Whisper.
         if (op.SinModelo)
         {
-            Terminar(pMotorIA, EstadoPaso.Omitido, "Omitido (/sinmodelo): se instala desde Ajustes > General");
+            Terminar(pMotorIA, EstadoPaso.Omitido, "Omitido: se instala desde Ajustes > General");
         }
         else if (MotorIAYaInstalado())
         {
@@ -990,33 +1264,6 @@ class Instalacion
     {
         if (b < 0) return "?";
         return b >= 1073741824L ? string.Format("{0:N1} GB", b / 1073741824.0) : string.Format("{0:N0} MB", b / 1048576.0);
-    }
-
-    /// Todas las rutas que toca la instalacion (la del programa se puede cambiar; las demas son las estandar de Windows).
-    public static List<RutaInfo> Rutas(Opciones op)
-    {
-        string user = Sitio.Usuario;
-        string roaming = Sitio.Roaming;
-        string local = Sitio.Local;
-        string menu = Sitio.MenuInicio;
-        string escritorio = Sitio.Escritorio;
-        List<RutaInfo> l = new List<RutaInfo>();
-        long tam = TamanoPrograma();
-        l.Add(new RutaInfo { Titulo = "Programa CineCaptions", Ruta = op.Dir, Editable = true,
-                             Nota = tam > 0 ? "ocupa ~" + GB(tam) : "", Libre = "libres " + GB(EspacioLibre(op.Dir)) });
-        string motor = CarpetaMotorIA();
-        l.Add(new RutaInfo { Titulo = "Motor de voz e IA (Qwen3-ASR + Gemma 4 E4B: Python + PyTorch)", Ruta = motor,
-                             Nota = MotorIAYaInstalado() ? "ya instalado" : "4-30 GB al instalarlo", Libre = "libres " + GB(EspacioLibre(motor)) });
-        string hub = Path.GetDirectoryName(CarpetaModelo());
-        l.Add(new RutaInfo { Titulo = "Modelos de IA (Whisper, Qwen3, Gemma 4: cache de Hugging Face)", Ruta = hub,
-                             Nota = ModeloYaDescargado() ? "Whisper ya descargado" : "Whisper 1,6 GB", Libre = "libres " + GB(EspacioLibre(hub)) });
-        l.Add(new RutaInfo { Titulo = "Scripts de DaVinci Resolve (menu Scripts > Utility)",
-                             Ruta = Path.Combine(roaming, @"Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Utility"), Nota = "los copia el programa" });
-        l.Add(new RutaInfo { Titulo = "Tipografias de las plantillas (solo para tu usuario)", Ruta = Path.Combine(local, @"Microsoft\Windows\Fonts"), Nota = "sin permisos de administrador" });
-        l.Add(new RutaInfo { Titulo = "Acceso directo del Menu Inicio", Ruta = Path.Combine(menu, Programa.Nombre + ".lnk"), Nota = "" });
-        l.Add(new RutaInfo { Titulo = "Tus datos: proyectos, licencia y ajustes", Ruta = Path.Combine(user, "DaVinciSubtitles"), Nota = "no se tocan al instalar; al desinstalar tú eliges" });
-        l.Add(new RutaInfo { Titulo = "Registro de esta instalacion", Ruta = Registro.Ruta, Nota = "por si algo falla" });
-        return l;
     }
 
     public static string CarpetaModelo()
@@ -1122,7 +1369,11 @@ class Instalacion
         // sus motores y procesos hijos (Python de la voz / IA...) que sigan sosteniendo archivos de la carpeta del programa o del motor
         List<string> carpetas = new List<string>();
         carpetas.Add(op.Dir);
-        carpetas.Add(CarpetaMotorIA());
+        // v6.13: con /sinmodelo (la actualizacion silenciosa) no se toca esa carpeta: cerrar lo que la usa cortaba a otros programas que comparten el
+        // motor y a un pip que lo este poniendo al dia. Los motores de CineCaptions ya salen solos con el (vigilar_padre)
+        if (op.Desinstalar || !op.SinModelo || op.Elegida) carpetas.Add(CarpetaMotorIA());
+        if (op.Base != null && (op.Desinstalar || !op.SinModelo || op.Elegida)) carpetas.Add(Ubicacion.Motores);     // (Windows da la ruta de verdad, no la del enlace)
+        if (op.DirAnterior != null) carpetas.Add(op.DirAnterior);
         n += Borrado.CerrarEn(carpetas, Log, Application.ExecutablePath);
         return n;
     }
@@ -1155,6 +1406,98 @@ class Instalacion
                 Thread.Sleep(Math.Min(2000, 300 + 150 * intento));
             }
         }
+    }
+
+    // v6.13: lo que ya hubiera (datos, motores, modelos) pasa a la carpeta elegida, comprobado antes de borrar nada, y su sitio de siempre queda como enlace
+    static readonly string[] CarpetasDeArgos = { @".local\share\argos-translate|traduccion\datos\argos-translate", @".config\argos-translate|traduccion\ajustes\argos-translate",
+                                                 @".local\cache\argos-translate|traduccion\temporal\argos-translate" };
+
+    void PrepararUbicacion()
+    {
+        Empezar(pUbicacion, op.Base);
+        string problema = Ubicacion.Problema(op.Base);
+        if (problema != null) throw new Exception(problema);
+        Action<string, int> avisa = delegate(string t, int pct) { Detalle(pUbicacion, t, pct); };
+        // los modelos de la carpeta elegida antes (si cambia de carpeta) o los de la cache comun de Hugging Face
+        string basePrevia = op.DirAnterior == null ? null : Ubicacion.BaseDe(op.DirAnterior);
+        if (basePrevia != null && Ubicacion.Igual(basePrevia, op.Base)) basePrevia = null;
+        string hubViejo = basePrevia != null ? Path.Combine(basePrevia, "Modelos") : Sitio.CacheModelosDeAntes;
+        long porMover = 0;
+        if (op.Elegida)
+        {
+            foreach (string o in new string[] { Sitio.DatosUsuario, Ubicacion.EnlaceMotores })
+                if (Directory.Exists(o) && !Ubicacion.MismoDisco(Ubicacion.DestinoDe(o) ?? o, op.Base)) porMover += Ubicacion.Bytes(o);
+            if (!Ubicacion.MismoDisco(hubViejo, op.Base)) foreach (string m in ModelosDeCineCaptions) porMover += Ubicacion.Bytes(Path.Combine(hubViejo, m));
+            long libre = EspacioLibre(op.Base);
+            if (libre >= 0 && porMover > 0 && libre < porMover + 2L * 1073741824L)
+                throw new Exception(string.Format("En ese disco no caben tus datos y modelos actuales: hacen falta {0:N1} GB y quedan {1:N1} GB libres.",
+                                                  (porMover + 2L * 1073741824L) / 1073741824.0, libre / 1073741824.0));
+        }
+        List<string> quedaron = new List<string>();
+        Detalle(pUbicacion, "Tus datos", -1);
+        try { Ubicacion.Mudar(Sitio.DatosUsuario, Ubicacion.Datos, avisa, Log); Ubicacion.Enlazar(Sitio.DatosUsuario, Ubicacion.Datos); }
+        catch (Exception ex) { Log("Datos: " + ex.Message); quedaron.Add("tus datos"); }
+        Registro.Mudar();
+        Detalle(pUbicacion, "Motores de voz e IA", -1);
+        try { Ubicacion.Mudar(Ubicacion.EnlaceMotores, Ubicacion.Motores, avisa, Log); Ubicacion.Enlazar(Ubicacion.EnlaceMotores, Ubicacion.Motores); }
+        catch (Exception ex) { Log("Motores: " + ex.Message); quedaron.Add("los motores de voz e IA"); }
+        if (op.Elegida)
+        {
+            foreach (string m in ModelosDeCineCaptions)
+            {
+                string origen = Path.Combine(hubViejo, m), destino = Path.Combine(Ubicacion.Modelos, m);
+                if (Ubicacion.EsEnlace(origen) || !Directory.Exists(origen) || Directory.Exists(destino)) continue;
+                Detalle(pUbicacion, "Modelos de IA", -1);
+                try
+                {
+                    Ubicacion.Mudar(origen, destino, avisa, Log);
+                    if (basePrevia == null) Ubicacion.Enlazar(origen, destino);      // (la cache es comun: otro programa que use ese modelo lo sigue encontrando)
+                }
+                catch (Exception ex) { Log(m + ": " + ex.Message); quedaron.Add("el modelo " + m.Substring(m.LastIndexOf("--") + 2)); }
+            }
+            foreach (string par in CarpetasDeArgos)
+            {
+                string origen = basePrevia != null ? Path.Combine(basePrevia, "Modelos", par.Split('|')[1]) : Path.Combine(Sitio.Usuario, par.Split('|')[0]);
+                string destino = Path.Combine(Ubicacion.Modelos, par.Split('|')[1]);
+                try { if (Directory.Exists(origen) && !Directory.Exists(destino)) Ubicacion.Mudar(origen, destino, avisa, Log); }
+                catch (Exception ex) { Log("Traduccion: " + ex.Message); }
+            }
+            if (basePrevia != null)
+                try { if (Directory.Exists(Path.Combine(basePrevia, "Videos"))) Ubicacion.Mudar(Path.Combine(basePrevia, "Videos"), Path.Combine(op.Base, "Videos"), avisa, Log); }
+                catch (Exception ex) { Log("Videos: " + ex.Message); }
+        }
+        Ubicacion.EscribirMarca();
+        if (quedaron.Count > 0)
+        {
+            string aviso = "Siguen en su sitio de antes " + string.Join(", ", quedaron.ToArray()) + ": algún programa los está usando. Ciérralo y vuelve a pasar el instalador con la misma carpeta.";
+            Avisos.Add(aviso);
+            Terminar(pUbicacion, EstadoPaso.Aviso, aviso);
+        }
+        else Terminar(pUbicacion, EstadoPaso.Hecho, "Programa, motores, modelos y datos en " + op.Base);
+    }
+
+    // el programa que habia en otra carpeta, ya con el nuevo copiado
+    void QuitarProgramaAnterior()
+    {
+        string v = op.DirAnterior;
+        if (v == null || Ubicacion.Igual(v, op.Dir) || Programa.DentroDe(op.Dir, v) || !File.Exists(Path.Combine(v, Programa.ExePrograma))) return;
+        string basePrevia = Ubicacion.BaseDe(v);
+        BorrarCarpetaSiExiste(v);
+        BorrarCarpetaSiExiste(v + ".anterior");
+        if (basePrevia != null && !Ubicacion.Igual(basePrevia, op.Base)) QuitarBaseVacia(basePrevia);
+    }
+
+    void QuitarBaseVacia(string b)
+    {
+        try
+        {
+            BorrarCarpetaSiExiste(Path.Combine(b, "Temp"));
+            foreach (string d in new string[] { "Motores", "Modelos", "Datos", "Videos" })
+                if (Directory.Exists(Path.Combine(b, d)) && Directory.GetFileSystemEntries(Path.Combine(b, d)).Length == 0) Directory.Delete(Path.Combine(b, d));
+            File.Delete(Path.Combine(b, Ubicacion.Marca));
+            if (Directory.GetFileSystemEntries(b).Length == 0) Directory.Delete(b);
+        }
+        catch (Exception ex) { Log("Carpeta anterior " + b + ": " + ex.Message); }
     }
 
     void CopiarPrograma(long total)
@@ -1688,7 +2031,12 @@ class Instalacion
             BorrarCarpetaSiExiste(op.Dir.TrimEnd('\\') + ".anterior");
         }
         BorrarCarpetaSiExiste(CarpetaMotorIA());
-        BorrarCarpetaSiExiste(Path.Combine(Sitio.Local, "CineCaptions"));
+        BorrarCarpetaSiExiste(Path.Combine(Sitio.Local, "CineCaptions"));       // (con carpeta elegida es un enlace: se quita él)
+        if (Ubicacion.Base != null)
+        {
+            BorrarCarpetaSiExiste(Ubicacion.Motores);
+            BorrarCarpetaSiExiste(Ubicacion.Temp);
+        }
         if (ajena) Terminar(dArchivos, EstadoPaso.Aviso, "No borré " + op.Dir + ": tiene archivos que no son del programa");
         else if (Borrado.Existe(op.Dir)) Terminar(dArchivos, EstadoPaso.Aviso, "Algún archivo estaba en uso: se borra solo al iniciar sesión de nuevo");
         else Terminar(dArchivos, EstadoPaso.Hecho, "Programa, motor de voz e IA y carpeta de AppData borrados");
@@ -1699,6 +2047,7 @@ class Instalacion
         if (op.BorrarDatos)
         {
             BorrarCarpetaSiExiste(Sitio.DatosUsuario);
+            if (Ubicacion.Base != null) BorrarCarpetaSiExiste(Ubicacion.Datos);
             BorrarCarpetaSiExiste(Path.Combine(Sitio.Usuario, ".cinecaptions.lock"));
             string copias = Path.Combine(Sitio.Documentos, "CineCaptions");
             if (Directory.Exists(copias)) BorrarCarpetaSiExiste(copias);
@@ -1707,8 +2056,18 @@ class Instalacion
         if (op.BorrarModelos)
         {
             foreach (string m in RutasDeModelos()) if (Borrado.Existe(m)) BorrarCarpetaSiExiste(m);
+            if (Ubicacion.Base != null)
+            {
+                BorrarCarpetaSiExiste(Ubicacion.Modelos);
+                foreach (string m in ModelosDeCineCaptions)                 // los enlaces que se dejaron en la cache comun: solo los que ya no llevan a nada
+                {
+                    string e = Path.Combine(Sitio.CacheModelosDeAntes, m);
+                    if (Ubicacion.EsEnlace(e) && Ubicacion.DestinoDe(e) == null) BorrarCarpetaSiExiste(e);
+                }
+            }
             hechosDatos.Add("modelos de voz e idioma");
         }
+        if (Ubicacion.Base != null) QuitarBaseVacia(Ubicacion.Base);           // (con Datos, Modelos o Videos dentro, la carpeta se queda)
         // estas carpetas del sistema se quitan solo si quedaron vacias por nuestra causa
         foreach (string vacia in new string[] { Path.Combine(Sitio.Usuario, @".cache\huggingface\hub"), Path.Combine(Sitio.Usuario, @".cache\huggingface"), Path.Combine(Sitio.Usuario, @".local\share"),
                                                 Path.Combine(Sitio.Usuario, @".local\cache"), Path.Combine(Sitio.Usuario, ".local") })
@@ -1753,1156 +2112,5 @@ class Instalacion
 
         Resumen = HuboError ? "La desinstalación tuvo problemas. Mira los detalles."
                             : (completo ? "CineCaptions se desinstaló por completo." : "CineCaptions se desinstaló.");
-    }
-}
-
-
-// ---------------------------------------------------------------------------
-// Interfaz «Editorial» (2026-12-01; el usuario la eligio entre diez propuestas: «algo elegante y moderno», como su instalador de
-// Trailer automatico, «mas premium, sin ser tan IA» y «que se vean caras»). Una sola superficie (Escena) lo pinta todo:
-//   barra de arriba ... el logo, «Instalar CineCaptions» y dos aros (minimizar, cerrar)
-//   escena ............ fondo_instalador.jpg (negro calido con tres retratos en tiras) y, encima, el titulo en letra fina muy
-//                       espaciada, la frase en serif cursiva, el estado, el % y la REGLA de los pasos (01, 02, 03...)
-//   barra de abajo .... «Ver detalles», «Rutas de instalacion», una nota y el boton de contorno
-// Sin degradados ni brillos: negro, marfil y un oro apagado; lineas de 1 px. Los colores viven en Tema.
-static class Tema
-{
-    public static readonly Color Fondo = Color.FromArgb(6, 6, 6);                // la ventana y las dos barras
-    public static readonly Color FondoEscena = Color.FromArgb(7, 7, 7);          // el negro de fondo_instalador.jpg
-    public static readonly Color FondoLog = Color.FromArgb(12, 12, 11);
-    public static readonly Color Marfil = Color.FromArgb(239, 232, 218);         // el «blanco» de todo el texto
-    public static readonly Color Oro = Color.FromArgb(201, 172, 114);            // apagado, tipo champan
-    public static readonly Color Rotulo = Color.FromArgb(207, 203, 194);
-    public static readonly Color Serifa = Color.FromArgb(207, 200, 184);
-    public static readonly Color Suave = Color.FromArgb(138, 135, 128);
-    public static readonly Color Pendiente = Color.FromArgb(110, 107, 101);
-    public static readonly Color Linea = Color.FromArgb(44, 44, 44);             // el borde de la ventana
-    public static readonly Color Aviso = Color.FromArgb(255, 184, 107);
-    public static readonly Color Error = Color.FromArgb(255, 107, 107);
-    public const string Normal = "Segoe UI", Fina = "Segoe UI Light", Media = "Segoe UI Semibold";
-
-    // La serif cursiva de la frase (DM Serif Text Italic) va DENTRO del .exe: todavia no esta instalada cuando corre el instalador.
-    static System.Drawing.Text.PrivateFontCollection coleccion;
-    static FontFamily serif;
-    static bool serifProbada;
-    public static Font Serif(float puntos)
-    {
-        if (!serifProbada)
-        {
-            serifProbada = true;
-            try
-            {
-                using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("serif.ttf"))
-                {
-                    if (s != null)
-                    {
-                        byte[] datos = new byte[s.Length];
-                        int leidos = 0;
-                        while (leidos < datos.Length) { int n = s.Read(datos, leidos, datos.Length - leidos); if (n <= 0) break; leidos += n; }
-                        IntPtr memoria = Marshal.AllocCoTaskMem(datos.Length);          // GDI+ la sigue leyendo: no se libera
-                        Marshal.Copy(datos, 0, memoria, datos.Length);
-                        coleccion = new System.Drawing.Text.PrivateFontCollection();
-                        coleccion.AddMemoryFont(memoria, datos.Length);
-                        if (coleccion.Families.Length > 0) serif = coleccion.Families[0];
-                    }
-                }
-            }
-            catch { serif = null; }
-        }
-        try { if (serif != null) return new Font(serif, puntos, serif.IsStyleAvailable(FontStyle.Italic) ? FontStyle.Italic : FontStyle.Regular); }
-        catch { }
-        return new Font("Georgia", puntos, FontStyle.Italic);
-    }
-}
-
-static class Dibujo
-{
-    [DllImport("user32.dll")] static extern bool ReleaseCapture();
-    [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, int wp, int lp);
-    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id);
-
-    public static void Arrastrar(Form f)
-    {
-        if (f.WindowState == FormWindowState.Maximized) return;
-        ReleaseCapture();
-        SendMessage(f.Handle, 0xA1, 2, 0);
-    }
-    public static GraphicsPath Redondeado(RectangleF r, float radio)
-    {
-        GraphicsPath g = new GraphicsPath();
-        float d = Math.Max(1f, Math.Min(radio * 2, Math.Min(r.Width, r.Height)));
-        g.AddArc(r.X, r.Y, d, d, 180, 90);
-        g.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-        g.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-        g.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-        g.CloseFigure();
-        return g;
-    }
-    public static void Oscuro(Control c) { try { SetWindowTheme(c.Handle, "DarkMode_Explorer", null); } catch { } }
-
-    static readonly StringFormat Tipo = CrearTipo();
-    static StringFormat CrearTipo()
-    {
-        StringFormat sf = new StringFormat(StringFormat.GenericTypographic);
-        sf.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces | StringFormatFlags.NoWrap;
-        return sf;
-    }
-    public static float Em(Graphics g, Font f) { return f.SizeInPoints * g.DpiY / 72f; }
-    public static float Ascenso(Graphics g, Font f)
-    {
-        FontFamily ff = f.FontFamily;
-        return Em(g, f) * ff.GetCellAscent(f.Style) / ff.GetEmHeight(f.Style);
-    }
-    /// Escribe una linea con su borde de ARRIBA en «arriba» y «sepEm» de espacio extra entre letras (en em; GDI+ no sabe
-    /// espaciar: con espacio se escribe letra a letra). Con pincel null solo mide. Devuelve el ancho.
-    public static float Texto(Graphics g, string s, Font f, Brush pincel, float x, float arriba, float sepEm)
-    {
-        if (string.IsNullOrEmpty(s)) return 0f;
-        if (sepEm <= 0f)
-        {
-            if (pincel != null) g.DrawString(s, f, pincel, x, arriba, Tipo);
-            return g.MeasureString(s, f, 100000, Tipo).Width;
-        }
-        float sep = sepEm * Em(g, f), x0 = x;
-        for (int i = 0; i < s.Length; i++)
-        {
-            string c = s.Substring(i, 1);
-            if (pincel != null) g.DrawString(c, f, pincel, x, arriba, Tipo);
-            x += g.MeasureString(c, f, 100000, Tipo).Width + sep;
-        }
-        return x - x0 - sep;
-    }
-}
-
-/// Aro de la barra de arriba (minimizar o cerrar): un circulo de contorno fino con su trazo dentro.
-class BotonAro : Control
-{
-    bool hover;
-    public bool Cerrar;
-    public float Esc = 1f;
-    public BotonAro()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
-        BackColor = Tema.Fondo;
-        Cursor = Cursors.Hand;
-    }
-    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-    protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        Graphics g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        g.Clear(Tema.Fondo);
-        float lado = Math.Min(Width, Height) - 2f, cx = Width / 2f, cy = Height / 2f, r = lado / 2f, t = Math.Max(1f, Esc);
-        RectangleF aro = new RectangleF(cx - r, cy - r, lado, lado);
-        Color rojo = Color.FromArgb(196, 43, 28);
-        if (hover) using (SolidBrush b = new SolidBrush(Cerrar ? rojo : Color.FromArgb(34, Tema.Marfil))) g.FillEllipse(b, aro);
-        using (Pen p = new Pen(hover ? (Cerrar ? rojo : Tema.Marfil) : Color.FromArgb(140, Tema.Marfil), t)) g.DrawEllipse(p, aro);
-        using (Pen p = new Pen(Color.FromArgb(hover ? 255 : 217, Tema.Marfil), t))
-        {
-            if (Cerrar)
-            {
-                float k = r * 0.38f;
-                g.DrawLine(p, cx - k, cy - k, cx + k, cy + k);
-                g.DrawLine(p, cx - k, cy + k, cx + k, cy - k);
-            }
-            else g.DrawLine(p, cx - r * 0.45f, cy, cx + r * 0.45f, cy);
-        }
-    }
-}
-
-/// El boton de la barra de abajo: una pildora de CONTORNO con el texto en mayusculas espaciadas. Deshabilitado = «trabajando»
-/// (un brillo suave lo recorre); habilitado, se rellena de marfil al pasar el raton.
-class BotonContorno : Control
-{
-    bool hover;
-    float fase = -0.5f;
-    readonly System.Windows.Forms.Timer reloj;
-    public Color Tono = Tema.Marfil;
-    public BotonContorno()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        BackColor = Tema.Fondo;
-        Cursor = Cursors.Hand;
-        Font = new Font(Tema.Media, 7.8f);
-        reloj = new System.Windows.Forms.Timer();
-        reloj.Interval = 40;
-        reloj.Tick += delegate { fase += 0.014f; if (fase > 1.5f) fase = -0.5f; Invalidate(); };
-    }
-    protected override void OnEnabledChanged(EventArgs e)
-    {
-        if (Enabled) reloj.Stop(); else { fase = -0.5f; reloj.Start(); }
-        Cursor = Enabled ? Cursors.Hand : Cursors.Default;
-        Invalidate();
-        base.OnEnabledChanged(e);
-    }
-    protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
-    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-    protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        Graphics g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-        g.Clear(Tema.Fondo);
-        RectangleF r = new RectangleF(1f, 1f, Width - 2f, Height - 2f);
-        bool lleno = Enabled && hover;
-        Color tinta = lleno ? Tema.Fondo : Enabled ? Tono : Color.FromArgb(225, Tono);
-        using (GraphicsPath p = Dibujo.Redondeado(r, r.Height / 2f))
-        {
-            if (lleno) using (SolidBrush b = new SolidBrush(Tono)) g.FillPath(b, p);
-            if (!Enabled)
-            {
-                // el brillo que recorre el boton mientras trabaja: una banda muy tenue, recortada a la pildora
-                float ancho = r.Height * 2.6f, x = r.X + fase * r.Width;
-                RectangleF rb = new RectangleF(x - ancho / 2f, r.Y, ancho, r.Height);
-                using (LinearGradientBrush lb = new LinearGradientBrush(rb, Color.Transparent, Color.Transparent, 0f))
-                {
-                    ColorBlend cb = new ColorBlend();
-                    cb.Colors = new Color[] { Color.FromArgb(0, Tono), Color.FromArgb(30, Tono), Color.FromArgb(0, Tono) };
-                    cb.Positions = new float[] { 0f, 0.5f, 1f };
-                    lb.InterpolationColors = cb;
-                    Region antes = g.Clip;
-                    g.SetClip(p, CombineMode.Intersect);
-                    g.FillRectangle(lb, rb);
-                    g.Clip = antes;
-                }
-            }
-            using (Pen pen = new Pen(Color.FromArgb(Enabled ? 235 : 128, Tono), Math.Max(1f, g.DpiX / 96f))) g.DrawPath(pen, p);
-        }
-        const float sep = 0.34f;
-        float w = Dibujo.Texto(g, Text, Font, null, 0, 0, sep), alto = Font.GetHeight(g);
-        using (SolidBrush b = new SolidBrush(tinta)) Dibujo.Texto(g, Text, Font, b, (Width - w) / 2f, (Height - alto) / 2f, sep);
-    }
-    protected override void Dispose(bool d) { if (d && reloj != null) { reloj.Stop(); reloj.Dispose(); } base.Dispose(d); }
-}
-
-/// Casilla del desinstalador: un cuadro de contorno fino con la marca en oro y su texto. Va sobre la escena (fondo transparente).
-class CasillaFina : Control
-{
-    bool hover;
-    bool marcada;
-    public float Esc = 1f;
-    public bool Checked { get { return marcada; } set { marcada = value; Invalidate(); } }
-    public CasillaFina()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint |
-                 ControlStyles.SupportsTransparentBackColor | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.Transparent;
-        Cursor = Cursors.Hand;
-        Font = new Font(Tema.Normal, 9f);
-    }
-    protected override void OnClick(EventArgs e) { marcada = !marcada; Invalidate(); base.OnClick(e); }
-    protected override void OnTextChanged(EventArgs e) { Invalidate(); base.OnTextChanged(e); }
-    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
-    protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        Graphics g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-        float lado = 13f * Esc, y = (Height - lado) / 2f, t = Math.Max(1f, Esc);
-        using (Pen p = new Pen(Color.FromArgb(hover ? 255 : 150, Tema.Marfil), t)) g.DrawRectangle(p, 0.5f, y, lado, lado);
-        if (marcada)
-            using (Pen p = new Pen(Tema.Oro, 1.6f * Esc))
-            {
-                p.StartCap = LineCap.Round; p.EndCap = LineCap.Round; p.LineJoin = LineJoin.Round;
-                g.DrawLines(p, new PointF[] { new PointF(lado * 0.24f, y + lado * 0.54f), new PointF(lado * 0.44f, y + lado * 0.74f), new PointF(lado * 0.80f, y + lado * 0.30f) });
-            }
-        using (SolidBrush b = new SolidBrush(Tema.Marfil)) Dibujo.Texto(g, Text, Font, b, lado + 10f * Esc, (Height - Font.GetHeight(g)) / 2f, 0f);
-    }
-}
-
-/// TODA la ventana en una superficie: las dos barras, la escena (fondo_instalador.jpg) y lo que se escribe encima. La ventana le pone
-/// los textos y llama a Invalidate(); los botones, los enlaces y las casillas son controles hijos colocados por la ventana.
-/// Modo: 0 reposo, 1 trabajando, 2 listo, 3 error. La regla lee el estado de cada paso (hecho = oro, en curso = marca alta en marfil).
-class Escena : Control
-{
-    public const int AltoSup = 60, AltoEscena = 454, AltoInf = 66, Margen = 56;      // en px de la ventana a 100 %
-    public Image Fondo, Logo;
-    public string Rotulo = "", Presenta = "CINEMA PRODUCTIONS PRESENTA", Frase = "", Version = "", Estado = "", Info = "", Nota = "";
-    public int Pct = -1;                       // -1 = sin numero
-    public Color ColorInfo = Tema.Suave;
-    public List<Paso> Pasos;
-    public int Modo, LineasInfo = 1;
-    public bool VerNota = true, Borde;
-    public Rectangle ZonaNota;                 // el hueco de la barra de abajo entre los enlaces y el boton
-    public float Esc = 1f;
-    readonly System.Windows.Forms.Timer reloj;
-    Bitmap cache; Size cacheTam;
-    float fase, llenoVisto = -1f;
-
-    public Escena()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        BackColor = Tema.Fondo;
-        reloj = new System.Windows.Forms.Timer();
-        reloj.Interval = 40;
-        reloj.Tick += delegate
-        {
-            // solo se repinta la franja de la regla, y solo si algo se mueve: el relleno que avanza o la marca del paso en curso
-            fase += 0.09f;
-            float objetivo = LlenoObjetivo();
-            bool mueve = llenoVisto >= 0f && Math.Abs(objetivo - llenoVisto) > 0.4f;
-            if (mueve) llenoVisto += (objetivo - llenoVisto) * 0.16f; else llenoVisto = objetivo;
-            if (mueve || Modo == 1) Invalidate(new Rectangle(0, E(AltoSup + 396), Width, E(58)));
-        };
-        reloj.Start();
-    }
-
-    int E(float v) { return (int)Math.Round(v * Esc); }
-    float F(float v) { return v * Esc; }
-
-    /// Hasta donde llega el relleno dorado de la regla, en px desde su inicio: hasta el ultimo paso tocado y, si esta en curso, su avance hacia el siguiente.
-    float LlenoObjetivo()
-    {
-        List<Paso> ps = Pasos;
-        if (ps == null || ps.Count < 2) return 0f;
-        int n = ps.Count;
-        float ancho = Width - 2 * F(Margen), paso = ancho / (n - 1);
-        if (Modo == 2) return ancho;
-        int ultimo = -1;
-        for (int i = 0; i < n; i++) if (ps[i].Estado != EstadoPaso.Pendiente) ultimo = i;
-        if (ultimo < 0) return 0f;
-        float extra = ps[ultimo].Estado == EstadoPaso.EnCurso ? Math.Max(0, Math.Min(100, ps[ultimo].Progreso)) / 100f : 0f;
-        return Math.Min(ancho, (ultimo + extra) * paso);
-    }
-
-    void Preparar(int w, int alto)
-    {
-        if (cache != null && cacheTam.Width == w && cacheTam.Height == alto) return;
-        if (cache != null) cache.Dispose();
-        cacheTam = new Size(w, alto);
-        cache = new Bitmap(Math.Max(1, w), Math.Max(1, alto), System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-        using (Graphics g = Graphics.FromImage(cache))
-        {
-            g.Clear(Tema.FondoEscena);
-            if (Fondo == null) return;
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            using (ImageAttributes ia = new ImageAttributes())
-            {
-                ia.SetWrapMode(WrapMode.TileFlipXY);                  // sin esto el borde de la imagen sale aclarado al reducirla
-                g.DrawImage(Fondo, new Rectangle(0, 0, w, alto), 0, 0, Fondo.Width, Fondo.Height, GraphicsUnit.Pixel, ia);
-            }
-        }
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        Graphics g = e.Graphics;
-        int w = Width, sup = E(AltoSup), alto = E(AltoEscena), inf = sup + alto, pelo = Math.Max(1, E(1));
-        if (w < 8) return;
-        g.Clear(Tema.Fondo);
-        Preparar(w, alto);
-        g.DrawImageUnscaled(cache, 0, sup);
-        using (SolidBrush b = new SolidBrush(Color.FromArgb(18, 255, 255, 255)))
-        {
-            g.FillRectangle(b, 0, sup - pelo, w, pelo);              // el filo de cada barra
-            g.FillRectangle(b, 0, inf, w, pelo);
-        }
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-        float x = F(Margen);
-
-        // ---- barra de arriba
-        if (Logo != null) g.DrawImage(Logo, new Rectangle(E(28), E(18), E(24), E(24)));
-        using (Font f = new Font(Tema.Normal, 9.3f))
-        using (SolidBrush b = new SolidBrush(Tema.Rotulo)) Dibujo.Texto(g, Rotulo, f, b, F(64), F(21), 0.04f);
-
-        // ---- el titulo (columna izquierda de la escena)
-        using (Font f = new Font(Tema.Media, 7.2f))
-        using (SolidBrush b = new SolidBrush(Tema.Oro)) Dibujo.Texto(g, Presenta, f, b, x + F(1), sup + F(54), 0.5f);
-        using (Font f = new Font(Tema.Fina, 42f))
-        using (SolidBrush b = new SolidBrush(Tema.Marfil))
-        {
-            Dibujo.Texto(g, "CINE", f, b, x - F(3), sup + F(79.5f), 0.22f);
-            Dibujo.Texto(g, "CAPTIONS", f, b, x - F(3), sup + F(141.1f), 0.22f);
-        }
-        using (SolidBrush b = new SolidBrush(Tema.Oro)) g.FillRectangle(b, E(Margen), sup + E(222), E(34), pelo);
-        using (Font f = Tema.Serif(12.75f))
-        using (SolidBrush b = new SolidBrush(Tema.Serifa)) Dibujo.Texto(g, Frase, f, b, x, sup + F(240), 0f);
-        using (Font f = new Font(Tema.Normal, 7.2f))
-        using (SolidBrush b = new SolidBrush(Tema.Suave)) Dibujo.Texto(g, Version, f, b, x + F(1), sup + F(276), 0.4f);
-
-        // ---- el estado, su detalle y el %
-        float anchoPct = 0f;
-        if (Pct >= 0)
-            using (Font fn = new Font(Tema.Fina, 30f))
-            using (Font fs = new Font(Tema.Fina, 12.6f))
-            using (SolidBrush b = new SolidBrush(Tema.Marfil))
-            using (SolidBrush bo = new SolidBrush(Tema.Oro))
-            {
-                string n = Pct.ToString();
-                float wn = Dibujo.Texto(g, n, fn, null, 0, 0, 0f), ws = Dibujo.Texto(g, "%", fs, null, 0, 0, 0f), hueco = F(5);
-                float arriba = sup + F(340), xn = w - x - ws - hueco - wn;
-                Dibujo.Texto(g, n, fn, b, xn, arriba, 0f);
-                Dibujo.Texto(g, "%", fs, bo, xn + wn + hueco, arriba + Dibujo.Ascenso(g, fn) - Dibujo.Ascenso(g, fs), 0f);
-                anchoPct = wn + ws + hueco + F(28);
-            }
-        float anchoTexto = Math.Max(40f, w - 2 * x - anchoPct);
-        using (StringFormat sf = new StringFormat(StringFormat.GenericTypographic))
-        {
-            sf.Trimming = StringTrimming.EllipsisCharacter;
-            sf.FormatFlags |= StringFormatFlags.NoWrap;
-            using (Font f = new Font(Tema.Normal, 10.2f))
-            using (SolidBrush b = new SolidBrush(Tema.Marfil)) g.DrawString(Estado ?? "", f, b, new RectangleF(x, sup + F(352), anchoTexto, f.GetHeight(g) + 1f), sf);
-            using (Font f = new Font(Tema.Normal, 8f))
-            using (SolidBrush b = new SolidBrush(ColorInfo))
-            {
-                // mientras trabaja, una sola linea (lo que mide y el archivo, seguidos); al terminar caben dos
-                string t = (Info ?? "").Replace("\r", "");
-                if (LineasInfo <= 1) t = t.Replace("\n", "   ·   "); else sf.FormatFlags &= ~StringFormatFlags.NoWrap;
-                g.DrawString(t, f, b, new RectangleF(x, sup + F(378), anchoTexto, f.GetHeight(g) * Math.Max(1, LineasInfo) + 1f), sf);
-            }
-        }
-
-        Regla(g, sup + E(412));
-
-        // ---- la nota de la barra de abajo, centrada en su hueco (si no cabe, no se pone)
-        if (VerNota && !string.IsNullOrEmpty(Nota) && ZonaNota.Width > 0)
-            using (Font f = new Font(Tema.Normal, 8.1f))
-            using (SolidBrush b = new SolidBrush(Tema.Pendiente))
-            {
-                float wn = Dibujo.Texto(g, Nota, f, null, 0, 0, 0.04f);
-                if (wn <= ZonaNota.Width) Dibujo.Texto(g, Nota, f, b, ZonaNota.X + (ZonaNota.Width - wn) / 2f, ZonaNota.Y + (ZonaNota.Height - f.GetHeight(g)) / 2f, 0.04f);
-            }
-
-        if (Borde) using (Pen p = new Pen(Tema.Linea, pelo)) g.DrawRectangle(p, 0, 0, w - 1, Height - 1);
-    }
-
-    /// La regla de los pasos: una linea de 1 px con una marca por paso y su numero debajo (01, 02...). El oro llega hasta donde va la instalacion.
-    void Regla(Graphics g, int y)
-    {
-        List<Paso> ps = Pasos;
-        if (ps == null || ps.Count < 2) return;
-        int n = ps.Count, pelo = Math.Max(1, E(1));
-        float x0 = F(Margen), ancho = Width - 2 * x0, paso = ancho / (n - 1);
-        g.SmoothingMode = SmoothingMode.None;
-        using (SolidBrush b = new SolidBrush(Color.FromArgb(41, Tema.Marfil))) g.FillRectangle(b, x0, y, ancho, pelo);
-        float lleno = llenoVisto >= 0f ? llenoVisto : LlenoObjetivo();
-        if (lleno > 0.5f) using (SolidBrush b = new SolidBrush(Modo == 3 ? Color.FromArgb(150, Tema.Oro) : Tema.Oro)) g.FillRectangle(b, x0, y, lleno, pelo);
-        using (Font f = new Font(Tema.Normal, 6.45f))
-        using (Font fb = new Font(Tema.Media, 6.45f))
-        {
-            float altoLetra = f.GetHeight(g);
-            for (int i = 0; i < n; i++)
-            {
-                EstadoPaso est = ps[i].Estado;
-                bool enCurso = est == EstadoPaso.EnCurso;
-                Color marca, letra;
-                switch (est)
-                {
-                    case EstadoPaso.EnCurso: marca = letra = Tema.Marfil; break;
-                    case EstadoPaso.Hecho: marca = letra = Tema.Oro; break;
-                    case EstadoPaso.Aviso: marca = letra = Tema.Aviso; break;
-                    case EstadoPaso.Error: marca = letra = Tema.Error; break;
-                    case EstadoPaso.Omitido: marca = Color.FromArgb(60, Tema.Marfil); letra = Color.FromArgb(205, Tema.Pendiente); break;
-                    default: marca = Color.FromArgb(77, Tema.Marfil); letra = Tema.Pendiente; break;
-                }
-                int xi = (int)Math.Round(x0 + i * paso);
-                if (i == n - 1) xi -= pelo;                               // la ultima marca cae dentro de la linea
-                if (enCurso)
-                {
-                    // un pulso muy tenue alrededor de la marca: lo unico que «late» en la ventana
-                    float late = 0.5f + 0.5f * (float)Math.Sin(fase), rad = F(7);
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (GraphicsPath gp = new GraphicsPath())
-                    {
-                        gp.AddEllipse(xi - rad, y - rad, rad * 2, rad * 2);
-                        using (PathGradientBrush pg = new PathGradientBrush(gp))
-                        {
-                            pg.CenterColor = Color.FromArgb((int)(40 + 70 * late), Tema.Marfil);
-                            pg.SurroundColors = new Color[] { Color.FromArgb(0, Tema.Marfil) };
-                            g.FillPath(pg, gp);
-                        }
-                    }
-                    g.SmoothingMode = SmoothingMode.None;
-                }
-                using (SolidBrush b = new SolidBrush(marca))
-                    g.FillRectangle(b, xi, y - E(enCurso ? 7 : 3), pelo, E(enCurso ? 15 : 7));
-                string t = (i + 1).ToString("00");
-                Font fuente = enCurso ? fb : f;
-                float wt = Dibujo.Texto(g, t, fuente, null, 0, 0, 0.22f);
-                float xt = i == 0 ? xi : i == n - 1 ? xi + pelo - wt : xi - wt / 2f;
-                using (SolidBrush b = new SolidBrush(letra)) Dibujo.Texto(g, t, fuente, b, xt, y + F(11), 0.22f);
-            }
-        }
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-    }
-
-    protected override void Dispose(bool d)
-    {
-        if (d)
-        {
-            if (reloj != null) { reloj.Stop(); reloj.Dispose(); }
-            if (cache != null) cache.Dispose();
-        }
-        base.Dispose(d);
-    }
-}
-
-/// Una carpeta o archivo que toca la instalacion: donde va cada cosa.
-class RutaInfo
-{
-    public string Titulo, Ruta, Nota, Libre;
-    public bool Editable;
-    public bool Existe { get { try { return Directory.Exists(Ruta) || File.Exists(Ruta); } catch { return false; } } }
-}
-
-/// La pagina de RUTAS DE INSTALACION (tapa la escena): cada fila con su titulo, la ruta completa, una nota (tamano, si ya esta) y los
-/// enlaces «Cambiar» (solo la del programa) y «Abrir» (si ya existe). Arriba y Lado son sus margenes, en px ya escalados.
-class ListaRutas : Control
-{
-    public List<RutaInfo> Items = new List<RutaInfo>();
-    public float Esc = 1f;
-    public int Arriba, Lado = 14;
-    public event Action<int> Cambiar;
-    public event Action<int> Abrir;
-    int hover = -1, hoverEnlace = -1;           // fila y enlace (0 = cambiar, 1 = abrir)
-    readonly List<Rectangle[]> zonas = new List<Rectangle[]>();
-    public ListaRutas()
-    {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        BackColor = Tema.FondoEscena;
-    }
-    public int AltoFila { get { return (int)(35 * Esc); } }
-    protected override void OnMouseMove(MouseEventArgs e)
-    {
-        int f = -1, l = -1;
-        for (int i = 0; i < zonas.Count; i++)
-        {
-            for (int k = 0; k < 2; k++) if (zonas[i][k].Contains(e.Location)) { f = i; l = k; }
-            if (f < 0 && Arriba + i * AltoFila <= e.Y && e.Y < Arriba + (i + 1) * AltoFila) f = i;
-        }
-        if (f != hover || l != hoverEnlace) { hover = f; hoverEnlace = l; Cursor = l >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
-        base.OnMouseMove(e);
-    }
-    protected override void OnMouseLeave(EventArgs e) { hover = -1; hoverEnlace = -1; Invalidate(); base.OnMouseLeave(e); }
-    protected override void OnMouseClick(MouseEventArgs e)
-    {
-        if (hover >= 0 && hoverEnlace == 0 && Cambiar != null) Cambiar(hover);
-        else if (hover >= 0 && hoverEnlace == 1 && Abrir != null) Abrir(hover);
-        base.OnMouseClick(e);
-    }
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        Graphics g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-        zonas.Clear();
-        int ah = AltoFila, pad = Lado;
-        using (Font ft = new Font("Segoe UI", 9f, FontStyle.Bold))
-        using (Font fr = new Font("Consolas", 8f))
-        using (Font fn = new Font("Segoe UI", 8f))
-        using (Font fe = new Font("Segoe UI", 9f, FontStyle.Bold))
-        {
-            for (int i = 0; i < Items.Count; i++)
-            {
-                RutaInfo it = Items[i];
-                int y = Arriba + i * ah;
-                if (i == hover) using (SolidBrush b = new SolidBrush(Color.FromArgb(14, 255, 255, 255))) g.FillRectangle(b, 0, y, Width, ah);
-                if (i > 0) using (Pen p = new Pen(Color.FromArgb(20, 255, 255, 255))) g.DrawLine(p, pad, y, Width - pad, y);
-                // punto de estado: oro si ya existe, gris si se creara
-                using (SolidBrush b = new SolidBrush(it.Existe ? Tema.Oro : Tema.Pendiente)) g.FillEllipse(b, pad, y + ah / 2f - 3f * Esc, 6 * Esc, 6 * Esc);
-                int x = pad + (int)(18 * Esc);
-                int ancho = Width - x - pad;
-                // enlaces a la derecha
-                int xe = Width - pad;
-                Rectangle[] z = new Rectangle[] { Rectangle.Empty, Rectangle.Empty };
-                if (it.Existe)
-                {
-                    Size s = TextRenderer.MeasureText(g, "Abrir", fe, Size.Empty, TextFormatFlags.NoPadding);
-                    xe -= s.Width; z[1] = new Rectangle(xe, y + (int)(4 * Esc), s.Width, ah / 2 - (int)(4 * Esc));
-                    TextRenderer.DrawText(g, "Abrir", fe, z[1], (i == hover && hoverEnlace == 1) ? Tema.Marfil : Tema.Oro, TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter);
-                    xe -= (int)(14 * Esc);
-                }
-                if (it.Editable)
-                {
-                    Size s = TextRenderer.MeasureText(g, "Cambiar…", fe, Size.Empty, TextFormatFlags.NoPadding);
-                    xe -= s.Width; z[0] = new Rectangle(xe, y + (int)(4 * Esc), s.Width, ah / 2 - (int)(4 * Esc));
-                    TextRenderer.DrawText(g, "Cambiar…", fe, z[0], (i == hover && hoverEnlace == 0) ? Tema.Marfil : Tema.Oro, TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter);
-                }
-                zonas.Add(z);
-                int limite = Math.Max(40, xe - x - (int)(10 * Esc));
-                TextRenderer.DrawText(g, it.Titulo, ft, new Rectangle(x, y + (int)(3 * Esc), limite, ah / 2 - (int)(2 * Esc)), Tema.Marfil,
-                                      TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-                string linea2 = it.Ruta;
-                TextRenderer.DrawText(g, linea2, fr, new Rectangle(x, y + ah / 2 - (int)(1 * Esc), (int)(ancho * 0.60f), ah / 2 - (int)(2 * Esc)), Tema.Suave,
-                                      TextFormatFlags.PathEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-                string nota = it.Nota + (string.IsNullOrEmpty(it.Libre) ? "" : "  ·  " + it.Libre);
-                int xn = x + (int)(ancho * 0.62f);
-                TextRenderer.DrawText(g, nota, fn, new Rectangle(xn, y + ah / 2 - (int)(1 * Esc), Width - xn - pad, ah / 2 - (int)(2 * Esc)), Tema.Pendiente,
-                                      TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.Right);
-            }
-        }
-    }
-}
-
-class Ventana : Form
-{
-    readonly Opciones op;
-    public int CodigoSalida = 0;
-    Instalacion ins;
-    Thread hilo;
-    bool trabajando, terminado, detallesAbiertos, verRutas;
-    float esc = 1f;
-    const int AnchoBase = 880, AltoBase = Escena.AltoSup + Escena.AltoEscena + Escena.AltoInf, ExtraDetalles = 230;
-    DateTime inicioTrabajo;
-
-    Escena escena;
-    BotonAro bMin, bCer;
-    BotonContorno boton;
-    LinkLabel lnkDetalles, lnkRutas, lnkOmitir;
-    CasillaFina chkDatos, chkModelos;
-    ListaRutas rutas;
-    RichTextBox log;
-    static readonly Color TonoQuitar = Color.FromArgb(232, 118, 104);        // el boton DESINSTALAR, en un rojo apagado
-
-    public Ventana(Opciones op)
-    {
-        this.op = op;
-        using (Graphics g = CreateGraphics()) esc = g.DpiX / 96f;
-        Text = op.Desinstalar ? "Desinstalar " + Programa.Nombre : "Instalar " + Programa.Nombre;
-        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-        FormBorderStyle = FormBorderStyle.None;
-        StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Tema.Fondo;
-        ForeColor = Tema.Marfil;
-        ClientSize = new Size(E(AnchoBase), E(AltoBase));
-        MinimumSize = new Size(E(AnchoBase), E(AltoBase));
-        DoubleBuffered = true;
-        Opacity = 0;                      // entra con un fundido (Entrar)
-        TopMost = true;                   // nace al frente para que no se pierda detras de otra ventana...
-        Deactivate += delegate { if (Opacity >= 1.0) TopMost = false; };        // ...y deja de estarlo en cuanto el usuario se va a otra (ya no hay chincheta)
-        ins = new Instalacion(op, this);
-        Armar();
-        if (op.Desinstalar && op.YaReubicado) ProgramarAutoBorrado();     // la copia en %TEMP% se va tambien si se cancela
-        Shown += delegate
-        {
-            Recortar();
-            Dibujo.Oscuro(log);
-            Activate();
-            Entrar();
-            if (op.Desinstalar) CalcularTamanos();
-            if (!op.Desinstalar || op.Empezar) Empezar();     // doble clic = instala solo; desinstalar espera el boton (las rutas se ven con el enlace, sin cambiar el flujo)
-        };
-    }
-
-    int E(float v) { return (int)Math.Round(v * esc); }
-
-    // v6.02 (el usuario: «instaladores más modernos»): en Windows 11 las esquinas, el borde y la sombra los pone el propio Windows (DWM):
-    // esquinas suavizadas de verdad (la Region de antes las dejaba dentadas) y la sombra de las ventanas del sistema. Windows 10 sigue igual.
-    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int atributo, ref int valor, int tamano);
-    static readonly bool Win11 = Programa.BuildDeWindows() >= 22000;
-    bool esquinasDwm;
-    protected override CreateParams CreateParams
-    {
-        get
-        {
-            CreateParams cp = base.CreateParams;
-            if (Win11 && !SystemInformation.TerminalServerSession) cp.ClassStyle |= 0x20000;        // CS_DROPSHADOW
-            return cp;
-        }
-    }
-    protected override void OnHandleCreated(EventArgs e)
-    {
-        base.OnHandleCreated(e);
-        if (!Win11 || SystemInformation.TerminalServerSession) return;     // (por Escritorio remoto Windows acepta el atributo y no redondea: ventana cuadrada sin borde)
-        try
-        {
-            int redondo = 2, oscuro = 1, borde = Tema.Linea.R | (Tema.Linea.G << 8) | (Tema.Linea.B << 16);       // DWMWCP_ROUND · modo oscuro · COLORREF del borde
-            esquinasDwm = DwmSetWindowAttribute(Handle, 33, ref redondo, 4) == 0;
-            DwmSetWindowAttribute(Handle, 20, ref oscuro, 4);
-            if (esquinasDwm) DwmSetWindowAttribute(Handle, 34, ref borde, 4);
-        }
-        catch { esquinasDwm = false; }
-    }
-
-    static Image Recurso(string nombre)
-    {
-        try { return Image.FromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream(nombre)); } catch { return null; }
-    }
-
-    void Armar()
-    {
-        int sup = E(Escena.AltoSup), inf = E(Escena.AltoSup + Escena.AltoEscena), margen = E(Escena.Margen);
-
-        // ---------------- la escena: toda la ventana menos el registro, que se despliega debajo
-        escena = new Escena();
-        escena.Esc = esc;
-        escena.SetBounds(0, 0, E(AnchoBase), E(AltoBase));
-        escena.Fondo = Recurso("fondo.jpg");
-        escena.Logo = Recurso("logo.png");
-        escena.Rotulo = op.Desinstalar ? "Desinstalar CineCaptions" : "Instalar CineCaptions";
-        escena.Frase = "Subtítulos automáticos para DaVinci Resolve";
-        escena.Version = "VERSIÓN " + Programa.Version;
-        escena.Nota = op.Desinstalar ? "Limpieza completa · tú eliges qué se conserva" : "Sin administrador · tus proyectos no se tocan";
-        escena.Pasos = ins.Pasos;
-        escena.Estado = op.Desinstalar ? "Listo para desinstalar" : "Preparando la instalación...";
-        escena.Info = TextoInfo();
-        escena.LineasInfo = 2;
-        escena.MouseDown += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Dibujo.Arrastrar(this); };
-        Controls.Add(escena);
-
-        // ---------------- los dos aros de la barra de arriba
-        bMin = Aro(false, E(AnchoBase - 62 - 22));
-        bMin.Click += delegate { WindowState = FormWindowState.Minimized; };
-        bCer = Aro(true, E(AnchoBase - 28 - 22));
-        bCer.Click += delegate { Close(); };
-
-        // ---------------- el boton de la barra de abajo
-        boton = new BotonContorno();
-        boton.Text = op.Desinstalar ? "DESINSTALAR" : "INSTALAR";
-        if (op.Desinstalar) boton.Tono = TonoQuitar;
-        boton.SetBounds(E(AnchoBase - 56 - 196), inf + E(14), E(196), E(38));
-        boton.Click += delegate
-        {
-            if (!boton.Enabled) return;
-            if (terminado && !ins.HuboError) Close();
-            else if (terminado && !op.Desinstalar) Reintentar();
-            else if (terminado) Close();
-            else Empezar();
-        };
-        escena.Controls.Add(boton);
-
-        if (op.Desinstalar)
-        {
-            // las dos casillas de la limpieza completa (marcadas: «sin dejar rastro»); los tamaños se calculan aparte, sin frenar la ventana
-            // v5.41: sin globos de ayuda (regla del usuario): lo que borran va escrito en la propia casilla
-            chkDatos = Casilla("Borrar mis datos, licencia y ajustes (y liberar la licencia)", margen, sup + E(300), op.BorrarDatos || !op.Silencioso);
-            chkModelos = Casilla("Borrar los modelos descargados (voz, IA y traducción)", margen, sup + E(324), op.BorrarModelos || !op.Silencioso);
-        }
-
-        // ---------------- los enlaces (ColocarEnlaces los pone en fila y deja el hueco de la nota)
-        lnkDetalles = Enlace("Ver detalles", true);
-        lnkDetalles.LinkClicked += delegate { AlternarDetalles(); };
-        lnkRutas = Enlace("Rutas de instalación", false);
-        lnkRutas.Visible = !op.Desinstalar;
-        lnkRutas.LinkClicked += delegate { AlternarRutas(); };
-        lnkOmitir = Enlace("Omitir la descarga (se hará al transcribir)", false);
-        lnkOmitir.Visible = false;
-        lnkOmitir.LinkClicked += delegate { lnkOmitir.Enabled = false; lnkOmitir.Text = "Omitiendo..."; ColocarEnlaces(); ins.OmitirDescarga(); };
-        ColocarEnlaces();
-
-        // ---------------- la pagina de rutas (tapa el titulo y los retratos; el estado y la regla siguen a la vista)
-        rutas = new ListaRutas();
-        rutas.Esc = esc;
-        rutas.Arriba = E(26);
-        rutas.Lado = margen;
-        rutas.SetBounds(0, sup, E(AnchoBase), E(340));
-        rutas.Visible = false;
-        rutas.Cambiar += CambiarCarpeta;
-        rutas.Abrir += AbrirRuta;
-        escena.Controls.Add(rutas);
-
-        // ---------------- el registro, debajo de la ventana («Ver detalles» la alarga)
-        log = new RichTextBox();
-        log.SetBounds(margen, E(AltoBase) + E(10), E(AnchoBase) - 2 * margen, E(ExtraDetalles - 28));
-        log.ReadOnly = true;
-        log.BackColor = Tema.FondoLog;
-        log.ForeColor = Color.FromArgb(190, 186, 176);
-        log.Font = new Font("Consolas", 8.5f);
-        log.BorderStyle = BorderStyle.None;
-        log.Visible = false;
-        Controls.Add(log);
-    }
-
-    string TextoInfo()
-    {
-        string carpeta = op.Dir.Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "%USERPROFILE%");
-        if (op.Desinstalar)
-            return "Se quita el programa, sus motores, scripts, tipografías y accesos. Lo marcado arriba se borra para siempre.";
-        string t = "Se instala solo para tu usuario (sin permisos de administrador) en " + carpeta +
-                   ". Tus proyectos, tu licencia y tus ajustes no se tocan.";
-        string v = Registro.LeerHKCU(Programa.ClaveDesinstalar, "DisplayVersion");
-        if (v != null) t += " Reemplaza la versión " + v + " ya instalada.";
-        return t;
-    }
-
-    BotonAro Aro(bool cerrar, int x)
-    {
-        BotonAro b = new BotonAro();
-        b.Cerrar = cerrar;
-        b.Esc = esc;
-        b.SetBounds(x - 1, E(19) - 1, E(22) + 2, E(22) + 2);
-        escena.Controls.Add(b);
-        return b;
-    }
-
-    CasillaFina Casilla(string texto, int x, int y, bool marcada)
-    {
-        CasillaFina c = new CasillaFina();
-        c.Esc = esc;
-        c.Text = texto;
-        c.Checked = marcada;
-        c.SetBounds(x, y, E(400), E(22));
-        escena.Controls.Add(c);
-        return c;
-    }
-
-    // Tamaño de lo que se borraria, para ponerlo en las casillas (en un hilo: son GB y miles de archivos)
-    void CalcularTamanos()
-    {
-        Thread t = new Thread(delegate()
-        {
-            long datos = 0, modelos = 0;
-            try { datos = Tamano(Sitio.DatosUsuario); } catch { }
-            try { foreach (string m in Instalacion.RutasDeModelos()) modelos += Tamano(m); } catch { }
-            try
-            {
-                BeginInvoke(new MethodInvoker(delegate
-                {
-                    if (chkDatos != null && datos > 0) chkDatos.Text = "Borrar mis datos, licencia y ajustes (" + GBtxt(datos) + ")";
-                    if (chkModelos != null && modelos > 0) chkModelos.Text = "Borrar los modelos de voz e idioma (" + GBtxt(modelos) + ")";
-                }));
-            }
-            catch { }
-        });
-        t.IsBackground = true;
-        t.Start();
-    }
-
-    static string GBtxt(long b)
-    {
-        if (b >= 1073741824L) return string.Format("{0:N1} GB", b / 1073741824.0);
-        return b < 1048576L ? "menos de 1 MB" : string.Format("{0:N0} MB", b / 1048576.0);       // (v6.02: antes «0 MB»)
-    }
-
-    static long Tamano(string dir)
-    {
-        long t = 0;
-        try
-        {
-            if (!Directory.Exists(dir)) return 0;
-            foreach (string f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) { try { t += new FileInfo(f).Length; } catch { } }
-        }
-        catch { }
-        return t;
-    }
-
-    LinkLabel Enlace(string texto, bool principal)
-    {
-        LinkLabel d = new LinkLabel();
-        d.Text = texto;
-        d.LinkColor = principal ? Tema.Marfil : Tema.Suave;
-        d.ActiveLinkColor = Tema.Oro;
-        d.DisabledLinkColor = Tema.Pendiente;
-        d.LinkBehavior = principal ? LinkBehavior.AlwaysUnderline : LinkBehavior.HoverUnderline;
-        d.Font = new Font(Tema.Normal, 9.3f);
-        d.BackColor = Tema.Fondo;
-        d.AutoSize = true;
-        escena.Controls.Add(d);
-        return d;
-    }
-
-    /// Los enlaces de la barra de abajo, en fila desde el margen; lo que queda hasta el boton es el hueco de la nota (o de «Omitir la descarga»).
-    void ColocarEnlaces()
-    {
-        int y = E(Escena.AltoSup + Escena.AltoEscena) + (E(Escena.AltoInf) - lnkDetalles.PreferredHeight) / 2;
-        lnkDetalles.Location = new Point(E(Escena.Margen) - 2, y);
-        int fin = lnkDetalles.Left + lnkDetalles.PreferredWidth;
-        if (!op.Desinstalar)
-        {
-            lnkRutas.Location = new Point(fin + E(22), y);
-            fin = lnkRutas.Left + lnkRutas.PreferredWidth;
-        }
-        int izq = fin + E(16), der = boton.Left - E(16);
-        escena.ZonaNota = new Rectangle(izq, E(Escena.AltoSup + Escena.AltoEscena), Math.Max(0, der - izq), E(Escena.AltoInf));
-        lnkOmitir.Location = new Point(izq + Math.Max(0, (der - izq - lnkOmitir.PreferredWidth) / 2), y);
-        escena.Invalidate();
-    }
-
-    /// Windows 10 (y Escritorio remoto) no redondea la ventana: se recorta con una Region y la escena pinta el borde.
-    void Recortar()
-    {
-        escena.Borde = !esquinasDwm;
-        if (esquinasDwm) Region = null;
-        else using (GraphicsPath p = Dibujo.Redondeado(new RectangleF(0, 0, Width, Height), E(10))) Region = new Region(p);
-        Invalidate();
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        base.OnPaint(e);
-        if (esquinasDwm) return;
-        using (Pen pen = new Pen(Tema.Linea, Math.Max(1, E(1)))) e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);       // (se ve alrededor del registro)
-    }
-
-    /// «Ver detalles»: la ventana crece hacia abajo y enseña el registro; otra vez, y se encoge.
-    void AlternarDetalles()
-    {
-        detallesAbiertos = !detallesAbiertos;
-        log.Visible = detallesAbiertos;
-        MinimumSize = new Size(E(AnchoBase), E(AltoBase));
-        ClientSize = new Size(E(AnchoBase), E(AltoBase) + (detallesAbiertos ? E(ExtraDetalles) : 0));
-        Rectangle area = Screen.FromControl(this).WorkingArea;
-        if (Bottom > area.Bottom) Top = Math.Max(area.Top, area.Bottom - Height);
-        lnkDetalles.Text = detallesAbiertos ? "Ocultar detalles" : "Ver detalles";
-        ColocarEnlaces();
-        Recortar();
-    }
-
-    /// La pagina de RUTAS tapa el titulo y los retratos; el enlace pasa a ser «Volver».
-    void AlternarRutas()
-    {
-        verRutas = !verRutas;
-        if (verRutas) RefrescarRutas();
-        rutas.Visible = verRutas;
-        if (verRutas) rutas.BringToFront();
-        lnkRutas.Text = verRutas ? "←  Volver" : "Rutas de instalación";
-        ColocarEnlaces();
-    }
-
-    void Entrar()
-    {
-        System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
-        t.Interval = 16;
-        t.Tick += delegate { Opacity = Math.Min(1.0, Opacity + 0.08); if (Opacity >= 1.0) { t.Stop(); t.Dispose(); } };
-        t.Start();
-    }
-
-    void RefrescarRutas()
-    {
-        rutas.Items = Instalacion.Rutas(op);
-        foreach (RutaInfo ri in rutas.Items) ri.Editable = false;      // la instalacion ya arranco sola: aqui solo se miran las rutas
-        rutas.Invalidate();
-    }
-
-    void CambiarCarpeta(int fila)
-    {
-        if (fila != 0 || trabajando) return;
-        using (FolderBrowserDialog d = new FolderBrowserDialog())
-        {
-            d.Description = "Elige la carpeta donde se instalará CineCaptions";
-            d.ShowNewFolderButton = true;
-            try { d.SelectedPath = op.Dir; } catch { }
-            if (d.ShowDialog(this) != DialogResult.OK) return;
-            string nueva = d.SelectedPath;
-            try
-            {
-                // una carpeta ajena con cosas dentro: se instala en una subcarpeta propia, para no mezclar ni borrar nada
-                if (Directory.Exists(nueva) && Directory.GetFileSystemEntries(nueva).Length > 0 &&
-                    !File.Exists(Path.Combine(nueva, Programa.ExePrograma)) && !File.Exists(Path.Combine(nueva, "Desinstalar.exe")))
-                    nueva = Path.Combine(nueva, Programa.Nombre);
-            }
-            catch { }
-            op.Dir = nueva;
-            RefrescarRutas();
-            escena.Info = TextoInfo();
-            escena.Invalidate();
-        }
-    }
-
-    void AbrirRuta(int fila)
-    {
-        try
-        {
-            string r = rutas.Items[fila].Ruta;
-            if (Directory.Exists(r)) Process.Start("explorer.exe", "\"" + r + "\"");
-            else if (File.Exists(r)) Process.Start("explorer.exe", "/select,\"" + r + "\"");
-        }
-        catch { }
-    }
-
-    // ---- flujo -----------------------------------------------------------------------
-    void Empezar()
-    {
-        if (trabajando) return;
-        trabajando = true;
-        terminado = false;
-        if (verRutas) AlternarRutas();                    // al empezar se vuelve a los pasos
-        if (op.Desinstalar && chkDatos != null)
-        {
-            op.BorrarDatos = chkDatos.Checked;             // lo elegido al desinstalar (la copia en TEMP ya arranca con las casillas de la linea de comandos)
-            op.BorrarModelos = chkModelos.Checked;
-            chkDatos.Visible = false; chkModelos.Visible = false;
-        }
-        boton.Enabled = false;
-        foreach (RutaInfo ri in rutas.Items) ri.Editable = false;      // ya no se cambia la carpeta
-        rutas.Invalidate();
-        boton.Text = op.Desinstalar ? "DESINSTALANDO…" : "INSTALANDO…";
-        escena.Modo = 1;
-        escena.Estado = ins.Pasos[0].Accion;
-        escena.Pct = 0;
-        escena.Info = "";
-        escena.ColorInfo = Tema.Suave;
-        escena.LineasInfo = 1;
-        escena.Invalidate();
-        inicioTrabajo = DateTime.Now;
-        hilo = new Thread(delegate()
-        {
-            ins.Correr();
-            try { BeginInvoke(new MethodInvoker(Terminado)); } catch { }
-        });
-        hilo.IsBackground = true;
-        hilo.Start();
-    }
-
-    // «quedan unos 2 min» a partir de lo hecho y el tiempo pasado (solo cuando ya hay base para estimarlo)
-    string Falta(double hecho)
-    {
-        double s = (DateTime.Now - inicioTrabajo).TotalSeconds;
-        if (hecho < 0.04 || hecho >= 0.995 || s < 4) return "";
-        double r = s * (1 - hecho) / hecho;
-        if (r < 50) return "menos de un minuto";
-        int min = (int)Math.Round(r / 60.0);
-        return min <= 1 ? "queda un minuto" : "quedan unos " + min + " min";
-    }
-
-    void Reintentar()
-    {
-        ins = new Instalacion(op, this);
-        escena.Pasos = ins.Pasos;
-        AgregarLog("");
-        AgregarLog("--- Reintento ---");
-        Empezar();
-    }
-
-    void Terminado()
-    {
-        trabajando = false;
-        terminado = true;
-        lnkOmitir.Visible = false;
-        escena.VerNota = true;
-        CodigoSalida = ins.HuboError ? 1 : 0;
-        bool ok = !ins.HuboError;
-        escena.Modo = ok ? 2 : 3;               // listo: la regla se llena de oro; con error se queda donde se corto
-        escena.LineasInfo = 2;
-        if (ok) escena.Pct = 100;
-        if (op.Desinstalar)
-            escena.Estado = ok ? "Listo, se desinstaló" : "La desinstalación tuvo problemas";
-        else
-            escena.Estado = ok ? (ins.Avisos.Count == 0 ? "¡Listo! Ya está instalado" : "Instalado, con avisos") : "No se pudo terminar";
-        StringBuilder sb = new StringBuilder();
-        if (ins.Avisos.Count > 0)
-        {
-            // caben dos lineas: el primer aviso y, si hay mas, cuantos (todos estan en «Ver detalles»)
-            sb.AppendLine("•  " + ins.Avisos[0]);
-            if (ins.Avisos.Count == 2) sb.Append("•  " + ins.Avisos[1]);
-            else if (ins.Avisos.Count > 2) sb.Append("•  y " + (ins.Avisos.Count - 1) + " avisos más: míralos en «Ver detalles».");
-        }
-        else if (op.Desinstalar) sb.Append(ins.Resumen + (op.BorrarDatos ? " No queda nada del programa en este equipo." : " Tus proyectos, tu licencia y tus ajustes siguen en tu carpeta DaVinciSubtitles."));
-        else sb.Append("En DaVinci Resolve los scripts están en  Área de trabajo > Scripts > Utility  (si Resolve estaba abierto, ciérralo y vuelve a abrirlo).");
-        escena.Info = sb.ToString().Trim();
-        escena.ColorInfo = ins.HuboError ? Tema.Error : ins.Avisos.Count > 0 ? Tema.Aviso : Tema.Suave;
-        if (!ok && !detallesAbiertos) AlternarDetalles();
-        boton.Text = ok || op.Desinstalar ? "CERRAR" : "REINTENTAR";
-        if (!op.Desinstalar) boton.Tono = Tema.Marfil;
-        boton.Enabled = true;
-        escena.Invalidate();
-        if (!op.Desinstalar && ok && !op.NoAbrir && File.Exists(ins.ExeInstalado))
-        {
-            TopMost = false;            // que el programa quede encima
-            AbrirPrograma();
-            if (ins.Avisos.Count == 0)
-            {
-                escena.Info = "Abriendo CineCaptions...  " + escena.Info;
-                escena.Invalidate();
-                System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
-                t.Interval = 5000;
-                t.Tick += delegate { t.Stop(); if (!detallesAbiertos) Close(); };
-                t.Start();
-            }
-        }
-    }
-
-    void AbrirPrograma()
-    {
-        try
-        {
-            ProcessStartInfo psi = new ProcessStartInfo(ins.ExeInstalado);
-            psi.WorkingDirectory = op.Dir;
-            psi.UseShellExecute = true;
-            Process.Start(psi);
-        }
-        catch (Exception ex) { Registro.Escribir("No pude abrir el programa: " + ex.Message); }
-    }
-
-    // la copia del desinstalador en %TEMP% se borra sola al cerrarse
-    void ProgramarAutoBorrado()
-    {
-        FormClosed += delegate
-        {
-            if (terminado && !ins.HuboError) Registro.Borrar();            // si todo salio bien no queda ni el registro de la desinstalacion
-            Programa.AutoBorrar();
-        };
-    }
-
-    protected override void OnFormClosing(FormClosingEventArgs e)
-    {
-        if (trabajando && !terminado)
-        {
-            if (ins.DescargandoModelo)
-            {
-                ins.OmitirDescarga();
-                escena.Info = "Omitiendo la descarga del modelo de voz: se hará la primera vez que transcribas.";
-            }
-            else escena.Info = "Espera un momento: hay un paso en curso que no se puede cortar a la mitad.";
-            escena.Invalidate();
-            e.Cancel = true;
-            return;
-        }
-        base.OnFormClosing(e);
-    }
-
-    // ---- avisos desde el hilo de la instalacion ---------------------------------------------
-    public void PasoCambiado(Paso p)
-    {
-        if (!IsHandleCreated) return;
-        try
-        {
-            BeginInvoke(new MethodInvoker(delegate
-            {
-                double total = 0, hecho = 0;
-                foreach (Paso x in ins.Pasos)
-                {
-                    total += x.Peso;
-                    if (x.Estado == EstadoPaso.EnCurso) hecho += x.Peso * Math.Max(0, x.Progreso) / 100.0;
-                    else if (x.Estado != EstadoPaso.Pendiente) hecho += x.Peso;
-                }
-                double f = total > 0 ? hecho / total : 0;
-                if (!terminado) escena.Pct = (int)Math.Floor(f * 100);
-                if (p.Estado == EstadoPaso.EnCurso)
-                {
-                    escena.Estado = p.Accion;
-                    // v5.41: la primera línea del detalle lleva «· quedan unos N min»; la segunda (el archivo) va detrás
-                    string falta = Falta(f);
-                    string d = p.Detalle ?? "";
-                    int salto = d.IndexOf('\n');
-                    string l1 = salto >= 0 ? d.Substring(0, salto) : d, l2 = salto >= 0 ? d.Substring(salto + 1) : "";
-                    if (falta.Length > 0) l1 = l1.Length > 0 ? l1 + "  ·  " + falta : falta;
-                    if (l1.Length > 0 || l2.Length > 0) escena.Info = l2.Length > 0 ? l1 + "\n" + l2 : l1;
-                }
-                escena.Invalidate();
-            }));
-        }
-        catch { }
-    }
-
-    public void AgregarLog(string texto)
-    {
-        if (!IsHandleCreated) return;
-        try { BeginInvoke(new MethodInvoker(delegate { log.AppendText(texto + Environment.NewLine); })); } catch { }
-    }
-
-    public void MostrarOmitir(bool v)
-    {
-        if (!IsHandleCreated) return;
-        try
-        {
-            BeginInvoke(new MethodInvoker(delegate
-            {
-                lnkOmitir.Visible = v;
-                lnkOmitir.Enabled = true;
-                lnkOmitir.Text = "Omitir la descarga (se hará al transcribir)";
-                escena.VerNota = !v;                 // el enlace ocupa el hueco de la nota mientras dura la descarga
-                ColocarEnlaces();
-            }));
-        }
-        catch { }
     }
 }

@@ -22,6 +22,8 @@
 
 **Dónde:** `sfx_rules.py` · `asignar_eventos_por_palabra`, `_eventos_avanzados`, `REGLAS_PREDEFINIDAS`
 
+**Mis palabras (v6.13, plan S9):** `sfx_mis_reglas.py` (sin interfaz) y `sfx_mis_reglas_ui.py` (botón «Mis palabras…» en Sonido): palabra, frase, comodín `vend*` o patrón `/…/` → un tipo de sonido, por idioma y con prioridad (siempre / normal / solo si ahí no suena nada). Se guardan en `~/DaVinciSubtitles/sfx_mis_reglas.json` y `sonido_skill` las pide por `eventos()`; sustituyen al modo «Avanzado» de `sfx_rules`, que ya no existe.
+
 ## sonido-emojis — Sonido de cada emoji
 
 **Qué:** Sonido de cada emoji (fuego → fuego, beso → beso…)
@@ -151,6 +153,8 @@ biblioteca, un archivo propio, «sin sonido» o volver al original. Se guarda en
 
 **Licencias:** parte viene de packs comerciales (Artlist, Film Score/Multiply, Netflix Sounds, Envato Check Marks); el autor decidió incluirlos y responde por sus licencias (2026-10-13). Quedaron fuera TOP (música por tonalidades, 27 GB) y CANCIONES.
 
+**Repetidos al importar (v6.13, plan S13):** `sonidos_duplicados.py` reconoce el mismo sonido aunque cambie de nombre, formato o volumen, para no llenar la biblioteca de copias.
+
 ## emojis-coherentes — Cada emoji con SU palabra (v5.5.7)
 **Qué:** el usuario vio emojis que no casaban: 💰 en «la entrada es 100 % gratuita», 💼 en «historias», 💬 en «un torneo con premios», 💡 en «emprendimientos de comida».
 **Causas:**
@@ -166,6 +170,8 @@ biblioteca, un archivo propio, «sin sonido» o volver al original. Se guarda en
 
 **Con la Edición PRO (Temas 1–4):** donde la PRO enseña algo (acompañante, órbita, cifra, escena, tarjeta…) el emoji de GO se apaga (`edicion_pro.aplicar` → `sin_emoji`). Antes solo pasaba junto a un icono 3D. Gemelos: `colocar_pro._apagar_emojis` y `CineCaptions_EdicionPro.lua` `apagar_emojis`.
 
+**También con la IA, nada que contradiga la frase (v6.13):** `emojis_de_ia` usa `_negada` como ya hacía `emojis_sin_ia`: «Para nada es amor» llevaba un corazón y «No necesitas dinero» una bolsa de dinero en los equipos con la IA instalada. También el emoji grande de la PRO (`edicion_pro._emojis_pro`). En `emojis_conceptos`, `OTRA_COSA`: palabras que solo EMPIEZAN como otra («preciosa» y «plátano» llevaban una bolsa de dinero, «placer» un pin de mapa); fuera «bolsa», «date» y «cuento», que en español significan otra cosa.
+
 ## sonido-pro — Sonido › Edición PRO: los sonidos de sus gráficos, con mando (v5.5.7)
 
 Tercera pestaña de «Reglas automáticas» (`sfx_studio._pintar_reglas_pro`; la página abre en ella si la PRO está activa): interruptor
@@ -173,6 +179,8 @@ Tercera pestaña de «Reglas automáticas» (`sfx_studio._pintar_reglas_pro`; la
 `pro_sonidos_familias` = movimiento (whoosh) · apariciones (toques/pop) · riser + golpe, cada una con «Oír un ejemplo» (uno distinto por clic, de
 `edicion_pro_sonido._archivos`). `edicion_pro.aplicar` salta los sonidos de una familia apagada (`FAMILIA_DE_PISTA` por la pista PRO-*) y suma el
 nivel antes de hornear la ganancia en el archivo. Dice el tema actual y que los sonidos de «Simple» siguen con los captions (la PRO no los pisa).
+
+**Un motion, un sonido (v6.13):** `director_sonido.redisenar_pro` miraba lo que ya suena en `sound_events`, que solo escribe el director antiguo; con la biblioteca (lo de fábrica) estaba vacío y cada motion sonaba dos veces, además de caer sobre los acentos de los captions. Ahora lee `estado['sonido_skill']['filas']` (0,45 s de margen y el tope de `sonido_skill.max10`: con el fijo, los captions solos ya lo llenaban y se callaban sonidos legítimos).
 
 ## nota — v5.5.7 · el emoji se separaba del caption al moverlo la regla de la cara
 
@@ -413,6 +421,8 @@ Pruebas aisladas: página/motor 48; fase 0, 32; sesión segura, 17; guardia Pyth
 **Pendiente:** con `sonido_skill` encendido NO se hacen la voz restaurada ni el ambiente del director (para tenerlos, apagar el interruptor de la página); los aros solo se ven si los bloques traen sus clips `k ring…`. (El nivel fijo de los SFX, −3 dB con voz, ya sigue a la voz medida desde la v5.93: tema `sonido-oido`.)
 
 **Página SONIDO «Mezclador» (v5.67, propuesta C elegida por el usuario entre 3 renderizadas):** tres columnas sin desplazable general sobre el cielo de constelaciones (`proyecto_ui.CieloDePagina` en `_pagina_sfx`, que no repinta las zonas de las tarjetas: `PaginaSonido.zonas()`). Izquierda (330): logo, video · sonidos, «● cambios sin aplicar», estado; ESTILO = 5 `TarjetaEstilo` tipo radio (50 px); OPCIONES = Gancho al inicio, Fiesta o mar, «Música en los próximos GO» (`sonido_musica.PREF_MUSICA`) y «Sonido en los próximos GO» (`sonido_skill.PREF_ON`); BIBLIOTECA (nombre de la carpeta + Cambiar carpeta…); abajo «Aplicar a Resolve» y «Rehacer». Centro: MEZCLA con ◀ n/N ▶ (recorrer sonidos), −/+ y «Ajustar» (`_ajustar_zoom` → `LineaTiempo.ajustar_ancho`: todo el video a lo ancho); la `LineaTiempo` sin tira de fotogramas (`TIRA = 0`) llena el alto (`ajustar_alto`: voz ~34 % hasta 170 px, carriles hasta 112) con cabezal blanco y burbuja de tiempo; debajo el inspector (ícono, tipo · tiempo, archivo, por qué, `Onda` que encoge, Escuchar · Otra variante · ◀/▶ 1 fotograma · Quitar, revisión). Derecha (326): `CuadroVideo` vertical 9:16 (alto según la ventana, `resizeEvent`) y MÚSICA (3 candidatas + Sin música + Escuchar, crédito). `AroTipos` y la tira de `TarjetaMomento` siguen creados pero ocultos. Los glifos «⇄» salían como cuadro en Qt: textos sin ellos. **Audio suelto:** `sonido_skill.visual` rompía con un .wav/.mp3 (`streams.video[0]`, IndexError en el hilo → la página quedaba vacía); ahora sin imágenes guarda `solo_audio` en `visual.json` y sigue con la voz y las ondas. Probado sin pantalla a 2293×960 y 1600×760 con un diseño real de 35 sonidos cargado en memoria.
+
+**El Estilo 7 ya suena, y el tope no crece al cubo (v6.13):** sus captions son de UNA línea sin palabra clave ni tamaño: todos quedaban `texto_chico`, que en «dinámico» no suena, y GO le ponía 0 sonidos teniendo juego propio (`21_ESTILOS/ESTILO_7`); en `etiquetas_de_go`, si ningún caption destaca (`sin_clave`) y el estilo de sonido no lleva chicos, cada uno cuenta como `texto_grande` (el Estilo 3 no cambia). Un diseño vacío sigue pudiendo ser silencio a propósito: no poner un «seguro» en `al_colocar`. El tope por 10 s ya no vuelve al principio cada vez que quita uno: 20 min de video, 17,5 s → 0,04 s, con el mismo resultado en 960 casos al azar.
 
 ## sonido-oido — El «Oído» del sonido (v5.93: medidas de earshot en todos los estilos)
 

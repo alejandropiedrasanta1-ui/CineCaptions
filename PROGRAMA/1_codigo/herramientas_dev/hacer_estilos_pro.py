@@ -177,7 +177,7 @@ def hacer(clave, v, video, guion, carpeta, base_cache):
         if not tramo.exists():
             with av.open(str(tramo), 'w') as o:
                 s = o.add_stream('libx264', rate=FPS)
-                s.width, s.height, s.pix_fmt = W, H, 'yuv420p'
+                s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = W, H, 'yuv420p'
                 for f in fr:
                     for p in s.encode(av.VideoFrame.from_ndarray(f, format='rgb24')):
                         o.mux(p)
@@ -282,8 +282,8 @@ def guardar(frames, mp4, jpg):
     mp4.parent.mkdir(parents=True, exist_ok=True)
     with av.open(str(mp4), 'w', options={'movflags': 'faststart'}) as o:
         s = o.add_stream('libx264', rate=FPS)
-        s.width, s.height, s.pix_fmt = W, H, 'yuv420p'
-        s.options = {'crf': '27', 'preset': 'slow'}
+        s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = W, H, 'yuv420p'
+        s.codec_context.options = {'crf': '27', 'preset': 'slow'}
         for f in frames:
             for p in s.encode(av.VideoFrame.from_ndarray((f * 255).astype(np.uint8), format='rgb24')):
                 o.mux(p)

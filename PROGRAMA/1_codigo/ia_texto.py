@@ -214,6 +214,7 @@ class _Servidor:
 
 _SRV = {'s': None}
 _PREFERIDO = {'m': None}      # el modelo que SÍ funcionó tras fallar el grande: en esta sesión se va directo a él (no se vuelven a perder ~100 s cada vez)
+_USADO = {'m': None}          # v6.13: a nombre de qué modelo va la última respuesta de _consulta (_firma)
 _LOCK = threading.Lock()
 
 
@@ -223,6 +224,7 @@ def liberar():
         s, _SRV['s'] = _SRV['s'], None
     if s is not None:
         s.cerrar()
+        motor_voz._LIBRE['t'] = 0.0         # v6.13: la memoria libre está memorizada 5 s: lo que se mida ahora, ya sin este modelo
 
 
 def _rango(modelo):
@@ -329,9 +331,16 @@ def _guardar_cache(clave, datos):
 
 
 def _otro_modelo(modelo):
-    """v6.12: el modelo que de verdad contestó si no fue `modelo` (el grande falló y _consulta pasó al ligero), o None."""
-    usado = _PREFERIDO['m']
+    """v6.12: el modelo que de verdad contestó si fue uno PEOR que `modelo`, o None. v6.13: lo dice el servidor que atendió (_USADO), no solo
+    _PREFERIDO: con la ligera ya cargada y sitio de pronto para Gemma, lo de la ligera se guardaba como si fuera de Gemma."""
+    usado = _USADO['m']
     return usado if usado and usado != modelo else None
+
+
+def _firma(pedido, servidor):
+    """v6.13: el modelo a nombre del que se guarda una respuesta: el del servidor que contestó si es peor que el pedido (uno mejor vale por él)."""
+    usado = getattr(servidor, 'modelo', None) or pedido
+    return usado if _rango(usado) > _rango(pedido) else pedido
 
 
 def _guardar_modo(archivo, datos):
@@ -457,7 +466,7 @@ def analizar(palabras, idioma='es', progreso=None, estado=None, modo=None):
         if clave:
             # v6.12: con la huella del modelo que DE VERDAD respondió: lo del ligero (cuando el grande falló) se guardaba como si fuera del grande y
             # ese video ya no volvía a pasar por el bueno
-            _guardar_cache(_clave_cache(textos, idioma, modo, m), datos)
+            _guardar_cache(_clave_cache(textos, idioma, modo, _firma(m, s)), datos)
         return _sin_traducciones(textos, _resultado_de_datos(datos), idioma)
     finally:
         for f in (entrada, salida):
@@ -495,6 +504,7 @@ def _consulta(datos, nombre, cargando, estado=None, timeout=600):
             if ok:
                 if k:
                     _PREFERIDO['m'] = m
+                _USADO['m'] = _firma(modelo, s)
                 _FALLOS['n'], _FALLOS['avisado'] = 0, False
                 return json.loads(Path(salida).read_text(encoding='utf-8')), ''
         _FALLOS['n'] += 1
@@ -547,9 +557,22 @@ TONOS = ('elegante', 'energico', 'divertido', 'calmado', 'serio', 'inspirador', 
 
 def revisar(items, idioma='es', estado=None):
     """v5.5.8, el VIGILANTE de la Edición PRO (vigilante_pro.revisar_ia): items [{'i', 'dicho', 'muestra'}] → [(i, motivo)] de los gráficos cuyo
-    texto no encaja con lo que se dice (motor_texto, modo 'revisar'). [] si no hay IA o falla: el vigilante sigue con sus reglas."""
+    texto no encaja con lo que se dice (motor_texto, modo 'revisar'). [] si no hay IA o falla: el vigilante sigue con sus reglas.
+    v6.13: con caché por huella, como los otros modos: al repetir GO sobre el mismo video era lo único que aún cargaba el modelo entero."""
     if not items or not disponible() or _FALLOS['n'] >= FALLOS_SEGUIDOS_MAX:
         return []
+    textos = [json.dumps(it, ensure_ascii=False, sort_keys=True) for it in items]
+    modelo = _PREFERIDO['m'] or motor_voz.modelo_texto()
+
+    def archivo(m):
+        return _carpeta_cache() / ('revisar_' + _clave_cache(textos, idioma, 'revisar', m) + '.json')
+    try:
+        import archivos_seguros
+        guardado = archivos_seguros.leer_json(archivo(modelo), None)
+        if isinstance(guardado, dict) and isinstance(guardado.get('malos'), list):
+            return [(int(i), str(m)) for i, m in guardado['malos']]
+    except Exception:
+        pass
     datos, motivo = _consulta({'modo': 'revisar', 'idioma': idioma, 'items': items}, 'revisar', 'Cargando la IA de texto para revisar los gráficos…', estado, 300)
     r = _reg()
     if datos is None:
@@ -557,6 +580,7 @@ def revisar(items, idioma='es', estado=None):
             r.aviso(f'La IA no pudo revisar los gráficos: {motivo}; el vigilante sigue con sus reglas.', 'IA de texto')
         return []
     malos = [(int(x['i']), str(x.get('motivo') or '')) for x in datos.get('malos') or [] if isinstance(x, dict) and 'i' in x]
+    _guardar_modo(archivo(_otro_modelo(modelo) or modelo), {'malos': malos, 'segundos': datos.get('segundos')})
     if r:
         r.info(f"Vigilante (IA): revisó {len(items)} gráficos en {datos.get('segundos')} s; {len(malos)} no encajan con lo que se dice.", 'IA de texto')
     return malos
@@ -609,6 +633,8 @@ def motions(bloques, idioma='es', estado=None, genero='general', contexto='', so
     menu = K7.menu_para_ia(genero, solo)                                # el kit + las escenas + las plantillas de este tipo de video (v5.5.3: `solo` = esas familias)
     if extra:
         menu.update({str(k): list(v) for k, v in extra.items()})
+    if not menu:
+        return []                                                        # v6.13: sin nada que elegir (solo la «Píldora», p. ej.) el modelo corría entero para nada
     iconos = K7.iconos_disponibles()
     modelo = _PREFERIDO['m'] or motor_voz.modelo_texto()
     clave = _clave_cache(textos + [json.dumps(menu, ensure_ascii=False, sort_keys=True), str(contexto or '')], idioma, 'motions_denso' if denso else 'motions', modelo)
@@ -729,6 +755,11 @@ def sin_signos(palabras, signos=SIGNOS):
             if clave not in w:
                 continue
             original = str(w[clave])
+            if clave == 'word':                            # v6.13: que era pregunta o exclamación se recuerda: el reparto por emoción (emociones) lo necesita
+                if any(c in original for c in '¿?？؟'):
+                    w['signo'] = '?'
+                elif any(c in original for c in '¡!！'):
+                    w['signo'] = '!'
             limpia = original.strip().strip(signos)
             for c in '"“”«»':
                 limpia = limpia.replace(c, '')
@@ -821,6 +852,8 @@ def emojis_de_ia(palabras, propuestos, idioma='es', roles=None):
     for i, eid, de_la_ia in sorted(candidatos):
         w = palabras[i]
         if w.get('emoji') and not w.get('emoji_ia'):
+            continue
+        if _negada(palabras, i):                           # v6.13: «para nada es amor» no lleva un corazón (la v6.12 lo arregló solo sin IA)
             continue
         if i in elegidos or (i - 1) in elegidos or (i + 1) in elegidos:
             continue
@@ -981,7 +1014,9 @@ def roles_inteligentes(palabras, idioma='es', pesos=None, tamanos=None, peso_con
             if _sin_carga(w.get('word', '')):
                 importancia.append(-1.0)
             else:
-                importancia.append(0.05 + (0.9 * pesos.get(i, 0.0) if pesos else 0.0) + 0.55 * min(1.0, base.get(i, 0.0) / tope))
+                # v6.13: 1,4 (era 0,9): con menos, la elección de la IA perdía siempre contra «está» o «preparar» si caía cerca del final de la
+                # frase. Medido en 7 textos: manda en el 73 % de los grupos (67 %), con los mismos grupos y los mismos tamaños
+                importancia.append(0.05 + (1.4 * pesos.get(i, 0.0) if pesos else 0.0) + 0.55 * min(1.0, base.get(i, 0.0) / tope))
         # las variantes (0..3) desplazan un poco el reparto para dar otras versiones igual de validas
         if variante:
             for i in range(len(importancia)):

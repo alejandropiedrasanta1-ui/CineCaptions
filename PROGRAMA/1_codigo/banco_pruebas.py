@@ -38,8 +38,8 @@ def crear_fondo(ruta=None, color=(70, 70, 70), frames=718, fps=30, ancho=1080, a
         return str(ruta)
     c = av.open(str(ruta), 'w')
     s = c.add_stream('libx264', rate=fps)
-    s.width, s.height, s.pix_fmt = ancho, alto, 'yuv420p'
-    s.options = {'crf': '18', 'preset': 'ultrafast'}
+    s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = ancho, alto, 'yuv420p'
+    s.codec_context.options = {'crf': '18', 'preset': 'ultrafast'}
     fr = av.VideoFrame.from_ndarray(np.full((alto, ancho, 3), color, np.uint8), format='rgb24')
     for _ in range(int(frames)):
         fr.pts = None

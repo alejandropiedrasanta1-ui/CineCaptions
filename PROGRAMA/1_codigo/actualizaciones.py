@@ -406,6 +406,13 @@ def _descargar_una_vez(archivo, version_local='', progreso=None, cancelado=None,
         raise
 
 
+def donde_esta():
+    """v6.13: ['/dir=…'] para que el instalador actualice ESTA copia. Sin decirlo, a quien la instaló en otro disco le ponía la versión nueva en C:."""
+    if sys.platform.startswith('win') and getattr(sys, 'frozen', False):
+        return ['/dir=' + os.path.dirname(os.path.abspath(sys.executable))]
+    return []
+
+
 def instalar(ruta, aviso_mac='', silencioso=False):
     """Lanza lo descargado y devuelve True si arrancó. Windows: el instalador (se instala solo, cierra y reemplaza esta versión y vuelve a abrir
     CineCaptions). Mac (v5.87): igual, con _instalar_mac. `aviso_mac`: el texto de la ventana de la contraseña de macOS.
@@ -417,7 +424,7 @@ def instalar(ruta, aviso_mac='', silencioso=False):
         if sys.platform.startswith('win'):
             # DETACHED_PROCESS: sobrevive al cierre del programa. cwd = la carpeta del propio instalador: si heredara la del programa (los accesos
             # directos la fijan a la carpeta de instalación) Windows no dejaría renombrarla ni reemplazar la versión instalada.
-            args = ['/silencioso', '/noabrir', '/sinmodelo'] if silencioso else ['/empezar']
+            args = (['/silencioso', '/noabrir', '/sinmodelo'] if silencioso else ['/empezar']) + donde_esta()
             proc = subprocess.Popen([ruta] + args, close_fds=True, creationflags=0x00000008, cwd=os.path.dirname(ruta) or tempfile.gettempdir())
             _INSTALADOR['pid'] = getattr(proc, 'pid', None)                        # v5.91: la ventana de «Actualizar» espera a ver la del instalador
         elif sys.platform == 'darwin':

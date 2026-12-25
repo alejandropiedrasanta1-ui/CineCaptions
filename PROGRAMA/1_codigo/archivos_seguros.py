@@ -47,6 +47,12 @@ def carpeta_videos():
     """La carpeta Videos (Movies en Mac) DE VERDAD. v5.88: con OneDrive (o movida a otro disco) la de Windows no es ~/Videos: el MP4 de
     respaldo iba a una carpeta que el usuario no ve en el Explorador. CSIDL_MYVIDEO = 14."""
     if os.name == 'nt':
+        try:                                              # v6.13: con una carpeta elegida al instalar, dentro de ella
+            import ubicacion
+            if ubicacion.videos():
+                return ubicacion.videos()
+        except Exception:
+            pass
         try:
             import ctypes
             buf = ctypes.create_unicode_buffer(1024)

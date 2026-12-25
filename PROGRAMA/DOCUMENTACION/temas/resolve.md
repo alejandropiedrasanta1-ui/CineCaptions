@@ -183,6 +183,8 @@ Free = `.lua` (los lanza el Puente por el menú «Área de trabajo > Secuencias 
 - `3_compilar/Construir_Instalador.ps1` → `FirmarArchivos`. Si existe `3_compilar/firma.json` (Trusted Signing o .pfx; fuera del repo por `.gitignore`), firma los .exe/.dll/.pyd sin firma (~140 de 214: av, av.libs, numpy, PIL, edicion_pro…) y el instalador base.
 - El .exe final lleva el paquete pegado al final: firmarlo exigiría que `Instalador.cs` encuentre el pie antes de la tabla de certificados. Pendiente cuando haya certificado.
 
+**Asistente de conexión (v6.13, plan K6):** `asistente_resolve.py` (los pasos, según Studio o Free) y `asistente_resolve_ui.py` (ventana del panel rápido de Ajustes, solo si Resolve no está conectado): mira sola cada 3 s, en un hilo, y ofrece el arreglo del primer paso que falla.
+
 ## nota — v5.5.7 · Free: GO con el video ya en el timeline / al cambiar de tema; Puente «en pausa»
 
 El GO anterior deja Resolve REPRODUCIENDO (menú Reproducir) y, mientras reproduce, Resolve Free no corre scripts: el Puente deja de latir y el GO

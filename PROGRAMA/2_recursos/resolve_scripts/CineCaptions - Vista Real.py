@@ -33,7 +33,7 @@ from pathlib import Path
 
 SHARED = Path.home() / 'DaVinciSubtitles'
 PEDIDO = SHARED / 'vista_real_pedido.json'
-VERSION = '6.12 (vista real)'
+VERSION = '6.13 (vista real)'
 
 
 def _gemelo():

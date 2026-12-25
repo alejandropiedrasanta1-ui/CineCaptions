@@ -555,8 +555,8 @@ def sombra_en_clip(entrada, salida, sil, desp=(0.03, 0.016), suave=0.012, fuerza
             k = 1.0 - fuerza * (np.asarray(corrida).astype(np.float32) / 255.0)
             with av.open(str(tmp), 'w') as o:
                 os_ = o.add_stream('prores_ks', rate=fps)
-                os_.width, os_.height, os_.pix_fmt = W, H, 'yuva444p10le'
-                os_.options = {'profile': '4', 'vendor': 'apl0', 'qscale': '9'}
+                os_.codec_context.width, os_.codec_context.height, os_.codec_context.pix_fmt = W, H, 'yuva444p10le'
+                os_.codec_context.options = {'profile': '4', 'vendor': 'apl0', 'qscale': '9'}
                 n = 0
                 for fr in c.decode(vs):
                     x = fr.to_ndarray(format='rgba')

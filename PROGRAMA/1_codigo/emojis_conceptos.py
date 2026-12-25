@@ -24,11 +24,11 @@ _MAPA = {
     'headphone': 'dj djs audifonos headphones playlist',
     'microphone': 'cantar cantante karaoke singer',
     'briefcase': 'empresa empresas negocio negocios emprendimiento emprendimientos emprendedor emprendedores trabajo oficina business company startup trabalho empresa',
-    'open_book': 'historia historias libro libros leer cuento story stories book books',
-    'graduation_cap': 'beca becas maestria universidad graduacion estudiar estudios estudiantes curso cursos escuela scholarship university graduation students school bolsa faculdade',
+    'open_book': 'historia historias libro libros leer story stories book books',
+    'graduation_cap': 'beca becas maestria universidad graduacion estudiar estudios estudiantes curso cursos escuela scholarship university graduation students school faculdade',
     'globe_showing_europe_africa': 'europa europe mundo world internacional international',
     'airplane': 'viaje viajes viajar vuelo avion travel trip flight viagem',
-    'spiral_calendar': 'fecha fechas calendario sabado domingo lunes martes miercoles jueves viernes enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre date calendar saturday sunday',
+    'spiral_calendar': 'fecha fechas calendario sabado domingo lunes martes miercoles jueves viernes enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre calendar saturday sunday',
     'alarm_clock': 'hora horas manana temprano minutos time clock',
     'video_game': 'gamer gamers videojuego videojuegos juego juegos gaming game games esports',
     'bookmark': 'guarda guardalo guardar guardar save',
@@ -62,6 +62,10 @@ def plegar(texto):
     return re.sub(r'[^a-z0-9]', '', ''.join(c for c in t if unicodedata.category(c) != 'Mn'))
 
 
+# v6.13: solo EMPIEZAN igual: «preciosa» (precio) llevaba una bolsa de dinero, «plátano» (plata) también, «comercio» (comer) un plato, «placer» un pin
+OTRA_COSA = frozenset('preciosa preciosas precioso preciosos preciosura platano platanos comercio placer placeres cursor cursores'.split())
+
+
 def concepto(palabra):
     """El emoji curado para esa palabra (exacta, o una palabra larga del diccionario con su final: «premiados», «festivales»), o None."""
     w = plegar(palabra)
@@ -69,6 +73,8 @@ def concepto(palabra):
         return None
     if w in _PALABRA:
         return _PALABRA[w]
+    if w in OTRA_COSA:
+        return None
     for p in _LARGAS:
         if w.startswith(p) and len(w) - len(p) <= 3:
             return _PALABRA[p]

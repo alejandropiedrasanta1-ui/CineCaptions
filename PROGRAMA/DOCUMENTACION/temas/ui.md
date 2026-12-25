@@ -76,6 +76,8 @@
 
 ## ajustes-tema — Ajustes y tema
 
+**Ajustes sin explicaciones (v6.13):** las tres maneras de usar GO se enseñan con `motion_ui.MotionVivo` (la misma animación de `go_motions`, viva en la elegida y con el ratón encima); fuera los textos de las filas, el rótulo de encima del título y «Las preferencias están actualizadas». En el Corrector vacío quedan solo los tres ejemplos en movimiento. Al añadir una fila, primero ver si se entiende con su título y una animación.
+
 **Qué:** Ajustes / tema
 
 **Dónde:** `ajustes_ui.py`, `tema.py`

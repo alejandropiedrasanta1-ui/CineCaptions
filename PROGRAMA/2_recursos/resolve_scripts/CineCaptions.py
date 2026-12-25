@@ -46,7 +46,7 @@ TEMPLATE_CLIP_NAME = "Subtitle Template"
 # coincide con la del programa (ver version.py). Se estampa en
 # ultimo_resultado.json: hasta la v1.0.28 este archivo no tenia version
 # ninguna y no habia forma de saber que build habia colocado los subtitulos.
-VERSION = "6.12 (subtitulos)"
+VERSION = "6.13 (subtitulos)"
 
 # Donde se escribe el resultado para que la app lo lea. Hasta la v1.0.26 este
 # script no escribia nada aca -a diferencia del de Importar Estilos, que si
@@ -1768,6 +1768,59 @@ def _audio_es_nuestro(item):
     except Exception:
         return False
     return bool(ruta) and (ruta in _SFX_NUESTROS["rutas"] or any(c in ruta for c in _SFX_NUESTROS["carpetas"]))
+
+
+def _sfx_puesto_por_go(item):
+    """v6.13: ¿ese clip lo COLOCO GO? Mas estricto que _audio_es_nuestro: su archivo sale de «DaVinciSubtitles/sfx_volumen», las copias con el volumen
+    ya puesto que solo fabrica GO. Un sonido de la biblioteca que el usuario arrastro a mano a esa pista viene de otra carpeta y no cuenta."""
+    try:
+        mpi = item.GetMediaPoolItem()
+        ruta = str(mpi.GetClipProperty("File Path") or "").replace("\\", "/").lower() if mpi else ""
+    except Exception:
+        return False
+    return "davincisubtitles/sfx_volumen/" in ruta
+
+
+def _retirar_sfx_de_go(timeline, nombre_pista, motivo):
+    """v6.13: quita, clip a clip, los sonidos que puso GO en las pistas «SFX», «SFX 2»… (por su nombre exacto: las «AI SFX …» del AI Sound Director,
+    «SFX-MODIFICADO» y «SFX-MARCADORES» no entran). Lo demas de esas pistas es del usuario y se queda. Devuelve cuantos quito."""
+    base = str(nombre_pista or "SFX").strip().upper()
+    quitados, suyos = 0, 0
+    try:
+        cantidad = timeline.GetTrackCount("audio")
+    except Exception:
+        return 0
+    for t in range(1, cantidad + 1):
+        try:
+            nombre = str(timeline.GetTrackName("audio", t) or "").strip().upper()
+            if nombre != base and not (nombre.startswith(base + " ") and nombre[len(base) + 1:].isdigit()):
+                continue
+            if _pista_bloqueada(timeline, "audio", t):
+                continue
+            items = timeline.GetItemListInTrack("audio", t) or []
+        except Exception:
+            continue
+        de_go = [it for it in items if _sfx_puesto_por_go(it)]
+        suyos += len(items) - len(de_go)
+        if not de_go:
+            continue
+        try:
+            if timeline.DeleteClips(de_go):
+                quitados += len(de_go)
+                continue
+        except Exception:
+            pass
+        for it in de_go:
+            try:
+                if timeline.DeleteClips([it]):
+                    quitados += 1
+            except Exception:
+                continue
+    if quitados:
+        print(f"  Retiré {quitados} sonidos de la vez anterior de la pista '{nombre_pista}': {motivo}.")
+        if suyos:
+            print(f"  En esa pista hay {suyos} sonidos que no puso GO: los dejo como están.")
+    return quitados
 
 
 def _pista_audio_reutilizable(timeline, indice, duracion_maxima_frames):
@@ -6777,8 +6830,10 @@ def place_sfx_track(timeline, media_pool, cues, track_info, fps,
 
     if idx_sfx is None:
         if ocupadas_por_el_usuario:
-            print(f"  La pista '{nombre_pista}' tiene audio tuyo: la dejo "
-                  "intacta y creo una nueva encima.")
+            print(f"  La pista '{nombre_pista}' tiene audio tuyo: no lo "
+                  "toco y creo una nueva encima.")
+            # v6.13: pero los sonidos que puso GO ahi la vez anterior si se van (si no, sonarian dos veces: los viejos y los de la pista nueva)
+            _retirar_sfx_de_go(timeline, nombre_pista, "los nuevos van en su propia pista")
         indice, error = _crear_pista_verificada(
             timeline, "audio", nombre_pista, args_extra=("stereo",))
         if error:
@@ -7606,6 +7661,14 @@ def main():
         except Exception as exc_m:
             print(f"  Aviso: los sonidos de la mezcla ({type(exc_m).__name__}: {exc_m}).")
         _MEZCLA_ACUM.clear()
+
+    # v6.13: GO con los sonidos apagados sobre un timeline que ya los tenia: la app lo dice en el manifiesto y se retiran los de la vez anterior
+    # (antes se quedaban sonando). Solo si se coloco algo: si esta corrida fallo, el timeline se queda como estaba.
+    if _ALGO_COLOCADO[0] and isinstance(manifest.get("retirar_sfx"), dict):
+        try:
+            _retirar_sfx_de_go(timeline, manifest["retirar_sfx"].get("nombre_pista_audio") or "SFX", "esta corrida va sin sonidos")
+        except Exception as exc_r:
+            print(f"  Aviso: no pude retirar los sonidos anteriores ({type(exc_r).__name__}: {exc_r}).")
 
     if _ALGO_COLOCADO[0]:
         print("\nListo. Revisa la línea de tiempo: cada bloque es un Text+ "

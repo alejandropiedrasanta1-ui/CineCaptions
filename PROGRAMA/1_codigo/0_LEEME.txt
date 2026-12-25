@@ -12,8 +12,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
 ------------------------------------------------------------------------------
     .cf\   (1 archivos)
         icono.ico
-    herramientas_dev\   (51 archivos)
-    remotion\   (17366 archivos)
+    herramientas_dev\   (52 archivos)
+    remotion\   (17368 archivos)
     actualizaciones.py
         actualizaciones automáticas: lee un version.json publicado, descarga el instalador, comprueba su huella SHA-256 y lo lanza.
     actualizar_fondo.py
@@ -28,6 +28,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         escritura atómica de JSON/texto (preferencias, marcas, proyectos): un corte o dos hilos ya no dejan archivos a medias.
     arranque_seguro.py
         que nada deje el programa sin abrir: hijos de librerías que no reabren la app y copias atascadas que se quitan.
+    asistente_resolve.py
+        v6.13 (plan K6): el asistente de conexión con DaVinci Resolve, sin interfaz (la ventana: asistente_resolve_ui.py).
+    asistente_resolve_ui.py
+        v6.13 (plan K6): la ventana «Conectar con DaVinci Resolve»: los pasos, con un punto verde en los que ya están y un botón en el que falta.
     audio_compatible.py
         v5.4.52 (auditoría de los renders: el video quedaba MUDO): los videos bajados de Pinterest / Instagram / TikTok
     aviso_mac.py
@@ -57,6 +61,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         Composición de los bloques dinámicos: layouts (alineación de contexto/complemento) y desplazamientos.
     copias.py
         copias de seguridad de ~/DaVinciSubtitles (crear y restaurar un .zip).
+    cortes_cache.py
+        los cortes entre tomas de cada video, guardados: buscarlos es leer el video ENTERO.
     crea_estilo_ui.py
         «Crea tu estilo»: texto base + textos principales con su previa ANIMADA sobre negro, la previa vertical con letra y color, y el popup de la estructura de nombres.
     cuda_libs.py
@@ -144,10 +150,14 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         Tema 6 («Editorial», v5.4.52): el motor del Tema 5 (edicion_pro_tema5.planificar con estilo='editorial') con el
     edicion_pro_temas.py
         el «pase ligero» de los Temas 1–4 (pedido del usuario, v5.4.51): sus captions (los Text+ de su pack, que se
+    edicion_pro_tiras.py
+        v6.13: los clips de Remotion de una tanda, en una sola «tira» pintada en pocos trozos y cortada después (el Estilo 1, −38 %).
     editor_ui.py
         piezas del editor Creativo: barra de herramientas, tarjeta del párrafo, palabras por línea, play y el panel de avance de Asistencia/Generar.
     editorial_planificador.py
         el Estilo 9 (v5.80): bloque editorial centrado y abajo, palo seco fino y la clave GRANDE en serif cursiva.
+    efectos_a_mano.py
+        v6.13 (plan C16): «Poner efecto aquí»: los efectos que el usuario pone en una palabra del Editor Creativo.
     efectos_extra.py
         más efectos para la página «Efectos» (v5.4.8): números 1-2-3, pegatinas, subrayados, overlays continuos, efectos propios y cierre (outro).
     efectos_extra_ui.py
@@ -164,6 +174,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         efectos visuales que acompañan a los captions: intro, transiciones en los cortes e iconos flotantes en las frases clave.
     ejemplos_estilo.py
         los 48 ejemplos de «Crea tu estilo» (posición, tipografía y colores; 18 con un principal de Amro.Films Captions), su vista y cómo se vuelven un pack o un timeline de Resolve.
+    emociones.py
+        v6.13 (plan C14): la emoción de lo que se dice, por reglas, y qué estilo le toca a cada una en un estilo de «Crea tu estilo».
     emojis.py
         emojis de las palabras clave: catálogo, biblioteca Fluent 3D, PNG propios y sugerencias por idioma.
     emojis_animados.py
@@ -314,6 +326,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         revisión ortográfica del editor (marca y propone, nunca corrige solo).
     ortografia_es.py
         ¿es español de verdad aunque el diccionario no la traiga? (v5.5.7)
+    pack_compartir.py
+        v6.13 (plan P4 y P5): duplicar un estilo del usuario y pasarlo a otro equipo en un solo archivo «.ccestilo».
+    pack_compartir_ui.py
+        v6.13: los botones «Duplicar», «Exportar» e «Importar un estilo» de Proyecto › Estilos (el trabajo: pack_compartir.py).
     pack_personalizado.py
         v5.55 «Crea tu estilo»: el pack DERIVADO de un tema de fábrica (Kinetic, Referencia, VIRAL, Tema4/5/6) con la letra y
     packs_drt.py
@@ -324,6 +340,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         la ventana «Permisos de CineCaptions» tras instalar o actualizar: qué necesita en este equipo (Mac y Windows) y si ya lo tiene.
     pila_planificador.py
         el Estilo 4 (v5.82): la pila de tres alturas de la referencia del usuario: arriba lo dicho antes de la clave en
+    pip_motor.py
+        corre el pip de los motores de IA de forma que cerrar o cancelar no lo deje a medias.
     plantillas.py
         packs de estilos: leer, guardar, elegir y preparar el pack que se aplica.
     posiciones_detras_ui.py
@@ -368,6 +386,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v5.32: el aspecto nuevo de la página Proyecto (las maquetas del usuario): la franja del audio y el bloque del tema.
     proyectos.py
         registro de proyectos (vídeos) trabajados: recientes, abrir, borrar.
+    prueba_gratis.py
+        los 3 días de prueba: empezarlos, cuánto queda y que no se puedan reiniciar.
     qt_kit.py
         kit de interfaz Qt: colores, tipografía Inter, controles, mensajes, hilos (correr_en_hilo, despues).
     recomendaciones.py
@@ -408,6 +428,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         audio del SFX Lab: cargar, cambiar tono y velocidad, reproducir.
     sfx_editor.py
         la ventana «Editar» de un sonido: elegir de forma visual qué parte suena (onda con asas) y su volumen.
+    sfx_mis_reglas.py
+        v6.13 (plan S9): las reglas de sonido DEL USUARIO, por palabra: listas por idioma, frases, comodín, patrón y prioridad.
+    sfx_mis_reglas_ui.py
+        v6.13 (plan S9): «Mis palabras…» de la página Sonido: qué sonido suena con qué palabras (sfx_mis_reglas.py).
     sfx_rules.py
         decide el efecto de sonido de cada bloque leyendo resolve_scripts/sfx_rules.json.
     sfx_studio.py
@@ -422,6 +446,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         SONIDO con la biblioteca del autor y las reglas de MAPA_SFX.md (reemplaza el diseño de SFX del «AI Sound Director»).
     sonido_skill_ui.py
         la página SONIDO (v5.43, diseño A+B elegido por el usuario): editor visual de lo que decidió sonido_skill.
+    sonidos_duplicados.py
+        v6.13 (plan S13): al agregar una carpeta de sonidos, cuáles ya están en la biblioteca (el mismo audio, aunque tenga otro nombre).
     sonidos_extra.py
         los sonidos extra de GO (v5.4.8): música de fondo, sonidos de transición en los cortes, riser + golpe + silencio en el gancho.
     subtitle_transcriber.py
@@ -438,6 +464,10 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         Tema 4: captions blancos que se arman palabra a palabra en un recuadro, con la palabra clave grande y las conectoras pequeñas.
     tema4_vista.py
         vista aproximada (Pillow) de un bloque del Tema 4: las palabras ya dichas en su sitio, con el brillo suave. Para comparar con la referencia sin pasar por Resolve.
+    tiempos_onda.py
+        v6.13 (plan C11): ajustar cuándo empieza y acaba cada palabra viendo la onda de la voz. La parte sin interfaz.
+    tiempos_onda_ui.py
+        v6.13 (plan C11): la ventana «Ajustar tiempos» del Editor Creativo: la onda de la voz con cada palabra encima; se arrastran
     tipo_planificador.py
         el Tema 5 (v5.76): bloques tipográficos con la palabra clave GRANDE y lo demás en serif cursiva que la muerde, palabra a palabra.
     tipo_vista.py
@@ -448,6 +478,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         los videos de los tutoriales (uno por página, grabados con la interfaz real) y la guía que sale sola UNA vez por versión nueva.
     tutoriales_ui.py
         el reproductor de los videos tutoriales (guía y Ajustes) y el panel «Tutoriales» de Ajustes: el video grande y la lista de las páginas.
+    ubicacion.py
+        la carpeta que se eligió al instalar: todo el programa vive dentro de ella.
     ui_toast.py
         avisos que se cierran solos (toasts).
     uia_resolve.py

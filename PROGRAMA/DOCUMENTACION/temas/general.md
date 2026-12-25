@@ -64,6 +64,7 @@ Antes de dar un cambio por terminado, repasa esta tabla (cada fila costó un fal
 | algo que guarda el usuario (prefs, marcas, proyectos) | solo `archivos_seguros.escribir_json/mezclar_json`; nunca `write_text` |
 | texto visible de la interfaz | envolverlo en `tr("…")` (catálogos en `2_recursos/locales`) |
 | código de la app en `1_codigo/*.py` | cambia la huella del instalador: la siguiente `Actualizar_Windows.ps1` subirá la versión. Las herramientas de desarrollo van en `1_codigo/herramientas_dev/` (no entran en la huella). Edita esos archivos con Edit o Python `newline=''`, NUNCA con `sed -i` (quita los CRLF). v6.10: la huella de `Actualizar_Windows.ps1` ya cuenta CRLF y LF igual, pero el repositorio sigue en CRLF |
+| una carpeta de la instalación única (`Ubicacion` en `Instalador.cs`) | `1_codigo/ubicacion.py` (los mismos nombres: Programa, Motores, Modelos, Datos, Videos, Temp y la marca) y pasar `herramientas_dev/probar_instalador_carpeta.py`. Una ruta nueva fuera de esas carpetas rompe el «que no salga nada» |
 | un tema, un módulo o un símbolo | sección en `temas/<grupo>.md` + entrada en `mapa.json`; `python 1_codigo/mapa_codigo.py generar` reescribe el mapa de CLAUDE.md y AVISA de código sin tema, archivos o símbolos que ya no existen |
 | cualquier mejora del programa | `python 3_compilar/documentar.py --nota "…"` (el porqué) y, si el usuario pide instalador: `Actualizar_Windows.ps1` y `Actualizar_Mac.ps1` |
 

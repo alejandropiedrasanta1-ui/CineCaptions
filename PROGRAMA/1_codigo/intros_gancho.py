@@ -252,8 +252,8 @@ def preparar_clip(intro, colores, ancho, alto, fps):
     tmp = ruta.with_suffix('.tmp.mp4')
     with av.open(str(tmp), 'w') as out:
         s = out.add_stream('libx264', rate=Fraction(float(fps)).limit_denominator(1001))
-        s.width, s.height, s.pix_fmt = int(ancho) // 2 * 2, int(alto) // 2 * 2, 'yuv420p'
-        s.options = {'crf': '16', 'preset': 'fast'}
+        s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = int(ancho) // 2 * 2, int(alto) // 2 * 2, 'yuv420p'
+        s.codec_context.options = {'crf': '16', 'preset': 'fast'}
         for c in cuadros:
             for p in s.encode(av.VideoFrame.from_ndarray(c, format='rgb24')):
                 out.mux(p)

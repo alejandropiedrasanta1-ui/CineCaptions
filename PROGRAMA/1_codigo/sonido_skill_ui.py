@@ -41,7 +41,7 @@ NOMBRE_TIPO = {'gancho': 'Gancho', 'acento': 'Acento', 'texto_grande': 'Palabra 
                'check': 'Check', 'boton_on': 'Botón ON', 'boton_off': 'Botón OFF', 'cursor_click': 'Click', 'notificacion': 'Notificación',
                'barra_carga': 'Carga', 'pagina': 'Página', 'glitch': 'Glitch', 'tachado': 'Tachado', 'positivo': 'Positivo',
                'negativo': 'Negativo', 'grafica': 'Gráfica', 'pegatina': 'Pegatina', 'sube': 'Tarjeta sube', 'barrido_kit': 'Barrido',
-               'tarjeta_kit': 'Tarjeta', 'logo_kit': 'Logo'}
+               'tarjeta_kit': 'Tarjeta', 'logo_kit': 'Logo', 'mia': 'Mi palabra'}
 CARRILES = (('AI SFX MOTION', 'Movimiento', '#4589FF'), ('AI SFX IMPACTS', 'Impactos', '#FF5D73'), ('AI SFX TONAL', 'Acentos', '#F5C451'),
             ('AI SFX UI', 'Interfaz', '#2BD4A4'), ('AI SFX TEXTURE', 'Textura', '#B07CFF'))
 COLOR = {p: c for p, _, c in CARRILES}
@@ -1059,6 +1059,8 @@ class PaginaSonido(QWidget):
         self._lbl_lib = ui.Elidida('', 13, color='#E0EBFB')
         ci.addWidget(self._lbl_lib)
         ci.addWidget(Boton(tr('Cambiar carpeta…'), self._elegir_carpeta, alto=32, tam=12), 0, Qt.AlignmentFlag.AlignLeft)
+        ci.addSpacing(8)
+        ci.addWidget(Boton(tr('Mis palabras…'), self._mis_palabras, alto=32, tam=12), 0, Qt.AlignmentFlag.AlignLeft)       # v6.13 (plan S9)
         ci.addStretch(1)
         self._aro = AroTipos(dentro)                         # (no está en la C: escondido; poner() lo sigue llenando)
         self._aro.hide()
@@ -1279,6 +1281,12 @@ class PaginaSonido(QWidget):
             t.update()
         self._pref('sonido_estilo', clave)
         self._estado(tr('Estilo guardado. Pulsa «Rehacer» para oírlo en este video.'))
+
+    def _mis_palabras(self):
+        """v6.13 (plan S9): qué sonido suena con qué palabras, a gusto del usuario."""
+        import sfx_mis_reglas_ui
+        self._ventana_palabras = sfx_mis_reglas_ui.DialogoMisPalabras(self, lambda: self._estado(tr('Palabras guardadas. Pulsa «Rehacer» para oírlas en este video.')))
+        self._ventana_palabras.show()
 
     def _elegir_carpeta(self):
         import sonido_skill as S

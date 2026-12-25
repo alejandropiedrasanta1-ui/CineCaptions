@@ -157,6 +157,15 @@ def renderizar(trabajos, al_estado=None, timeout=900):
     if al_estado:
         al_estado(f'Edición PRO: animando con Remotion ({len(pendientes)})…')
     _permisos()
+    try:                                              # v6.13: la tanda entera en una «tira» (mucho más rápido); lo que no salga, clip a clip
+        import edicion_pro_tiras
+        import sys as _sys
+        hechos.update(edicion_pro_tiras.renderizar(pendientes, _sys.modules[__name__], al_estado, timeout))
+    except Exception:
+        pass
+    pendientes = [t for t in pendientes if not hechos.get(str(t['salida']))]
+    if not pendientes:
+        return hechos
     # v6.12: cada clip se escribe como «parcial» y toma su nombre al terminar: uno cortado a mitad no se queda en la caché como bueno
     finales = {str(_parcial(t['salida'])): str(t['salida']) for t in pendientes}
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:

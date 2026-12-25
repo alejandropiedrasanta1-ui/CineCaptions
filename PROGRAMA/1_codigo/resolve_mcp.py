@@ -1517,9 +1517,10 @@ def medir_medio(ruta):
             if c.duration:
                 info['duracion'] = float(c.duration / av.time_base)
             for s in c.streams.video:
-                if not (s.width and s.height and s.average_rate):          # la carátula de un mp3 no cuenta como video
+                cc = s.codec_context                                       # (None si FFmpeg no trae su decodificador)
+                if cc is None or not (cc.width and cc.height and s.average_rate):          # la carátula de un mp3 no cuenta como video
                     continue
-                w, h = int(s.width), int(s.height)
+                w, h = int(cc.width), int(cc.height)
                 try:
                     if int(float((s.metadata or {}).get('rotate', 0))) % 180 == 90:
                         w, h = h, w

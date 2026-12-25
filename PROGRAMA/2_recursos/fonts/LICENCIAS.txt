@@ -223,3 +223,7 @@ Anton-Regular.ttf   (158 KB)  — la letra de los captions del Estilo 7 (pack «
   Licencia  : This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
   URL       : https://scripts.sil.org/OFL
 ------------------------------------------------------------------
+
+En la ventana del instalador (3_compilar/instalador_piezas/letras.resources, no se instalan):
+  Clash Display  — Indian Type Foundry, ITF Free Font License (https://fontshare.com/terms)
+  Poppins SemiBold y Medium  — SIL Open Font License 1.1

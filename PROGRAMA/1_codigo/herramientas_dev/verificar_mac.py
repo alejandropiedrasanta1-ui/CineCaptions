@@ -76,9 +76,9 @@ def video_de_prueba(ruta, segundos=8.0, ancho=720, alto=1280, fps=30):
                 break
             except Exception:
                 v = None
-        v.width, v.height, v.pix_fmt = ancho, alto, 'yuv420p'
+        v.codec_context.width, v.codec_context.height, v.codec_context.pix_fmt = ancho, alto, 'yuv420p'
         a = cont.add_stream('aac', rate=48000)
-        a.layout = 'stereo'
+        a.codec_context.layout = 'stereo'
         n = int(segundos * fps)
         for i in range(n):
             img = np.zeros((alto, ancho, 3), dtype=np.uint8)

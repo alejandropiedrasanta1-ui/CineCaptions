@@ -225,7 +225,8 @@ def catalogo(carpeta_raiz, carpetas_extra=None):
         if not p.is_dir():
             continue
         else:
-            audios = _sonidos_de(p)
+            import sonidos_duplicados
+            audios = sonidos_duplicados.sin_repetidos(_sonidos_de(p))
             if audios and p.name not in resultado:
                     resultado[p.name] = audios
     return resultado

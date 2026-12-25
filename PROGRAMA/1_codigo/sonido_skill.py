@@ -388,6 +388,10 @@ def etiquetas_de_go(ctx):
     caps = [] if kin else EV.captions(ctx.get('bloques') or [], dur).get('lista') or []
     tam = [c.get('tamano') or c.get('escala_clave') or 0 for c in caps]
     grande = float(np.percentile([t for t in tam if t] or [1], 60))
+    # v6.13: el Estilo 7 lleva captions de UNA línea, sin palabra clave ni tamaño: todos quedaban como «texto chico», que en su estilo de sonido no
+    # suena, y GO le ponía 0 sonidos (teniendo juego propio, 21_ESTILOS/ESTILO_7). Si ninguno destaca, cada caption es el protagonista
+    sin_clave = bool(caps) and not any(c.get('clave') or c.get('tamano') or c.get('escala_clave') for c in caps) \
+        and not ESTILO[estilo_de_pack(ctx.get('pack'))]['chicos']
     try:
         frases = EV.narrativa(ctx.get('palabras') or [], dur).get('frases') or []
     except Exception:
@@ -412,7 +416,7 @@ def etiquetas_de_go(ctx):
         elif any(a.startswith('k hero') for a in anim):
             tipo, t = 'texto_grande', t + 10 / 30 * 0.37         # el héroe llega a su tamaño en p≈0,37 de 10 f
         else:
-            tipo = 'texto_grande' if (v and v >= grande) or (not v and c.get('clave')) else 'texto_chico'
+            tipo = 'texto_grande' if (v and v >= grande) or (not v and (c.get('clave') or sin_clave)) else 'texto_chico'
         if re.search(DINERO_RX, (c.get('clave') or '').lower()) or (rol == 'DATA' and re.search(DINERO_RX, (c.get('texto') or '').lower())):
             tipo = 'numero_precio'
         ev.append({'segundo': round(t, 3), 'tipo': tipo, 'detalle': f'caption «{texto}» ({rol})',
@@ -541,7 +545,25 @@ def pools_de(cat, lib=None, pack=None):
     pools = {k: sorted((r for r in cat if re.search(rx, r) and curado(r, cat[r]) and not (k == 'pop' and any(m in r for m in POP_FUERA))),
                        key=lambda r: (-usos.get(r, 0), r)) for k, rx in POOLS.items()}
     pools.update(sonidos_de_estilo(cat, numero_estilo(pack)))
-    return pools
+    return {k: _sin_iguales(v, lib or biblioteca()) for k, v in pools.items()}
+
+
+_IGUALES = {}
+
+
+def _sin_iguales(archivos, lib):
+    """v6.13 (plan S13): sin los que son el MISMO audio con otro nombre (una carpeta propia con copias): contaban como «variantes» y se oía el mismo
+    sonido seguido. Se queda el primero (el preferido). El archivo del usuario no se toca."""
+    clave = (str(lib), tuple(archivos))
+    if clave not in _IGUALES:
+        try:
+            import sonidos_duplicados
+            rutas = [str(Path(lib) / a) for a in archivos]
+            fuera = sonidos_duplicados.buscar(rutas, [])
+            _IGUALES[clave] = [a for a, r in zip(archivos, rutas) if r not in fuera]
+        except Exception:
+            return archivos
+    return list(_IGUALES[clave])
 
 
 class Elector:
@@ -611,6 +633,8 @@ def elegir(ev, estilo):
     out = []
     for e in sorted(ev, key=lambda x: x['segundo']):
         e['pool'], e['prioridad'] = REGLAS.get(e['tipo']) or REGLAS_CC.get(e['tipo'], ('pop', 2))
+        if e['tipo'] == 'mia':                       # v6.13 (plan S9): una palabra con regla del usuario: su sonido y su prioridad
+            e['pool'], e['prioridad'] = e['pool_mia'], e['prioridad_mia']
         if out:
             p = out[-1]
             gap = cfg['gap_pop'] if e['pool'] in ('pop', 'acento') and p['pool'] in ('pop', 'acento') else 0.25
@@ -623,17 +647,18 @@ def elegir(ev, estilo):
                     out[-1] = e
                 continue
         out.append(e)
-    for e in sorted([e for e in out if e['pool'] == 'impacto'], key=lambda e: -e['fuerza'])[2:]:
+    for e in sorted([e for e in out if e['pool'] == 'impacto' and e['tipo'] != 'mia'], key=lambda e: -e['fuerza'])[2:]:
         e['pool'], e['tipo'] = 'acento', 'acento'
-    cambio = True
-    while cambio:
-        cambio = False
-        for e in out:
-            ventana = [x for x in out if e['segundo'] <= x['segundo'] < e['segundo'] + 10]
-            if len(ventana) > cfg['max10']:
-                out.remove(min(ventana, key=lambda x: (_peso(x), x['fuerza'])))
-                cambio = True
-                break
+    # v6.13: quitar uno solo alivia las ventanas de antes, que ya cumplían: no hace falta volver al principio (20 min de video: 17,5 s -> 0,03 s)
+    i = 0
+    while i < len(out):
+        j = i
+        while j < len(out) and out[j]['segundo'] < out[i]['segundo'] + 10:
+            j += 1
+        if j - i > cfg['max10']:
+            del out[min(range(i, j), key=lambda n: (_peso(out[n]), out[n]['fuerza']))]
+        else:
+            i += 1
     return O.cerrar_rafagas(out, cfg['gap_pop'])
 
 
@@ -853,6 +878,11 @@ def disenar(ctx, prefs=None):
     if estilo not in ESTILO:
         estilo = estilo_de_pack(ctx.get('pack'))
     ev = etiquetas_de_go(ctx)
+    try:                                              # v6.13 (plan S9): las palabras con regla del usuario (sfx_mis_reglas)
+        import sfx_mis_reglas
+        ev += sfx_mis_reglas.eventos(ctx.get('palabras'), str(ctx.get('idioma') or '')[:2])
+    except Exception:
+        log('las reglas de «Mis palabras» no se pudieron leer: este video va sin ellas', 'aviso')
     primero = min([e['segundo'] for e in ev if e['tipo'] != 'corte' and e['segundo'] < 1.0] or [None], key=lambda x: 9 if x is None else x)
     # el riser termina EN el primer momento (≈0,4 s de subida): si el video arranca con algo antes de 0,45 s no cabe (quedaba una cola de
     # 0,06 s): ese primer golpe ya es el gancho

@@ -248,7 +248,7 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
                 aus = out.add_stream('aac', rate=RSR.SR, layout='stereo')
             except TypeError:
                 aus = out.add_stream('aac', rate=RSR.SR)
-            aus.bit_rate = 192_000
+            aus.codec_context.bit_rate = 192_000
         n_total = int(round(total * fps_f))
         negro = np.zeros((H, W, 3), dtype=np.uint8)
         pos_audio, bloque = 0, 1024

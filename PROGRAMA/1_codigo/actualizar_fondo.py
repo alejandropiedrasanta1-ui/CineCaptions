@@ -186,7 +186,9 @@ def _guardar_estado(datos):
 # ¿está abierto el programa? (el mismo candado que _asegurar_instancia_unica: lo suelta el sistema si el programa muere)
 # ---------------------------------------------------------------------------------------------------------------------------------------
 def programa_abierto(casa=None):
-    casa = casa if casa is not None else _casa()
+    if casa is None:
+        import ubicacion
+        casa = ubicacion.base() and ubicacion.carpeta_candados() or _casa()          # (v6.13: el candado va con los datos, en la carpeta elegida)
     if casa is None:
         return False
     ruta = Path(casa) / '.cinecaptions.lock'
@@ -444,7 +446,8 @@ def _dmg_del_pedido(pedidos, archivo):
 # ---------------------------------------------------------------------------------------------------------------------------------------
 def _instalar_windows(ruta):
     """El instalador por usuario, en silencio, APARTE (sobrevive a este proceso: el instalador cierra los CineCaptions de su carpeta)."""
-    subprocess.Popen([str(ruta), '/silencioso', '/noabrir', '/sinmodelo'], close_fds=True, creationflags=0x00000008 | SIN_VENTANA,
+    import actualizaciones
+    subprocess.Popen([str(ruta), '/silencioso', '/noabrir', '/sinmodelo', *actualizaciones.donde_esta()], close_fds=True, creationflags=0x00000008 | SIN_VENTANA,
                      cwd=os.path.dirname(str(ruta)) or None)
     return True
 

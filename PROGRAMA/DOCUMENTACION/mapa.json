@@ -46,7 +46,11 @@
     "estilos_slider.py",
     "sonido_skill_ui.py"
    ],
-   "simbolos": ["adelantar_pesos", "hay_pedido", "_el_de_antes_sirve", "sin_audio", 
+   "simbolos": [
+    "adelantar_pesos",
+    "hay_pedido",
+    "_el_de_antes_sirve",
+    "sin_audio",
     "ir_a",
     "SubtitleApp",
     "_build_ui",
@@ -82,9 +86,16 @@
     "WordTagWindow",
     "principal",
     "arriba",
-    "abajo"
+    "abajo",
+    "onda",
+    "tiempos",
+    "efecto aqui"
    ],
-   "archivos": [],
+   "archivos": [
+    "tiempos_onda.py",
+    "tiempos_onda_ui.py",
+    "efectos_a_mano.py"
+   ],
    "simbolos": [
     "WordTagWindow",
     "_poner_rol",
@@ -348,22 +359,29 @@
   {
    "id": "instalador-cs",
    "grupo": "compilar",
-   "tema": "Instalador C#: banner, rutas, pasos",
+   "tema": "Instalador C#: carpeta única y ventana animada (WPF)",
    "claves": [
     "instalador",
     "banner",
     "astrolabio",
     "rutas",
     "pasos",
-    "csharp"
+    "csharp",
+    "carpeta",
+    "disco",
+    "elegir",
+    "mudar"
    ],
    "archivos": [
     "3_compilar/Instalador.cs",
     "4_diseno/banner/crear_banner.py",
-    "tareas_instalador.py"
+    "tareas_instalador.py",
+    "herramientas_dev/probar_instalador_carpeta.py",
+    "3_compilar/Instalador_ventana.cs",
+    "4_diseno/banner/crear_piezas_instalador.py"
    ],
    "simbolos": [],
-   "resumen": "3_compilar/Instalador.cs (Banner, ListaPasos, ListaRutas)"
+   "resumen": "3_compilar/Instalador.cs (la lógica: Ubicacion, Instalacion) + Instalador_ventana.cs (la ventana: Lienzo, Ventana, Demo)"
   },
   {
    "id": "orbe-go",
@@ -594,7 +612,11 @@
     "mac",
     "en proceso",
     "motor auxiliar",
-    "traducir"
+    "traducir",
+    "descarga a medias",
+    "gemma",
+    "emojis de la ia",
+    "palabra clave"
    ],
    "archivos": [
     "subtitle_transcriber.py",
@@ -606,7 +628,13 @@
     "audio_compatible.py",
     "motor_compat.py",
     "2_recursos/motor_compat/worker.py",
-    "vigilancia.py"
+    "vigilancia.py",
+    "descargas_ia.py",
+    "vigilante_pro.py",
+    "pip_motor.py",
+    "procesos_hijos.py",
+    "cache_voz.py",
+    "cortes_cache.py"
    ],
    "simbolos": [
     "VOZ_PICO_GB",
@@ -635,7 +663,30 @@
     "mps_disponible",
     "_motor_ia_en_mac",
     "_gb_libres",
-    "MAC_IA_DISCO_GB"
+    "MAC_IA_DISCO_GB",
+    "descargar_repo",
+    "adoptar",
+    "bajar",
+    "vacia",
+    "VACIAS",
+    "SISTEMA_EN",
+    "tope_respuesta",
+    "correccion_util",
+    "ubicar_en",
+    "adelantar_pesos",
+    "revisar",
+    "correr",
+    "esperar",
+    "compilar_aparte",
+    "proteger",
+    "esperar_puesta_al_dia",
+    "_otro_mejor",
+    "limpiar_trozos",
+    "SISTEMA_LIGERO",
+    "donde_corregir",
+    "_firma",
+    "ALINEABLES",
+    "GENERACION_VOZ"
    ],
    "resumen": "subtitle_transcriber, motor_voz, ia_texto"
   },
@@ -671,11 +722,14 @@
     "activar",
     "clave",
     "recurrente",
-    "cinecaptions.shop"
+    "cinecaptions.shop",
+    "prueba gratis",
+    "dias de prueba"
    ],
    "archivos": [
     "licencia.py",
-    "ventana_licencia.py"
+    "ventana_licencia.py",
+    "prueba_gratis.py"
    ],
    "simbolos": [],
    "resumen": "licencia.py, ventana_licencia.py"
@@ -693,11 +747,14 @@
     "blanco",
     "acento",
     "azul",
-    "fondo"
+    "fondo",
+    "motion",
+    "animacion"
    ],
    "archivos": [
     "ajustes_ui.py",
-    "tema.py"
+    "tema.py",
+    "motion_ui.py"
    ],
    "simbolos": [
     "traductor",
@@ -782,10 +839,13 @@
     "simple",
     "avanzado",
     "reglas",
-    "eventos"
+    "eventos",
+    "mis palabras"
    ],
    "archivos": [
-    "sfx_rules.py"
+    "sfx_rules.py",
+    "sfx_mis_reglas.py",
+    "sfx_mis_reglas_ui.py"
    ],
    "simbolos": [
     "asignar_eventos_por_palabra",
@@ -939,7 +999,11 @@
     "tema base",
     "reinicio",
     "default",
-    "inspector"
+    "inspector",
+    "exportar",
+    "importar",
+    "duplicar",
+    "ccestilo"
    ],
    "archivos": [
     "crea_estilo_ui.py",
@@ -956,7 +1020,9 @@
     "ejemplos_estilo.py",
     "vistas_guia.py",
     "hacer_vistas_guia_video.py",
-    "2_recursos/guia_estilo/construir_guia.py"
+    "2_recursos/guia_estilo/construir_guia.py",
+    "pack_compartir.py",
+    "pack_compartir_ui.py"
    ],
    "simbolos": [
     "CreaEstiloDialogo",
@@ -1032,7 +1098,8 @@
     "pack_personalizado.py",
     "probar_mezcla_app.py",
     "resolve_scripts/CineCaptions_Subtitulos.lua",
-    "resolve_scripts/CineCaptions.py"
+    "resolve_scripts/CineCaptions.py",
+    "emociones.py"
    ],
    "simbolos": [
     "TEMAS_ENTEROS",
@@ -1058,7 +1125,9 @@
     "MEZCLA_ACUM",
     "_MEZCLA_ACUM",
     "place_guion",
-    "place_guion_track"
+    "place_guion_track",
+    "emocion",
+    "repartir"
    ],
    "resumen": "mezcla_planificador (temas enteros, planificar, renombrar_packs, crear_estilo), _generar_con_mezcla (una pista guion + plantillas_extra), gemelos con cue.pack"
   },
@@ -1773,7 +1842,9 @@
     "evaluar",
     "PALABRAS",
     "construir_cues",
-    "distribuir"
+    "distribuir",
+    "cifras",
+    "cantidades_sueltas"
    ],
    "resumen": "guion_planificador.planificar, guion_captions.construir_cues; place_guion_track"
   },
@@ -2609,14 +2680,22 @@
     "lock",
     "preferencias",
     "marcas",
-    "logs"
+    "logs",
+    "ubicacion",
+    "enlaces",
+    "disco",
+    "temporales"
    ],
    "archivos": [
     "archivos_seguros.py",
-    "copias.py"
+    "copias.py",
+    "ubicacion.py"
    ],
-   "simbolos": [],
-   "resumen": "~/DaVinciSubtitles (prefs, marcas, manifiestos, logs), %LOCALAPPDATA%/CineCaptions/motor_qwen, ~/.cache/huggingface, copias en Documentos"
+   "simbolos": [
+    "carpeta_candados",
+    "reparar_enlaces"
+   ],
+   "resumen": "Con carpeta elegida (v6.13, ubicacion.py): <Base>/Datos, Motores, Modelos, Videos, Temp y enlaces en su sitio de siempre; si no: ~/DaVinciSubtitles (prefs, marcas, manifiestos, logs), %LOCALAPPDATA%/CineCaptions/motor_qwen, ~/.cache/huggingface, copias en Documentos"
   },
   {
    "id": "proyectos-usuario",
@@ -3274,13 +3353,16 @@
     "avance real",
     "onda",
     "fuente",
-    "sin audio"
+    "sin audio",
+    "motion",
+    "animacion"
    ],
    "archivos": [
     "un_clic_ui.py",
     "registro_ayuda.py",
     "resolve_mcp.py",
-    "ia_texto.py"
+    "ia_texto.py",
+    "go_motions.py"
    ],
    "simbolos": [
     "EstimadorGo",
@@ -4315,7 +4397,8 @@
     "mediabunny",
     "runtime"
    ],
-   "archivos": ["procesos_hijos.py", 
+   "archivos": [
+    "procesos_hijos.py",
     "edicion_pro.py",
     "edicion_pro_planificador.py",
     "edicion_pro_persona.py",
@@ -4342,7 +4425,9 @@
     "herramientas_dev/galeria_remotion.py",
     "rectificador.py"
    ],
-   "simbolos": ["atar", "terminar_todos", 
+   "simbolos": [
+    "atar",
+    "terminar_todos",
     "planificar",
     "aplicar",
     "detectar_genero",
@@ -4586,11 +4671,13 @@
     "memes",
     "tema",
     "categorias",
-    "sfx_library"
+    "sfx_library",
+    "duplicados"
    ],
    "archivos": [
     "herramientas_dev/importar_sonidos.py",
-    "sfx_rules.py"
+    "sfx_rules.py",
+    "sonidos_duplicados.py"
    ],
    "simbolos": [
     "REGLAS_PREDEFINIDAS"
@@ -4742,7 +4829,8 @@
     "concepto",
     "coherente",
     "emojis_de_ia",
-    "emojis_sin_ia"
+    "emojis_sin_ia",
+    "OTRA_COSA"
    ],
    "resumen": "emojis_conceptos.concepto/coherente; ia_texto.emojis_de_ia ya no mueve emojis; sin_emoji con la PRO"
   },
@@ -4766,7 +4854,8 @@
     "magic mask",
     "huerfano",
     "resolvepython",
-    "cerrar"
+    "cerrar",
+    "asistente"
    ],
    "archivos": [
     "resolve_bridge.py",
@@ -4775,7 +4864,9 @@
     "instalador_scripts.py",
     "registro_ui.py",
     "3_compilar/Construir_Instalador.ps1",
-    "resolve_mcp.py"
+    "resolve_mcp.py",
+    "asistente_resolve.py",
+    "asistente_resolve_ui.py"
    ],
    "simbolos": [
     "_terminar",
@@ -4809,7 +4900,8 @@
     "lista blanca",
     "previas",
     "miniaturas",
-    "efectos"
+    "efectos",
+    "tiras"
    ],
    "archivos": [
     "motions_ui.py",
@@ -4819,7 +4911,10 @@
     "edicion_pro.py",
     "efectos_extra_ui.py",
     "sfx_studio.py",
-    "catalogo_ia.py"
+    "catalogo_ia.py",
+    "edicion_pro_tiras.py",
+    "remotion/src/Tira.tsx",
+    "remotion/src/Hueco.tsx"
    ],
    "simbolos": [
     "SeccionMotions",
@@ -5054,7 +5149,8 @@
     "_por_clave",
     "revisar",
     "marcar_todo",
-    "texto_corregido"
+    "texto_corregido",
+    "_mejor_correccion"
    ],
    "resumen": "ortografia_es.conocida evita falsos positivos; GO corrige sin IA; la PRO usa texto_corregido"
   },
@@ -5136,14 +5232,16 @@
     "video completo",
     "widgets"
    ],
-   "archivos": ["numeros_hablados.py", 
+   "archivos": [
+    "numeros_hablados.py",
     "motions_completo.py",
     "remotion/src/MotionsCompleto.tsx",
     "remotion/src/Reel.tsx",
     "remotion/src/Widgets.tsx",
     "remotion/render.mjs"
    ],
-   "simbolos": ["grupos", 
+   "simbolos": [
+    "grupos",
     "planificar",
     "crear",
     "_partir",
@@ -5175,7 +5273,10 @@
     "_nombres",
     "CON_FOTO",
     "GENERALES",
-    "PALETAS"
+    "PALETAS",
+    "_plazo",
+    "_despista",
+    "_vacias"
    ],
    "resumen": "estilo reel (réplica 3:03–3:22): titular palabra a palabra + una tarjeta por tramo elegida por lo que se dice; sin muñecos ni fotos"
   },

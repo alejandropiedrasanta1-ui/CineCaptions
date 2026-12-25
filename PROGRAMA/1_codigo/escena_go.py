@@ -36,6 +36,7 @@ from PySide6.QtGui import (QColor, QConicalGradient, QFont, QFontMetricsF, QImag
                            QRadialGradient, QTransform)
 from PySide6.QtWidgets import QWidget
 
+import go_motions
 import qt_kit as ui
 
 
@@ -324,6 +325,7 @@ class EscenaGo(QWidget):
     geometría (centro y radio de la esfera, rectángulo de las etiquetas) con `proveedor`."""
     etiquetas_ocultas = Signal()
     ALTO_FILA = 34
+    ALTO_MOTION = 150                     # v6.13: el sitio de la animación del paso en curso (go_motions)
     FILAS_MAX = 7
 
     def __init__(self, padre=None):
@@ -680,7 +682,7 @@ class EscenaGo(QWidget):
     def _onda_choque(self, grueso, color, rect_fila=None):
         c, _r, rect = self._geometria()
         if rect_fila is not None:
-            c = QPointF(rect.center().x(), rect.top() + self.ALTO_FILA * rect_fila + self.ALTO_FILA / 2)
+            c = QPointF(rect.center().x(), rect.top() + self.ALTO_MOTION / 2)
         self._ondas.append((self._t, QPointF(c), color, grueso, rect_fila is not None))
 
     def _chispa_paso(self, i):
@@ -688,7 +690,7 @@ class EscenaGo(QWidget):
         if self._quieto:
             return
         c, _r, rect = self._geometria()
-        x0, y0 = rect.center().x() - 120, rect.top() + self.ALTO_FILA * i + self.ALTO_FILA / 2
+        x0, y0 = rect.center().x() - 120, rect.top() + self.ALTO_MOTION / 2
         self._chispas_paso.append((self._t, x0, y0, COLORES[i % len(COLORES)]))
 
     def _dibujar_chispas_paso(self, p, c, dibujar=True):
@@ -722,7 +724,7 @@ class EscenaGo(QWidget):
     def _lanzar_cometa(self, i):
         c, _r, rect = self._geometria()
         x1 = rect.center().x()
-        y1 = rect.top() + self.ALTO_FILA * i + self.ALTO_FILA / 2
+        y1 = rect.top() + self.ALTO_MOTION / 2                                    # (todos caen donde nace la animación)
         color = COLORES[i % len(COLORES)]
         self._cometas.append(_Cometa(i, self._t, 0.95, x1 + random.uniform(-140, 140), x1, y1, color))
 
@@ -1693,75 +1695,27 @@ class EscenaGo(QWidget):
             p.drawEllipse(QPointF(x, y), 2.2 * f + 0.4, 2.2 * f + 0.4)
 
     def _dibujar_pasos(self, p, rect):
-        """Las etiquetas de los pasos que ya aterrizaron."""
+        """v6.13 (el usuario: «menos texto, motion graphics»): donde iba la lista de los seis pasos, la animación del que está en curso."""
         if not self._pasos:
             return
-        ancho = min(480.0, max(300.0, rect.width()))
-        x0 = rect.center().x() - ancho / 2
-        for i, st in enumerate(self._pasos):
-            if st['aterrizo'] is None:
-                continue
-            y = rect.top() + i * self.ALTO_FILA
-            ent = min(1.0, (self._t - st['aterrizo']) / 0.35)
-            ent = 1 - (1 - ent) ** 3
-            est = st['estado']
-            color = {'activo': self.estilo.acento, 'hecho': '#24D18F', 'saltado': '#6C7B96', 'error': '#FF6B6B'}.get(est, self.estilo.acento)
-            caja = QRectF(x0, y + 2, ancho, self.ALTO_FILA - 6)
-            p.save()
-            p.translate(0, (1 - ent) * -10)
-            p.setOpacity(ent)
-            # resplandor del aterrizaje
-            if st['brillo'] > 0.02:
-                halo = QRadialGradient(caja.center(), ancho * 0.6)
-                halo.setColorAt(0.0, _col(color, 120 * st['brillo']))
-                halo.setColorAt(1.0, _col(color, 0))
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(halo)
-                p.drawRoundedRect(caja.adjusted(-30, -14, 30, 14), 16, 16)
-            respira = (0.5 + 0.5 * math.sin(self._t * 4.2)) if est == 'activo' else 0.0
-            p.setPen(QPen(_col(color, 70 + 140 * st['brillo'] + 70 * respira), 1.0 + 1.4 * st['brillo'] + 0.5 * respira))
-            p.setBrush(_col('#07201A', 205))
-            p.drawRoundedRect(caja, 12, 12)
-            # icono de estado
-            cx, cy = caja.left() + 20, caja.center().y()
-            if est == 'hecho':
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(_col('#24D18F'))
-                p.drawEllipse(QPointF(cx, cy), 8.5, 8.5)
-                p.setPen(QPen(_col('#04140C'), 2.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-                p.drawPolyline([QPointF(cx - 3.6, cy + 0.2), QPointF(cx - 1.0, cy + 2.8), QPointF(cx + 3.8, cy - 2.8)])
-            elif est == 'error':
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(_col('#FF6B6B'))
-                p.drawEllipse(QPointF(cx, cy), 8.5, 8.5)
-                p.setPen(QPen(_col('#FFFFFF'), 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-                p.drawLine(QPointF(cx - 3, cy - 3), QPointF(cx + 3, cy + 3))
-                p.drawLine(QPointF(cx + 3, cy - 3), QPointF(cx - 3, cy + 3))
-            elif est == 'activo':
-                p.setPen(QPen(_col('#22324F'), 2.2))
-                p.setBrush(Qt.BrushStyle.NoBrush)
-                p.drawEllipse(QPointF(cx, cy), 8.5, 8.5)
-                p.setPen(QPen(_col('#7DFFB2'), 2.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-                p.drawArc(QRectF(cx - 8.5, cy - 8.5, 17, 17), int(-self._t * 360 * 16 * 1.1), 110 * 16)
-            else:
-                p.setPen(QPen(_col('#3A4A66'), 2))
-                p.setBrush(Qt.BrushStyle.NoBrush)
-                p.drawEllipse(QPointF(cx, cy), 8.5, 8.5)
-                p.drawLine(QPointF(cx - 3.5, cy), QPointF(cx + 3.5, cy))
-            fuente = ui.fuente(14, peso='negrita' if est == 'activo' else 'medio')
-            p.setFont(fuente)
-            p.setPen(_col({'activo': '#FFFFFF', 'hecho': '#E6EEFB', 'error': '#FFB4AC'}.get(est, '#8392AD')))
-            p.drawText(QRectF(cx + 20, caja.top(), ancho - 60 - 130, caja.height()),
-                       int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), st['texto'])
-            if st['detalle']:
-                p.setFont(ui.fuente(11))
-                p.setPen(_col('#8392AD'))
-                p.drawText(QRectF(caja.right() - 140, caja.top(), 128, caja.height()),
-                           int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight), st['detalle'])
-            p.restore()
-            p.setOpacity(1.0)
+        ult = max((s['aterrizo'] for s in self._pasos if s['aterrizo'] is not None), default=None)
+        if ult is None:
+            return
+        c = rect.center()
+        r = QRectF(c.x() - 230, rect.top() + 14, 460, self.ALTO_MOTION - 26)
+        halo = QRadialGradient(QPointF(0, 0), 1.0)                              # penumbra: se ve sobre los aros y las partículas
+        halo.setColorAt(0.0, QColor(3, 9, 18, 200))
+        halo.setColorAt(0.6, QColor(3, 9, 18, 120))
+        halo.setColorAt(1.0, QColor(3, 9, 18, 0))
+        p.save()
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(halo)
+        p.translate(r.center())
+        p.scale(330.0, 104.0)
+        p.drawEllipse(QPointF(0, 0), 1.0, 1.0)
+        p.restore()
+        go_motions.dibujar(p, r, self._pasos, self._t, self._quieto)
 
-    # ------------------------------------------------------------------ eventos
     def showEvent(self, e):
         super().showEvent(e)
         self.activar(True)

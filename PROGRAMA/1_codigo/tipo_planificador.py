@@ -74,12 +74,13 @@ def _pegada(w):
     return (len(p) == 1 and p.isalnum() and p not in _SUELTAS_ES) or (p.isdigit() and len(p) <= 4)
 
 
-def pegar_sueltas(pal, hueco_max=0.45):
+def pegar_sueltas(pal, hueco_max=0.45, saltar=()):
     """v5.97: una letra o cifra suelta que es parte de un nombre («veinte C», «iPhone 15») se une a la palabra de antes: así nunca queda sola
-    en su línea ni en su bloque. Mismos campos de G._preparar; `orig` junta los de las dos."""
+    en su línea ni en su bloque. Mismos campos de G._preparar; `orig` junta los de las dos. `saltar` (v6.13): índices que NO se pegan (el Estilo 2
+    enseña las cantidades en grande: guion_planificador.cantidades_sueltas)."""
     sal = []
-    for w in pal:
-        if sal and _pegada(w) and not sal[-1]['signo'] and w['t'] - sal[-1]['fin'] <= hueco_max:
+    for n, w in enumerate(pal):
+        if sal and n not in saltar and _pegada(w) and not sal[-1]['signo'] and w['t'] - sal[-1]['fin'] <= hueco_max:
             a = sal[-1]
             a['texto'] = a['texto'] + ' ' + w['texto']
             a['plano'] = a['plano'] + w['plano']

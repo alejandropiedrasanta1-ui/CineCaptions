@@ -23,6 +23,7 @@ import { Capitulos, Comentario, Encuesta, Fecha, Ninas, Pareja, Pastilla, Saludo
 import { Grafica as GraficaS, Interruptor, Notificacion, Pasos, Tarjeta } from './Saas';
 import { Pictos3DE } from './Pictos3D';
 import { ConectoresMC, ContadorMC, Cosa as CosaW, OrbitaMC, PalabraT, RutaMC, VersionesMC, tema as temaW } from './Widgets';
+import { EnSuHueco, useMedidas } from './Hueco';
 import { AntesDespuesW, ArchivosW, AvisoW, BuscadorW, BuscarW, CargaW, ChatW, CompartirW, CortarW, CuentaW, EncuestaW, EntradaW, FechaW, GolpeW, GraficaW,
          IdeasW, LargoW, ListaW, LugarW, MovilW, MusicaW, NotaW, PalabraR, PersonasW, PostW, PremioW, RTitular, RecW, RelojW, VersionesW } from './Reel';
 
@@ -389,6 +390,8 @@ const Vida: React.FC<{ dur: number; lado?: number; empuje?: number; children: Re
   );
 };
 
+const topTitular = (W: number, H: number) => H * (H > W ? 0.15 : 0.08);
+
 /* el titular de un tramo: entra palabra a palabra (Titular) y, al cambiar de tramo, se difumina hacia arriba */
 const TitularVida: React.FC<{ palabras: (PalabraT & { estilo?: PalabraR['estilo'] })[]; arriba?: string; dur: number; claro: boolean }> = ({ palabras, arriba, dur, claro }) => {
   const frame = useCurrentFrame();
@@ -396,7 +399,7 @@ const TitularVida: React.FC<{ palabras: (PalabraT & { estilo?: PalabraR['estilo'
   const q = easeOut((frame / fps - dur) / 0.22);
   return (
     <AbsoluteFill style={{ opacity: 1 - q, filter: q > 0.02 ? `blur(${(q * 12).toFixed(1)}px)` : undefined, transform: `translateY(${(-q * H * 0.015).toFixed(1)}px)` }}>
-      <RTitular palabras={palabras.map(p => ({ t: p.t, texto: p.texto, estilo: p.estilo || (p.clave ? 'clave' : undefined) }))} arriba={arriba} claro={claro} top={H * (H > W ? 0.15 : 0.08)} />
+      <RTitular palabras={palabras.map(p => ({ t: p.t, texto: p.texto, estilo: p.estilo || (p.clave ? 'clave' : undefined) }))} arriba={arriba} claro={claro} top={topTitular(W, H)} />
     </AbsoluteFill>
   );
 };
@@ -428,11 +431,13 @@ const PALETAS: Record<string, [string, string, string]> = {
   azul: ['#2F5BE7', '#7B5CF5', '#ECE8FF'], naranja: ['#F26B1D', '#FF9A62', '#FFF0E6'], morado: ['#7B5CF5', '#B79CFF', '#F0EBFF'],
   verde: ['#1FAF62', '#5BD68E', '#E7F8EE'], rosa: ['#E64B8B', '#FF8FB8', '#FDEBF1'] };
 
-const Escena: React.FC<{ e: EscenaMC; acento: string; fotos: string[]; n: number; claro: boolean; fija?: boolean }> = ({ e, acento, fotos, n, claro, fija }) => {
+const Escena: React.FC<{ e: EscenaMC; acento: string; fotos: string[]; n: number; claro: boolean; fija?: boolean; titulares?: TitularMC[] }> =
+({ e, acento, fotos, n, claro, fija, titulares = [] }) => {
   const { height: H, width: W } = useVideoConfig();
   const T = temaW(claro);
   const c = colores(claro ? 'claro' : 'oscuro', acento);
   const cy = H * 0.57;
+  const hueco = { ini: e.ini, fin: e.fin, empuje: e.empuje, titulares, top: topTitular(W, H) };     // v6.13: la tarjeta, debajo del titular
   const W5: Record<string, () => React.ReactNode> = {
     orbita: () => <OrbitaMC centro={e.centro || { texto: '' }} items={e.items || []} acento={acento} T={T} cy={cy} />,
     ruta: () => <RutaMC pasos={e.pasos || []} titulo={e.titulo || ''} acento={acento} T={T} cy={cy} />,
@@ -440,14 +445,14 @@ const Escena: React.FC<{ e: EscenaMC; acento: string; fotos: string[]; n: number
     contador: () => <ContadorMC valor={e.valor || 0} sufijo={e.sufijo} prefijo={e.prefijo} etiqueta={e.etiqueta} acento={acento} T={T} cy={cy} />,
     versiones: () => <VersionesMC cartas={e.cartas || []} acento={acento} T={T} cy={cy} />,
   };
-  if (W5[e.tipo]) return <>{W5[e.tipo]()}</>;
+  if (W5[e.tipo]) return <EnSuHueco tipo={e.tipo} cy={cy} {...hueco}>{W5[e.tipo]()}</EnSuHueco>;
   if (e.tipo === 'reel' && e.reel && REEL[e.reel]) {
     const R = REEL[e.reel];
     const [a, b, c2] = fija && HEXMC.test(acento) ? [acento, mezclaMC(acento, 255, 0.35), mezclaMC(acento, 255, 0.9)] : PALETAS[e.paleta || 'azul'] || PALETAS.azul;
     const foto = typeof e.img === 'number' ? fotos[e.img] : undefined;
     return (
       <AbsoluteFill style={{ ['--cc-azul' as any]: a, ['--cc-lila' as any]: b, ['--cc-lilaf' as any]: c2, transform: `translateX(${((e.lado || 0) * W * 0.035).toFixed(1)}px)` }}>
-        <R cy={H * (H > W ? 0.63 : 0.6)} {...(e.wp || {})} foto={foto} />
+        <EnSuHueco tipo={e.reel} cy={H * (H > W ? 0.63 : 0.6)} {...hueco}><R cy={H * (H > W ? 0.63 : 0.6)} {...(e.wp || {})} foto={foto} /></EnSuHueco>
       </AbsoluteFill>
     );
   }
@@ -475,8 +480,10 @@ const Escena: React.FC<{ e: EscenaMC; acento: string; fotos: string[]; n: number
 
 export const MotionsCompleto: React.FC<MotionsProps> = ({ escenas = [], fotos = [], acento = '#4C7DFF', tema = 'claro', titulares, fondo = '', fija = false }) => {
   useFuentes();
+  useMedidas();
   const { fps } = useVideoConfig();
   const claro = tema !== 'oscuro';
+  const losTitulares = (titulares && titulares.length ? titulares : escenas) as TitularMC[];
   const vars = fija && HEXMC.test(acento)                                   // (con un color fijo, también la palabra clave del titular)
     ? { ['--cc-azul' as any]: acento, ['--cc-lila' as any]: mezclaMC(acento, 255, 0.35), ['--cc-lilaf' as any]: mezclaMC(acento, 255, 0.9),
         ['--cc-azul-claro' as any]: mezclaMC(acento, 255, 0.4) } : undefined;
@@ -489,11 +496,11 @@ export const MotionsCompleto: React.FC<MotionsProps> = ({ escenas = [], fotos = 
         const largo = Math.max(1, Math.round((e.fin - e.ini + (ultimo ? 0 : SAL)) * fps));
         return (
           <Sequence key={i} from={desde} durationInFrames={largo}>
-            <Vida dur={ultimo ? 1e9 : e.fin - e.ini} lado={e.lado || 0} empuje={e.empuje}><Escena e={e} acento={acento} fotos={fotos} n={i} claro={claro} fija={fija} /></Vida>
+            <Vida dur={ultimo ? 1e9 : e.fin - e.ini} lado={e.lado || 0} empuje={e.empuje}><Escena e={e} acento={acento} fotos={fotos} n={i} claro={claro} fija={fija} titulares={losTitulares} /></Vida>
           </Sequence>
         );
       })}
-      {((titulares && titulares.length ? titulares : escenas) as TitularMC[]).map((e, i) => ((e.titular && e.titular.length) || e.arriba ? (
+      {losTitulares.map((e, i) => ((e.titular && e.titular.length) || e.arriba ? (
         <Sequence key={`t${i}`} from={Math.round(e.ini * fps)} durationInFrames={Math.max(1, Math.round((e.fin - e.ini + 0.25) * fps))}>
           <TitularVida palabras={e.titular || []} arriba={e.arriba} dur={e.fin - e.ini} claro={claro} />
         </Sequence>

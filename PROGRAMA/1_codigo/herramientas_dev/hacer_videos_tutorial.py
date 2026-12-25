@@ -386,8 +386,8 @@ class Grabadora:
             tmp = self.mp4.with_suffix('.tmp.mp4')
             with av.open(str(tmp), 'w', options={'movflags': 'faststart'}) as o:
                 s = o.add_stream('libx264', rate=FPS)
-                s.width, s.height, s.pix_fmt = W_OUT, H_OUT, 'yuv420p'
-                s.options = {'crf': '24', 'preset': 'slow', 'tune': 'animation'}
+                s.codec_context.width, s.codec_context.height, s.codec_context.pix_fmt = W_OUT, H_OUT, 'yuv420p'
+                s.codec_context.options = {'crf': '24', 'preset': 'slow', 'tune': 'animation'}
                 T, previo, poster_hecho = 0.0, None, False
 
                 def emitir(img, est, T):
@@ -812,9 +812,9 @@ def montar_voz(ident, voces, fin_v, salida):
         tmp = destino.with_name(destino.stem + '.tmp.m4a')
         with av.open(str(tmp), 'w') as o:
             s = o.add_stream('aac', rate=SR_VOZ)
-            s.bit_rate = 64000
+            s.codec_context.bit_rate = 64000
             try:
-                s.layout = 'mono'
+                s.codec_context.layout = 'mono'
             except Exception:
                 s.codec_context.layout = 'mono'
             paso = 1024 * 8

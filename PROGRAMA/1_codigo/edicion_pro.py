@@ -493,9 +493,10 @@ def planificar(video, palabras, duracion=None, cortes=None, idioma='es', opcione
             con_ia = ia_texto.cabe_ahora()
         except Exception:
             pass
+    import motions_catalogo as _MC
     plan = PL.planificar(palabras, duracion or dur, idioma=idioma, genero=op.get('pro_genero') or 'auto', densidad=densidad,
                          cortes=cortes, vertical=bool(h and w and h > w), pesos=pesos, semilla=int(op.get('pro_variacion') or 0), video=str(video),   # v5.5.3: la RUTA (colores y fotogramas del video para el kit y las escenas)
-                         tema=tema, bloqueado=ocup_neon, con_ia=con_ia)
+                         tema=tema, bloqueado=ocup_neon, con_ia=con_ia, permitido=lambda m: _MC.permitido(m, op))
     plan['tema'] = tema
     plan['_cortes'] = list(cortes or [])
     if tema == 'neon':
@@ -540,7 +541,8 @@ def planificar(video, palabras, duracion=None, cortes=None, idioma='es', opcione
         try:
             denso = PL.planificar(palabras, duracion or dur, idioma=idioma, genero=plan.get('genero') or op.get('pro_genero') or 'auto',
                                   densidad='espectaculo', cortes=cortes, vertical=bool(h and w and h > w), pesos=pesos,
-                                  semilla=int(op.get('pro_variacion') or 0) + 1, video=str(video), tema=tema, con_ia=con_ia)
+                                  semilla=int(op.get('pro_variacion') or 0) + 1, video=str(video), tema=tema, con_ia=con_ia,
+                                  permitido=lambda m: _MC.permitido(m, op))
             plan['_pool'] = denso.get('piezas') or []
         except Exception:
             plan['_pool'] = []
@@ -1978,10 +1980,10 @@ def _encima_de(tramos, info, video, fps, W, H, carpeta, a_cuadro, neon_tema, fx_
                 e['recorte_px'] = int(round((1.0 - corte) * H))       # (la placa va a la resolución del timeline)
             else:
                 y_src, alto_src = _y_en_fuente(corte, t.get('clip'), W, H)
-                if alto_clip == 'clip':                              # (el recorte de la IA va con el lado largo a 1920 como mucho)
+                if alto_clip == 'clip':                              # (el recorte de la IA va con el lado largo a PE.lado_recorte: 1920, o 3840 en 4K)
                     try:
                         w_src, h_src = (int(x) for x in str((t.get('clip') or {}).get('res') or '').lower().replace(' ', '').split('x')[:2])
-                        alto_src *= min(1.0, 1920.0 / max(w_src, h_src))
+                        alto_src *= min(1.0, float(PE.lado_recorte(W, H)) / max(w_src, h_src))   # v6.13: con 1920 fijo, en 4K salía la mitad
                     except (TypeError, ValueError):
                         pass
                 e['recorte_px'] = int(round(max(0.0, (1.0 - y_src) * alto_src)))
@@ -2248,6 +2250,7 @@ def _emojis_pro(bloques, ocupado, subidas, caras_de, W, H, op, marcas=None):
       · `marcas` (Efectos › «Posición»): esos captions van siempre que haya emoji y sitio; con «solo», ninguno más.
     Devuelve (piezas de Remotion «EmojiPro» en la capa «iconos», ventanas (s) donde se apaga el emoji del tema)."""
     import emojis_conceptos as EC
+    import ia_texto
     cfg = INTENSIDAD_EMOJI[intensidad_emoji(op)]
     donde = donde_emoji(op)
     try:
@@ -2277,7 +2280,9 @@ def _emojis_pro(bloques, ocupado, subidas, caras_de, W, H, op, marcas=None):
         if not forzado and (a - ultimo < cfg['cada'] or z - a < 0.8 or any(a < o1 and o0 < z for o0, o1 in ocupado)):
             continue
         # (v5.27: las palabras del Tema 1 —kit_neon.bloques_pro— traen 3 datos; las de los demás temas, 2: «too many values to unpack»)
-        cand = [(EC.concepto(str(p[0])), float(p[1]), str(p[0])) for p in b.get('palabras') or [] if len(p) >= 2]
+        dichas = [{'word': str(p[0])} for p in b.get('palabras') or [] if len(p) >= 2]
+        cand = [(EC.concepto(str(p[0])), float(p[1]), str(p[0])) for n, p in enumerate(q for q in b.get('palabras') or [] if len(q) >= 2)
+                if not ia_texto._negada(dichas, n)]                        # v6.13: «esto no es gratis» no lleva el botón FREE
         cand = [c for c in cand if c[0]] + ([(b['emoji'], a, '')] if b.get('emoji') else [])
         variante = elegida or ('rebote' if k % 2 == 0 else '3d_salto')          # (Automático: alterna un 2D y un 3D)
         eid = palabra = None
@@ -3372,7 +3377,7 @@ def _con_ganancia(ruta, db):
     SONIDOS_USUARIO.mkdir(parents=True, exist_ok=True)
     with av.open(str(origen)) as c:
         st = c.streams.audio[0]
-        sr = int(st.rate or 48000)
+        sr = int(st.codec_context.rate or 48000)
         rs = av.AudioResampler(format='fltp', layout='stereo', rate=sr)
         partes = [g.to_ndarray() for fr in c.decode(st) for g in rs.resample(fr)]
         partes += [g.to_ndarray() for g in rs.resample(None)]
@@ -3380,7 +3385,7 @@ def _con_ganancia(ruta, db):
     tmp = destino.with_name(destino.stem + '.tmp.wav')
     with av.open(str(tmp), 'w', format='wav') as o:
         s = o.add_stream('pcm_s16le', rate=sr)
-        s.layout = 'stereo'
+        s.codec_context.layout = 'stereo'
         fr = av.AudioFrame.from_ndarray((x.T.reshape(1, -1) * 32767.0).astype(np.int16), format='s16', layout='stereo')
         fr.sample_rate = sr
         for pk in s.encode(fr):

@@ -32,7 +32,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QListView
 
 import fuente_usuario
 import qt_kit as ui
-from qt_kit import Boton, Desplazable, Dialogo, Enlace, Entrada, Etiqueta, FlujoCapa, caja_h, caja_v
+from qt_kit import BooleanVar, Boton, Desplazable, Dialogo, Enlace, Entrada, Etiqueta, FlujoCapa, Interruptor, caja_h, caja_v
 from qt_kit import QColor
 from i18n import tr
 
@@ -1223,6 +1223,11 @@ class CreaEstiloDialogo(Dialogo):
         principales = [{'id': q['id'], 'texto': tr('Estilo {n}', n=q['tema']), 'efecto': tr(q['efecto'])} for q in MP.PRINCIPALES_CREA]
         self._rej_prin = _Rejilla(principales, 5, True, self._tocar_principal, ancho_min=150)
         cv.addWidget(self._rej_prin)
+        cv.addSpacing(16)
+        self._emocion = BooleanVar(False)                  # v6.13 (plan C14)
+        self._emocion_sw = Interruptor(tr('Elegir el estilo por la emoción de cada frase (preguntas, alegría, alertas, cifras…)'), self._emocion, None, tam=13)
+        self._emocion_sw.setVisible(False)                 # (con un solo texto principal no hay entre qué elegir)
+        cv.addWidget(self._emocion_sw)
         cv.addStretch(1)
         desp = QScrollArea()
         desp.setWidgetResizable(True)
@@ -1414,6 +1419,20 @@ class CreaEstiloDialogo(Dialogo):
             self._orden.append(ident)
         self._resumir()
 
+    def partir_de(self, nombre, temas, ajustes=None, base=None, reparto=''):
+        """v6.13 «Duplicar»: la página ya rellena con lo de otro estilo (nombre nuevo, sus textos principales en su orden, su base, su letra y sus
+        colores). No cambia lo que la página recuerda para la próxima vez."""
+        import mezcla_planificador as MP
+        self._nombre.setText(nombre)
+        q = MP.base_crea(base) if base else None
+        self._base = q['id'] if q else None
+        self._orden = [p['id'] for p in (MP.principal_crea(i) for i in temas) if p]
+        self._ajustes = {k: str((ajustes or {}).get(k) or '') for k in CLAVES}
+        self._ajustes['fuente_secundaria'] = ''        # (la pone el texto base)
+        self._emocion.set(reparto == 'emocion')
+        self._marcar_cajon()
+        self._resumir()
+
     def base(self):
         return self._base
 
@@ -1425,6 +1444,7 @@ class CreaEstiloDialogo(Dialogo):
     def _resumir(self):
         self._rej_base.poner_orden([self._base] if self._base else [])
         self._rej_prin.poner_orden(self._orden)
+        self._emocion_sw.setVisible(len(self._orden) > 1)
         self._previa.poner(self._base, self._orden, self._ajustes)
         self._b_crear.setEnabled(bool(self._orden) and not self._creando)
 
@@ -1483,6 +1503,8 @@ class CreaEstiloDialogo(Dialogo):
         self._b_crear.setText(tr('Creando…'))
         ajustes = dict(self._ajustes)
         ajustes['fuente_secundaria'] = ''                # (la pone crear_estilo con la letra del texto base)
+        if self._emocion.get() and len(self._orden) > 1:
+            ajustes['_reparto'] = 'emocion'
         try:
             self._llamar_al_crear(nombre, self.temas(), ajustes, self._base)
         except Exception:

@@ -51,6 +51,9 @@ os.environ.setdefault('HF_HUB_DOWNLOAD_TIMEOUT', '30')
 
 REPO_ASR = {'1.7B': 'Qwen/Qwen3-ASR-1.7B-hf', '0.6B': 'Qwen/Qwen3-ASR-0.6B-hf'}
 REPO_ALINEADOR = 'Qwen/Qwen3-ForcedAligner-0.6B-hf'
+# v6.13: los idiomas que el alineador acepta por su nombre; con otro («Turkish») lanza un error y el video entero se daba por fallido (cuatro intentos,
+# y al segundo video Qwen3-ASR se apagaba). Con None mide igual y motor_voz decide con el idioma detectado (IdiomaSinTiempos)
+ALINEABLES = {'Chinese', 'English', 'Cantonese', 'French', 'German', 'Italian', 'Japanese', 'Korean', 'Portuguese', 'Russian', 'Spanish'}
 # El alineador acepta hasta 180 s; se corta antes, en un silencio, para que
 # cada tramo quepa holgado en max_new_tokens y el progreso avance seguido.
 TRAMO_S = 90.0
@@ -107,16 +110,16 @@ def _con_motor_texto():
 
 
 def descargar(modelo):
-    from huggingface_hub import snapshot_download
     repos = [REPO_ASR[modelo], REPO_ALINEADOR]
     _con_motor_texto()
+    from descargas_ia import descargar_repo                       # v6.13: retoma lo que quedó a medias
     from motor_texto import ya_descargado
     for i, repo in enumerate(repos):
         if ya_descargado(repo):              # v6.12: como la IA de texto (v5.64): al reparar se baja SOLO lo que falta, no una versión nueva de lo que hay
             decir('ESTADO', f'Ya está: {repo}')
         else:
             decir('ESTADO', f'Descargando {repo}')
-            snapshot_download(repo_id=repo)
+            descargar_repo(repo, lambda texto: decir('ESTADO', texto))
         decir('PROGRESO', f'{(i + 1) / len(repos):.3f}')
 
 
@@ -268,7 +271,7 @@ class Motor:
             if con_texto:
                 ent_al, listas = self.proc_al.prepare_forced_aligner_inputs(
                     audio=[audios[i] for i in con_texto], transcript=[textos[i] for i in con_texto],
-                    language=[idiomas[i] for i in con_texto])
+                    language=[idiomas[i] if idiomas[i] in ALINEABLES else None for i in con_texto])
                 ent_al = ent_al.to(self.alineador.device, self.alineador.dtype)
                 sal = self.alineador(**ent_al)
                 tiempos = self.proc_al.decode_forced_alignment(

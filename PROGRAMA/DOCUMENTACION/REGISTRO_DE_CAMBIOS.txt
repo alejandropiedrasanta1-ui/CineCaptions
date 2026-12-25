@@ -12,6 +12,78 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-24 17:38  ·  v6.13  ·  cambio explicado
+    6.13: el instalador deja elegir una sola carpeta o disco para todo (programa, motores, modelos, datos, vídeos y temporales) y lo muda sin perder nada; la primera pantalla es como la de CineSlide (referencia del usuario). Las actualizaciones se instalan donde está el programa: antes ponían otra copia en C:.
+    nuevos (4):
+      + 1_codigo/herramientas_dev/probar_instalador_carpeta.py
+      + 1_codigo/ubicacion.py
+      + 3_compilar/Instalador_animado.cs
+      + 3_compilar/fondo_inicio.jpg
+    modificados (45):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/actualizaciones.py
+      ~ 1_codigo/actualizar_fondo.py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/archivos_seguros.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/tareas_instalador.py
+      ~ 1_codigo/version.py
+      ~ 1_codigo/vigilancia.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      … y 33 más
+
+2026-12-24 16:34  ·  v6.12  ·  cambio explicado
+    Prueba gratis de 3 días (pedido: «necesito que des 3 días de prueba y luego le pidas la licencia o que lo compren»): una vez por computadora y con el programa completo; al terminar, la ventana pide la clave o la compra. prueba_gratis.py; licencia.vigente() la cuenta. No se reinicia borrando la carpeta, reinstalando ni atrasando el reloj.
+    nuevos (1):
+      + 1_codigo/prueba_gratis.py
+    modificados (17):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/licencia.py
+      ~ 1_codigo/ventana_licencia.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/nl.json
+      ~ 2_recursos/locales/pl.json
+      … y 5 más
+
+2026-12-24 16:18  ·  v6.12  ·  cambio explicado
+    Todas las IA revisadas a fondo (pedido: «mejora todas las IAs, mejora el rendimiento y actualiza todas sus librerías y código»). La IA de texto ligera recibe texto natural y no palabras numeradas (50 de 50 frases con su palabra clave, 0 correcciones falsas, −71 % de tokens); las descargas de modelos se retoman (Gemma llevaba 15,2 de 16 GB sin que nadie la siguiera); cerrar o cancelar ya no deja el motor a medias (pip_motor); la voz no se apaga por un clip sin voz o en un idioma sin alineador; el Estilo 2 enseña la cifra entera; el Estilo 7 tiene sonidos; Motions completo no inventa datos; repetir GO no repite la ortografía (56 s) ni la búsqueda de cortes. Librerías: todas al día salvo tokenizers 1.0.1, que transformers y faster-whisper aún no admiten.
+    nuevos (17):
+      + 1_codigo/asistente_resolve.py
+      + 1_codigo/asistente_resolve_ui.py
+      + 1_codigo/cortes_cache.py
+      + 1_codigo/edicion_pro_tiras.py
+      + 1_codigo/efectos_a_mano.py
+      + 1_codigo/emociones.py
+      + 1_codigo/pack_compartir.py
+      + 1_codigo/pack_compartir_ui.py
+      + 1_codigo/pip_motor.py
+      + 1_codigo/remotion/src/Hueco.tsx
+      + 1_codigo/remotion/src/Tira.tsx
+      + 1_codigo/sfx_mis_reglas.py
+      … y 5 más
+    modificados (76):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/audio_compatible.py
+      ~ 1_codigo/banco_pruebas.py
+      ~ 1_codigo/cache_voz.py
+      ~ 1_codigo/colocacion.py
+      ~ 1_codigo/crea_estilo_ui.py
+      ~ 1_codigo/director_sonido.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_persona.py
+      ~ 1_codigo/edicion_pro_planificador.py
+      ~ 1_codigo/edicion_pro_remotion.py
+      … y 64 más
+
 2026-12-24 02:10  ·  v6.12  ·  (automático)
     modificados (20):
       ~ 1_codigo/version.py

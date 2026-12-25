@@ -8,6 +8,8 @@
 
 **Líneas que no caben (v6.10, Estilos 2 y 6):** `guion_captions.distribuir` no bajaba la línea pequeña de zoom 0,4 y la palabra grande no bajaba de 0,3: una URL con un hashtag en la línea pequeña se salía del cuadro por los dos lados (x de −164 a 1244 px en 1080) y una palabra de 40 letras quedaba 61 px fuera de la zona segura. Ahora, solo cuando no caben, se achican lo que haga falta hasta `ESCALA_MIN_PEQUENA` (0,15) y `ZOOM_MIN_GRANDE` (0,18); con texto normal no cambia nada. `simular_equipos` (`estilo2_linea_larguisima_dentro_del_cuadro`) lo vigila.
 
+**La cifra entera (v6.13):** `cifras` lee con `numeros_hablados` (como la PRO y el Estilo 1) y `cantidades_sueltas` evita que `pegar_sueltas(saltar=…)` una la cifra a la palabra de antes. Palabra a palabra, «430 mil dólares» salía «$1,000» en grande, «noventa y nueve pesos» «$9» y «doscientos cincuenta dólares» «$50». Los años («en 2026», «dos mil veintiséis»), «iPhone 15», «Tardé 3 días» y «24k» no son cantidades y salen igual que antes. A/B con 39 frases: 17 cambian (todas estaban mal) y 22 son idénticas.
+
 ## creativo-guion — Creativo con el estilo «guion»
 
 **Qué:** Editor **Creativo** con el estilo «guion» (pack Referencia): marcas → bloques; «Así se verá este bloque» == lo que Generar coloca

@@ -4056,6 +4056,369 @@ def scripts_del_motor_eligen_la_tarjeta_de_apple():
     esperar(not malos, '; '.join(malos))
 
 
+@caso('IA de texto')
+def la_ia_ligera_no_llena_los_subtitulos_de_ruido():
+    """v6.13 (banco de 7 textos con Qwen3-1.7B): palabras vacías como clave, frases inventadas, correcciones que no corrigen y emojis de fuera."""
+    T = _cargar_archivo('motor_texto_sim', '2_recursos', 'motor_qwen', 'motor_texto.py')
+    palabras = 'Nosotros duplicamos las bentas en tres meses. Vendimos 250 casas y la comisión fue del 7,5%. El secreto está ahí.'.split()
+    respuesta = json.dumps({'correcciones': [[3, 'bentas', 'ventas'], [6, 'meses', 'meses'], [7, 'Vendimos', 'vendimos'], [15, '7,5%', '7.5%']], 'frases': [
+        {'f': 1, 'principal': [2, 'las'], 'secundaria': [1, 'duplicamos'], 'emoji': '\U0001F465'},          # la principal no vale: pasa la secundaria; 👥 no está
+        {'f': 2, 'principal': [8, '250'], 'secundaria': [7, 'Vendimos'], 'emoji': '\U0001F4B0'},
+        {'f': 7, 'principal': [12, 'comisión'], 'secundaria': [13, 'del'], 'emoji': '\U0001F4CA'},             # una 2.ª «frase» inventada dentro de la 2
+        {'f': 3, 'principal': [17, 'secreto'], 'secundaria': [3, 'ventas'], 'emoji': '\U0001F4B0'}]})           # la secundaria es de otra frase; emoji repetido
+    pedidos = []
+    T.decir = lambda *a: None
+    T._mensaje = lambda tok, sistema, usuario: pedidos.append((sistema, usuario)) or usuario
+    T.responder = lambda tok, modelo, mensajes, tope, etiqueta='': pedidos.append(tope) or [respuesta for _ in mensajes]
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_ia_'))
+    try:
+        def correr(idioma):
+            (casa / 'e.json').write_text(json.dumps({'idioma': idioma, 'palabras': palabras}), encoding='utf-8')
+            T.analizar_con(None, None, 'repo', 'cuda:0', str(casa / 'e.json'), str(casa / 's.json'))
+            return json.loads((casa / 's.json').read_text(encoding='utf-8'))
+        r = correr('es')
+        esperar(r['correcciones'] == {'3': 'ventas'}, f'correcciones {r["correcciones"]}')
+        esperar(r['pesos'] == {'1': 1.0, '8': 1.0, '7': 0.6, '17': 1.0}, f'pesos {r["pesos"]}')
+        esperar(r['emojis'] == {'8': '\U0001F4B0'}, f'emojis {r["emojis"]}')
+        esperar(pedidos[0][0] is T.SISTEMA and 'Son 3 frases' in pedidos[0][1] and pedidos[1] < 500, 'instrucciones en español')
+        pedidos.clear()
+        correr('pt')
+        esperar(pedidos[0][0] is T.SISTEMA_EN and 'Portuguese' in pedidos[0][1], 'un video en portugués recibe las instrucciones en español (y la IA lo «corrige» al español)')
+        # la ligera: texto natural (sin números) y contesta con la palabra; una tilde dudosa en una palabra repetida no se toca
+        palabras = 'Hoy la jente quiere mas dinero y mas tiempo. ¿Sabes cual es el error? La jente gasta.'.split()
+        respuesta = json.dumps({'frases': [{'f': 1, 'principal': 'dinero', 'secundaria': 'jente', 'emoji': '\U0001F4B0'}, {'f': 2, 'principal': 'el', 'secundaria': 'error', 'emoji': None},
+                                           {'f': 3, 'principal': 'gasta', 'secundaria': None, 'emoji': '\U0001F4B0'}],
+                                'correcciones': [['jente', 'gente'], ['mas', 'más'], ['cual', 'cuál'], ['hoy', 'hoy']]})
+        pedidos.clear()
+        (casa / 'e.json').write_text(json.dumps({'idioma': 'es', 'palabras': palabras}), encoding='utf-8')
+        T.analizar_con(None, None, T.REPOS['1.7B'], 'cuda:0', str(casa / 'e.json'), str(casa / 's.json'))
+        r = json.loads((casa / 's.json').read_text(encoding='utf-8'))
+        esperar(pedidos[0][0] is T.SISTEMA_LIGERO and '[0]' not in pedidos[0][1] and 'F1: Hoy la jente' in pedidos[0][1], f'texto de la ligera: {pedidos[0][1][:80]}')
+        esperar(r['correcciones'] == {'2': 'gente', '15': 'gente', '10': 'cuál'}, f'ligera, correcciones {r["correcciones"]}')
+        esperar(r['pesos'] == {'5': 1.0, '2': 0.6, '13': 1.0, '16': 1.0}, f'ligera, pesos {r["pesos"]}')
+        esperar(set(r['emojis']) == {'5', '16'}, f'ligera, emojis {r["emojis"]}: una frase sin emoji en medio deja repetirlo')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('IA de texto')
+def un_corte_no_deja_el_modelo_entero_sin_tokenizador():
+    """v6.13: el modelo se da por entero con config.json y los pesos: si la red se va antes de lo pequeño, tiene que seguir contando como a medias."""
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_hub_'))
+    orden = []
+    D = _cargar_archivo('descargas_ia_sim2', '2_recursos', 'motor_qwen', 'descargas_ia.py')
+
+    def snapshot_download(repo_id, revision=None, ignore_patterns=None):
+        orden.append(('pequeños', tuple(ignore_patterns)) if ignore_patterns else 'todo')
+        if ignore_patterns and len(orden) == 1:
+            raise OSError('sin red')
+    hub = types.SimpleNamespace(constants=types.SimpleNamespace(HF_HUB_CACHE=str(casa)), hf_hub_url=lambda *a, **k: 'http://x', snapshot_download=snapshot_download)
+    util = types.SimpleNamespace(WeakFileLock=lambda *a, **k: contextlib.nullcontext(), build_hf_headers=lambda: {})
+    D._grandes = lambda repo: ('v1', [('model.safetensors', 'a' * 64, 100)])
+    D.bajar = lambda url, parcial, destino, *a: (orden.append('pesos'), os.makedirs(os.path.dirname(destino), exist_ok=True), open(destino, 'wb').close())
+    viejos = {n: sys.modules.get(n) for n in ('huggingface_hub', 'huggingface_hub.utils')}
+    sys.modules.update({'huggingface_hub': hub, 'huggingface_hub.utils': util})
+    try:
+        try:
+            D.descargar_repo('uno/dos')
+            esperar(False, 'el corte no llegó a quien llama')
+        except OSError:
+            esperar('pesos' not in orden, 'bajó los pesos antes que lo pequeño')
+        D.descargar_repo('uno/dos')
+        esperar(orden[1:] == [('pequeños', ('model.safetensors',)), 'pesos', 'todo'], f'{orden}')
+        # los restos de descargas cortadas: fuera solo si el modelo ya está entero y llevan más de un día
+        for repo, entero in (('Qwen/Qwen3-1.7B', True), ('google/gemma-4-E4B-it', False)):
+            b = casa / ('models--' + repo.replace('/', '--')) / 'blobs'
+            b.mkdir(parents=True)
+            for n, h in (('viejo', 200000), ('hoy', 60)):
+                (b / f'{n}.incomplete').write_bytes(b'x' * 1000)
+                os.utime(b / f'{n}.incomplete', (time.time() - h,) * 2)
+        with parches((motor_voz, '_cache_hf', lambda: casa), (motor_voz, 'modelo_descargado', lambda r, m=0: r == 'Qwen/Qwen3-1.7B')):
+            esperar([r for r, _gb in motor_voz.limpiar_trozos()] == ['Qwen/Qwen3-1.7B'], 'no dice qué borró')
+        quedan = sorted(p.parts[-3][8:14] + '/' + p.name.split('.')[0] for p in casa.glob('models--*/blobs/*.incomplete'))
+        esperar(quedan == ['Qwen--/hoy', 'google/hoy', 'google/viejo'], f'{quedan}')
+    finally:
+        for n, m in viejos.items():
+            sys.modules.pop(n, None) if m is None else sys.modules.__setitem__(n, m)
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Equipo y GPU')
+def la_voz_no_se_apaga_por_un_video_sin_voz_o_en_turco():
+    """v6.13: dos clips de solo música, o dos videos en un idioma sin alineador, contaban como avería: Qwen3 se apagaba también para el español y se
+    lanzaba la reparación. Y con 4,2-6,5 GB libres GO tiraba el modelo que acababa de precargar para lanzar otro que no cabía."""
+    import contextlib as C
+    Q = _cargar_archivo('motor_qwen_sim2', '2_recursos', 'motor_qwen', 'motor_qwen.py')
+    pedidos = []
+
+    class Ent(dict):
+        def to(self, *a):
+            return self
+    cero = types.SimpleNamespace(shape=(2, 3))
+    M = Q.Motor.__new__(Q.Motor)
+    textos = [{'transcription': 'Merhaba dünya', 'language': 'Turkish'}, {'transcription': 'Hola mundo', 'language': 'Spanish'}]
+    class Ids:
+        def __getitem__(self, k):
+            return self
+    M.proc = types.SimpleNamespace(apply_transcription_request=lambda **k: Ent(input_ids=cero), decode=lambda *a, **k: textos)
+    M.asr = types.SimpleNamespace(device='cpu', dtype=None, generate=lambda **k: Ids())
+    M.proc_al = types.SimpleNamespace(prepare_forced_aligner_inputs=lambda audio, transcript, language: (pedidos.extend(language), (Ent(input_ids=cero), transcript))[1],
+                                      decode_forced_alignment=lambda **k: [[1], [2]])
+    M.alineador = type('A', (), {'device': 'cpu', 'dtype': None, 'config': types.SimpleNamespace(timestamp_token_id=0), '__call__': lambda s, **k: types.SimpleNamespace(logits=0)})()
+    viejo = sys.modules.get('torch')
+    sys.modules['torch'] = types.SimpleNamespace(inference_mode=C.nullcontext)
+    try:
+        r = M.transcribir(['a', 'b'], None)
+    finally:
+        sys.modules.pop('torch', None) if viejo is None else sys.modules.__setitem__('torch', viejo)
+    esperar(pedidos == [None, 'Spanish'] and [x[1] for x in r] == ['Turkish', 'Spanish'], f'al alineador {pedidos}, detectados {[x[1] for x in r]}')
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_voz_'))
+    sueltos = []
+
+    class Srv:
+        modelo, listo = '1.7B', True
+
+        def vivo(self):
+            return True
+
+        def pedir(self, wav, idioma, salida, linea, contexto=''):
+            pathlib.Path(salida).write_text(json.dumps({'idioma': '', 'palabras': [], 'modelo': 'x', 'dispositivo': 'cuda', 'segundos': 1}), encoding='utf-8')
+            linea('LISTO', salida)
+            return True, ''
+
+        def cerrar(self):
+            sueltos.append(self)
+    fallos = dict(motor_voz._FALLOS)
+    try:
+        with parches((motor_voz, '_audio_16k', lambda m: str(casa / 'a.wav')), (motor_voz, 'modelo_voz_para_ahora', lambda: '1.7B'), (motor_voz, 'vram_para_ia_gb', lambda: 10.0),
+                     (motor_voz, 'modo_gpu', lambda: 'secuencial'), (ia_texto, 'liberar', lambda: None), (ia_texto, 'precargar', lambda: sueltos.append('precarga del texto')), (ia_texto, 'hace_falta', lambda: True)):
+            motor_voz._FALLOS.update(n=0, avisado=False)
+            for _ in range(2):
+                motor_voz._SRV_VOZ['s'] = Srv()
+                esperar(motor_voz.transcribir(str(casa / 'v.mp4'), 'auto') == [], 'palabras de donde no hay')
+        esperar(motor_voz._FALLOS['n'] == 0, f'{motor_voz._FALLOS["n"]} «averías» por dos clips sin voz')
+        esperar(len(sueltos) == 2 and 'precarga del texto' not in sueltos, 'la tarjeta tiene que quedar libre para Whisper')
+        s = Srv()
+        s.listo = False
+        esperar(not motor_voz._otro_mejor(s, '0.6B') and motor_voz._otro_mejor(Srv(), '0.6B') and not motor_voz._otro_mejor(Srv(), '1.7B'), 'cambia de modelo mientras aún carga')
+    finally:
+        motor_voz._FALLOS.update(fallos)
+        motor_voz._SRV_VOZ['s'] = None
+        shutil.rmtree(casa, ignore_errors=True)
+    import cuda_libs
+    import motor_compat
+    import subtitle_transcriber as ST
+    with parches((ST, '_CUDA_FALLO', {'v': False}), (motor_compat, 'cuda_disponible', lambda: True)):
+        with parches((cuda_libs, 'tipo_de_calculo', lambda *a, **k: None)):
+            esperar(ST._hay_cuda_usable() is False, 'una tarjeta de 2 GB intenta Whisper en float16')
+        with parches((cuda_libs, 'tipo_de_calculo', lambda *a, **k: 'int8_float16')):
+            esperar(ST._hay_cuda_usable() is True, 'una de 4 GB sí')
+    import cache_voz
+    import vocabulario
+    esperar(cache_voz._generacion('qwen3') in ('936f7e0b4a', '4a25bdf64d') and cache_voz._generacion('whisper') == '', 'lo ya transcrito con la 6.12 deja de valer')
+    esperar(vocabulario.huella_contexto('Xela, FIFA') == vocabulario.huella_contexto('FIFA, Xela') != vocabulario.huella_contexto('FIFA'), 'el orden del vocabulario repite la transcripción')
+
+
+@caso('Equipo y GPU')
+def el_motor_compartido_carga_modelos_en_cualquier_programa():
+    """v6.13 (2026-12-24): con transformers 5.27 en el motor, Tráiler automático (usa el mismo Python) no cargaba ningún modelo: «Kernels are not
+    available». El ajuste va en el motor, no en cada programa; y se pone aunque no falte ninguna librería."""
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_kern_'))
+    try:
+        with parches((motor_voz, '_sitio', lambda: casa), (motor_voz, 'carpeta', lambda: casa), (motor_voz, 'SOPORTADO', True), (motor_voz, 'python_motor', lambda: casa), (motor_voz, '_python_al_dia', lambda: True),
+                     (motor_voz, '_torch_valido', lambda v: True), (motor_voz, '_dist_instalada', lambda n: '2.15.0'), (motor_voz, '_faltan_requisitos', lambda: [])):
+            esperar(motor_voz.completar_requisitos() == [], 'instaló algo')
+        limpio = {k: v for k, v in os.environ.items() if k != 'USE_HUB_KERNELS'}
+        def ve(**extra):
+            return subprocess.run([sys.executable, '-c', f"import site; site.addsitedir({str(casa)!r}); import os; print(os.environ.get('USE_HUB_KERNELS'))"], env=dict(limpio, **extra),
+                                  capture_output=True, text=True, timeout=30).stdout.strip()
+        esperar(ve() == 'NO', f'otro programa ve {ve()!r}')
+        esperar(ve(USE_HUB_KERNELS='YES') == 'YES', 'pisa lo que el otro programa decidió')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Equipo y GPU')
+def cerrar_el_programa_no_deja_el_motor_a_medias():
+    """v6.13 (2026-12-24, PC del usuario): se cerró la app mientras pip ponía al día el motor: 3 librerías nuevas y 15 viejas. pip tiene que acabar
+    solo, y la sesión siguiente esperarlo antes de mirar qué falta."""
+    import pip_motor
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_pip_'))
+    try:
+        falso = casa / 'falso_pip.py'                  # escribe una línea y «instala» un paquete cada 0,3 s, como pip
+        falso.write_text("import sys, time, pathlib\nd = pathlib.Path(sys.argv[1])\nfor k in range(6):\n    print('Instalando', k, flush=True)\n    (d / f'paquete{k}').write_text('ok')\n    time.sleep(0.3)\n",
+                         encoding='utf-8')
+        app = casa / 'app.py'
+        app.write_text(f"import sys, os, pathlib\nsys.path.insert(0, {str(CODIGO)!r})\nimport pip_motor\nd = pathlib.Path({str(casa)!r})\n"
+                       "pip_motor.correr([sys.executable, str(d / 'falso_pip.py'), str(d)], dict(os.environ), 60, d)\n", encoding='utf-8')
+        p = subprocess.Popen([sys.executable, '-B', str(app)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        t0 = time.time()
+        while not (casa / 'paquete1').exists() and time.time() - t0 < 20:
+            time.sleep(0.05)
+        p.kill()                                       # se cierra el programa de golpe
+        p.communicate()
+        antes = len(list(casa.glob('paquete*')))
+        esperar(2 <= antes < 6 and (casa / '.pip.pid').exists(), f'el caso no prueba nada: {antes} paquetes')
+        resto = casa / 'python' / 'Lib' / 'site-packages' / '~ransformers'
+        resto.mkdir(parents=True)
+        esperar(pip_motor.esperar(casa) is True, 'no esperó al pip que seguía')
+        esperar(len(list(casa.glob('paquete*'))) == 6, f'pip se quedó en {len(list(casa.glob("paquete*")))} de 6')
+        esperar(not resto.exists() and not (casa / '.pip.pid').exists() and pip_motor.esperar(casa) is False, 'restos')
+        codigo, cola = pip_motor.correr([sys.executable, '-c', "print('a'); raise SystemExit('ERROR: sin red')"], dict(os.environ), 30, casa)
+        esperar(codigo == 1 and cola[-1] == 'ERROR: sin red', f'{codigo} {cola}')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Cancelar GO')
+def cancelar_no_corta_el_mantenimiento_pero_si_la_espera():
+    """v6.13: Cancelar mataba también al pip que ponía al día el motor y la descarga de la IA buena (y no se reintentaba en 24 h); y si GO esperaba a
+    ese pip, no cortaba la espera."""
+    import colocacion
+    import procesos_hijos
+    muertos = []
+    procesos_hijos.proteger(200)
+    try:
+        with parches((colocacion, 'cerrar_resolve_a_la_fuerza', lambda *a, **k: True), (colocacion, '_procesos_hijos', lambda pid: [100, 200, 201] if pid == os.getpid() else [201] if pid == 200 else []),
+                     (subprocess, 'run', lambda orden, *a, **k: muertos.append(int(orden[3])) or types.SimpleNamespace(returncode=0)), (sys, 'platform', 'win32'), (resolve_mcp, 'cerrar', lambda: None)):
+            colocacion.parar_todo()
+    finally:
+        procesos_hijos.desproteger(200)
+    esperar(muertos == [100], f'mató {muertos}: 200 es el pip y 201 su hijo')
+    dichos, salio = [], []
+    def go():
+        try:
+            motor_voz.esperar_puesta_al_dia(60, status_callback=dichos.append, cortable=True)
+            salio.append('siguió')
+        except BaseException as e:
+            salio.append(type(e).__name__)
+    motor_voz._LOCK_REQUISITOS.acquire()
+    try:
+        h = threading.Thread(target=go, daemon=True)
+        h.start()
+        time.sleep(0.8)
+        esperar(h.is_alive() and len(dichos) == 1, f'no dice por qué espera: {dichos}')
+        motor_voz._CANCELADO.set()
+        h.join(5)
+        esperar(salio and salio[0] != 'siguió', f'Cancelar no corta la espera: {salio}')
+    finally:
+        motor_voz._CANCELADO.clear()
+        motor_voz._LOCK_REQUISITOS.release()
+
+
+@caso('IA de texto')
+def cada_respuesta_se_guarda_a_nombre_de_quien_la_dio():
+    """v6.13: con la ligera cargada y sitio para Gemma, su respuesta se guardaba como de Gemma. Y sin nada en el menú, el modelo no se toca."""
+    F = ia_texto._firma
+    s = lambda m: types.SimpleNamespace(modelo=m)
+    esperar(F('gemma4', s('1.7B')) == '1.7B' and F('1.7B', s('gemma4')) == '1.7B' and F('gemma4', s('gemma4')) == 'gemma4' and F('4B', None) == '4B', 'la firma')
+    import edicion_pro_kit7 as K7
+    veces = []
+    with parches((ia_texto, '_consulta', lambda *a, **k: veces.append(1) or (None, 'x')), (ia_texto, 'disponible', lambda: True), (K7, 'menu_para_ia', lambda *a, **k: {})):
+        esperar(ia_texto.motions(['hola a todos'], 'es') == [] and not veces, 'corre el modelo con el menú vacío')
+    # un emoji nunca contradice la frase, tampoco con la IA
+    w = [{'word': x, 'start': k * 0.4, 'end': k * 0.4 + 0.3} for k, x in enumerate('Para nada es amor'.split())]
+    ia_texto.marcar_fin_de_frase(w)
+    esperar(ia_texto.emojis_de_ia(w, {3: '\u2764\ufe0f'}, 'es', ['base', 'base', 'base', 'main']) == {}, 'un corazón en «para nada es amor»')
+    w = [{'word': x, 'start': k * 0.4, 'end': k * 0.4 + 0.3} for k, x in enumerate('Esto es puro amor'.split())]
+    ia_texto.marcar_fin_de_frase(w)
+    esperar(3 in ia_texto.emojis_de_ia(w, {3: '\u2764\ufe0f'}, 'es', ['base', 'base', 'base', 'main']), 'y en «puro amor» sí')
+
+
+@caso('IA de texto')
+def el_vigilante_revisa_todos_los_graficos_y_no_repite():
+    """v6.13: el programa recortaba la lista a 40 (el motor admite 160 desde la 6.12) y, sin caché, repetir GO cargaba el modelo solo para esto."""
+    import vigilante_pro as V
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_vig_'))
+    pedidos = []
+
+    def consulta(datos, *a, **k):
+        pedidos.append(len(datos['items']))
+        return {'malos': [{'i': 50, 'motivo': 'otro tema'}], 'segundos': 1.0}, ''
+    piezas = lambda: [{'pieza': 'texto', 'valores': {'texto': 'Receta de paella'}, 'ini': k * 2.0, 'fin': k * 2.0 + 1.5} for k in range(60)]
+    palabras = [(k * 0.5, 'bitcoin') for k in range(260)]
+    try:
+        with parches((ia_texto, '_consulta', consulta), (ia_texto, 'disponible', lambda: True), (ia_texto, 'cabe_ahora', lambda *a, **k: True),
+                     (ia_texto, '_carpeta_cache', lambda: casa), (motor_voz, 'modelo_texto', lambda *a, **k: '1.7B')):
+            for vez in range(2):
+                p = piezas()
+                V.revisar_ia(p, palabras, 'es')
+                esperar([k for k, x in enumerate(p) if x.get('quitar')] == [50], f'vez {vez}: quitó {[k for k, x in enumerate(p) if x.get("quitar")]}')
+            esperar(pedidos == [60], f'pedidos a la IA: {pedidos}')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('IA de texto')
+def la_ia_de_texto_adelanta_los_pesos_solo_si_caben():
+    """v6.13: leer 16 GB de Gemma por adelantado en un equipo con 12 GB libres echaría de la memoria a los demás programas."""
+    T = _cargar_archivo('motor_texto_sim', '2_recursos', 'motor_qwen', 'motor_texto.py')
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_pesos_'))
+    try:
+        (casa / 'model.safetensors').write_bytes(b'x' * 1_000_000)
+        T.ruta_local = lambda repo: str(casa)
+        falso = types.SimpleNamespace(virtual_memory=lambda: types.SimpleNamespace(available=libre[0]))
+        viejo = sys.modules.get('psutil')
+        sys.modules['psutil'] = falso
+        try:
+            libre = [1_200_000]
+            esperar(T.adelantar_pesos('gemma4') is None, 'lee los pesos aunque no quepan')
+            libre[0] = 2_000_000
+            h = T.adelantar_pesos('gemma4')
+            esperar(h is not None and (h.join(5) or not h.is_alive()), 'no los adelanta con sitio de sobra')
+            esperar(T.adelantar_pesos('auto') is None, 'con «auto» no se sabe cuál leer')
+        finally:
+            if viejo is None:
+                sys.modules.pop('psutil', None)
+            else:
+                sys.modules['psutil'] = viejo
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('IA de texto')
+def la_descarga_de_una_ia_sigue_donde_se_corto():
+    """v6.13: huggingface_hub 2.x no retoma (cada intento, otro nombre): Gemma 4 se quedó con 15,2 de 16 GB y habría empezado de cero."""
+    import hashlib
+    import http.server
+    D = _cargar_archivo('descargas_ia_sim', '2_recursos', 'motor_qwen', 'descargas_ia.py')
+    datos = os.urandom(3_000_000)
+    sha, rangos, cortes = hashlib.sha256(datos).hexdigest(), [], [1]
+
+    class Servidor(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            rangos.append(self.headers.get('Range'))
+            ini = int(rangos[-1][6:-1]) if rangos[-1] else 0
+            self.send_response(206 if ini else 200)
+            self.send_header('Content-Length', str(len(datos) - ini))
+            self.end_headers()
+            self.wfile.write(datos[ini:ini + 500_000] if cortes and cortes.pop() else datos[ini:])
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Servidor)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_descarga_'))
+    try:
+        for n, trozo, hace in (('.a1.incomplete', datos[:2_000_000], 9999), ('.b2.incomplete', datos[:900_000], 9999), ('.vivo.incomplete', b'x' * 10, 0)):
+            (casa / (sha + n)).write_bytes(trozo)
+            os.utime(casa / (sha + n), (time.time() - hace,) * 2)
+        esperar(D.adoptar(str(casa), sha, len(datos)) == 2_000_000, 'no recogió el trozo más grande')
+        parcial, destino = casa / (sha + '.incomplete'), casa / 'v' / 'model.safetensors'
+        D.bajar(f'http://127.0.0.1:{srv.server_port}/x', str(parcial), str(destino), len(datos), sha, espera=lambda s: None)
+        esperar(destino.read_bytes() == datos and rangos == ['bytes=2000000-', 'bytes=2500000-'], f'{rangos}')
+        esperar(sorted(p.name[64:] for p in casa.iterdir() if p.is_file()) == ['.vivo.incomplete'], 'quedan trozos huérfanos o borró el que otro escribe')
+        parcial.write_bytes(b'0' * len(datos))
+        try:
+            D.bajar('http://127.0.0.1:9/x', str(parcial), str(destino), len(datos), sha, espera=lambda s: None)
+            esperar(False, 'dio por bueno un archivo dañado')
+        except D.TrozoMalo:
+            esperar(not parcial.exists(), 'el trozo dañado se queda')
+    finally:
+        srv.shutdown()
+        shutil.rmtree(casa, ignore_errors=True)
+
+
 @caso('Mac: estilos y motores')
 def una_sola_instalacion_del_motor_y_su_avance():
     """La Mac instala el motor sola al abrir y Ajustes podría pedir otra: la segunda falla al momento, y Ajustes ve el avance (instalando())."""
@@ -4678,6 +5041,504 @@ def los_audios_del_usuario_en_una_pista_sfx_no_se_borran():
     esperar('or not NOMBRES.audio_es_nuestro(it)' in lua and 'NOMBRES.anotar_sfx_nuestros(cues, track)' in lua, 'el gemelo .lua no lo comprueba')
 
 
+@caso('Resolve Windows')
+def sin_sonidos_se_retiran_solo_los_que_puso_go():
+    """v6.13: GO con los sonidos apagados sobre el mismo timeline dejaba sonando los de la vez anterior. Se retiran SOLO los que fabricó GO, clip a
+    clip y en las pistas «SFX», «SFX 2»…; lo del usuario y lo del AI Sound Director no se toca."""
+    import sfx_rules
+    M = principal()
+    ruta = pathlib.Path(__file__).resolve().parents[2] / '2_recursos' / 'resolve_scripts'
+    spec = importlib.util.spec_from_file_location('cc_script_studio_sfx', ruta / 'CineCaptions.py')
+    S = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(S)
+    go, director = 'C:\\Users\\ana\\DaVinciSubtitles\\sfx_volumen\\a_g80_x.wav', 'C:\\Users\\ana\\DaVinciSubtitles\\sound_director\\ab\\sfx\\g.wav'
+    a_mano, biblioteca = 'D:\\Boda\\risa.wav', 'E:\\CineCaptions\\sfx_library\\Hits\\hit.wav'
+
+    class Tl:
+        def __init__(self, *pistas):
+            self.p = [(n, [types.SimpleNamespace(GetMediaPoolItem=lambda r=r: types.SimpleNamespace(GetClipProperty=lambda k: r)) for r in c]) for n, c in pistas]
+        GetTrackCount = lambda self, t: len(self.p) if t == 'audio' else 0
+        GetTrackName = lambda self, t, i: self.p[i - 1][0]
+        GetIsTrackLocked = lambda self, t, i: self.p[i - 1][0] == 'SFX 9'
+        GetItemListInTrack = lambda self, t, i: list(self.p[i - 1][1])
+
+        def DeleteClips(self, xs, ripple=False):
+            for _n, c in self.p:
+                c[:] = [x for x in c if x not in xs]
+            return True
+    t = Tl(('SFX', [go, go]), ('SFX 2', [go, a_mano, biblioteca]), ('SFX 9', [go]), ('AI SFX IMPACTS', [director]), ('SFX-MARCADORES', [go]), ('MUSICA', [go]))
+    esperar(S._retirar_sfx_de_go(t, 'SFX', 'prueba') == 3, 'no retiró los tres de GO')
+    esperar([len(c) for _n, c in t.p] == [0, 2, 1, 1, 1, 1], f'quedó {[len(c) for _n, c in t.p]}')
+    # la app solo lo pide con los sonidos apagados o cuando ningún bloque lleva sonido; con el director al mando, no
+    esperar('retirar_sfx' not in sfx_rules.marcar_retirada({'retirar_sfx': {}}, True), 'lo pide con los sonidos encendidos')
+    esperar(sfx_rules.marcar_retirada({}, False)['retirar_sfx']['nombre_pista_audio'], 'no lo pide con los sonidos apagados')
+    for modo, encendidos, ninguno, pide in (('dinamico', False, False, True), ('dinamico', True, True, True), ('normal', True, True, False), ('dinamico', True, False, False)):
+        falso = types.SimpleNamespace(sfx_var=types.SimpleNamespace(get=lambda: encendidos), _sfx_ninguno=ninguno)
+        man = {}
+        M.SubtitleApp._marcar_sfx_retirados(falso, man, modo)
+        esperar(('retirar_sfx' in man) is pide, f'{modo} encendidos={encendidos} ninguno={ninguno}: {man}')
+    # todo lo que GO manda a Resolve sale de su propia carpeta: si no, no se podría distinguir de uno arrastrado a mano
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_sfx_'))
+    try:
+        (casa / 'hit.wav').write_bytes(b'RIFF0000')
+        with parches((sfx_rules, 'CARPETA_SFX_VOLUMEN', casa / 'sfx_volumen'), (sfx_rules, 'con_volumen', lambda r, *a, **k: r)):
+            copia = pathlib.Path(sfx_rules.para_resolve(str(casa / 'hit.wav')))
+            esperar(copia.parent.name == 'sfx_volumen' and copia.read_bytes() == b'RIFF0000', f'viaja el original: {copia}')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+    lua = (ruta / 'CineCaptions_Subtitulos.lua').read_text(encoding='utf-8')
+    esperar('NOMBRES.retirar_sfx_de_go, timeline, manifest.retirar_sfx.nombre_pista_audio' in lua and '"davincisubtitles/sfx_volumen/"' in lua, 'el gemelo .lua no lo hace')
+
+
+@caso('Datos del usuario')
+def un_estilo_se_duplica_se_exporta_y_se_importa():
+    """v6.13 (plan P4 y P5): copia y .ccestilo de los estilos del usuario. Un archivo de otra persona no puede escribir fuera ni dejar nada a medias."""
+    import zipfile
+    import mezcla_planificador as MP
+    import pack_compartir as PC
+    import plantillas
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_estilos_'))
+    packs = casa / 'plantillas'
+    try:
+        with parches((plantillas, 'CARPETA_PACKS', packs), (plantillas, 'ARCHIVO_DESCRIPCIONES', packs / 'descripciones.json')):
+            plantillas.invalidar_packs()
+            looks = [p['look'] for p in MP.PRINCIPALES_CREA[:3]]
+            MP.crear_estilo('Mi boda', looks, {'color_principal': '#FF8800'}, base_texto=MP.BASES_CREA[0]['id'])
+            plantillas.guardar_descripcion('Mi boda', 'para bodas')
+            # duplicar: la página ya rellena, y la copia tal cual
+            d = PC.datos_para_copiar('Mi boda')
+            esperar(d['temas'] == looks and d['ajustes']['color_principal'] == '#FF8800' and d['base'] == MP.BASES_CREA[0]['id'], f'datos: {d}')
+            copia = PC.duplicar('Mi boda')
+            otra = PC.duplicar(copia)
+            esperar(len({'Mi boda', copia, otra}) == 3 and otra.count('(') == 1, f'nombres: {copia} / {otra}')
+            p, q = plantillas.buscar_pack('Mi boda'), plantillas.buscar_pack(copia)
+            esperar(q is not None and q.looks == p.looks and q.ajustes == p.ajustes and plantillas.leer_descripciones().get(copia) == 'para bodas', 'la copia no es igual')
+            # un pack importado (con su .drb): se copia con sus archivos
+            (packs / 'De un curso' / 'v').mkdir(parents=True)
+            (packs / 'De un curso' / 'v' / 'pack.drb').write_bytes(b'drb' * 500)
+            (packs / 'De un curso' / 'pack.json').write_text(json.dumps({'version': 2, 'nombre': 'De un curso', 'formatos': {'v': {'drb': 'v/pack.drb'}}}), encoding='utf-8')
+            plantillas.invalidar_packs()
+            esperar(PC.datos_para_copiar('De un curso') is None, 'un pack importado no abre «Crea tu estilo»')
+            # exportar e importar (aquí ya existe: entra con otro nombre) y en un equipo limpio
+            for nombre in ('Mi boda', 'De un curso'):
+                f = PC.exportar(nombre, casa / nombre)
+                esperar(f.suffix == '.ccestilo' and f.is_file() and not list(casa.glob('*.parcial')), f'{f}')
+                nuevo, _av = PC.importar(f)
+                esperar(nuevo == nombre + ' 2' and plantillas.buscar_pack(nuevo) is not None, f'importado como {nuevo}')
+            with parches((plantillas, 'CARPETA_PACKS', casa / 'otro'), (plantillas, 'ARCHIVO_DESCRIPCIONES', casa / 'otro' / 'descripciones.json')):
+                plantillas.invalidar_packs()
+                esperar(PC.importar(casa / 'Mi boda.ccestilo')[0] == 'Mi boda' and plantillas.buscar_pack('Mi boda').looks == looks, 'en otro equipo')
+                esperar(PC.importar(casa / 'De un curso.ccestilo')[0] == 'De un curso' and plantillas.buscar_pack('De un curso').ruta_drb('v').read_bytes() == b'drb' * 500, 'sin su .drb')
+            plantillas.invalidar_packs()
+            for nombre in ('Tema4', 'Kinetic'):
+                try:
+                    PC.exportar(nombre, casa / 'x')
+                    esperar(False, 'exporta uno del programa')
+                except ValueError:
+                    pass
+            # archivos que no valen: error claro y la lista igual que antes
+            antes = sorted(x.name for x in packs.iterdir())
+            bueno = json.dumps({'version': 2, 'nombre': 'x', 'guion': 'mezcla', 'looks': looks, 'formatos': {'v': {'mezcla': True}}})
+            ficha = {'tipo': PC.TIPO, 'formato': 1, 'nombre': 'x'}
+            malos = {'sube': (ficha, {'estilo/pack.json': bueno, 'estilo/../../fuera.json': '{}'}), 'absoluta': (ficha, {'estilo/pack.json': bueno, 'estilo/C:/fuera.json': '{}'}),
+                     'red': (ficha, {'estilo/pack.json': json.dumps({'version': 2, 'nombre': 'x', 'formatos': {'v': {'drb': '\\\\\\\\malo\\\\c\\\\a.drb'}}})}),
+                     'drb fuera': (ficha, {'estilo/pack.json': json.dumps({'version': 2, 'nombre': 'x', 'formatos': {'v': {'drb': '../otro/pack.drb'}}})}),
+                     'nuevo': ({**ficha, 'formato': 99}, {'estilo/pack.json': bueno}), 'look raro': (ficha, {'estilo/pack.json': bueno.replace(looks[0], 't99:1')}),
+                     'otro': ({'tipo': 'zip'}, {'estilo/pack.json': bueno}), 'vacío': (ficha, {}), 'roto': (ficha, {'estilo/pack.json': '{'}), 'muchos': (ficha, {f'estilo/{i}.png': '' for i in range(300)}),
+                     'lista': ([1], {'estilo/pack.json': bueno}), 'formato raro': ({**ficha, 'formato': 'a'}, {'estilo/pack.json': bueno})}
+            for que, (fi, archivos) in malos.items():
+                f = casa / 'malo.ccestilo'
+                with zipfile.ZipFile(f, 'w') as z:
+                    z.writestr(PC.FICHA, json.dumps(fi))
+                    for n, t in archivos.items():
+                        z.writestr(n, t)
+                try:
+                    PC.importar(f)
+                    esperar(False, f'«{que}» entró')
+                except ValueError as e:
+                    esperar(len(str(e)) > 20 and 'invalid' not in str(e), f'{que}: {e}')
+            (casa / 'malo.ccestilo').write_bytes(b'no soy un zip')
+            try:
+                PC.importar(casa / 'malo.ccestilo')
+                esperar(False, 'entró un archivo cualquiera')
+            except ValueError:
+                pass
+            esperar(sorted(x.name for x in packs.iterdir()) == antes and not list(casa.glob('estilo_nuevo_*')) and not list(casa.rglob('fuera.json')), 'dejó restos')
+    finally:
+        plantillas.invalidar_packs()
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Datos del usuario')
+def sonidos_repetidos_al_agregar_una_carpeta():
+    """v6.13 (plan S13): el mismo audio con otro nombre se reconoce por su contenido; ocultarlo no toca el archivo, y vuelve si cambia o si se pierde el otro."""
+    import sfx_audio
+    import sonidos_duplicados as D
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_repes_'))
+    try:
+        lib, mia, otra = casa / 'lib', casa / 'Mis sonidos', casa / 'Otra'
+        for c in (lib / 'Pop', mia, otra):
+            c.mkdir(parents=True)
+        (lib / 'Pop' / 'pop.wav').write_bytes(b'A' * 900)
+        (otra / 'risa.wav').write_bytes(b'B' * 900)
+        for n, b in (('copia de pop.wav', b'A' * 900), ('risa 2.wav', b'B' * 900), ('nuevo.wav', b'C' * 900), ('zz igual que nuevo.wav', b'C' * 900), ('vacio.wav', b''), ('vacio2.wav', b'')):
+            (mia / n).write_bytes(b)
+        with parches((D, 'ARCHIVO', casa / 'dup.json')):
+            D._MEMO.clear()
+            total, rep = D.revisar(mia, [str(otra)], lib)
+            esperar(total == 6 and sorted(pathlib.Path(r).name for r in rep) == ['copia de pop.wav', 'risa 2.wav', 'zz igual que nuevo.wav'], f'{total} {rep}')
+            D.ocultar(rep)
+            ver = lambda: [p.name for p in sfx_audio.catalogo(lib, [mia])['Mis sonidos']]
+            esperar(ver() == ['nuevo.wav', 'vacio.wav', 'vacio2.wav'] and len(list(mia.iterdir())) == 6, f'se ven {ver()}')
+            (mia / 'risa 2.wav').write_bytes(b'D' * 901)                  # el usuario lo cambia por otro sonido
+            (lib / 'Pop' / 'pop.wav').unlink()                             # y el que «ya tenía» desaparece
+            esperar('risa 2.wav' in ver() and 'copia de pop.wav' in ver(), f'no vuelven: {ver()}')
+            D.olvidar(mia)
+            esperar(len(ver()) == 6, 'olvidar no los devuelve')
+    finally:
+        D._MEMO.clear()
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Resolve Windows')
+def el_asistente_dice_el_paso_que_falta():
+    """v6.13 (plan K6): cada situación de Resolve (Studio y Free) señala UN paso por arreglar, el primero, y con todo bien no pide nada."""
+    import asistente_resolve as AR
+    base = {'instalado': True, 'abierto': True, 'edicion': 'free', 'proyecto': 'Boda', 'conectado': False, 'modo': None, 'ocupado': False, 'api_cerrada': False,
+            'scripts': True, 'scripts_viejos': False, 'mac_tienda': None, 'fallo': ''}
+    casos = (({'instalado': False, 'abierto': False, 'proyecto': None}, 'instalado', None), ({'abierto': False, 'proyecto': None}, 'abierto', 'abrir'), ({'proyecto': None}, 'proyecto', 'frente'),
+             ({'scripts': False}, 'scripts', 'scripts'), ({'scripts_viejos': True}, 'scripts', 'scripts'), ({'mac_tienda': 'aislado'}, 'scripts', None), ({}, 'puente', 'puente'),
+             ({'conectado': True, 'modo': 'puente', 'proyecto': None}, None, None), ({'edicion': 'studio', 'api_cerrada': True}, 'ordenes', 'reconectar'),
+             ({'edicion': 'studio', 'ocupado': True}, 'ordenes', 'frente'), ({'edicion': 'studio', 'fallo': 'no contestó en 10 s'}, 'ordenes', 'reconectar'),
+             ({'edicion': 'studio', 'conectado': True, 'modo': 'mcp'}, None, None), ({'edicion': 'studio', 'conectado': True, 'modo': 'mcp', 'proyecto': None}, 'proyecto', 'frente'),
+             ({'edicion': 'desconocida', 'abierto': False, 'proyecto': None}, 'abierto', 'abrir'))
+    for cambios, clave, accion in casos:
+        d = {**base, **cambios}
+        lista = AR.pasos(d)
+        mal = [p for p in lista if p.estado == 'mal']
+        esperar([p.clave for p in mal] == ([clave] if clave else []), f'{cambios}: falta {[p.clave for p in mal]}')
+        esperar(not mal or (mal[0].accion == accion and mal[0].ayuda), f'{cambios}: {mal}')
+        esperar(AR.listo(lista) is (clave is None) and AR.resumen(d, lista), f'{cambios}: resumen')
+        esperar(('puente' in [p.clave for p in lista]) is (d['edicion'] != 'studio'), f'{cambios}: a Studio no se le pide el Puente')
+
+
+@caso('Resolve Windows')
+def un_efecto_puesto_a_mano_llega_al_timeline():
+    """v6.13 (plan C16): «Poner efecto aquí» sale en su palabra aunque los efectos automáticos estén apagados, sin tocar el movimiento del video, y al
+    quitarlo se va del timeline. Con el colocar_efectos.py de verdad sobre un Resolve falso."""
+    import contextlib
+    import io
+    import efectos_a_mano as EM
+    import efectos_visuales as EV
+    import resolve_falso as RF
+    import resolve_mcp
+    M = principal()
+    pal = [{'word': 'hola', 'start': 0.5, 'end': 0.9}, {'word': 'mira', 'start': 2.0, 'end': 2.4, 'efecto': {'tipo': 'corte', 'asset': 'destello'}},
+           {'word': 'esto', 'start': 2.5, 'end': 3.0, 'efecto': {'tipo': 'corte', 'asset': 'fuga_de_luz'}}, {'word': 'aquí', 'start': 6.0, 'end': 6.5, 'efecto': {'tipo': 'corte', 'asset': 'fuga_de_luz'}},
+           {'word': 'ya', 'start': 8.0, 'end': 8.2, 'efecto': {'tipo': 'propio', 'asset': 'borrado'}}]
+    evs = EM.eventos(pal)
+    esperar([(e['asset'], e['ini']) for e in evs] == [('destello', 1.95), ('fuga_de_luz', 5.95)], f'{evs}')        # el de «esto» se montaría con el anterior
+    auto = {'eventos': [{'tipo': 'corte', 'ini': 2.3, 'asset': 'destello'}, {'tipo': 'corte', 'ini': 9.0, 'asset': 'destello'}, {'tipo': 'v1', 'ini': 0.0}], 'video': 'v.mp4'}
+    mez = EM.con_los_de_mano(auto, pal, 'v.mp4')
+    esperar(sorted(e['ini'] for e in mez['eventos'] if e['tipo'] == 'corte') == [1.95, 5.95, 9.0] and len(auto['eventos']) == 3 and not mez.get('_sin_v1'), f'{mez}')
+    esperar(EM.con_los_de_mano(auto, pal[:1], 'v.mp4') is auto and EM.con_los_de_mano(None, pal[:1], '') is None, 'sin efectos a mano, el plan de siempre')
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_mano_'))
+    try:
+        tl = RF.Timeline()
+        mp = RF.MediaPool(tl)
+        proyecto = RF.Proyecto(tl, mp)
+        resolve = RF.Resolve(proyecto)
+
+        def correr(script, timeout=0):
+            spec = importlib.util.spec_from_file_location('cc_colocar_mano', str(script))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mod.RUTA_JSON, mod.resolve, mod.project = str(casa / 'plan.json'), resolve, proyecto
+            with contextlib.redirect_stdout(io.StringIO()):
+                mod.main()
+            return True, 'ok'
+        info = lambda codigo, timeout=0: (True, {'timeline': 'x', 'ancho': 1080, 'alto': 1920, 'fps': 30.0, 'inicio': tl.GetStartFrame()}, None) if codigo is EV._INFO_TIMELINE else (True, [], None)
+        app = types.SimpleNamespace(_efectos_plan=None, video_var=types.SimpleNamespace(get=lambda: str(casa / 'v.mp4')), msg_queue=types.SimpleNamespace(put=lambda x: None), _offset_frames=lambda: 0)
+        app._con_efectos_a_mano = lambda p, v: M.SubtitleApp._con_efectos_a_mano(app, p, v)
+        con_marcas = lambda ps: (M, 'cargar_marcas', lambda *a, **k: (ps, [None] * len(ps)))
+        base = ((EV, 'PLAN_JSON', casa / 'plan.json'), (resolve_mcp, 'ruta_exe', lambda: 'x'), (resolve_mcp, 'script', info), (resolve_mcp, 'ejecutar_py', correr),
+                (EV, 'comps_de_v1', lambda *a, **k: esperar(False, 'toca el movimiento del video')))
+        fx = lambda: sorted((tl.GetTrackName('video', x.pista), x.ini - tl.GetStartFrame()) for x in tl.items if x.tipo == 'video' and tl.GetTrackName('video', x.pista).startswith('FX'))
+        with parches(*base, con_marcas(pal)):
+            M.SubtitleApp._colocar_efectos(app)
+            esperar([i for _p, i in fx()] == [43, 163], f'en el timeline: {fx()}')            # (el fogonazo tiene su pico a los 15 fotogramas: cae en la palabra)
+            M.SubtitleApp._colocar_efectos(app)
+            esperar(len(fx()) == 2, f'al repetir se apilan: {fx()}')
+        with parches(*base, con_marcas(pal[:1])):
+            M.SubtitleApp._colocar_efectos(app)
+            esperar(fx() == [], f'al quitarlos se quedan: {fx()}')
+            esperar(M.SubtitleApp._colocar_efectos(app) == '', 'sin nada que hacer vuelve a llamar a Resolve')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Interfaz')
+def reglas_de_sonido_del_usuario():
+    """v6.13 (plan S9): palabras por idioma, frases, comodín, patrón y prioridad, por el motor de sonido de GO (sonido_skill)."""
+    import sfx_mis_reglas as R
+    si = lambda lista, texto, **k: R.cumple(lista if isinstance(lista, dict) else {'': [lista]}, texto.split()[0], {'desde_aqui': texto, **k})
+    for entrada, texto, vale in (('oferta', '¡Oferta! solo hoy', True), ('oferta', 'ofertas de hoy', False), ('vend*', 'vendimos mucho', True), ('vend*', 'revender', False),
+                                 ('gratis hoy', 'Gratis, hoy mismo', True), ('gratis hoy', 'gratis mañana', False), (r'/\d+ ?(%|pesos)/', '50% más', True), (r'/\d+ ?(%|pesos)/', 'son 50 pesos', False)):
+        esperar(si(entrada, texto) is vale, f'{entrada} | {texto}')
+    listas = {'es': ['hola'], 'en': ['hello'], '': ['wow']}
+    esperar((si(listas, 'hello', idioma='es'), si(listas, 'hello', idioma='en'), si(listas, 'hello'), si(listas, 'wow', idioma='es')) == (False, True, True, True), 'listas por idioma')
+    for malo in ('/(a+)+b/', '/((a+)b)+/', '/(a|a)*/', '/(a?){30}a/', '/[/', '/.*/', '***', '¿?'):
+        esperar(R.problema(malo), f'deja pasar {malo}')
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_reglas_'))
+    try:
+        import sonido_skill as SK
+        with parches((R, 'ARCHIVO', casa / 'mis.json')):
+            mia = lambda i, p, pr, s: R.normalizar({'id': f'mia_{i}', 'palabras': {'': [p]}, 'prioridad': pr, 'sonido': s})
+            for r in (mia(1, 'luna', 'baja', 'ding'), mia(2, 'dinero', 'normal', 'error'), mia(3, 'boom', 'alta', 'impacto'), mia(4, 'dinero', 'baja', 'pop')):
+                R.guardar(r)
+            esperar(len(R.leer()) == 4 and R.normalizar({'id': 'mia_9', 'palabras': {'': []}}) is None and R.normalizar({'id': 'x', 'palabras': {'': ['a']}}) is None, f'{R.leer()}')
+            pal = [{'word': w, 'start': k * 2.0, 'end': k * 2.0 + 0.4} for k, w in enumerate(('luna', 'dinero', 'boom', 'luna', 'nada'))]
+            mios = R.eventos(pal, 'es')
+            esperar([(e['segundo'], e['pool_mia']) for e in mios] == [(0.0, 'ding'), (2.0, 'error'), (4.0, 'impacto'), (6.0, 'ding')], f'{mios}')
+            auto = [{'segundo': t, 'tipo': 'texto_grande', 'detalle': 'Estilo 1', 'fuerza': 9} for t in (0.05, 2.05, 4.05, 8.0)]
+            sale = [(e['segundo'], e['tipo'], e['pool']) for e in SK.elegir(auto + mios, 'dinamico')]
+            esperar(sale == [(0.05, 'texto_grande', 'pop'), (2.0, 'mia', 'error'), (4.0, 'mia', 'impacto'), (6.0, 'mia', 'ding'), (8.0, 'texto_grande', 'pop')], f'suenan {sale}')
+            R.quitar('mia_3')
+            esperar([r['id'] for r in R.leer()] == ['mia_1', 'mia_2', 'mia_4'], 'quitar')
+            esperar(all(p in SK.POOLS for p, _n in R.SONIDOS), 'un sonido de la lista no existe en el motor')
+        # S13: dos archivos con el mismo audio no cuentan como dos variantes
+        (casa / 'a.wav').write_bytes(b'A' * 500)
+        (casa / 'b.wav').write_bytes(b'A' * 500)
+        (casa / 'c.wav').write_bytes(b'C' * 500)
+        esperar(SK._sin_iguales(['b.wav', 'a.wav', 'c.wav'], casa) == ['b.wav', 'c.wav'], 'variantes repetidas')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Estilos')
+def el_estilo_2_ensena_la_cifra_entera():
+    """v6.13: «430 mil dólares» salía «$1,000», «noventa y nueve pesos» «$9» y «doscientos cincuenta dólares» «$50» en la palabra grande."""
+    import guion_planificador as G
+    malos = []
+    for dicho, espera in (('Gané 430 mil dólares en un año', '$430,000'), ('Son noventa y nueve pesos nada más', '$99'), ('Invertí doscientos cincuenta dólares', '$250'),
+                          ('Tengo treinta y cinco años', '35'), ('Tres mil quinientos quetzales al mes', 'Q3,500'), ('Cuesta 50 dólares hoy', '$50'), ('fue del 7,5% exacto', '7.5%'),
+                          ('Vale $9.99 al mes', '$9.99'), ('ninety nine percent of you', '99%'), ('Dos millones de dólares', '$2,000,000'),
+                          ('El iPhone 15 es caro', None), ('Tardé 3 días en hacerlo', None), ('en 2026 todo cambia', None), ('nació en dos mil veintiséis', None), ('un anillo de 24k', None)):
+        pal = G._preparar([{'word': w, 'start': k * 0.4, 'end': k * 0.4 + 0.33} for k, w in enumerate(dicho.split())])
+        import tipo_planificador as TP
+        hay = [t for t, _g in G.cifras(TP.pegar_sueltas(pal, saltar=G.cantidades_sueltas(pal))).values()]
+        if hay != ([espera] if espera else []):
+            malos.append(f'{dicho}: {hay}')
+    esperar(not malos, ' · '.join(malos))
+
+
+@caso('GO')
+def el_estilo_7_tiene_sonidos_y_los_motions_no_suenan_dos_veces():
+    """v6.13: los captions del Estilo 7 (una línea, sin palabra clave) quedaban en silencio; y la PRO repetía cada motion que la biblioteca ya sonorizó."""
+    import director_sonido as DS
+    import director_sonido_estado as E
+    import director_sonido_sfx as SFX
+    import sonido_skill as SK
+    import wave
+    bloques = [{'start': k * 1.6, 'end': k * 1.6 + 1.4, 'fin_hablado': k * 1.6 + 1.3, 'lines': [{'role': 'context', 'text': f'frase numero {k}'}]} for k in range(12)]
+    palabras = [{'word': w, 'start': b['start'] + j * 0.4, 'end': b['start'] + j * 0.4 + 0.3} for b in bloques for j, w in enumerate(b['lines'][0]['text'].split())]
+    def suenan(pack):
+        return [e['tipo'] for e in SK.elegir(SK.etiquetas_de_go({'pack': pack, 'bloques': bloques, 'palabras': palabras}), SK.estilo_de_pack(pack))]
+    esperar(len(suenan('Tema7')) >= 6, f'Estilo 7: {suenan("Tema7")}')
+    esperar(set(suenan('VIRAL')) <= {'texto_chico'}, f'el Estilo 3 no tenía que cambiar: {suenan("VIRAL")}')
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_pro_'))
+    try:
+        with wave.open(str(casa / 'a.wav'), 'wb') as w:
+            w.setnchannels(1), w.setsampwidth(2), w.setframerate(48000)
+            w.writeframes(b'\x00\x40' * 4800 + b'\x00\x00' * 4800)
+        sonidos = [{'archivo': str(casa / 'a.wav'), 'ini': int(t * 30), 'pista': 'PRO-UI', 'que': 'tarjeta'} for t in (5.3, 12.2, 16.0)]
+        estado = {'sonido_skill': {'estilo': 'dinamico', 'filas': [{'visual': 5.0, 'por_que': 'PRO: tarjeta'}, {'visual': 12.0, 'por_que': 'PRO: tarjeta'}, {'visual': 14.0, 'por_que': 'caption «x»'}]}}
+        def quedan(est):
+            hechos = []
+            with parches((E, 'cargar', lambda v: json.loads(json.dumps(est))), (E, 'guardar', lambda *a, **k: None), (E, 'carpeta_de', lambda v: casa),
+                         (SFX, 'fabricar', lambda d, *a, **k: hechos.extend(round(e['ancla']) for e in d['eventos']) or {'eventos': [], 'puestos': []})):
+                DS.redisenar_pro({'video': 'x.mp4'}, sonidos)
+            return sorted(hechos)
+        esperar(quedan(estado) == [16], f'con la biblioteca: {quedan(estado)} (5 y 12 ya sonaban)')
+        esperar(quedan({}) == [5, 12, 16], f'sin ella, como siempre: {quedan({})}')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Estilos')
+def motions_completo_no_inventa_datos_ni_ensena_articulos():
+    """v6.13: «Nos vemos pronto» sacaba a pantalla completa una cuenta atrás de 03 días 12 h 45 min, «En lugar de…» un mapa con «Cómo llegar» y un
+    video en francés la lista «Vous / Avez / Cette»."""
+    import motions_completo as M
+    malos = []
+    def escena(idioma, dicho):
+        w = [{'texto': x, 't0': k * 0.45, 't1': k * 0.45 + 0.4, 'ini': k * 0.45, 'fin': k * 0.45 + 0.4, 'start': k * 0.45, 'end': k * 0.45 + 0.4} for k, x in enumerate(dicho.split())]
+        p = M.planificar([{'palabras': w, 't0': 0.0, 't1': len(w) * 0.45, 'ini': 0.0, 'fin': len(w) * 0.45}], len(w) * 0.45 + 1, idioma=idioma, ia=False)
+        return json.dumps(p['escenas'][:1], ensure_ascii=False, default=str)
+    for idioma, dicho, si, no in (('es', 'Nos vemos pronto amigos', '', '"cuenta"'), ('es', 'Quedan 500 cupos nada más', '500', '"cuenta"'), ('es', 'Quedan 5 días para la boda', '["05", "00", "00"]', ''),
+                                  ('es', 'Faltan dos semanas para el estreno', '["14", "00", "00"]', ''), ('es', 'En lugar de gastar tu dinero', '', '"lugar"'), ('es', 'El mejor lugar de la ciudad', '"lugar"', ''),
+                                  ('es', 'La gasolina sube otra vez', '', 'clips'), ('es', 'Mándame los clips y las fotos', '47 clips', ''), ('en', 'You may think this is easy', '', 'MAY'), ('en', 'We launch on May 12', '"fecha"', ''),
+                                  ('en', 'I live in a small town', '', '"rec"'), ('en', 'The event takes place in Madrid', '"lugar"', ''), ('en', 'Our plans start at the end of summer', 'Option C', 'Opción'),
+                                  ('fr', 'Vous avez besoin de cette méthode dans votre vie', 'Méthode', 'Vous'), ('pt', 'Trabalho nisso há 10 anos', ' anos', 'años'), ('es', 'Llevo 10 años editando videos', ' años', ''),
+                                  ('de', 'Heute zeige ich euch wirklich diesen Trick', 'Trick', 'Euch')):
+        e = escena(idioma, dicho)
+        if (si and si not in e) or (no and no in e):
+            malos.append(f'{dicho}: {e[:150]}')
+    esperar(not malos, ' · '.join(malos))
+
+
+@caso('Datos del usuario')
+def tres_dias_de_prueba_y_luego_la_licencia():
+    """v6.13 (pedido: «da 3 días de prueba y luego pídeles la licencia o que lo compren»): una vez por computadora, con el programa completo, y sin
+    poder reiniciarla borrando la carpeta, reinstalando, atrasando el reloj, editando el archivo o copiándolo de otro equipo."""
+    import prueba_gratis as P
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_prueba_'))
+    reloj, clave = [1_800_000_000.0], r'Software\CineCaptionsSimulacion%d' % os.getpid()
+    dia = 86400.0
+    def ahora(t):
+        reloj[0] = t
+        P._CACHE.update(leido=False)
+    def borrar_registro():
+        if sys.platform.startswith('win'):
+            import winreg
+            try:
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, clave)
+            except OSError:
+                pass
+    t0 = reloj[0]
+    try:
+        with parches((licencia, '_carpeta', lambda: casa / 'licencia'), (P, '_CLAVE_REG', clave), (P, '_archivo_mac', lambda: casa / 'estado'), (P, 'time', types.SimpleNamespace(time=lambda: reloj[0])),
+                     (licencia, 'id_equipo', lambda: equipo[0])):
+            equipo = ['AAAA-BBBB-CCCC-DDDD']
+            P._CACHE.update(leido=False)
+            esperar(P.disponible() and not licencia.vigente() and licencia.comprobar().codigo == 'sin_licencia', 'la primera vez no se ofrece')
+            esperar(P.empezar() and licencia.vigente() and licencia.comprobar().ok and licencia.comprobar().codigo == 'prueba', 'no arranca')
+            licencia.exigir()                                  # el motor también la acepta
+            esperar(licencia.resumen()['activa'] and '3' in licencia.resumen()['detalle'] and not P.disponible(), f'{licencia.resumen()}')
+            ahora(t0 + 2.6 * dia)
+            esperar(licencia.vigente() and '10' in P.cuanto_queda(), f'a los 2,6 días: {P.cuanto_queda()}')
+            # trampas, con la prueba en marcha
+            shutil.rmtree(casa / 'licencia')                   # borra la carpeta (o «Borrar mis datos» y reinstala)
+            ahora(t0 + 2.7 * dia)
+            esperar(P.estado()['usada'] and not P.disponible() and abs(P.estado()['quedan_s'] - 0.3 * dia) < 60, 'borrar la carpeta la reinicia')
+            esperar((casa / 'licencia' / 'prueba.dat').exists(), 'no repone la copia borrada')
+            borrar_registro()                                  # y ahora la otra copia
+            ahora(t0 + 2.8 * dia)
+            esperar(P.estado()['usada'] and abs(P.estado()['quedan_s'] - 0.2 * dia) < 60, 'borrar la otra copia la reinicia')
+            ahora(t0 + 0.5 * dia)                              # atrasa el reloj
+            esperar(P.estado()['quedan_s'] < 0.21 * dia, f'atrasar el reloj da días: {P.estado()}')
+            ahora(t0 - 5 * dia)
+            esperar(not licencia.vigente() and P.estado()['reloj'], 'con la fecha antes de empezar sigue abierta')
+            # el final
+            ahora(t0 + 3 * dia + 1)
+            r = licencia.comprobar()
+            esperar(not licencia.vigente() and not r.ok and r.codigo == 'prueba_terminada' and not P.empezar(), f'al acabar: {r.codigo}')
+            esperar(licencia.resumen()['nivel'] == 'error' and r.mensaje == licencia.mensaje_sin_licencia(), 'no pide la licencia o la compra')
+            ahora(t0 + 1 * dia)
+            esperar(not licencia.vigente(), 'terminada, atrasar el reloj la revive')
+            # editada a mano, o copiada a otra computadora
+            f = casa / 'licencia' / 'prueba.dat'
+            d = json.loads(f.read_text(encoding='utf-8'))
+            d['datos']['inicio'] = t0 + 2.9 * dia
+            f.write_text(json.dumps(d), encoding='utf-8')
+            borrar_registro()
+            ahora(t0 + 3 * dia)
+            esperar(not licencia.vigente() and not P.disponible(), 'editar el archivo da otra prueba')
+            # una licencia de verdad manda siempre, y con ella no se ofrece
+            licencia._guardar({'plataforma': 'cinecaptions', 'clave': 'CC-AAAA-BBBB-CCCC-DDDD', 'equipo': equipo[0], 'ultima_ok': time.time()}, en_linea=True)
+            esperar(licencia.vigente() and licencia.resumen()['hay_clave'] and not P.disponible(), 'la licencia deja de valer')
+    finally:
+        borrar_registro()
+        P._CACHE.update(leido=False)
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('GO')
+def repetir_go_no_repite_el_trabajo_pesado():
+    """v6.13: el diccionario buscaba cada palabra desconocida en CADA aparición (56 s de más con 8,7 min de voz) y, con la PRO, cada GO volvía a leer el
+    video entero para buscar los cortes (~114 s con 10 min en 4K)."""
+    import cortes_cache as C
+    import efectos_visuales as E
+    import emojis_conceptos as EC
+    import ortografia as O
+    buscadas = []
+    dic = types.SimpleNamespace(candidates=lambda p: buscadas.append(p) or set(), word_frequency={})
+    with parches((O, '_corrector', lambda i: dic), (O, 'revisar', lambda ps, i: set(range(len(ps)))), (O, '_por_clave', lambda c: {}), (O, '_variante_que_suena_igual', lambda b, i: 'réels' if b == 'reels' else None), (O, '_MEJORES', {})):
+        r = O.corregir_fonetico([{'word': w} for w in ('reels', 'Reels,', 'hook', 'REELS', 'hook')], 'es')
+    esperar(buscadas == ['reels', 'hook'], f'buscó {buscadas}')
+    esperar(r == {0: 'réels', 1: 'Réels,', 3: 'RÉELS'}, f'cada aparición, con su caso y sus signos: {r}')
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_cortes_'))
+    leidos = []
+    try:
+        v = casa / 'v.mp4'
+        v.write_bytes(b'x' * 100)
+        hasta = [10.0]
+        def lee(video, por_fotograma=None, **k):
+            leidos.append(1)
+            por_fotograma(None, hasta[0])
+            return [(3.0, 40.0)]
+        with parches((C, 'CARPETA', casa / 'cache'), (E, 'detectar_cortes', lee), (E, 'duracion_video', lambda x: 10.5)):
+            esperar(C.cortes(v) == C.cortes(v) == [(3.0, 40.0)] and len(leidos) == 1, f'leyó el video {len(leidos)} veces')
+            os.utime(v, (1, 1))
+            hasta[0] = 4.0                             # el video cambió, y esta vez la lectura se corta a mitad
+            C.cortes(v), C.cortes(v)
+            esperar(len(leidos) == 3, 'guardó una lista a medias')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+    malos = {w: EC.concepto(w) for w in ('preciosa', 'plátano', 'comercio', 'placer', 'bolsa', 'Date', 'cuento') if EC.concepto(w)}
+    esperar(not malos and EC.concepto('precios') == 'money_bag' and EC.concepto('festivales') == EC.concepto('festival'), f'emojis de otra palabra: {malos}')
+
+
+@caso('Estilos')
+def decir_mensaje_no_borra_los_motions_del_final():
+    """v6.13: «mensaje», «compra» o «entre» pasado el 55 % del video creaban una ficha final que quitaba todo lo de después y que luego no salía."""
+    import edicion_pro_planificador as PL
+    base = 'Hoy vamos a hablar de cómo ganar más dinero con tu proyecto. La gente cree que necesita suerte. Empezamos con tres pasos sencillos. Primero ahorra el 10% de lo que ganas. Después invierte en ti. '
+    ps = (base + 'Mi mensaje es simple. Te doy tres razones para empezar hoy. El 80% de la gente no lo hace.').split()
+    w = [{'word': x, 'start': k * 0.4, 'end': k * 0.4 + 0.33} for k, x in enumerate(ps)]
+    def tarde(texto=None, **kw):
+        return [p['pieza'] for p in PL.planificar(texto or w, len(ps) * 0.4 + 1, idioma='es', con_ia=False, **kw)['piezas'] if p['ini'] > 13]
+    esperar(tarde() == ['cta'], f'con la ficha permitida, como siempre: {tarde()}')
+    sin = tarde(permitido=lambda m: m != 'ograf:cta')
+    esperar('cta' not in sin and 'cifra' in sin, f'sin la ficha: {sin}')
+    otra = [dict(p, word='entre') if p['word'] == 'mensaje' else p for p in w]
+    esperar('cta' not in tarde(otra), '«entre» en español no pide nada')
+
+
+@caso('Interfaz')
+def cada_emocion_con_su_estilo():
+    """v6.13 (plan C14): con el reparto por emoción, cada emoción se queda con un estilo en todo el video y lo tranquilo va con el primero."""
+    import emociones as E
+    for texto, e in (('¿Quieres vender más?', 'pregunta'), ('Hoy vamos al centro', 'calma'), ('Me encanta esta boda hermosa', 'alegria'), ('Cuidado con este error', 'alerta'),
+                     ('Son 250 invitados', 'dato'), ('¡Vamos ya!', 'fuerza'), ('perdona, te enganchas al plan', 'calma'), ('I love this', 'alegria'), ('El mal día', 'alerta'),
+                     # v6.13: raíces que atrapaban otra palabra, y negaciones (pero «no cometas este error» sigue siendo un aviso)
+                     ('los precios suben cada año', 'calma'), ('no tengas ganas de parar', 'calma'), ('amortizar la hipoteca', 'calma'), ('we are painting the house', 'calma'),
+                     ('esto no es un problema', 'calma'), ('ya no tengo miedo', 'calma'), ("it isn't bad", 'calma'), ('hazlo sin miedo', 'calma'), ('no soy feliz', 'calma'),
+                     ('No cometas este error', 'alerta'), ('no pierdas tu dinero', 'alerta'), ('que no te engañen', 'alerta'), ('Nunca te rindas', 'alerta'), ('es una casa preciosa', 'alegria'),
+                     ('hemos ganado el premio', 'alegria')):
+        esperar(E.emocion(texto) == e, f'{texto}: {E.emocion(texto)}')
+    textos = ['Hola a todos', '¿Lista?', 'Me encanta', '¿Vienes?', 'Bien', 'Son 20']
+    esperar(E.repartir(textos, 4) == [0, 1, 2, 1, 0, 3] and E.repartir(textos, 2) == [0, 1, 1, 1, 0, 1] and E.repartir(textos, 1) == [0] * 6, f'{E.repartir(textos, 4)}')
+    import mezcla_planificador as MP
+    looks = [p['look'] for p in MP.PRINCIPALES_CREA if p['look'].startswith('t2')][:3]
+    dicho = 'Hoy vamos a preparar toda la fiesta juntos. ¿Quieres saber cómo se organiza una fiesta grande? Ahora vamos a ver la lista completa de cosas. ¿Sabes cuánto cuesta el salón de la fiesta?'
+    ps = dicho.split()
+    pal = [{'word': w, 'start': k * 0.4, 'end': k * 0.4 + 0.35} for k, w in enumerate(ps)]
+    turnos = MP.planificar(pal, looks, 'es', fin_video=len(ps) * 0.4 + 1)
+    emo = MP.planificar(pal, looks, 'es', fin_video=len(ps) * 0.4 + 1, reparto='emocion')
+    esperar(json.dumps(turnos, default=str) == json.dumps(MP.planificar(pal, looks, 'es', fin_video=len(ps) * 0.4 + 1, reparto=''), default=str), 'sin pedirlo, se turnan como siempre')
+    esperar(json.dumps(turnos, default=str) != json.dumps(emo, default=str), 'pedirlo no cambia nada')
+    # como llega en GO: sin signos (ia_texto.sin_signos los quita antes de planificar) tiene que repartir lo mismo
+    sin = [dict(p) for p in pal]
+    ia_texto.sin_signos(sin)
+    esperar(not any('?' in p['word'] for p in sin), 'el caso no prueba nada')
+    vistos = []
+    with parches((E, 'repartir', lambda textos, n: vistos.append([E.emocion(t) for t in textos]) or [0] * len(textos))):
+        for q in (pal, sin):
+            MP.planificar(q, looks, 'es', fin_video=len(ps) * 0.4 + 1, reparto='emocion')
+    esperar('pregunta' in vistos[0] and vistos[0].count('pregunta') == vistos[1].count('pregunta'), f'en GO no ve las preguntas: {vistos}')
+
+
 @caso('Datos del usuario')
 def marcas_de_dos_videos_con_el_mismo_nombre_y_pack_estropeado():
     """v6.12: «bodaA/video.mp4» y «bodaB/video.mp4» comparten marcas: cada una dice de qué video es. Y un pack.json raro no vacía la lista de estilos."""
@@ -4699,6 +5560,120 @@ def marcas_de_dos_videos_con_el_mismo_nombre_y_pack_estropeado():
         with parches((plantillas, 'carpeta_de_packs', lambda: casa / 'packs')):
             esperar(len(plantillas._listar_packs()) >= len(plantillas.packs_incorporados()), 'la lista de estilos quedó vacía')
             esperar(plantillas.buscar_pack('Raro') is None, 'buscar_pack debe decir que no está')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Datos del usuario', solo_windows=True)
+def todo_dentro_de_la_carpeta_elegida():
+    """v6.13 (pedido: «que no salga nada de esa carpeta o disco»): con la marca del instalador, datos, motores, modelos, vídeos, candados y temporales van
+    dentro de la carpeta elegida; una instalación de las de antes no cambia, y una carpeta con cosas del usuario no se toca."""
+    import actualizaciones
+    import ubicacion as U
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_ubicacion_'))
+    b, hogar, local = casa / 'Disco/CineCaptions', casa / 'usuario', casa / 'usuario/AppData/Local'
+    antes, tmp_antes, avisos = dict(os.environ), tempfile.tempdir, list(U.AVISOS)
+    enlaces = (hogar / 'DaVinciSubtitles', local / 'CineCaptions')
+    try:
+        (b / 'Programa').mkdir(parents=True)
+        local.mkdir(parents=True)
+        exe = b / 'Programa/CineCaptions.exe'
+        exe.write_text('x')
+        os.environ['LOCALAPPDATA'] = str(local)
+        sys.frozen = getattr(sys, 'frozen', False)
+        with parches((sys, 'frozen', True), (sys, 'executable', str(exe)), (U.Path, 'home', classmethod(lambda c: hogar))):
+            U._BASE.update(v=None, leida=False)
+            esperar(U.base() is None and U.preparar() is None and U.videos() is None and U.carpeta_candados() == hogar and not os.path.lexists(enlaces[0]), 'una instalación de antes cambió de sitio')
+            (b / U.MARCA).write_text('{}', encoding='utf-8')
+            U._BASE.update(v=None, leida=False)
+            esperar(U.preparar() == b.resolve() and U.carpeta_candados() == b.resolve() / 'Datos' and U.videos() == b.resolve() / 'Videos', f'{U.base()}')
+            fuera = [k for k in ('HF_HUB_CACHE', 'HF_HOME', 'TORCH_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'NUMBA_CACHE_DIR', 'MPLCONFIGDIR', 'TEMP', 'TMP') if not os.environ.get(k, '').startswith(str(b.resolve()))]
+            esperar(not fuera and tempfile.gettempdir().startswith(str(b.resolve())), f'fuera de la carpeta: {fuera} {tempfile.gettempdir()}')
+            (enlaces[0] / 'preferencias.json').write_text('MIAS', encoding='utf-8')
+            esperar((b / 'Datos/preferencias.json').read_text(encoding='utf-8') == 'MIAS' and all(os.path.isjunction(x) for x in enlaces), 'los enlaces no llevan a la carpeta')
+            esperar(actualizaciones.donde_esta() == ['/dir=' + str(b / 'Programa')], f'la actualización iría a otro sitio: {actualizaciones.donde_esta()}')
+            os.rmdir(enlaces[0])                                     # movió la carpeta a mano: el enlace apunta a otro sitio
+            enlaces[0].mkdir()
+            (enlaces[0] / 'suyo.txt').write_text('no tocar')
+            del U.AVISOS[:]
+            U.reparar_enlaces(b.resolve())
+            esperar((enlaces[0] / 'suyo.txt').exists() and not os.path.isjunction(enlaces[0]) and len(U.AVISOS) == 1, f'tocó una carpeta del usuario o no avisó: {U.AVISOS}')
+            viejo, nuevo = b / 'Temp/viejo.tmp', b / 'Temp/nuevo.tmp'
+            for x in (viejo, nuevo):
+                x.write_text('x')
+            os.utime(viejo, (time.time() - 9 * 86400,) * 2)
+            U.limpiar_temporales()
+            esperar(nuevo.exists() and not viejo.exists(), 'los temporales')
+    finally:
+        os.environ.clear()
+        os.environ.update(antes)
+        tempfile.tempdir, U.AVISOS[:] = tmp_antes, avisos
+        if sys.__dict__.get('frozen') is False:
+            del sys.frozen
+        U._BASE.update(v=None, leida=False)
+        for x in enlaces:
+            if os.path.isjunction(x):
+                os.rmdir(x)
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('Creativo')
+def ajustar_tiempos_sobre_la_onda():
+    """v6.13 (plan C11): mover un borde empuja a la vecina sin dejarla sin tiempo ni pasarla; con «Quitar pausas» el tiempo del video original se mueve igual y
+    el audio que se enseña es el del original recortado."""
+    import copy
+    import numpy as np
+    import tiempos_onda as T
+    P = [{'word': 'a', 'start': 0.0, 'end': 1.0}, {'word': 'b', 'start': 1.0, 'end': 2.0}, {'word': 'c', 'start': 2.5, 'end': 3.0}]
+    def con(f, *a):
+        p = copy.deepcopy(P)
+        f(p, *a)
+        return [(x['start'], x['end']) for x in p]
+    esperar(con(T.mover_inicio, 1, 0.6) == [(0.0, 0.6), (0.6, 2.0), (2.5, 3.0)], f'{con(T.mover_inicio, 1, 0.6)}')
+    esperar(con(T.mover_inicio, 1, -5) == [(0.0, 0.05), (0.05, 2.0), (2.5, 3.0)], 'se comió a la anterior')
+    esperar(con(T.mover_fin, 1, 99) == [(0.0, 1.0), (1.0, 2.95), (2.95, 3.0)], f'{con(T.mover_fin, 1, 99)}')
+    esperar(con(T.mover_fin, 1, 0) == [(0.0, 1.0), (1.0, 1.05), (2.5, 3.0)], 'se quedó sin tiempo')
+    esperar(con(T.mover_palabra, 1, 9) == [(0.0, 1.0), (1.5, 2.5), (2.5, 3.0)], f'{con(T.mover_palabra, 1, 9)}')
+    q = [dict(P[0], src_start=0.0, src_end=1.0), dict(P[1], src_start=5.0, src_end=6.0)]            # 4 s de pausa quitados entre las dos
+    T.mover_fin(q, 1, 2.2)
+    esperar((q[1]['end'], q[1]['src_end']) == (2.2, 6.2), f'{q[1]}')
+    esperar(T.trozos(q, 0.0, 2.2) == [(0.0, 1.0, 0.0), (1.0, 2.2, 4.0)], f'{T.trozos(q, 0.0, 2.2)}')
+    v = T.picos(np.concatenate([np.zeros(1000), np.ones(1000) * 0.5]).astype(np.float32), 10)
+    esperar(len(v) == 10 and v[:5].max() == 0 and v[5:].min() > 0.9 and len(T.picos(np.zeros(0), 4)) == 4, f'{v}')
+
+
+@caso('Edición PRO')
+def las_tiras_de_remotion_devuelven_los_mismos_clips():
+    """v6.13: los clips se pintan juntos en una tira y se reparten sin recomprimir: mismos fotogramas, mismo orden y con alfa; si un trozo falla, el clip que lo
+    necesitaba no se escribe (se hará suelto)."""
+    import av
+    import numpy as np
+    import edicion_pro_tiras as T
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_tiras_'))
+    try:
+        pend = [{'id': f'c{i}', 'salida': casa / f'c{i}.mov', 'props': {'_dur': d, '_fps': 30, '_ancho': 64, '_alto': 64}} for i, d in enumerate((1.0, 1.5, 0.5))]
+        pend.append({'id': 'op', 'salida': casa / 'op.mp4', 'opaco': True, 'props': {'_dur': 5}})
+        (tira,) = T.armar(pend, casa, paralelo=2)
+        esperar(tira['frames'] == 90 and [c[1:] for c in tira['clips']] == [(0, 30), (30, 45), (75, 15)] and [(z['desde'], z['hasta']) for z in tira['trozos']] == [(0, 44), (45, 89)], f'{tira}')
+        esperar(T.armar(pend[2:3], casa, paralelo=2) == [], 'un clip corto no compensa la tira')
+        for z in tira['trozos']:
+            with av.open(z['salida'], 'w') as o:
+                s = o.add_stream('prores_ks', rate=30, options={'profile': '4444'})
+                s.width, s.height, s.pix_fmt = 64, 64, 'yuva444p10le'
+                for k in range(z['desde'], z['hasta'] + 1):
+                    x = np.full((64, 64, 4), 128, np.uint8)
+                    x[..., :3] = k * 2
+                    for p in s.encode(av.VideoFrame.from_ndarray(x, format='rgba')):
+                        o.mux(p)
+                for p in s.encode():
+                    o.mux(p)
+        esperar(T._cortar(tira, {tira['trozos'][0]['salida']}) == [str(casa / 'c0.mov')] and not (casa / 'c1.mov').exists(), 'escribió un clip a medias')
+        esperar(len(T._cortar(tira, {z['salida'] for z in tira['trozos']})) == 3, 'faltan clips')
+        for salida, desde, n in tira['clips']:
+            with av.open(salida) as c:
+                st = c.streams.video[0]
+                f = [x.to_ndarray(format='rgba')[32, 32] for x in c.decode(st)]
+                esperar(st.codec_context.pix_fmt.startswith('yuva444') and len(f) == n and all(abs(int(x[0]) - (desde + i) * 2) <= 3 and abs(int(x[3]) - 128) <= 3 for i, x in enumerate(f)), f'{salida}: {len(f)} {f[:2]}')
     finally:
         shutil.rmtree(casa, ignore_errors=True)
 

@@ -45,6 +45,10 @@ también tambien desde hasta durante sobre entre sin donde cuando porque pues en
 luego antes ahora siempre nunca solo sólo mucho mucha muchos muchas poco poca thats youre youve ill im ive dont cant were theyre whats lets
 its weve id hes shes isnt arent wont estas estan estamos habra habran sera seran puedes tienes quieres hay haber
 uno una dos tres cuatro cinco seis siete ocho nueve diez cien one two three four five six seven eight nine ten'''.split())
+# v6.13: las de los otros idiomas de TEXTOS (se suman a VACIAS solo en su video): «Vous avez besoin de cette…» sacaba la lista «Vous / Avez / Cette»
+_VACIAS_MAS = {'en': 'may might must should', 'pt': 'voce voces nao vai vao', 'fr': 'avez avons allons allez etes vous nous cette elle elles',
+               'de': 'heute euch diesen dieser dieses viele immer wieder wirklich machen zeige ich', 'it': 'oggi molti molto quelli quello questo questa anche parliamo come'}
+_VACIAS_DE = {}
 NUMEROS = {'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5, 'seis': 6, 'siete': 7, 'ocho': 8, 'nueve': 9, 'diez': 10, 'cien': 100, 'mil': 1000,
            'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'hundred': 100, 'thousand': 1000}
 _VERBO = ('ar', 'er', 'ir', 'ando', 'iendo', 'endo', 'ado', 'ido', 'aba', 'ía')
@@ -56,7 +60,7 @@ REEL = {
            'recording film filming camera shoot shooting live stream',
     'reloj': 'horas hora noche noches madrugada tiempo minutos dias semanas tardas tardar tardo pierdes perder perdiendo hours hour night nights time '
              'minutes days weeks late',
-    'archivos': 'material archivos archivo clips fotos tomas grabaciones carpeta contenido subir sube subes dame mandame envia envias footage files '
+    'archivos': 'material archivos archivo clips fotos tomas grabaciones carpeta contenido dame mandame envia envias footage files '
                 'folder upload uploads content',
     'buscar': 'encontrar encuentro encuentra encuentras buscar busca busco descubrir descubre elegir elijo elige seleccionar historia find search '
               'pick choose discover story',
@@ -191,6 +195,7 @@ OPCIONES = set('''opcion opciones version versiones elegir elige escoger escoge 
 option options versions choose pick plans'''.split())
 CONECTA = set('''conecta conectar conectamos integra integrar integramos automatiza automatizar automatico automatica plataforma sistema herramientas
 canales connect integrate automate platform system channels tools'''.split())
+OPCION = {'es': 'Opción ', 'en': 'Option ', 'pt': 'Opção ', 'fr': 'Option ', 'de': 'Option ', 'it': 'Opzione '}
 UNIDAD = {'horas': 'h', 'hora': 'h', 'h': 'h', 'minutos': ' min', 'min': ' min', 'segundos': ' s', 'dias': ' días', 'semanas': ' sem', 'meses': ' meses',
           'anos': ' años', 'porciento': '%', 'mil': 'K', 'k': 'K', 'millones': 'M', 'hours': 'h', 'days': ' days', 'percent': '%', 'thousand': 'K', 'million': 'M'}
 PESO.update(orbita=6.5, ruta=7.0, conectores=6.8, contador=8.5, versiones=7.5)
@@ -457,13 +462,25 @@ _NO_SON_COSAS = set('necesitas necesita necesitan necesitamos tienes tiene tiene
 _CON_TILDE_FINAL = set('cafe bebe comite pure chale canape bufe pate pie rubi mani esqui jabali colibri popurri bongo'.split())
 
 
+def _vacias(idioma):
+    clave = str(idioma or '')[:2].lower()
+    if clave not in _VACIAS_DE:
+        extra = set(_VACIAS_MAS.get(clave, '').split())
+        if extra and clave != 'en':                      # (el inglés ya está en VACIAS)
+            import emojis
+            extra |= {_plegar(x) for x in emojis._VACIAS.get(clave, ())}
+        _VACIAS_DE[clave] = VACIAS | extra
+    return _VACIAS_DE[clave]
+
+
 def _contenido(idx, textos, plegadas, mapas, idioma='es'):
     """Las palabras con contenido de un tramo, con su icono (si hay) y si van con mayúscula (candidatas a nombre propio)."""
     out = []
+    vacias = _vacias(idioma)
     en_letra = {n for g in numeros_hablados.grupos([textos[j] for j in idx]) for n in range(g['ini'], g['fin'])}     # («quinientos», «por ciento»: no son cosas)
     for n, j in enumerate(idx):
         p = plegadas[j]
-        if not p or p in VACIAS or (len(p) < 3 and not p.isdigit()) or (n in en_letra and not re.search(r'\d', p)):
+        if not p or p in vacias or (len(p) < 3 and not p.isdigit()) or (n in en_letra and not re.search(r'\d', p)):
             continue
         t = textos[j]
         mayus = (t[:1].isupper() and n > 0) or (t.isupper() and 1 < len(t) <= 5)
@@ -510,11 +527,37 @@ def _clave(cont):
     return max(nombres, key=lambda c: (bool(c['raro'] or c['icono']), len(c['pleg'])))['j'] if nombres else None
 
 
+def _unidad(sig, palabra=''):
+    """La unidad que va pegada a una cifra. v6.13: «días» y «años», como se dijeron: en un video en portugués salía «10 años»."""
+    if (sig, 'í' in palabra.lower() or 'ñ' in palabra.lower()) in (('dias', False), ('anos', False)):
+        return ' ' + sig
+    return UNIDAD.get(sig, '')
+
+
+# lo que dura algo, en los idiomas de TEXTOS: (casilla de la cuenta atrás —días, horas, minutos—, por cuánto)
+_PLAZO = {**{w: (0, 1) for w in 'dia dias day days jour jours tag tage tagen giorno giorni'.split()},
+          **{w: (0, 7) for w in 'semana semanas week weeks semaine semaines woche wochen settimana settimane'.split()},
+          **{w: (1, 1) for w in 'hora horas hour hours heure heures stunde stunden ora ore'.split()},
+          **{w: (2, 1) for w in 'minuto minutos minute minutes minuten minuti'.split()}}
+
+
+def _plazo(idx, textos, plegadas):
+    """v6.13: lo que se dijo que falta («quedan 5 días») → ['05', '00', '00'], o None. Sin un plazo dicho no hay cuenta atrás: «Nos vemos pronto»
+    sacaba una de 03 días 12 horas 45 min, a pantalla completa."""
+    for _ini, fin, valor, _suf, _letra in _cifras_dichas(idx, textos):
+        casilla = _PLAZO.get(plegadas[idx[fin]] if fin < len(idx) else '')
+        if casilla and valor and valor * casilla[1] <= 99:
+            v = ['00', '00', '00']
+            v[casilla[0]] = f'{int(valor * casilla[1]):02d}'
+            return v
+    return None
+
+
 def _cifra(idx, textos, plegadas):
     """La primera cifra que se dice, con su unidad («3 horas» → '3 h'), o None."""
     for _ini, fin, valor, suf, _letra in _cifras_dichas(idx, textos):
         sig = plegadas[idx[fin]] if fin < len(idx) else ''
-        return valor, (suf or UNIDAD.get(sig, '')).strip()
+        return valor, (suf or _unidad(sig, textos[idx[fin]] if fin < len(idx) else '')).strip()
     return None, ''
 
 
@@ -568,7 +611,8 @@ def _tarjeta(nombre, idx, cont, textos, plegadas, crudos, L, hits):
         c['_estilos'] = {hit: 'clave'}
     elif nombre == 'archivos':
         sustantivo = hit if hit is not None and not plegadas[hit].endswith(_VERBO) else objeto
-        c['wp'] = {'titulo': cap(textos[sustantivo]) if sustantivo is not None else L['material'], 'sub': L['material_sub']}
+        c['wp'] = {'titulo': cap(textos[sustantivo]) if sustantivo is not None else L['material'], # v6.13: «47 clips · 3 h 12 min» solo si se habla de material («envía tu solicitud» no trae clips)
+                   'sub': L['material_sub'] if hit is None or any(plegadas[j] in _MATERIAL for j in hits) else ''}
         c['_estilos'] = {sustantivo if sustantivo is not None else hit: 'clave'}
     elif nombre == 'buscar':
         c['wp'] = {'etiqueta': (cap(textos[objeto]) + ' ✓') if objeto is not None else '✓'}
@@ -709,8 +753,10 @@ def _tarjeta(nombre, idx, cont, textos, plegadas, crudos, L, hits):
         c['wp'] = {'antes': L['antes'], 'despues': L['despues']}
         c['_estilos'] = {hit if hit is not None else clave: 'clave'}
     elif nombre == 'cuenta':
-        u = L['cuenta']
-        c['wp'] = {'valores': [f'{min(int(valor), 99):02d}' if valor else '03', '12', '45'], 'etiquetas': list(u)}
+        falta = _plazo(idx, textos, plegadas)
+        if falta is None:
+            return None
+        c['wp'] = {'valores': falta, 'etiquetas': list(L['cuenta'])}
         c['_estilos'] = {hit if hit is not None else clave: 'clave'}
     elif nombre == 'grafica':
         doble = next((m for j in idx for w, m in (('duplica', '×2'), ('double', '×2'), ('triplica', '×3')) if plegadas[j].startswith(w)), '')
@@ -729,11 +775,30 @@ def _tarjeta(nombre, idx, cont, textos, plegadas, crudos, L, hits):
     return c
 
 
+_MATERIAL = set('material archivos archivo clips fotos tomas grabaciones carpeta contenido footage files folder upload uploads content'.split())
+
+
+def _despista(j, plegadas):
+    """v6.13: ¿esa palabra significa aquí OTRA cosa? «en lugar de gastar» sacaba un mapa con «Cómo llegar», «you may think» el calendario de mayo y
+    «I live in…» un visor de grabación."""
+    w, a, b = plegadas[j], plegadas[j - 1] if j else '', plegadas[j + 1] if j + 1 < len(plegadas) else ''
+    if w == 'lugar':
+        return (a == 'en' and b == 'de') or a in ('primer', 'primero', 'segundo', 'tercer', 'ultimo') \
+            or (a in ('tener', 'tiene', 'tienen', 'tendra', 'tuvo') and b != 'en')            # («tendrá lugar en Madrid» sí es un sitio)
+    if w == 'place':
+        return a in ('first', 'second', 'last') or (a in ('take', 'takes', 'took', 'taking') and b not in ('in', 'at'))
+    if w in ('may', 'march'):
+        return not (re.match(r'\d', a) or re.match(r'\d', b) or a in ('in', 'this', 'next', 'last', 'of', 'until', 'by', 'since', 'early', 'late'))
+    if w == 'live':
+        return not ({a, b} & {'stream', 'streaming', 'show', 'on', 'going', 'go', 'went', 'were', 'video', 'broadcast'})
+    return False
+
+
 def _reel(idx, cont, textos, plegadas, crudos, L):
     """Las tarjetas que piden las palabras del tramo."""
     out = []
     for nombre, claves in REEL.items():
-        hits = [j for j in idx if plegadas[j] in claves]
+        hits = [j for j in idx if plegadas[j] in claves and not _despista(j, plegadas)]
         if hits:
             c = _tarjeta(nombre, idx, cont, textos, plegadas, crudos, L, hits)
             if c is None:
@@ -870,7 +935,7 @@ def planificar(bloques, dur, idioma='es', perfil=None, video='', vertical=True, 
                 vistos.add(c['pleg'])
                 items.append({'texto': c['texto'].capitalize() if c['texto'].isupper() else c['texto'], 'icono': c['icono']})
         cands[k] += [c for c in _reel(idx, cont, textos, plegadas, crudos, L) if c['reel'] != 'antesdespues' or con_video]
-        cands[k] += _widgets(idx, cont, items, textos, plegadas, emojis)
+        cands[k] += _widgets(idx, cont, items, textos, plegadas, emojis, idioma)
         cands[k] += _generales(idx, cont, textos, plegadas, crudos, L)
         clave = _clave(cont)                                               # el GOLPE: un momento corto y fuerte = solo la palabra, enorme
         fuerte = bool(idx) and (crudos[idx[-1]].endswith('!') or len(idx) <= 4)
@@ -976,7 +1041,7 @@ def _cifras_dichas(idx, textos):
     return [c if c[3] or not re.fullmatch(r'\d+h', str(textos[idx[c[0]]]).lower()) else (*c[:3], 'h', c[4]) for c in out]
 
 
-def _widgets(idx, cont, items, textos, plegadas, emojis=False):
+def _widgets(idx, cont, items, textos, plegadas, emojis=False, idioma='es'):
     """Los widgets que encajan con lo que se dice en el tramo (órbita, ruta, conectores, contador, versiones). `emojis` (v5.55): el ✅ del resultado."""
     out = []
     pleg = [plegadas[j] for j in idx]
@@ -989,7 +1054,7 @@ def _widgets(idx, cont, items, textos, plegadas, emojis=False):
         if valor < 2 or valor != int(valor) or (letra and valor < 10 and not suf):       # (el contador cuenta enteros)
             continue
         sig = plegadas[idx[fin]] if fin < len(idx) else ''
-        suf = suf or UNIDAD.get(sig, '')
+        suf = suf or _unidad(sig, textos[idx[fin]] if fin < len(idx) else '')
         if suf == 'h' and valor > 999:
             continue
         etiqueta = ''
@@ -1005,7 +1070,7 @@ def _widgets(idx, cont, items, textos, plegadas, emojis=False):
     if OPCIONES & set(pleg):
         cartas = [cosa(c) for c in nombres if c['pleg'] not in OPCIONES][:3]
         while len(cartas) < 3:
-            cartas.append({'texto': ('Opción ' if True else '') + 'ABC'[len(cartas)]})
+            cartas.append({'texto': OPCION.get(str(idioma or 'es')[:2].lower(), '') + 'ABC'[len(cartas)]})
         out.append({'tipo': 'versiones', 'cartas': cartas, 'peso': PESO['versiones']})
     # ruta: pasos, una secuencia, un destino
     if SECUENCIA & set(pleg) and len(nombres) >= 2:

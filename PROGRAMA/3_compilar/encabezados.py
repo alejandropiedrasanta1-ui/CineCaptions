@@ -138,6 +138,7 @@ DESCRIPCIONES = {
     # ---------------------------------------------------------------- motor de IA (Python 3.12 aparte)
     '2_recursos/motor_qwen/motor_qwen.py': 'motor de voz Qwen3-ASR + alineador (corre en el Python 3.12 del motor).',
     '2_recursos/motor_qwen/motor_texto.py': 'IA de texto Qwen3 Instruct: correcciones, pesos y emojis por frase (modo servidor).',
+    '2_recursos/motor_qwen/descargas_ia.py': 'baja los modelos de IA RETOMANDO lo que ya hay (corre en el Python del motor).',
     # ---------------------------------------------------------------- compilar
     '3_compilar/Construir_Instalador.ps1': 'arma el instalador de Windows de principio a fin (PyInstaller + autoprueba + C#).',
     '3_compilar/cinecaptions.spec': 'receta de PyInstaller del programa (qué módulos y recursos van dentro del .exe).',

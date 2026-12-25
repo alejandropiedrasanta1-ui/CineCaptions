@@ -1210,7 +1210,7 @@ def aplicar(plan, al_estado=None, offset_frames=0):
             ok_v, items = True, info.get('v1')
         else:
             ok_v, items, _e = resolve_mcp.script(_INFO_V1, timeout=40)
-        if ok_v and isinstance(items, list):
+        if ok_v and isinstance(items, list) and not (plan or {}).get('_sin_v1'):          # v6.13: solo efectos a mano (efectos_a_mano): el video no se toca
             info['v1'] = items
             v1_comps = comps_de_v1(evento_v1, info, fps, offset_frames, plan.get('video') if isinstance(plan, dict) else None)
     except Exception:

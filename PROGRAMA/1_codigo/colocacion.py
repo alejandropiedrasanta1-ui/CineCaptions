@@ -1052,12 +1052,31 @@ def parar_todo(decir=None):
         except Exception:
             pass
         out['resolve'] = cerrar_resolve_a_la_fuerza(decir, espera_s=20)
+        # v6.13: el mantenimiento (pip poniendo al día un motor, la descarga de una IA) no es de este GO: matarlo dejaba una librería a medio copiar o
+        # la IA buena sin bajar hasta el día siguiente
+        import procesos_hijos
+        import salud_resolve
+        guardados = set(procesos_hijos.MANTENIMIENTO)
+        tabla = salud_resolve._tabla_procesos() if sys.platform == 'darwin' else {}
+        for g in list(guardados):
+            guardados |= set(salud_resolve._descendientes(g, tabla))
         if sys.platform.startswith('win'):
             for h in _procesos_hijos(os.getpid()):
+                if h in guardados:
+                    continue
                 r = subprocess.run(['taskkill', '/F', '/PID', str(h)], capture_output=True, creationflags=0x08000000, timeout=20)   # (sin /T: el árbol ya va filtrado; /T podía alcanzar a CineCaptions)
                 out['procesos'] += 1 if r.returncode == 0 else 0
         elif sys.platform == 'darwin':
-            subprocess.run(['pkill', '-9', '-P', str(os.getpid())], capture_output=True, timeout=20)
+            if not guardados:
+                subprocess.run(['pkill', '-9', '-P', str(os.getpid())], capture_output=True, timeout=20)
+            else:
+                import signal
+                for h in salud_resolve._descendientes(os.getpid(), tabla) - guardados:
+                    try:
+                        os.kill(h, signal.SIGKILL)
+                        out['procesos'] += 1
+                    except OSError:
+                        pass
         try:
             import registro
             registro.info(tr('Cancelado: cerré DaVinci Resolve y {n} proceso(s) de CineCaptions.', n=out['procesos']), 'GO')

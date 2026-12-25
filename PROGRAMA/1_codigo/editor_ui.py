@@ -645,7 +645,7 @@ class DemoCorrector(QWidget):
     DEMOS = (('principal', 'ph.sparkle', 'Principal'), ('ortografia', 'ph.pencil-simple', 'Ortografía'), ('colores', 'ph.palette', 'Colores y letra'))
     TRAMOS = {'principal': [0.0, 2.233], 'ortografia': [0.0, 3.533], 'colores': [0.0, 3.167, 6.333, 9.5]}
     COLORES = (('#FFFFFF', ''), ('#FFD23F', 'Montserrat|Black'), ('#B388FF', 'Instrument Serif|Regular'), ('#24D18F', 'Antagon|Regular'))
-    TITULO, TIRA, PIE = 24, 52, 28
+    TITULO, TIRA, PIE = 24, 52, 4                   # (v6.13: sin la frase de debajo: el video ya lo enseña)
 
     def __init__(self, padre=None):
         super().__init__(padre)
@@ -912,7 +912,6 @@ class DemoCorrector(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         verde = QColor(ui.ACCENT_CLARO).name()
-        pies = (tr('«nadie» pasa a ser la GRANDE'), tr('Lo mal oído se corrige en el video'), tr('Tu color y tu letra en el estilo'))
         for i, (ident, icono, titulo) in enumerate(self.DEMOS):
             c = self._columna(i)
             f = fuente(15, peso='negrita')
@@ -932,11 +931,6 @@ class DemoCorrector(QWidget):
                 self._tira_ortografia(p, r)
             else:
                 self._tira_colores(p, r)
-            caja, _pant, _r = self.moviles[ident].geometria_movil()
-            y = self.moviles[ident].y() + caja.bottom() + 10.0
-            p.setFont(fuente(13))
-            p.setPen(QColor(ui.TEXT_MUTED))
-            p.drawText(QRectF(c.left(), y, c.width(), 22.0), int(Qt.AlignmentFlag.AlignCenter), pies[i])
         p.end()
 
 

@@ -105,6 +105,8 @@ sesión) = `hacer_vista_slider.generar` dos veces por tema (`CINECAPTIONS_PRO` 0
 **Inspector (v5.58):** el derivado lleva los controles del Inspector con su «reinicio» al día: `retocar_tools` termina con
 `reinicios_al_dia(antes, después)` (el Default que seguía al clip pasa al color elegido; ver `banner-inspector`). `GENERADOR` 'per 2'.
 
+**Duplicar, exportar e importar (v6.13, planes P4 y P5):** `pack_compartir.py` y `pack_compartir_ui.py`: un estilo propio viaja en un `.ccestilo` (zip con su carpeta y una ficha). Al importar no se confía en él: solo extensiones de un pack, topes de cantidad y tamaño, ninguna ruta fuera de la carpeta, y tiene que poder leerse antes de tocar nada.
+
 ## editar-quitar-pack — Botones ✎ editar en Resolve y 🗑 quitar pack
 
 **Qué:** Botones ✎ (editar en Resolve; también doble clic) y 🗑 (quitar; los packs incluidos solo se ocultan: pref `packs_ocultos`) en cada tarjeta de «Pack de estilos»
@@ -222,6 +224,8 @@ con los clips ya nombrados (principal, arriba 2…) y su Tilt; y 🗑 (los packs
 **Resolve (gemelos):** `manifest.mezcla` limpia una vez, `no_retirar` y aparta emojis/sonidos en `MEZCLA_ACUM`/`_MEZCLA_ACUM` (se vacía al empezar `main`). `place_guion` / `place_guion_track` preparan cada pack de `plantillas_extra` y eligen el set por `cue['pack']` (también por `base` o lo de antes de « · »); un pack extra que falla va con el principal y avisa, nunca `fail()`.
 
 **Prueba:** `python 1_codigo/probar_mezcla_app.py <palabras.json> --looks t3,t1,t5` (sin pantalla ni Resolve; ojo: lee las prefs reales). Pendiente: render real en Resolve, medir con la letra elegida (palabras anchas) y el pack principal que falla en una mezcla (hoy `fail()`).
+
+**Reparto por emoción (v6.13):** `emociones.emocion` (por reglas, instantáneo) y `reparto='emocion'` en `mezcla_planificador.planificar`. GO quita los signos antes de planificar: `ia_texto.sin_signos` deja `w['signo']` ('?' o '!') para que las preguntas se sigan viendo. Palabras que solo empiezan igual no cuentan (`OTRAS`, `OTRAS_RAICES`: «precios», «ganas», «amortizar») y lo negado tampoco (`_negada`: «ya no tengo miedo»), pero «no cometas este error» sigue siendo un aviso.
 
 ## tema4 — Estilo 4 «Pila lima» (v5.82): la pila de tres alturas de la referencia del usuario
 

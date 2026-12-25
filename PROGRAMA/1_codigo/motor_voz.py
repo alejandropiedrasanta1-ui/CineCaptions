@@ -195,20 +195,42 @@ def _faltan_requisitos():
 _LOCK_REQUISITOS = threading.Lock()
 
 
-def completar_requisitos(aviso=None):
+def _ajustar_kernels():
+    """v6.13: deja en el motor un .pth con USE_HUB_KERNELS=NO para CUALQUIER programa que lo abra. transformers 5.27 exige el paquete «kernels» (que baja
+    y ejecuta código de terceros) salvo con eso: los scripts de CineCaptions ya lo ponían, pero Tráiler automático comparte este Python y el 2026-12-24,
+    al ponerse al día el motor, dejó de cargar todos sus modelos. setdefault: quien lo quiera de otra forma, lo pone antes. No lanza."""
+    texto = "import os; os.environ.setdefault('USE_HUB_KERNELS', 'NO')\n"
+    try:
+        ruta = _sitio() / 'cinecaptions_sin_kernels.pth'
+        if _sitio().is_dir() and not (ruta.is_file() and ruta.read_text(encoding='ascii') == texto):
+            ruta.write_text(texto, encoding='ascii')
+    except (OSError, UnicodeError):
+        pass
+
+
+def completar_requisitos(aviso=None, al_empezar=None):
     """v5.5.8: un motor YA instalado se pone al dia con requisitos_motor_qwen.txt: SOLO las librerias que no estan en su
     version fijada (--no-deps; ni torch ni modelos: segundos). Lo llama la tarea motor_ia del instalador, con el programa
     y sus motores ya cerrados (nada tiene abiertos sus archivos). Devuelve lo instalado ([] si ya estaba al dia).
     v5.72: también al abrir el programa (vigilancia.poner_motores_al_dia, antes de cualquier GO): mientras dura, los arranques del
-    motor esperan (esperar_puesta_al_dia) para que pip no cambie archivos que un servidor recién lanzado está cargando."""
+    motor esperan (esperar_puesta_al_dia) para que pip no cambie archivos que un servidor recién lanzado está cargando.
+    v6.13: `al_empezar(lista)` se llama justo antes de tocar nada (para el Registro); primero se espera al pip que dejara una sesión anterior; y sin
+    compilar (--no-compile: casi todo el tiempo se iba en 2.983 archivos de transformers, 118 s): eso va después, aparte y sin prisa."""
     if not SOPORTADO or not python_motor().exists() or not _python_al_dia():
         return []
     if not _torch_valido(_dist_instalada('torch')):
         return []                                                          # otro torch: eso lo rehace instalar() entero
+    import pip_motor
+    _ajustar_kernels()                                                     # (antes que pip: con el transformers nuevo ya tiene que estar)
     with _LOCK_REQUISITOS:
+        pip_motor.esperar(carpeta())
         faltan = _faltan_requisitos()
         if faltan:
-            _pip(['--no-deps', *faltan], aviso)
+            if al_empezar:
+                al_empezar(faltan)
+            _pip(['--no-deps', '--no-compile', *faltan], aviso)
+    if faltan:
+        pip_motor.compilar_aparte(python_motor(), _sitio())
     return faltan
 
 
@@ -217,13 +239,25 @@ def poniendo_al_dia():
     return _LOCK_REQUISITOS.locked()
 
 
-def esperar_puesta_al_dia(timeout_s=600):
+def esperar_puesta_al_dia(timeout_s=600, status_callback=None, cortable=False):
     """v5.72: antes de lanzar un proceso del motor (voz o IA de texto) espera a que termine completar_requisitos. En el hilo de la
-    interfaz NO espera (nunca se bloquea la ventana): quien llama desde ahí mira poniendo_al_dia() y no precarga."""
+    interfaz NO espera (nunca se bloquea la ventana): quien llama desde ahí mira poniendo_al_dia() y no precarga.
+    v6.13: el primer GO tras actualizar esperaba minutos en «Preparando el audio…», y Cancelar no lo cortaba. `cortable` (solo GO: las descargas de
+    mantenimiento también pasan por aquí): Cancelar corta la espera, y si se agota lanza RuntimeError (GO sigue con Whisper)."""
     if not _LOCK_REQUISITOS.locked() or threading.current_thread() is threading.main_thread():
         return
-    if _LOCK_REQUISITOS.acquire(timeout=timeout_s):
-        _LOCK_REQUISITOS.release()
+    t0, dicho = time.time(), 0.0
+    while time.time() - t0 < timeout_s:
+        if _LOCK_REQUISITOS.acquire(timeout=0.5):
+            _LOCK_REQUISITOS.release()
+            return
+        if cortable:
+            _si_cancelado()
+        if status_callback and time.time() - dicho > 20:                  # (repetirlo cuenta como señal de vida: no salta el aviso de «atascado»)
+            dicho = time.time()
+            status_callback(tr('Poniendo al día el motor de voz (solo la primera vez tras actualizar)…'))
+    if cortable:
+        raise RuntimeError('el motor de voz aún se está poniendo al día')
 
 
 def _cache_hf():
@@ -474,6 +508,29 @@ def limpiar_ia_viejas(aviso=None):
                     aviso(f'IA que ya no se usa, borrada del disco: {repo} ({gb:.1f} GB)')
                 except Exception:
                     pass
+    return hechas
+
+
+def limpiar_trozos():
+    """v6.13: los trozos de descargas cortadas («*.incomplete», hasta 15 GB cada uno) de los modelos que YA están enteros: huggingface_hub 2.x da un
+    nombre distinto a cada intento y nadie los borraba. Los de un modelo a medias se dejan: descargas_ia sigue desde ahí. → [(repo, GB)]."""
+    hechas = []
+    repos = [(r, m) for _c, r, m, _g, _u in MODELOS_TEXTO] + list(REPOS_ASR.values()) + [REPO_ALINEADOR]
+    for repo, minimo in repos:
+        try:
+            trozos = list((_cache_hf() / ('models--' + repo.replace('/', '--')) / 'blobs').glob('*.incomplete'))
+            if not trozos or not modelo_descargado(repo, minimo):
+                continue
+            gb = 0.0
+            for a in trozos:
+                st = a.stat()
+                if time.time() - st.st_mtime > 86400:                      # (uno de hoy puede estar bajándolo otro programa)
+                    a.unlink()
+                    gb += st.st_size / 1024 ** 3
+        except OSError:
+            continue
+        if gb:
+            hechas.append((repo, round(gb, 1)))
     return hechas
 
 
@@ -964,6 +1021,7 @@ class _ServidorVoz:
         entorno.pop('PYTHONPATH', None)
         _sin_dyld(entorno).pop('PYTHONHOME', None)
         self.modelo = modelo
+        self.listo = False                 # v6.13: ya cargó (dijo LISTA). Mientras carga no se cambia por otro modelo (ver _otro_mejor)
         esperar_puesta_al_dia()
         self.p = subprocess.Popen([str(python_motor()), '-s', '-u', str(script_motor()), '--servidor',
                                    '--inactivo', str(INACTIVO_VOZ_S)] + args_voz(modelo),
@@ -977,7 +1035,10 @@ class _ServidorVoz:
 
     def _leer(self):
         for linea in iter(self.p.stdout.readline, b''):
-            self.lineas.put(linea.decode('utf-8', 'replace').rstrip())
+            texto = linea.decode('utf-8', 'replace').rstrip()
+            if texto.startswith('LISTA|'):
+                self.listo = True
+            self.lineas.put(texto)
         self.lineas.put(None)
 
     def _leer_err(self):
@@ -1039,6 +1100,12 @@ _SRV_VOZ = {'s': None}
 _LOCK_VOZ = threading.Lock()
 
 
+def _otro_mejor(s, quiero):
+    """¿Hay que cambiar el motor cargado por el modelo `quiero`? v6.13: no mientras aún está cargando: la memoria libre se calcula sumando lo que
+    ocupará, y con 4,2-6,5 GB libres GO tiraba el que acababa de precargar y lanzaba otro más grande que no cabía."""
+    return bool(quiero and s.modelo and s.modelo != quiero and getattr(s, 'listo', True))
+
+
 def precargar():
     """Arranca el motor de voz EN SEGUNDO PLANO (imports + modelo + calentamiento) sin bloquear a nadie. Se llama al
     pulsar GO u «Obtener»: mientras Resolve renderiza el audio, el motor ya se esta cargando. True si quedo en marcha."""
@@ -1050,7 +1117,7 @@ def precargar():
         quiero = modelo_voz_para_ahora()            # v6.07: el que cabe en lo que queda libre (nvidia-smi: fuera del candado)
         with _LOCK_VOZ:
             s = _SRV_VOZ['s']
-            if s is not None and s.vivo() and not (quiero and s.modelo and s.modelo != quiero):
+            if s is not None and s.vivo() and not _otro_mejor(s, quiero):
                 return True
             if s is not None:
                 _SRV_VOZ['s'] = None
@@ -1068,6 +1135,7 @@ def liberar():
         s, _SRV_VOZ['s'] = _SRV_VOZ['s'], None
     if s is not None:
         s.cerrar()
+        _LIBRE['t'] = 0.0                   # v6.13: la medida de antes (memorizada 5 s) aún contaba la voz: se cargaba la IA ligera cabiendo Gemma
 
 
 def soltar():
@@ -1112,6 +1180,9 @@ def _lanzar_script(script, argumentos, on_linea, timeout=None, sin_senal=None, c
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=entorno,
                          creationflags=SIN_VENTANA, cwd=str(carpeta()))
     errores = []
+    if '--descargar' in argumentos:                    # v6.13: una descarga es mantenimiento: cancelar un GO no la corta
+        import procesos_hijos
+        procesos_hijos.proteger(p.pid)
     if cortable:
         with _LOCK_CORTABLES:
             _CORTABLES.add(p)
@@ -1157,6 +1228,8 @@ def _lanzar_script(script, argumentos, on_linea, timeout=None, sin_senal=None, c
         raise
     finally:
         terminado.set()
+        if '--descargar' in argumentos:
+            procesos_hijos.desproteger(p.pid)
         with _LOCK_CORTABLES:
             _CORTABLES.discard(p)
     if pulso['colgado']:
@@ -1217,6 +1290,7 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
             estado['error'] = texto
 
     try:
+        esperar_puesta_al_dia(status_callback=status_callback, cortable=True)       # (antes de _LOCK_VOZ: dentro, la puesta al día y GO se esperarían)
         # 1) el motor residente (cargado y calentado: ~5 s); si no pudo, 2) la pasada suelta de siempre
         ok_servidor, motivo_servidor = False, ''
         quiero = None
@@ -1225,7 +1299,7 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
             libre_antes = vram_para_ia_gb() if quiero else 0.0
             with _LOCK_VOZ:
                 srv = _SRV_VOZ['s']
-                if srv is not None and srv.vivo() and quiero and srv.modelo and srv.modelo != quiero:
+                if srv is not None and srv.vivo() and _otro_mejor(srv, quiero):
                     _SRV_VOZ['s'] = None
                     threading.Thread(target=srv.cerrar, daemon=True, name='voz-cambiar-modelo').start()
                     srv = None
@@ -1278,6 +1352,8 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
         ULTIMO_IDIOMA['v'] = oido
         if palabras and not idioma and oido and not soporta(oido):
             # v6.12: con «Detectar idioma», uno que el alineador no sabe medir (turco, neerlandés, polaco…): sus tiempos por palabra no son de fiar
+            if modo_gpu() != 'residente':
+                liberar()                                  # (Whisper va a usar la tarjeta: con la voz dentro, 6 GB, podía no caber)
             raise IdiomaSinTiempos(f'se habla en {datos.get("idioma")} y Qwen3-ASR no mide sus palabras una a una')
         print(f"Qwen3-ASR: {len(palabras)} palabras en {datos.get('segundos')} s "
               f"({datos.get('modelo')} en {datos.get('dispositivo')})")
@@ -1286,15 +1362,16 @@ def transcribir(media_path, codigo_idioma, progress_callback=None, model_loaded_
             _exito_de_qwen()
             if r:
                 r.info(f"Voz: Qwen3-ASR {datos.get('modelo')} en {datos.get('dispositivo')} · {len(palabras)} palabras en {datos.get('segundos')} s", 'motor de voz')
-        else:
-            _fallo_de_qwen('no devolvió ninguna palabra')
+        elif r:                                            # v6.13: no es una avería: con dos clips de solo música Qwen3 se apagaba para todos
+            r.info('Voz: Qwen3-ASR no oyó a nadie hablar en este audio.', 'motor de voz')
         # la voz ya hizo su parte: en una GPU que no aguanta las dos IA se libera para la IA de texto (que se carga ya)
         # v5.56: salvo que este GO no vaya a correr la IA de texto (Temas 1/3 sin la PRO): no se carga para nada (al final GO suelta las dos: soltar_gpu)
         try:
             import ia_texto
-            if modo_gpu() != 'residente' and ia_texto.hace_falta():
+            if modo_gpu() != 'residente' and (not palabras or ia_texto.hace_falta()):
                 liberar()
-                ia_texto.precargar()
+                if palabras:                               # (sin palabras sigue Whisper: la tarjeta, para él)
+                    ia_texto.precargar()
         except Exception:
             pass
         return palabras
@@ -1382,16 +1459,14 @@ def _pip(argumentos, aviso):
     entorno['PIP_DISABLE_PIP_VERSION_CHECK'] = '1'
     entorno.pop('PYTHONPATH', None)
     _sin_dyld(entorno).pop('PYTHONHOME', None)
+    import pip_motor
     try:
-        p = subprocess.run([str(python_motor()), '-s', '-m', 'pip', 'install', '--no-warn-script-location',
-                            '--progress-bar', 'off', '--disable-pip-version-check', *argumentos],
-                           capture_output=True, text=True, encoding='utf-8', errors='replace',
-                           env=entorno, creationflags=SIN_VENTANA, timeout=TIEMPO_MAX_PIP_S)
+        codigo, cola = pip_motor.correr([str(python_motor()), '-s', '-m', 'pip', 'install', '--no-warn-script-location', '--progress-bar', 'off',
+                                         '--disable-pip-version-check', *argumentos], entorno, TIEMPO_MAX_PIP_S, carpeta())      # v6.13: termina aunque se cierre
     except subprocess.TimeoutExpired:
         raise RuntimeError(tr('La descarga tardó más de {min} minutos y se canceló. Revisa tu conexión y vuelve a intentarlo: lo ya descargado se conserva.', min=TIEMPO_MAX_PIP_S // 60))
-    if p.returncode != 0:
-        cola = (p.stderr or p.stdout or '').strip().splitlines()[-6:]
-        raise RuntimeError('pip: ' + ' | '.join(cola))
+    if codigo != 0:
+        raise RuntimeError('pip: ' + ' | '.join(cola[-6:]))
     if aviso:
         aviso(' '.join(argumentos[:3]))
 
@@ -1566,33 +1641,39 @@ def _instalar(pr, aviso, modelo):
     variante, version_torch = torch_para_este_equipo()
     torch_v = _dist_instalada('torch')
     gpu = variante not in ('cpu', 'mps')                  # (CUDA: lo de la GPU de Whisper, al final)
-    if torch_v == (version_torch if variante == 'mps' else f'{version_torch}+{variante}'):
+    # v6.13: un PyTorch anterior que sigue valiendo (_torch_valido) y es de la misma variante se queda: la reparación automática por «falta el
+    # alineador» o por dos videos sin voz volvía a bajar 2,5 GB
+    objetivo = version_torch if variante == 'mps' else f'{version_torch}+{variante}'
+    conserva = torch_v != objetivo and _torch_valido(torch_v) and (variante == 'mps' or torch_v.partition('+')[2] == variante)
+
+    def poner_torch():
+        if variante != 'mps':
+            pr(0.05, tr('Descargando PyTorch ({tipo}, ~{peso})', tipo='CUDA' if gpu else 'CPU',
+                        peso='2,5 GB' if gpu else '200 MB'))
+            # v5.53: «Reparar» con driver ≥ 595 cambia la torch 2.14.1 por la 2.15: los servidores de IA vivos tienen sus DLL cargadas y pip no
+            # podría moverlas (WinError 5): se sueltan antes, como en la rama del motor 1.x
+        else:
+            pr(0.05, tr('Descargando PyTorch ({tipo}, ~{peso})', tipo='Apple', peso='80 MB'))
+        liberar()
+        try:
+            import ia_texto
+            ia_texto.liberar()
+        except Exception:
+            pass
+        if variante == 'mps':
+            _pip([f'torch=={version_torch}'], aviso)            # (de PyPI: la de la Mac ya trae la tarjeta de Apple)
+        else:
+            # con la etiqueta (+cu130…): sin ella pip daría por buena la de otra variante ya instalada
+            _pip([f'torch=={version_torch}+{variante}', '--index-url', INDICE_TORCH[variante]], aviso)
+    if torch_v == objetivo or conserva:
         pr(0.35, tr('PyTorch ya estaba instalado ({v})', v=torch_v))
-    elif variante == 'mps':
-        pr(0.05, tr('Descargando PyTorch ({tipo}, ~{peso})', tipo='Apple', peso='80 MB'))
-        liberar()
-        try:
-            import ia_texto
-            ia_texto.liberar()
-        except Exception:
-            pass
-        _pip([f'torch=={version_torch}'], aviso)            # (de PyPI: la de la Mac ya trae la tarjeta de Apple)
     else:
-        pr(0.05, tr('Descargando PyTorch ({tipo}, ~{peso})', tipo='CUDA' if gpu else 'CPU',
-                    peso='2,5 GB' if gpu else '200 MB'))
-        # v5.53: «Reparar» con driver ≥ 595 cambia la torch 2.14.1 por la 2.15: los servidores de IA vivos tienen sus DLL cargadas y pip no
-        # podría moverlas (WinError 5): se sueltan antes, como en la rama del motor 1.x
-        liberar()
-        try:
-            import ia_texto
-            ia_texto.liberar()
-        except Exception:
-            pass
-        # con la etiqueta (+cu130…): sin ella pip daría por buena la de otra variante ya instalada
-        _pip([f'torch=={version_torch}+{variante}', '--index-url', INDICE_TORCH[variante]], aviso)
+        poner_torch()
     if _faltan_requisitos():
         pr(0.35, tr('Instalando Qwen3-ASR'))
-        _pip(['--no-deps', '-r', str(requisitos())], aviso)
+        with _LOCK_REQUISITOS:                            # (GO espera solo esto, no los 2,5 GB de PyTorch; y nunca con liberar() dentro)
+            _pip(['--no-deps', '-r', str(requisitos())], aviso)
+    _ajustar_kernels()
     pr(0.45, tr('Comprobando el motor'))
     info = {}
 
@@ -1603,6 +1684,10 @@ def _instalar(pr, aviso, modelo):
             info['error'] = texto
 
     codigo, errores = _lanzar(['--comprobar'], linea_comprobar, timeout=300)
+    if conserva and (codigo != 0 or 'error' in info):     # el PyTorch que se conservó puede ser lo que está dañado: entonces sí, el de ahora
+        info.clear()
+        poner_torch()
+        codigo, errores = _lanzar(['--comprobar'], linea_comprobar, timeout=300)
     if codigo != 0 or 'error' in info:
         raise RuntimeError(info.get('error') or motivo_de_errores(errores, 'el motor no arrancó'))
     if aviso:

@@ -40,20 +40,20 @@ Marca: `[ ]` pendiente · `[x]` hecho · `[~]` hecho a medias (nota).
 ## Lote D — Sonido (parcial: se publicó en la 5.4.8 lo de abajo marcado [x])
 - [x] S1 Normalizar los SFX + ducking más fino · [x] S2 Música de fondo automática (ducking según la voz) · [x] S4 BPM (pulso alineado con el golpe del gancho y efectos al pulso)
 - [x] S15 Sonido de emoji por contexto · [x] S16 Sonidos de los cortes · [x] S17 Riser antes de la palabra clave · [x] S18 Golpe + hueco de 0,2 s
-- [x] S7 Limpieza de voz (AI Sound Director: `director_sonido_voz`, diagnóstico y restauración sobre una COPIA) · [ ] S9 Reglas por palabra más potentes · [ ] S13 Duplicados al importar
+- [x] S7 Limpieza de voz (AI Sound Director: `director_sonido_voz`, diagnóstico y restauración sobre una COPIA) · [x] S9 Reglas por palabra más potentes · [x] S13 Duplicados al importar
 
 **Revisión 2026-12-21:** el plan llevaba sin marcar desde octubre; se comprobó en el código qué existe ya (con dónde está). Lo que sigue sin `[x]` es lo que de verdad falta.
 
 ## Lote E — Creativo
 - [x] C1 Reproductor con palabra activa (`WordTagWindow._empezar_reproduccion` / `_tic_reproduccion`) · [x] C2 Teclas de rol (`_atajos`, `_atajo_pincel`) · [x] C3 Multiselección (`_seleccion_cambio`, `_aplicar_a_seleccion`, arrastrar para pintar) · [~] C6 Deshacer/rehacer sí (`_deshacer` / `_rehacer`, Ctrl+Z / Ctrl+Y); comparar con la IA no · [x] C7 Ortografía en línea (`_revisar_ortografia`, `_pintar_orto`)
-- [ ] C11 Ajustar tiempos sobre la onda · [ ] C14 Estilo por emoción · [ ] C16 «Poner efecto aquí» · [x] C26 Vista fiel de Resolve con caché (tema `vista-real-previo`)
+- [x] C11 Ajustar tiempos sobre la onda · [x] C14 Estilo por emoción · [x] C16 «Poner efecto aquí» · [x] C26 Vista fiel de Resolve con caché (tema `vista-real-previo`)
 
 ## Lote F — Proyecto
-- [ ] P4 Duplicar un pack · [ ] P5 Exportar/importar pack · [x] P8 Fuentes que falten (`instalar_fuentes.py`) · [x] P15 Zonas seguras (tema `zona-segura`) · [~] P22 Plantillas nombre/CTA (motions de CTA de la Edición PRO y «Plantillas por frase») · [x] P28 Importar SRT/VTT (v6.10, tema `importar-subtitulos`: soltar el .srt/.vtt en Inicio)
+- [x] P4 Duplicar un pack · [x] P5 Exportar/importar pack · [x] P8 Fuentes que falten (`instalar_fuentes.py`) · [x] P15 Zonas seguras (tema `zona-segura`) · [~] P22 Plantillas nombre/CTA (motions de CTA de la Edición PRO y «Plantillas por frase») · [x] P28 Importar SRT/VTT (v6.10, tema `importar-subtitulos`: soltar el .srt/.vtt en Inicio)
 
 ## Lote G — Conexiones
-- [ ] K6 Asistente de conexión con Resolve · [x] K7 Reconexión automática (tema `conexion-auto`; `resolve_mcp` recicla el cliente) · [~] K8 API local: el MCP `mcp_cinecaptions.py` (no hay línea de comandos general) · [~] K19 Traducción: sin conexión con Argos (`ensure_lang_pack`); DeepL/LLM no
-- [ ] K5 Resolve gratuito (Lua) con efectos visuales · [x] K1 Premiere Pro (tema `go-premiere`: GO coloca en Premiere con el panel CEP); After Effects no
+- [x] K6 Asistente de conexión con Resolve · [x] K7 Reconexión automática (tema `conexion-auto`; `resolve_mcp` recicla el cliente) · [~] K8 API local: el MCP `mcp_cinecaptions.py` (no hay línea de comandos general) · [~] K19 Traducción: sin conexión con Argos (`ensure_lang_pack`); DeepL/LLM no
+- [x] K5 Resolve gratuito (Lua) con efectos visuales · [x] K1 Premiere Pro (tema `go-premiere`: GO coloca en Premiere con el panel CEP); After Effects no
 
 ## Notas
 - E17 y K19 necesitan una clave de API del usuario (Pexels/Pixabay; DeepL). K1 y K5 son los más grandes: van al final.

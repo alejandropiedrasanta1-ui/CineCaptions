@@ -536,6 +536,27 @@ def adelanto_de(ruta):
     return int(m.group(1)) / 1000.0 if m else 0.0
 
 
+def _copia_de_go(ruta):
+    """v6.13: el sonido que no necesita cambios también viaja a Resolve como copia de «sfx_volumen»: así un sonido puesto por GO se reconoce SIEMPRE por
+    su carpeta, y el mismo archivo de la biblioteca arrastrado a mano por el usuario no se confunde con él (ver marcar_retirada)."""
+    try:
+        import hashlib
+        import shutil
+        origen = Path(str(ruta))
+        if origen.parent == CARPETA_SFX_VOLUMEN:
+            return ruta
+        sello = hashlib.sha1(f'{origen}|{origen.stat().st_mtime_ns}|igual'.encode('utf-8')).hexdigest()[:10]
+        destino = CARPETA_SFX_VOLUMEN / f'{origen.stem}_g100_{sello}{origen.suffix}'
+        if not destino.is_file():
+            CARPETA_SFX_VOLUMEN.mkdir(parents=True, exist_ok=True)
+            provisional = destino.with_name(destino.name + '.parcial')
+            shutil.copyfile(origen, provisional)
+            provisional.replace(destino)
+        return type(ruta)(destino)
+    except Exception:
+        return ruta
+
+
 def con_volumen(ruta, db_extra=0.0, tope_s=None, alinear=False):
     """La ruta del sonido con su volumen guardado (y el general, en dB) y su recorte ya aplicados. Si no hay nada que cambiar sale
     la misma ruta; si no, un WAV en ~/DaVinciSubtitles/sfx_volumen (se rehace solo si cambia). Es lo que viaja a la línea de
@@ -753,6 +774,21 @@ def categoria_para(bloque, contexto, config):
         if condiciones and _cumple(condiciones, bloque, contexto):
                 return regla.get('categoria')
     return config.get('categoria_por_defecto')
+def marcar_retirada(manifest, encendidos, ninguno=False):
+    """v6.13: con los sonidos apagados (o encendidos pero sin ninguno que poner), el manifiesto pide retirar de la pista «SFX» los que GO dejó la vez
+    anterior en ese mismo timeline: antes seguían sonando. Los scripts de Resolve solo quitan los que fabricó GO. Con el AI Sound Director al mando
+    no se pide nada (él silencia esa pista y sabe devolverla)."""
+    manifest.pop('retirar_sfx', None)
+    if encendidos and not ninguno:
+        return manifest
+    try:
+        nombre = cargar_reglas().get('nombre_pista_audio') or 'SFX'
+    except Exception:
+        nombre = 'SFX'
+    manifest['retirar_sfx'] = {'nombre_pista_audio': str(nombre)}
+    return manifest
+
+
 def asignar_sfx(bloques, config=None, categoria=None):
     """Le pone a cada bloque su campo \'sfx\' con la categoria que le toca.\n\n    Modifica los bloques en el lugar y los devuelve. Se respeta la separacion\n    minima entre efectos: si dos bloques seguidos caen muy pegados, el\n    segundo se queda sin sonido para no encimar dos audios.\n\n    \'categoria\' (v1.0.65) es la eleccion EXPLICITA del usuario y pisa\n    tanto la \'categoria_por_defecto\' del config como sus reglas. Antes\n    la eleccion viajaba escondida dentro del dict config y la firma no\n    delataba a un llamador olvidadizo — el sintoma era «cualquiera que\n    elijas toma la por defecto» sin una linea que lo explicara.\n    """
     config = config or cargar_reglas()
@@ -904,8 +940,9 @@ def _fuentes_del_usuario():
             p = Path(ruta)
             if not p.is_dir():
                 continue
-            audios = [str(a) for a in sorted(p.iterdir())
-                      if a.is_file() and a.suffix.lower() in EXTENSIONES_AUDIO]
+            import sonidos_duplicados
+            audios = sonidos_duplicados.sin_repetidos([str(a) for a in sorted(p.iterdir())
+                      if a.is_file() and a.suffix.lower() in EXTENSIONES_AUDIO])        # (v6.13: sin los que el usuario dijo que ya tenía)
             if audios:
                 fuentes[f'{PREFIJO_USUARIO}{p.name}'] = audios
     except Exception:
@@ -942,14 +979,14 @@ def archivos_de(categoria):
     db = cargar_avanzado()['volumen_global_db'] if cargar_modo()['modo'] == 'avanzado' else 0.0
     propias = fuentes_del_usuario()
     if categoria in propias:
-        rutas = [ruta_persistente(con_volumen(r, db)) for r in propias[categoria]]
+        rutas = [ruta_persistente(_copia_de_go(con_volumen(r, db))) for r in propias[categoria]]
         if categoria in (CATEGORIA_INTRO, CATEGORIA_FINAL):
             random.SystemRandom().shuffle(rutas)      # un solo bloque usa esta categoría: así varía entre una generación y otra
         return rutas
     base = carpeta_libreria() / categoria
     if not base.is_dir():
         return []
-    return [ruta_persistente(con_volumen(str(a), db)) for a in sorted(base.iterdir(), key=_orden_de_biblioteca)
+    return [ruta_persistente(_copia_de_go(con_volumen(str(a), db))) for a in sorted(base.iterdir(), key=_orden_de_biblioteca)
             if a.is_file() and a.suffix.lower() in EXTENSIONES_AUDIO]
 
 
@@ -977,7 +1014,7 @@ def _rutas_de(categoria):
 def para_resolve(ruta, tope_s=None, alinear=False):
     """La ruta que viaja a Resolve: con el volumen y el recorte elegidos en la pantalla Sonido y fuera del programa. `alinear` (v5.5): empieza antes de su pico, ver con_volumen y adelanto_de."""
     db = cargar_avanzado()['volumen_global_db'] if cargar_modo()['modo'] == 'avanzado' else 0.0
-    return str(ruta_persistente(con_volumen(str(ruta), db, tope_s, alinear)))
+    return str(ruta_persistente(_copia_de_go(con_volumen(str(ruta), db, tope_s, alinear))))
 
 
 def _manual_de(bloque, manuales):

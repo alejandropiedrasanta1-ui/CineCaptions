@@ -254,7 +254,7 @@ def _tarea_verificar(estado):
     def _():
         faltan = [n for n in ('resolve_scripts', 'locales', 'plantillas_incluidas',
                               'fonts', 'sfx_library', 'emojis', 'logo_cinecaptions.png',
-                              'motor_qwen/motor_qwen.py', 'motor_qwen/motor_texto.py',
+                              'motor_qwen/motor_qwen.py', 'motor_qwen/motor_texto.py', 'motor_qwen/descargas_ia.py',
                               'motor_qwen/requisitos_motor_qwen.txt',
                               'motor_compat/worker.py', 'motor_compat/requirements.txt',
                               'resolve_scripts/CineCaptions - Vista Real.py')
@@ -425,7 +425,8 @@ def _tarea_verificar(estado):
         lleva ~/.cinecaptions.lock (lo que pasaba en la 5.84). Con el programa abierto (candado ya ocupado) no se puede saber: se salta."""
         import fcntl
         import multiprocessing.resource_tracker as rt
-        candado = Path.home() / '.cinecaptions.lock'
+        import ubicacion
+        candado = ubicacion.carpeta_candados() / '.cinecaptions.lock'
 
         def libre():
             try:

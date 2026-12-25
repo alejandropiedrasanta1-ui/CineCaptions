@@ -364,6 +364,7 @@ def cargar(carpeta, incorporado=False):
             datos['guion'] = str(nuevo['guion'])
         if nuevo.get('guion') == 'mezcla' and isinstance(nuevo.get('looks'), list):
             datos['looks'] = [str(i) for i in nuevo['looks']]
+            datos['reparto'] = 'emocion' if nuevo.get('reparto') == 'emocion' else ''
         if isinstance(nuevo.get('ajustes'), dict) and (nuevo.get('guion') == 'mezcla' or nuevo.get('base')):   # v5.55: la letra y los colores de «Crea tu estilo»
             try:
                 import mezcla_planificador

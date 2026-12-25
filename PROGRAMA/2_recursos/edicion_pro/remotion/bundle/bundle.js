@@ -1,7 +1,7 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 47
+/***/ 8113
 (__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -100153,7 +100153,117 @@ const VersionesMC = ({ cartas, acento, T, cy }) => {
   ] });
 };
 
+;// ./src/Hueco.tsx
+
+
+
+
+const ALTO = {
+  ruta: [500, 500],
+  orbita: [410, 520],
+  conectores: [256, 226],
+  contador: [288, 280],
+  versiones: [240, 216],
+  rec: [374, 445],
+  reloj: [376, 385],
+  archivos: [212, 372],
+  buscar: [137, 268],
+  cortar: [218, 212],
+  largo: [318, 320],
+  movil: [410, 394],
+  chat: [428, 375],
+  abc: [242, 388],
+  ideas: [373, 383],
+  fecha: [341, 347],
+  lugar: [315, 317],
+  entrada: [239, 206],
+  personas: [361, 252],
+  musica: [326, 193],
+  premio: [319, 234],
+  compartir: [366, 250],
+  aviso: [331, 145],
+  lista: [282, 285],
+  buscador: [296, 270],
+  post: [386, 436],
+  encuesta: [256, 261],
+  carga: [183, 165],
+  nota: [342, 346],
+  antesdespues: [345, 345],
+  cuenta: [154, 127],
+  grafica: [311, 304],
+  golpe: [337, 152]
+};
+const AIRE = 28;
+const ACERCA = 1.12;
+const useMedidas = () => {
+  const [h] = (0,react_namespaceFn().useState)(() => (0,esm/* delayRender */.IH)("medidas del titular"));
+  const [listas, poner] = (0,react_namespaceFn().useState)(false);
+  (0,react_namespaceFn().useEffect)(() => {
+    let vivo = true;
+    cargarFuentes().catch(() => void 0).then(() => {
+      if (vivo) poner(true);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  (0,react_namespaceFn().useEffect)(() => {
+    if (listas) (0,esm/* continueRender */._8)(h);
+  }, [listas, h]);
+  return listas;
+};
+const tamTitular = (palabras, ancho, U) => {
+  const largo = palabras.reduce((n, p) => n + p.texto.length + 1, 0);
+  return Math.max(92, Math.min(132, ancho / U * 2.6 / Math.max(10, largo))) * U;
+};
+let lienzo = null;
+const anchoDe = (texto, letra, espacio) => {
+  lienzo = lienzo || document.createElement("canvas").getContext("2d");
+  if (!lienzo) return texto.length * 60;
+  lienzo.font = letra;
+  return lienzo.measureText(texto).width + texto.length * espacio;
+};
+const altoTitular = (e, ancho, U) => {
+  const ps = e.titular || [];
+  const pildora = e.arriba ? (60 * 1.21 + 2 * 18 + 2 * 3 + 26) * U : 0;
+  if (!ps.length) return pildora;
+  const tam = tamTitular(ps, ancho, U), hueco = ancho - 140 * U;
+  const lineas = [0];
+  let x = 0;
+  for (const p of ps) {
+    const estilo = p.estilo || (p.clave ? "clave" : void 0);
+    const w = tam * 0.26 + (estilo === "clave" ? anchoDe(p.texto, `italic 400 ${tam * 1.1}px ${FAMILIA.display}`, 0) : anchoDe(p.texto, `${estilo === "gris" ? 600 : 800} ${tam}px ${FAMILIA.inter}`, -0.03 * tam) + (estilo === "pildora" ? tam * 0.44 + 6 * U : 0));
+    if (x > 0 && x + w > hueco) {
+      lineas.push(0);
+      x = 0;
+    }
+    x += w;
+    const alto = estilo === "clave" ? tam * 1.23 : estilo === "pildora" ? tam * 1.1 + 10 * U : tam * 1.1;
+    lineas[lineas.length - 1] = Math.max(lineas[lineas.length - 1], alto);
+  }
+  return pildora + lineas.reduce((a, b) => a + b, 0) + 4 * U * (lineas.length - 1);
+};
+const EnSuHueco = ({ tipo, cy, ini, fin, empuje, titulares, top, children }) => {
+  const { width: W, height: H } = (0,esm/* useVideoConfig */.Bk)();
+  const alto = ALTO[tipo];
+  if (!alto) return /* @__PURE__ */ (0,jsx_runtime.jsx)(jsx_runtime.Fragment, { children });
+  const U = Math.min(W, H) / 1080;
+  const mios = titulares.filter((e) => e.ini < fin - 0.05 && e.fin > ini + 0.05 && (e.titular && e.titular.length || e.arriba));
+  let techo = mios.length ? top + AIRE * U + Math.max(...mios.map((e) => altoTitular(e, W, U))) : 0;
+  const y0 = cy - alto[0] * U, y1 = cy + alto[1] * U;
+  let suelo = H > W ? Math.max(y1, H * 0.86) : H - 30 * U;
+  if (typeof empuje === "number") {
+    techo = H / 2 + (techo - H / 2) / ACERCA;
+    suelo = Math.min(suelo, H / 2 + (H - H / 2) / ACERCA);
+  }
+  if (y0 >= techo && y1 <= suelo) return /* @__PURE__ */ (0,jsx_runtime.jsx)(jsx_runtime.Fragment, { children });
+  const s = Math.max(0.45, Math.min(1, (suelo - techo) / (y1 - y0)));
+  const y = Math.min(Math.max(y0, techo), suelo - (y1 - y0) * s);
+  return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { transform: `translateY(${(y - y0).toFixed(1)}px) scale(${s.toFixed(4)})`, transformOrigin: `50% ${y0.toFixed(1)}px` }, children });
+};
+
 ;// ./src/Reel.tsx
+
 
 
 
@@ -100234,8 +100344,7 @@ const RTitular = ({ palabras, arriba, top, claro = true }) => {
   const U = Reel_useU();
   const { width } = (0,esm/* useVideoConfig */.Bk)();
   const R = useResorte();
-  const largo = palabras.reduce((n, p) => n + p.texto.length + 1, 0);
-  const tam = Math.max(92, Math.min(132, width / U * 2.6 / Math.max(10, largo))) * U;
+  const tam = tamTitular(palabras, width, U);
   const qa = R(0, { damping: 13, stiffness: 160 });
   return /* @__PURE__ */ (0,jsx_runtime.jsxs)("div", { style: { position: "absolute", top, left: 0, right: 0, display: "flex", flexDirection: "column", alignItems: "center" }, children: [
     arriba && /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { style: { marginBottom: 26 * U, transform: `scale(${Math.max(0, qa).toFixed(4)})` }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(Reel_Pastilla, { style: { background: LILA_F, color: LILA, border: `${3 * U}px solid #D7CEFF`, fontSize: 60 * U, padding: `${18 * U}px ${40 * U}px` }, children: arriba }) }),
@@ -101988,6 +102097,7 @@ const GolpeW = ({ cy, palabra = "", antes = "" }) => {
 
 
 
+
 const HEXMC = /^#?[0-9a-fA-F]{6}$/;
 const mezclaMC = (h, con, q) => "#" + rgb(h).map((v) => Math.round(v + (con - v) * q).toString(16).padStart(2, "0")).join("");
 const COMPS = {
@@ -102464,11 +102574,12 @@ const Vida = ({ dur, lado = 0, empuje, children }) => {
     filter: blur > 0.4 ? `blur(${blur.toFixed(1)}px)` : void 0
   }, children });
 };
+const topTitular = (W, H) => H * (H > W ? 0.15 : 0.08);
 const TitularVida = ({ palabras, arriba, dur, claro }) => {
   const frame = (0,esm/* useCurrentFrame */.UC)();
   const { fps, height: H, width: W } = (0,esm/* useVideoConfig */.Bk)();
   const q = MotionsCompleto_easeOut((frame / fps - dur) / 0.22);
-  return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { opacity: 1 - q, filter: q > 0.02 ? `blur(${(q * 12).toFixed(1)}px)` : void 0, transform: `translateY(${(-q * H * 0.015).toFixed(1)}px)` }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(RTitular, { palabras: palabras.map((p) => ({ t: p.t, texto: p.texto, estilo: p.estilo || (p.clave ? "clave" : void 0) })), arriba, claro, top: H * (H > W ? 0.15 : 0.08) }) });
+  return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { opacity: 1 - q, filter: q > 0.02 ? `blur(${(q * 12).toFixed(1)}px)` : void 0, transform: `translateY(${(-q * H * 0.015).toFixed(1)}px)` }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(RTitular, { palabras: palabras.map((p) => ({ t: p.t, texto: p.texto, estilo: p.estilo || (p.clave ? "clave" : void 0) })), arriba, claro, top: topTitular(W, H) }) });
 };
 const TarjetaMC = ({ oscura = true, children }) => {
   const { width: W, height: H } = (0,esm/* useVideoConfig */.Bk)();
@@ -102526,11 +102637,12 @@ const MotionsCompleto_PALETAS = {
   verde: ["#1FAF62", "#5BD68E", "#E7F8EE"],
   rosa: ["#E64B8B", "#FF8FB8", "#FDEBF1"]
 };
-const MotionsCompleto_Escena = ({ e, acento, fotos, n, claro, fija }) => {
+const MotionsCompleto_Escena = ({ e, acento, fotos, n, claro, fija, titulares = [] }) => {
   const { height: H, width: W } = (0,esm/* useVideoConfig */.Bk)();
   const T = tema(claro);
   const c = colores(claro ? "claro" : "oscuro", acento);
   const cy = H * 0.57;
+  const hueco = { ini: e.ini, fin: e.fin, empuje: e.empuje, titulares, top: topTitular(W, H) };
   const W5 = {
     orbita: () => /* @__PURE__ */ (0,jsx_runtime.jsx)(OrbitaMC, { centro: e.centro || { texto: "" }, items: e.items || [], acento, T, cy }),
     ruta: () => /* @__PURE__ */ (0,jsx_runtime.jsx)(RutaMC, { pasos: e.pasos || [], titulo: e.titulo || "", acento, T, cy }),
@@ -102538,12 +102650,12 @@ const MotionsCompleto_Escena = ({ e, acento, fotos, n, claro, fija }) => {
     contador: () => /* @__PURE__ */ (0,jsx_runtime.jsx)(ContadorMC, { valor: e.valor || 0, sufijo: e.sufijo, prefijo: e.prefijo, etiqueta: e.etiqueta, acento, T, cy }),
     versiones: () => /* @__PURE__ */ (0,jsx_runtime.jsx)(VersionesMC, { cartas: e.cartas || [], acento, T, cy })
   };
-  if (W5[e.tipo]) return /* @__PURE__ */ (0,jsx_runtime.jsx)(jsx_runtime.Fragment, { children: W5[e.tipo]() });
+  if (W5[e.tipo]) return /* @__PURE__ */ (0,jsx_runtime.jsx)(EnSuHueco, { tipo: e.tipo, cy, ...hueco, children: W5[e.tipo]() });
   if (e.tipo === "reel" && e.reel && REEL[e.reel]) {
     const R = REEL[e.reel];
     const [a, b, c2] = fija && HEXMC.test(acento) ? [acento, mezclaMC(acento, 255, 0.35), mezclaMC(acento, 255, 0.9)] : MotionsCompleto_PALETAS[e.paleta || "azul"] || MotionsCompleto_PALETAS.azul;
     const foto = typeof e.img === "number" ? fotos[e.img] : void 0;
-    return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { ["--cc-azul"]: a, ["--cc-lila"]: b, ["--cc-lilaf"]: c2, transform: `translateX(${((e.lado || 0) * W * 0.035).toFixed(1)}px)` }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(R, { cy: H * (H > W ? 0.63 : 0.6), ...e.wp || {}, foto }) });
+    return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { ["--cc-azul"]: a, ["--cc-lila"]: b, ["--cc-lilaf"]: c2, transform: `translateX(${((e.lado || 0) * W * 0.035).toFixed(1)}px)` }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(EnSuHueco, { tipo: e.reel, cy: H * (H > W ? 0.63 : 0.6), ...hueco, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(R, { cy: H * (H > W ? 0.63 : 0.6), ...e.wp || {}, foto }) }) });
   }
   const conTitular = !!(e.titular && e.titular.length);
   if (e.tipo === "comp" && e.comp && COMPS[e.comp]) {
@@ -102566,8 +102678,10 @@ const MotionsCompleto_Escena = ({ e, acento, fotos, n, claro, fija }) => {
 };
 const MotionsCompleto = ({ escenas = [], fotos = [], acento = "#4C7DFF", tema = "claro", titulares, fondo = "", fija = false }) => {
   useFuentes();
+  useMedidas();
   const { fps } = (0,esm/* useVideoConfig */.Bk)();
   const claro = tema !== "oscuro";
+  const losTitulares = titulares && titulares.length ? titulares : escenas;
   const vars = fija && HEXMC.test(acento) ? {
     ["--cc-azul"]: acento,
     ["--cc-lila"]: mezclaMC(acento, 255, 0.35),
@@ -102580,9 +102694,9 @@ const MotionsCompleto = ({ escenas = [], fotos = [], acento = "#4C7DFF", tema = 
       const ultimo = i === escenas.length - 1;
       const desde = Math.round(e.ini * fps);
       const largo = Math.max(1, Math.round((e.fin - e.ini + (ultimo ? 0 : SAL)) * fps));
-      return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Sequence */.gd, { from: desde, durationInFrames: largo, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(Vida, { dur: ultimo ? 1e9 : e.fin - e.ini, lado: e.lado || 0, empuje: e.empuje, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(MotionsCompleto_Escena, { e, acento, fotos, n: i, claro, fija }) }) }, i);
+      return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Sequence */.gd, { from: desde, durationInFrames: largo, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(Vida, { dur: ultimo ? 1e9 : e.fin - e.ini, lado: e.lado || 0, empuje: e.empuje, children: /* @__PURE__ */ (0,jsx_runtime.jsx)(MotionsCompleto_Escena, { e, acento, fotos, n: i, claro, fija, titulares: losTitulares }) }) }, i);
     }),
-    (titulares && titulares.length ? titulares : escenas).map((e, i) => e.titular && e.titular.length || e.arriba ? /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Sequence */.gd, { from: Math.round(e.ini * fps), durationInFrames: Math.max(1, Math.round((e.fin - e.ini + 0.25) * fps)), children: /* @__PURE__ */ (0,jsx_runtime.jsx)(TitularVida, { palabras: e.titular || [], arriba: e.arriba, dur: e.fin - e.ini, claro }) }, `t${i}`) : null)
+    losTitulares.map((e, i) => e.titular && e.titular.length || e.arriba ? /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Sequence */.gd, { from: Math.round(e.ini * fps), durationInFrames: Math.max(1, Math.round((e.fin - e.ini + 0.25) * fps)), children: /* @__PURE__ */ (0,jsx_runtime.jsx)(TitularVida, { palabras: e.titular || [], arriba: e.arriba, dur: e.fin - e.ini, claro }) }, `t${i}`) : null)
   ] });
 };
 
@@ -103738,6 +103852,18 @@ const EmojiPro = ({
   ] });
 };
 
+;// ./src/Tira.tsx
+
+
+const crearTira = (piezas, defecto) => ({ clips = [] }) => {
+  const f = (0,esm/* useCurrentFrame */.UC)();
+  const c = clips.find((x) => f >= x.desde && f < x.desde + x.frames);
+  if (!c) return null;
+  const C = piezas[c.id];
+  if (!C) throw new Error("Tira: no existe la pieza " + c.id);
+  return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Sequence */.gd, { from: c.desde, durationInFrames: c.frames, layout: "none", children: /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { children: /* @__PURE__ */ (0,jsx_runtime.jsx)(C, { ...defecto(c.id), ...c.props }) }) }, c.desde);
+};
+
 ;// ./src/MotionsPila.tsx
 
 
@@ -104039,12 +104165,20 @@ const Persianas = ({ corte, periodo = 36, _dur }) => {
 
 
 
+
 const PLANTILLAS = { AvionPapel: AvionPapel, VisorRec: VisorRec, TachadoRojo: TachadoRojo, AroCara: AroCara, Persianas: Persianas, EmojiPro: EmojiPro, KitNeon: KitNeon, MotionsCompleto: MotionsCompleto, Pictos3DE: Pictos3DE, ListaRazonesK: ListaRazonesK, MisterioK: MisterioK, RuedaK: RuedaK, AbanicoK: AbanicoK, RutaK: RutaK, TituloNeonK: TituloNeonK, ConceptoK: ConceptoK, MixtoK: MixtoK, RecorteK: RecorteK, SeleccionK: SeleccionK, CalendarioK: CalendarioK, RedNeonK: RedNeonK, PictogramaE: PictogramaE, TableroE: TableroE, PolaroidE: PolaroidE, CuadernoE: CuadernoE, FechaE: FechaE, VidrioE: VidrioE, ChatE: ChatE, CollageE: CollageE, MovilE: MovilE, TijerasE: TijerasE, FotoE: FotoE, PasosT5: PasosT5, DeslizadorT5: DeslizadorT5, EscenaT5: EscenaT5, AcompananteT5: AcompananteT5, VeloCaptionT: VeloCaptionT, TarjetaT5: TarjetaT5, OrbitaT5: OrbitaT5, StickerT5: StickerT5, FinalT5: FinalT5, EditorialT6: EditorialT6, Titulo: Titulo, Saludo: Saludo, Capitulos: Capitulos, Fecha: Fecha, Pareja: Pareja, Pastilla: Pastilla, Encuesta: Encuesta, Comentario: Comentario, Sesion: Sesion, Ninas: Ninas, Notificacion: Notificacion, Tarjeta: Tarjeta, Grafica: Grafica, Pasos: Pasos, Interruptor: Interruptor };
 for (const id of ["PictogramaE", "TableroE", "PolaroidE", "CuadernoE", "FechaE", "VidrioE", "ChatE", "CollageE", "MovilE", "TijerasE"]) PLANTILLAS[id] = conFondo(PLANTILLAS[id]);
 const medida = ({ props }) => {
   const fps = Number(props._fps) || 30;
   return { width: Number(props._ancho) || 1080, height: Number(props._alto) || 1920, fps, durationInFrames: Math.max(2, Math.round((Number(props._dur) || 3.5) * fps)) };
 };
+const UBICACION = { pais: "gt", kicker: "ESTAMOS EN", acento: "#c9a46a" };
+const SUBTITULO = { palabras: [{ texto: "Esto", t: 0.05 }, { texto: "es", t: 0.3, rol: "context" }, { texto: "incre\xEDble", t: 0.5, rol: "main" }], modo: "normal" };
+const PIEZA = { titulo: "Casa de la novia" };
+const Tira = crearTira(
+  { ...PLANTILLAS, Ubicacion: Ubicacion, Subtitulo: Subtitulo },
+  (id) => id === "Ubicacion" ? UBICACION : id === "Subtitulo" ? SUBTITULO : PIEZA
+);
 const RemotionRoot = () => /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Fragment, { children: [
   /* @__PURE__ */ (0,jsx_runtime.jsx)(
     esm/* Composition */.BO,
@@ -104055,7 +104189,7 @@ const RemotionRoot = () => /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Frag
       height: 1920,
       fps: 30,
       durationInFrames: 105,
-      defaultProps: { pais: "gt", kicker: "ESTAMOS EN", acento: "#c9a46a" },
+      defaultProps: UBICACION,
       calculateMetadata: medida
     }
   ),
@@ -104068,11 +104202,12 @@ const RemotionRoot = () => /* @__PURE__ */ (0,jsx_runtime.jsxs)(jsx_runtime.Frag
       height: 1920,
       fps: 30,
       durationInFrames: 60,
-      defaultProps: { palabras: [{ texto: "Esto", t: 0.05 }, { texto: "es", t: 0.3, rol: "context" }, { texto: "incre\xEDble", t: 0.5, rol: "main" }], modo: "normal" },
+      defaultProps: SUBTITULO,
       calculateMetadata: medida
     }
   ),
-  Object.entries(PLANTILLAS).map(([id, C]) => /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Composition */.BO, { id, component: C, width: 1080, height: 1920, fps: 30, durationInFrames: 90, defaultProps: { titulo: "Casa de la novia" }, calculateMetadata: medida }, id))
+  Object.entries(PLANTILLAS).map(([id, C]) => /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Composition */.BO, { id, component: C, width: 1080, height: 1920, fps: 30, durationInFrames: 90, defaultProps: PIEZA, calculateMetadata: medida }, id)),
+  /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* Composition */.BO, { id: "Tira", component: Tira, width: 1080, height: 1920, fps: 30, durationInFrames: 90, defaultProps: {}, calculateMetadata: medida })
 ] });
 
 ;// ./src/index.ts
@@ -164463,7 +164598,7 @@ addSequenceStackTraces(Folder);
 /******/ 	__webpack_require__.u = (chunkId) => (chunkId + ".bundle.js");
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
-/******/ 	__webpack_require__.h = () => ("bc48f1e94fc71f2d");
+/******/ 	__webpack_require__.h = () => ("52b43de741ff42ea");
 /******/ 	
 /******/ 	/* webpack/runtime/global */
 /******/ 	__webpack_require__.g = (function() {
@@ -164645,7 +164780,7 @@ addSequenceStackTraces(Folder);
 /******/ 	// This entry module is referenced by other modules so it can't be inlined
 /******/ 	__webpack_require__(6507);
 /******/ 	__webpack_require__(3999);
-/******/ 	__webpack_require__(47);
+/******/ 	__webpack_require__(8113);
 /******/ 	__webpack_require__(3610);
 /******/ 	let __webpack_exports__ = __webpack_require__(3482);
 /******/ 	

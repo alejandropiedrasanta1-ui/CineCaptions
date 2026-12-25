@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QDialog, QFrame, Q
                                QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget)
 
 import licencia
+import prueba_gratis
 import qt_kit as ui
 from i18n import tr
 from qt_kit import QColor, QColorReal
@@ -378,6 +379,9 @@ class VentanaLicencia(QDialog):
            ' QLineEdit#campoClave:disabled { color:#A9B6CC; }'
            ' QPushButton#btnTienda { background: rgba(255,255,255,0.05); color:#DCE6F5; border:1px solid #2A3A5C;'
            ' border-radius:17px; padding:0 16px; min-height:34px; font-size:13px; font-weight:600; }'
+           ' QPushButton#btnPrueba { background: rgba(36,209,143,0.12); color:#E8F1FF; border:1px solid #24D18F;'
+           ' border-radius:19px; padding:0 18px; min-height:38px; font-size:14px; font-weight:700; }'
+           ' QPushButton#btnPrueba:hover { background: rgba(36,209,143,0.24); }'
            ' QPushButton#btnTienda:hover { border-color:#4589FF; background: rgba(69,137,255,0.12); }'
            ' QPushButton#btnLink { background: transparent; color:#8D9BB5; border:0; padding:0 8px; min-height:34px;'
            ' font-size:13px; font-weight:600; }'
@@ -528,6 +532,17 @@ class VentanaLicencia(QDialog):
             fila.addWidget(b)
             self.botones_tienda.append((b, url))
         self.fila_compra.setVisible(bool(tiendas))
+        # v6.13 (pedido: «da 3 días de prueba y luego pídeles la licencia o que lo compren»): solo si esta computadora no la ha usado
+        self.b_prueba = QPushButton('  ' + tr('Probar {n} días gratis', n=prueba_gratis.DIAS))
+        self.b_prueba.setObjectName('btnPrueba')
+        ic = ui.icono_linea('ph.gift-bold', '#24D18F')
+        if ic is not None:
+            self.b_prueba.setIcon(ic)
+            self.b_prueba.setIconSize(QSize(17, 17))
+        self.b_prueba.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.b_prueba.setVisible(prueba_gratis.disponible())
+        v.addWidget(self.b_prueba)
+        v.addSpacing(10)
         v.addWidget(self.fila_compra)
         v.addSpacing(6)
         self.nota_compra = etiqueta(tr('Tu clave de licencia (CC-…) aparece al pagar en cinecaptions.shop y te llega '
@@ -928,6 +943,7 @@ class VentanaLicencia(QDialog):
         self.boton.poner_modo('ok', tr('Listo'))
         self._pintar_datos(datos)
         self.fila_compra.hide()
+        self.b_prueba.hide()
         self.nota_compra.hide()
         self.b_desactivar.show()
         self.b_salir.setText(tr('Cerrar'))
@@ -967,8 +983,25 @@ class VentanaLicencia(QDialog):
         self.fila_compra.setVisible(bool(self.botones_tienda))
         self.nota_compra.show()
         self.b_desactivar.hide()
+        self.b_prueba.setVisible(prueba_gratis.disponible())
         self.b_salir.setText(tr('Salir'))
         self.txt.setFocus()
+
+    def poner_prueba(self):
+        """v6.13: la cara de la ventana según la prueba de 3 días: por ofrecer, en marcha o terminada."""
+        if prueba_gratis.disponible():
+            self.lbl_tit.setText(tr('Prueba CineCaptions gratis'))
+            self.lbl_sub.setText(tr('Úsalo completo durante {n} días, sin pagar nada. ¿Ya lo compraste? Pega aquí tu clave.', n=prueba_gratis.DIAS))
+        elif prueba_gratis.vigente():
+            self.mensaje(prueba_gratis.texto_quedan(), 'info')
+            self.b_salir.setText(tr('Cerrar'))
+        elif prueba_gratis.estado()['usada'] and not prueba_gratis.estado()['reloj']:
+            self.lbl_tit.setText(tr('Tu prueba terminó'))
+            self.lbl_sub.setText(tr('Compra tu licencia para seguir usando CineCaptions. Si ya la tienes, pega aquí tu clave.'))
+            for b, _url in self.botones_tienda:                      # comprar, bien a la vista
+                b.setObjectName('btnPrueba')
+                b.style().unpolish(b)
+                b.style().polish(b)
 
     def _explosion(self):
         """Clave correcta: cañón de confeti desde el botón, estallido desde el emblema y dos cañones
@@ -1023,6 +1056,7 @@ class DialogoLicencia:
             b.clicked.connect(lambda _c=False, u=url: self._abrir(u))
         if v.b_wa is not None:
             v.b_wa.clicked.connect(self._whatsapp)
+        v.b_prueba.clicked.connect(self._empezar_prueba)
         guardada = licencia.local()
         if guardada and licencia._vigente(guardada) and not motivo:
             self.ok = True
@@ -1031,6 +1065,12 @@ class DialogoLicencia:
             return
         if guardada:
             v.txt.setText(str(guardada.get('clave') or ''))
+        if not guardada:
+            v.poner_prueba()
+            if prueba_gratis.estado()['reloj']:
+                motivo = prueba_gratis.texto_terminada()
+            elif prueba_gratis.estado()['usada'] and not prueba_gratis.vigente():
+                motivo = ''                                          # (lo dice el título: no es un error)
         if motivo:
             v.mensaje(motivo, 'error')
         if verificar and guardada:
@@ -1039,6 +1079,14 @@ class DialogoLicencia:
             QTimer.singleShot(350, v, lambda: self._trabajar(licencia.comprobar, self._fin_verificar))
         else:
             QTimer.singleShot(0, v, v.txt.setFocus)
+
+    def _empezar_prueba(self):
+        if prueba_gratis.empezar():
+            self.ok = self.cambio = True
+            self.v.accept()
+        else:
+            self.v.b_prueba.hide()
+            self.v.fallar(tr('No pude guardar la prueba en esta computadora. Activa tu licencia o compra una para usar CineCaptions.'), 'error')
 
     def _clic_boton(self):
         if self.v.estado == 'ok':

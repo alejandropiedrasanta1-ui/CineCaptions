@@ -28,6 +28,38 @@ const nucleos = os.cpus().length;
 const fijo = (k) => { const v = parseInt(process.env[k] || '', 10); return Number.isFinite(v) && v > 0 ? v : 0; };
 const paralelo = fijo('CC_REMOTION_PARALELO') || Math.max(1, Math.min(4, Math.floor(nucleos / 6)));            // clips a la vez (3 en un equipo de 18-23 hilos)
 const hilos = fijo('CC_REMOTION_HILOS') || Math.max(1, Math.min(8, Math.floor(nucleos / (2 * paralelo)) + 1)); // fotogramas a la vez dentro de cada clip
+// v6.13, las TIRAS (Tira.tsx, edicion_pro_tiras.py): todos los clips de una tanda uno detrás de otro, pintados en `trozos` a la vez, cada uno con su
+// navegador (el proceso gráfico de Chrome es uno por navegador: con uno solo se estorbaban). Medido: −38 % en el Estilo 1. Una línea {"trozo": salida}
+// por trozo y el avance {"progreso"} de todo. Si un trozo falla no se repite aquí: Python pide sus clips sueltos, como siempre.
+if ((tareas.tiras || []).length) {
+  const hechos = {};
+  let ultimo = -1;
+  const total = tareas.tiras.reduce((n, t) => n + t.frames, 0);
+  for (const tira of tareas.tiras) {
+    const composition = { id: 'Tira', width: tira.ancho, height: tira.alto, fps: tira.fps, durationInFrames: tira.frames, defaultProps: {}, props: tira.props,
+                          defaultCodec: null, defaultOutName: null, defaultVideoImageFormat: null, defaultPixelFormat: null, defaultProResProfile: null, defaultSampleRate: null };
+    await Promise.all(tira.trozos.map(async (z, k) => {
+      let nav = null;
+      try {
+        nav = k === 0 ? navegador : await abrir(gl);
+        mkdirSync(path.dirname(z.salida), { recursive: true });
+        await renderMedia({ composition, serveUrl, codec: 'prores', proResProfile: '4444', imageFormat: 'png', pixelFormat: 'yuva444p10le', outputLocation: z.salida,
+                            inputProps: tira.props, frameRange: [z.desde, z.hasta], puppeteerInstance: nav, concurrency: hilos, overwrite: true,
+                            ...(gl ? { chromiumOptions: { gl } } : {}), logLevel: 'error',
+                            onProgress: ({ progress }) => {
+                              hechos[z.salida] = progress * (z.hasta - z.desde + 1);
+                              const p = Object.values(hechos).reduce((a, b) => a + b, 0) / total, q = Math.floor(p * 40);
+                              if (q > ultimo) { ultimo = q; console.log(JSON.stringify({ progreso: p })); }
+                            } });
+        console.log(JSON.stringify({ trozo: z.salida }));
+      } catch (e) {
+        console.log(JSON.stringify({ error: String(e && e.message || e).slice(0, 400), trozo_fallido: z.salida }));
+      } finally {
+        if (nav && nav !== navegador) await nav.close({ silent: true }).catch(() => {});
+      }
+    }));
+  }
+}
 const cola = [...(tareas.trabajos || [])];
 const fallidos = [];
 const fallo = (t, e) => console.log(JSON.stringify({ error: String(e && e.message || e).slice(0, 400), salida: t.salida }));

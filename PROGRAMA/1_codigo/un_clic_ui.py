@@ -13,6 +13,7 @@ quien encadena los pasos es SubtitleApp (_go y compania), con las mismas
 piezas que usa «Nuevo proyecto».
 """
 import math
+import re
 
 from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import (QConicalGradient, QFont, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen,
@@ -1369,11 +1370,30 @@ class LineaGo(ui.Elidida):
 
     def __init__(self, *a, **kw):
         self._estado = None                            # (color, resalto) o None
+        self._callada = False
         super().__init__(*a, **kw)
+
+    MEDIDA = re.compile(r'\d[\d.,]*\s*(?:\S{1,3}\s*\d[\d.,]*\s*)?(?:GB|MB|ГБ|МБ)(?!\w)')
+
+    def callar(self, si):
+        """v6.13 («menos texto»): mientras GO trabaja, de lo que se escribe aquí solo pasa la medida de una descarga («3,2 de 9,6 GB»); el resto ya se ve en la
+        animación y queda en el Registro. Lo que pide algo a la persona se dice con `decir`."""
+        self._callada = bool(si)
+        if si:
+            self._estado = None
+            super().configure(text='')
+
+    def decir(self, text):
+        callada, self._callada = self._callada, False
+        self.configure(text=text)
+        self._callada = callada
 
     def configure(self, text=None, text_color=None, **kw):
         if text is not None:
             self._estado = None
+            if self._callada:
+                m = self.MEDIDA.search(str(text))
+                text = m.group(0) if m else ''
         super().configure(text=text, text_color=text_color, **kw)
 
     def setText(self, texto):
@@ -1537,7 +1557,7 @@ class PanelGo(QWidget):
         p.end()
 
     # -- la escena 3D de fondo ----------------------------------------------------
-    ALTO_ETIQUETAS = 34
+    ALTO_MOTION = 150                           # v6.13: la animación del paso (go_motions) en lugar de la lista de seis textos
     CORTO = {'timeline': tr('Trayendo el timeline'), 'voz': tr('Transcribiendo'), 'ia': tr('IA y palabras'), 'diseno': tr('Diseño de captions'),
              'sfx': tr('Efectos de sonido'), 'resolve': tr('Colocando')}
 
@@ -1578,13 +1598,7 @@ class PanelGo(QWidget):
         est = self.estimador
         izq = der = ''
         if b.estado == 'trabajando':
-            if est.actual:
-                n, total = est.numero_de_paso(est.actual)
-                izq = f'{n}/{total} · {self.CORTO.get(est.actual, "")}' if n else self.CORTO.get(est.actual, '')
-            eta = b._eta_texto()
-            der = f'{int(round(prog * 100))}%' + (f' · {eta}' if eta else '')
-        elif b.estado == 'hecho':
-            der = '100%'
+            pass                                   # v6.13: sin rótulos: el % y lo que falta ya están en el centro, y el paso se ve en su animación
         return {'prog': prog, 'tramos': est.tramos(), 'estado': b.estado, 'cierre': b._cierre, 'izq': izq, 'der': der}
 
     def _cortes(self):
@@ -1599,7 +1613,7 @@ class PanelGo(QWidget):
         radio = self.boton.width() * (0.62 if self.boton.estado == 'trabajando' else 0.50)
         arriba = self._reserva.mapTo(fondo, self._reserva.rect().topLeft())
         cx = self._reserva.mapTo(fondo, self._reserva.rect().center()).x()
-        alto = len(self.PASOS) * self.ALTO_ETIQUETAS
+        alto = self.ALTO_MOTION
         if self._reserva.height() > 0:                    # con las etiquetas a la vista, la esfera no las pisa
             radio = min(radio, max(110.0, arriba.y() - centro.y() - 22.0))
         return QPointF(centro), float(radio), QRectF(cx - 240, arriba.y(), 480, alto)
@@ -1644,10 +1658,11 @@ class PanelGo(QWidget):
         self._reserva_final = 0
         self.resumen.hide()
         self.salida.ocultar()
-        self.titulo.configure(text=tr('Trabajando…'))
+        self.titulo.hide()                          # v6.13 («menos texto»): trabajando no hay título ni frase; lo dicen el centro y la animación
+        self.linea.callar(True)
         self.paso_fallido = None
         self.estimador.empezar()
-        self.boton.poner_estado('trabajando', centro=tr('Preparando'))
+        self.boton.poner_estado('trabajando', centro='')
         self.boton.poner_progreso(0.0)
         self.boton.cortes = self._cortes()
         self.boton.poner_eta(self.estimador.eta_texto())
@@ -1665,7 +1680,7 @@ class PanelGo(QWidget):
         if botones:
             self.salida.mostrar()
             self._reserva_final = 52
-        self._poner_reserva(len(self.PASOS) * self.ALTO_ETIQUETAS + 14)
+        self._poner_reserva(self.ALTO_MOTION)
         if self.escena is not None:
             self.escena.empezar()
         self._relayout()
@@ -1709,6 +1724,8 @@ class PanelGo(QWidget):
         if self.escena is not None:
             self.escena.reposo()
         self.boton.poner_estado('listo')
+        self.linea.callar(False)
+        self.titulo.show()
         self.titulo.configure(text=tr('GO cancelado'))
         self.linea.poner_color(ui.TEXT_MUTED)
         self.linea.configure(text=texto)
@@ -1726,8 +1743,7 @@ class PanelGo(QWidget):
         if self.escena is not None:
             self.escena.paso(clave, estado, detalle)
         if estado == 'activo':
-            nombre = self.CORTO.get(clave) or dict(self.PASOS).get(clave, '')
-            self.boton.poner_estado('trabajando', centro=nombre)        # v5.22: el «n/N» va en la barra de abajo (en el centro partía la línea)
+            self.boton.poner_estado('trabajando', centro='')            # v6.13: el paso se ve en su animación (go_motions)
             self.boton.poner_fase(clave)
             if self.escena is not None:
                 self.escena.poner_fase(clave)
@@ -1765,6 +1781,8 @@ class PanelGo(QWidget):
         self._reloj_eta.stop()
         if ok:
             self.estimador.guardar()
+        self.linea.callar(False)
+        self.titulo.show()
         nuevos = [e for e in registro.registro().lista() if e.tiempo >= self._inicio_t]
         n_av = sum(1 for e in nuevos if e.nivel == 'aviso')
         errores = [e for e in nuevos if e.nivel == 'error']
@@ -1780,15 +1798,13 @@ class PanelGo(QWidget):
             self.titulo.configure(text=tr('¡Listo, con avisos!') if n_av else tr('¡Listo!'))
             self.linea.configure(text=(texto + '  ·  ' + (tr('1 aviso en el Registro') if n_av == 1 else tr('{n} avisos en el Registro', n=n_av))) if n_av else texto)
         else:
-            self.titulo.configure(text=tr('No se pudo terminar'))
+            self.titulo.configure(text=tr('No se pudo'))
             consejo = ''
             if errores:
                 try:
                     import registro_ayuda
                     a = registro_ayuda.explicar(errores[-1])
                     consejo = (a.titulo + '. ' + (tr('Prueba esto: {p}', p=a.pasos[0]) if a.pasos else '')).strip()
-                    if self.paso_fallido in self.CORTO:
-                        consejo = tr('Falló en «{p}»: ', p=self.CORTO[self.paso_fallido]) + consejo
                 except Exception:
                     consejo = ''
             self.linea.configure(text=consejo or __import__('i18n').tr_libre(texto))
@@ -1873,6 +1889,9 @@ class PanelGo(QWidget):
         if self.escena is not None:
             self.escena.reposo()
         self.boton.poner_estado('listo' if listo else 'apagado')
+        self.linea.callar(False)
+        self.titulo.show()
+        texto = ' · '.join(str(texto).split(' · ')[:2])         # v6.13 («menos texto»): qué Resolve hay y con qué timeline; lo demás sobra
         color = {'ok': ui.VERDE, 'aviso': ui.AMBAR, 'error': ui.ROJO}.get(tono, ui.TEXT_MUTED)
         self.linea.poner_color(color)
         self.titulo.configure(text=tr('Un clic y listo'))

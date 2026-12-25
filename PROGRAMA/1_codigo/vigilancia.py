@@ -489,6 +489,7 @@ def revisar_salud_al_arrancar():
     """Corre salud.comprobar() (1-3 s: en un hilo) y anota cada falla como error con qué hacer. Devuelve la lista de fallas [(nombre, detalle)]."""
     r = _registro()
     fallas = []
+    poner_motores_al_dia()                            # v6.13: lo primero (en su hilo): 15 s después, la voz ya se había precargado con las librerías viejas
     try:
         import salud
         filas = salud.comprobar()
@@ -507,7 +508,6 @@ def revisar_salud_al_arrancar():
         r.info('Chequeo de arranque: todo en orden (' + salud.resumen(filas)[0] + ').', 'arranque')
     if any(f.get('cuda') == 'faltan' for f in filas):
         preparar_gpu_voz()
-    poner_motores_al_dia()
     try:                                              # v6.12: un trabajo que el Puente no llegó a recoger (la app se cerró a la fuerza): fuera
         import resolve_bridge
         resolve_bridge.retirar_pendiente(mas_viejo_que_s=600)
@@ -517,6 +517,12 @@ def revisar_salud_al_arrancar():
         import motor_voz
         for repo, gb in motor_voz.limpiar_ia_viejas():
             r.info(f'IA que ya no se usa, borrada del disco: {repo} ({gb} GB).', 'arranque')
+        import ubicacion                              # v6.13: lo que pasó al preparar la carpeta elegida, y sus temporales viejos
+        for aviso in ubicacion.AVISOS:
+            r.aviso(aviso, 'arranque')
+        ubicacion.limpiar_temporales()
+        for repo, gb in motor_voz.limpiar_trozos():
+            r.info(f'Resto de una descarga cortada, borrado del disco: {repo} ({gb} GB).', 'arranque')
     except Exception:
         pass
     try:                                              # v5.87: el instalador de la última actualización (0,6-1,2 GB) no se queda en la carpeta temporal
@@ -553,6 +559,11 @@ def revisar_salud_al_arrancar():
 _MOTORES_AL_DIA = {'v': None}
 
 
+def _dice_al_empezar(r):
+    """v6.13: antes solo se escribía al TERMINAR: si se cortaba, el Registro decía «todo en orden» y nadie sabía por qué el primer GO esperaba."""
+    return lambda faltan: r.info(f'Motor de voz e IA: pongo al día {len(faltan)} librerías en segundo plano; puede tardar unos minutos.', 'arranque')
+
+
 def poner_motores_al_dia():
     """v5.72 (pedido: «que el .exe actualice las dependencias en segundo plano, sin ventanas ni interrumpir»): si una instalación anterior
     dejó un motor con librerías que no son las fijadas (la tarea del instalador se cortó o se omitió), se ponen al día AL ABRIR, en un
@@ -572,6 +583,15 @@ def poner_motores_al_dia():
 
     def trabajo():
         try:
+            import motor_voz
+            # (sin motor instalado o ya al día: no hace nada) v6.13: antes que el auxiliar: es el que GO carga primero
+            puestas = motor_voz.completar_requisitos(al_empezar=_dice_al_empezar(r))
+            if puestas:
+                r.ok(f'Motor de voz e IA: {len(puestas)} librerías puestas al día en segundo plano '
+                     f'({", ".join(p.split("==")[0] for p in puestas[:6])}{"…" if len(puestas) > 6 else ""}).', 'arranque')
+        except Exception as e:
+            r.aviso(f'Motor de voz e IA: no pude poner al día sus librerías ({type(e).__name__}: {e}); si sigue mal, lo reparo solo.', 'arranque')
+        try:
             import motor_compat
             if motor_compat.python_motor().is_file() and not motor_compat.instalado() and not motor_compat._appdata_de_claude():
                 r.info('Motor auxiliar: le faltan librerías de esta versión; las pongo al día en segundo plano.', 'arranque')
@@ -579,14 +599,6 @@ def poner_motores_al_dia():
                 r.ok('Motor auxiliar al día.', 'arranque')
         except Exception as e:
             r.aviso(f'Motor auxiliar: no pude ponerlo al día ({type(e).__name__}: {e}); lo reintento al usarlo.', 'arranque')
-        try:
-            import motor_voz
-            puestas = motor_voz.completar_requisitos()          # (sin motor instalado o ya al día: no hace nada)
-            if puestas:
-                r.ok(f'Motor de voz e IA: {len(puestas)} librerías puestas al día en segundo plano '
-                     f'({", ".join(p.split("==")[0] for p in puestas[:6])}{"…" if len(puestas) > 6 else ""}).', 'arranque')
-        except Exception as e:
-            r.aviso(f'Motor de voz e IA: no pude poner al día sus librerías ({type(e).__name__}: {e}); si sigue mal, lo reparo solo.', 'arranque')
         try:                                         # v5.97: sin botón «Reparar el motor»: si está roto, se repara solo
             import motor_compat
             motivo = motor_ia_roto()
@@ -763,7 +775,7 @@ def _reparar_motor_ia(motivo, r, espera_s=0.0, sin_espera_dia=False):
     if str(motivo).startswith('faltan ') and 'librerías' in str(motivo):
         # v5.97: solo librerías: primero lo rápido (las que faltan, segundos); el motor entero (GB) solo si así no queda bien
         try:
-            motor_voz.completar_requisitos()
+            motor_voz.completar_requisitos(al_empezar=_dice_al_empezar(r))
             if motor_ia_roto() is None:
                 r.ok('Motor de voz e IA: librerías puestas al día.', 'motor de voz')
                 return 'reparado'
