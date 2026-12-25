@@ -5872,6 +5872,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Captions are easier to read on any background, and color, timing and repeated sound bugs have been fixed.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "New installer for Windows and Mac: you choose Light, Recommended or All depending on your computer, and downloads wait and resume on their own.",
     "Tamaño": "Size",
-    "la imagen ya trae texto ahí (un cartel)": "the image already has text there (a sign)"
+    "la imagen ya trae texto ahí (un cartel)": "the image already has text there (a sign)",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "The large “Liquid metal” and “Swarm” animations now always work, and none of them switches off because of a graphics card hiccup.",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "Less text and more animated drawings: the Log, the DaVinci Resolve connection and Help are clear at a glance.",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "Cleaner animations in all ten looks: nothing gets cut off at the edges and every text is readable.",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "“All for you”: the proposal you choose now also comes with its layers, its sounds and its project for DaVinci Resolve and Premiere.",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "The three proposals look less alike, and the text no longer goes behind you when there is a sign in the video.",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "A tougher Windows installer: if a program will not close, it tells you which one and what to do."
   }
 }

@@ -490,7 +490,7 @@ class _Escena:
         elif orden == 'palabras':
             g.palabras = list(d[0]) or g.palabras
         elif orden in ('encima', 'raton'):
-            setattr(g, orden, d[0])
+            setattr(g, orden, tuple(d[0]) if isinstance(d[0], list) else d[0])      # (v6.15: por la tubería, una pareja llega como lista: rompía Metal y Enjambre)
 
     def foto(self, im):
         self.motor.foto(im)

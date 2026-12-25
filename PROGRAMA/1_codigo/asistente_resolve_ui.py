@@ -8,9 +8,12 @@ from PySide6.QtWidgets import QVBoxLayout
 import asistente_resolve as AR
 import qt_kit as ui
 from i18n import tr
-from qt_kit import Boton, Dialogo, Etiqueta, Punto, caja_h, caja_v
+from qt_kit import Boton, Dialogo, Etiqueta, caja_h, caja_v
 
 CADA_MS = 3000
+
+
+DIBUJOS = {'instalado': 'app_lista', 'abierto': 'app_abierta', 'proyecto': 'proyecto_abierto', 'ordenes': 'conexion', 'scripts': 'menu_scripts', 'puente': 'puente'}
 
 
 class AsistenteResolve(Dialogo):
@@ -23,9 +26,10 @@ class AsistenteResolve(Dialogo):
         capa.setSpacing(14)
         self._titulo = Etiqueta(tr('Mirando cómo está DaVinci Resolve…'), 18, peso='medio', color='#FFFFFF', envolver=True)
         capa.addWidget(self._titulo)
-        from motion_ui import MotionVivo
-        from PySide6.QtCore import Qt
-        capa.addWidget(MotionVivo('resolve', activa=True), 0, Qt.AlignmentFlag.AlignHCenter)
+        from camino_ui import Camino
+        self._camino = Camino()                                # v6.15: los pasos, dibujados; con palabras, solo el que toca
+        capa.addWidget(self._camino)
+        capa.addSpacing(8)
         self._lista, self._cl = caja_v(espacio=12)
         capa.addWidget(self._lista)
         self._aviso = Etiqueta('', 12, color='#E0A030', envolver=True)
@@ -72,18 +76,23 @@ class AsistenteResolve(Dialogo):
         self._firma = firma
         self._titulo.setText(titulo)
         ui.limpiar_capa(self._cl)
-        for p in lista:
-            fila, cf = caja_h(espacio=12)
-            cf.addWidget(Punto({'bien': ui.VERDE, 'mal': ui.AMBAR}.get(p.estado, ui.TEXT_MUTED), 11))
-            textos, ct = caja_v(espacio=3)
-            ct.addWidget(Etiqueta(p.titulo, 14, peso='medio', color='#8FA2C2' if p.estado == 'espera' else '#FFFFFF'))
-            if p.estado == 'mal' and p.ayuda:
-                ct.addWidget(Etiqueta(p.ayuda, 13, color='#A9B4C8', envolver=True))
-            cf.addWidget(textos, 1)
-            if p.accion:
-                b = Boton(p.boton, None, tipo='primario', alto=34, tam=13)
-                b.poner_comando(lambda a=p.accion, bb=b: self._arreglar(a, bb))
-                cf.addWidget(b)
+        import opciones_ui
+        from PySide6.QtCore import Qt
+        self._camino.poner([(DIBUJOS.get(p.clave, 'conexion'), p.estado, p.titulo) for p in lista])
+        toca = next((p for p in lista if p.estado == 'mal'), None)
+        if toca is None:
+            self._cl.addWidget(opciones_ui.MotionOpcion('todo_bien', 170, viva=True), 0, Qt.AlignmentFlag.AlignHCenter)
+        else:
+            fila, cf = caja_h(espacio=22)
+            cf.addWidget(opciones_ui.MotionOpcion(DIBUJOS.get(toca.clave, 'conexion'), 128, viva=True), 0, Qt.AlignmentFlag.AlignVCenter)
+            textos, ct = caja_v(espacio=10)
+            if toca.ayuda:
+                ct.addWidget(Etiqueta(toca.ayuda, 15, color='#DCE6F5', envolver=True))
+            if toca.accion:
+                b = Boton(toca.boton, None, tipo='primario', alto=44, tam=15, negrita=True)
+                b.poner_comando(lambda a=toca.accion, bb=b: self._arreglar(a, bb))
+                ct.addWidget(b, 0, Qt.AlignmentFlag.AlignLeft)
+            cf.addWidget(textos, 1, Qt.AlignmentFlag.AlignVCenter)
             self._cl.addWidget(fila)
         self._cerrar_btn.setText(tr('Listo') if AR.listo(lista) else tr('Cerrar'))
 

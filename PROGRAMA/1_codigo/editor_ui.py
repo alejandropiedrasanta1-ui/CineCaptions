@@ -559,7 +559,7 @@ class DemoCorrector(QWidget):
         p.setOpacity(p.opacity() * alfa)
         p.setPen(QPen(QColor(borde or '#26324A'), 1.6 if borde else 1.0))
         p.setBrush(QColor(fondo or '#111A2C'))
-        if ui._vest.PIEL is not None and not fondo:
+        if ui._vest.PIEL is not None:                                        # (v6.15: la elegida, con la ficha elegida de la piel: el ámbar translúcido no se leía en varias)
             t = ui._piel.superficie(p, r.adjusted(0, 0, 0, 3), None, n=0, elegido=bool(borde), s=int(r.x()), pieza='chip')
             p.setFont(f)
             p.setPen(ui.QColorReal(t.color))
@@ -657,7 +657,7 @@ class DemoCorrector(QWidget):
             p.setPen(QPen(QColor(rojo.red(), rojo.green(), rojo.blue(), int(220 * (1.0 - hecho))), 1.3))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawPath(ola)
-        lapiz = QPen(verde, 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+        lapiz = QPen(verde if ui._vest.PIEL is None else ui.QColorReal(ui._vest.tinta(self, '#FFFFFF')), 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
         p.setPen(lapiz)
         cy = y + 18.0
         ax = mala.right() + 8.0
@@ -698,20 +698,24 @@ class DemoCorrector(QWidget):
         x = r.center().x() - total / 2.0
         cy = r.center().y()
         fondo = QRectF(x - 12.0, cy - 22.0, total + 24.0, 44.0)
-        p.setPen(QPen(QColor(ui.BORDER_COLOR), 1.0))
-        p.setBrush(QColor(255, 255, 255, 6))
-        p.drawRoundedRect(fondo, 14.0, 14.0)
+        tinta = None
+        if ui._vest.PIEL is not None:                                        # (v6.15: sobre una ficha de la piel y en su tinta: amarillo sobre morado o sobre crema no se leía)
+            tinta = ui.QColorReal(ui._piel.superficie(p, fondo, None, n=0, s=7, pieza='chip').color)
+        else:
+            p.setPen(QPen(QColor(ui.BORDER_COLOR), 1.0))
+            p.setBrush(QColor(255, 255, 255, 6))
+            p.drawRoundedRect(fondo, 14.0, 14.0)
         for j, (c, _l) in enumerate(self.COLORES):
             centro = QPointF(x + j * paso + lado / 2.0, cy)
             p.setPen(QPen(QColor(255, 255, 255, 46), 1.0))
             p.setBrush(ui.QColorReal(c))
             p.drawEllipse(centro, lado / 2.0, lado / 2.0)
             if j == i:
-                p.setPen(QPen(QColor('#FFFFFF'), 2.0))
+                p.setPen(QPen(tinta or QColor('#FFFFFF'), 2.0))
                 p.setBrush(Qt.BrushStyle.NoBrush)
                 p.drawEllipse(centro, lado / 2.0 + 4.0, lado / 2.0 + 4.0)
         p.setFont(fl)
-        p.setPen(QColor(self.COLORES[i][0]) if i else QColor('#FFFFFF'))
+        p.setPen(tinta or (QColor(self.COLORES[i][0]) if i else QColor('#FFFFFF')))
         p.drawText(QRectF(x + len(self.COLORES) * paso + 6.0, cy - 16.0, an + 8.0, 32.0), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), nombre)
 
     def paintEvent(self, _e):

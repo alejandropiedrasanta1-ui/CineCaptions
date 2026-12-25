@@ -5872,6 +5872,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "De captions zijn beter leesbaar op elke achtergrond, en fouten met kleuren, timing en herhaalde geluiden zijn opgelost.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Nieuw installatieprogramma voor Windows en Mac: je kiest Licht, Aanbevolen of Alles, passend bij je computer, en downloads wachten en gaan vanzelf verder.",
     "Tamaño": "Grootte",
-    "la imagen ya trae texto ahí (un cartel)": "in beeld staat daar al tekst (een bord)"
+    "la imagen ya trae texto ahí (un cartel)": "in beeld staat daar al tekst (een bord)",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "De grote animaties ‘Vloeibaar metaal’ en ‘Zwerm’ werken nu altijd, en geen enkele valt uit door een hapering van de grafische kaart.",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "Minder tekst en meer geanimeerde tekeningen: het logboek, de verbinding met DaVinci Resolve en Help begrijp je in één oogopslag.",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "Strakkere animaties in alle tien uiterlijken: niets wordt aan de randen afgesneden en alle teksten zijn leesbaar.",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "‘Alles voor jou’: het voorstel dat je kiest bevat nu ook zijn lagen, zijn geluiden en zijn project voor DaVinci Resolve en Premiere.",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "De drie voorstellen lijken minder op elkaar, en de tekst gaat niet meer achter je langs als er een bord in de video staat.",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Robuuster installatieprogramma voor Windows: als een programma niet wil sluiten, vertelt het welk programma dat is en wat je moet doen."
   }
 }

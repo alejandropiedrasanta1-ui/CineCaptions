@@ -435,6 +435,9 @@ class Sesion:
         t['tramo'] = list(tramo(t['palabras'], t['duracion'], dict(ds[0], idioma=t['idioma']), t['mirada']))
         se_ve, entero = bool(MI._fuentes(t['video'])), MI._con_imagen(t['video'])       # (el audio del timeline abierto: muestras sí; el video entero lo monta GO en Resolve)
         t['carpeta'] = str(ordenar_entrega.raiz(_base()) / ordenar_entrega.nombre_limpio(t['nombre']))
+        if entero:                                                            # v6.15: en los videos de la carpeta las pausas no se quitan (solo en Resolve): no se promete
+            for d in ds:
+                _no_prometer(d, ('ritmo',))
         t['propuestas'] = [dict({k: v for k, v in d.items() if k != 'mirada'}, muestra=dict(VACIO, estado='espera' if se_ve else 'no', portada='', clip=''),
                                 video=dict(VACIO, estado='espera' if entero else 'no', graba=entero, ruta='', carpeta='', faltan=[])) for d in ds]
         t.update(fase='muestras', texto='')

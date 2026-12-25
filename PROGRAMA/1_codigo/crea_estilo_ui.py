@@ -1237,13 +1237,13 @@ class CreaEstiloDialogo(Dialogo):
         cv = QVBoxLayout(contenido)
         cv.setContentsMargins(0, 0, 8, 0)
         cv.setSpacing(0)
-        cv.addWidget(_Paso(1, tr('Texto base'), tr('elige uno o ninguno')))
+        cv.addWidget(_Paso(1, tr('Texto base'), ''))
         cv.addSpacing(10)
         bases = [{'id': b['id'], 'texto': MP.nombre_crea(b), 'efecto': ''} for b in MP.BASES_CREA]
         self._rej_base = _Rejilla(bases, 6, False, self._tocar_base, ancho_min=118)
         cv.addWidget(self._rej_base)
         cv.addSpacing(22)
-        cv.addWidget(_Paso(2, tr('Textos principales'), tr('elige varios')))
+        cv.addWidget(_Paso(2, tr('Textos principales'), ''))
         cv.addSpacing(10)
         principales = [{'id': q['id'], 'texto': tr('Estilo {n}', n=q['tema']), 'efecto': tr(q['efecto'])} for q in MP.PRINCIPALES_CREA]
         self._rej_prin = _Rejilla(principales, 5, True, self._tocar_principal, ancho_min=150)

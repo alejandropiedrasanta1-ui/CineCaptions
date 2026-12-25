@@ -946,7 +946,7 @@
    "archivos": [
     "motions_opciones.py",
     "carteles.py",
-    "opciones_ui.py",
+    "borde_suave.py", "motions_mas.py", "camino_ui.py", "opciones_ui.py",
     "motion_ui.py"
    ],
    "simbolos": [

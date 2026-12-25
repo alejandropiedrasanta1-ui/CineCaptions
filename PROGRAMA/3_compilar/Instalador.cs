@@ -629,6 +629,20 @@ static class Borrado
         return n;
     }
 
+    /// Los programas que siguen abiertos desde esa carpeta, por su nombre (los que ni Kill cierra).
+    public static List<string> SiguenEn(string carpeta)
+    {
+        List<string> l = new List<string>();
+        int yo = Process.GetCurrentProcess().Id;
+        foreach (Process p in Process.GetProcesses())
+        {
+            try { string r = p.Id == yo ? null : RutaDe(p); if (r != null && Programa.DentroDe(r, carpeta) && !l.Contains(p.ProcessName)) l.Add(p.ProcessName); }
+            catch { }
+            finally { try { p.Dispose(); } catch { } }
+        }
+        return l;
+    }
+
     // ---- lo que no se pudo borrar ahora: al proximo inicio de sesion ----------------------
     public static bool ProgramarBorrado(List<string> rutas, Action<string> log)
     {
@@ -1494,7 +1508,7 @@ class Instalacion
         if (v == null || Ubicacion.Igual(v, op.Dir) || Programa.DentroDe(op.Dir, v) || !File.Exists(Path.Combine(v, Programa.ExePrograma))) return;
         string basePrevia = Ubicacion.BaseDe(v);
         BorrarCarpetaSiExiste(v);
-        BorrarCarpetaSiExiste(v + ".anterior");
+        foreach (string a in Anteriores(v)) BorrarCarpetaSiExiste(a);
         if (basePrevia != null && !Ubicacion.Igual(basePrevia, op.Base)) QuitarBaseVacia(basePrevia);
     }
 
@@ -1516,8 +1530,9 @@ class Instalacion
         string dir = Path.GetFullPath(op.Dir).TrimEnd('\\');
         if (!EsNuestra(dir))
             throw new Exception("La carpeta " + dir + " ya tiene otros archivos que no son de CineCaptions. Elige otra carpeta.");
+        // v6.15: si la copia apartada de otra vez sigue ocupada, se aparta con otro nombre (antes, la actualización no podía seguir)
         string anterior = dir + ".anterior";
-        BorrarCarpetaSiExiste(anterior);
+        for (int k = 2; k <= 9 && !BorrarCarpetaSiExiste(anterior); k++) anterior = dir + ".anterior" + k;
         bool habiaAnterior = false;
         if (Directory.Exists(dir) && Directory.GetFileSystemEntries(dir).Length > 0)
         {
@@ -1543,6 +1558,9 @@ class Instalacion
                 try { resolveAbierto = System.Diagnostics.Process.GetProcessesByName("Resolve").Length > 0; } catch { }
                 if (resolveAbierto)
                     throw new Exception("DaVinci Resolve está usando archivos de la carpeta de CineCaptions (sonidos de una versión anterior). Cierra DaVinci Resolve y pulsa REINTENTAR.\r\n" + (ultimo != null ? ultimo.Message : ""));
+                List<string> vivos = Borrado.SiguenEn(dir);                 // v6.15: Windows no los deja cerrar: solo se van al reiniciar
+                if (vivos.Count > 0)
+                    throw new Exception("Windows no deja cerrar " + string.Join(", ", vivos.ToArray()) + ". Reinicia el equipo y vuelve a abrir este instalador.\r\n" + (ultimo != null ? ultimo.Message : ""));
                 throw new Exception("No puedo reemplazar la versión instalada (algún archivo está en uso: cierra CineCaptions y vuelve a intentarlo).\r\n" + (ultimo != null ? ultimo.Message : ""));
             }
         }
@@ -1602,7 +1620,7 @@ class Instalacion
             }
             throw;
         }
-        if (habiaAnterior) BorrarCarpetaSiExiste(anterior);
+        foreach (string a in Anteriores(dir)) BorrarCarpetaSiExiste(a);
         Terminar(pCopiar, EstadoPaso.Hecho, string.Format("{0:N0} MB en {1}", total / 1048576, dir));
     }
 
@@ -1812,6 +1830,13 @@ class Instalacion
     }
 
     // Borra una carpeta entera (rutas largas, solo lectura, enlaces). Devuelve true si ya no existe; si no, la apunta para el proximo inicio de sesion.
+    // v6.15: la versión apartada mientras se copia la nueva: «.anterior», o «.anterior2»… si la primera seguía ocupada
+    static string[] Anteriores(string dir)
+    {
+        try { string d = Path.GetFullPath(dir).TrimEnd('\\'); return Directory.GetDirectories(Path.GetDirectoryName(d), Path.GetFileName(d) + ".anterior*"); }
+        catch { return new string[0]; }
+    }
+
     bool BorrarCarpetaSiExiste(string dir)
     {
         if (!Borrado.Existe(dir)) return true;
@@ -1872,6 +1897,18 @@ class Instalacion
                 }
                 catch (Exception ex) { Log("No pude revisar " + c + ": " + ex.Message); }
             }
+        // v6.15: y los títulos de Efectos › Títulos › CineCaptions, solo los que trae el programa
+        string titulos = Path.Combine(Sitio.Roaming, @"Blackmagic Design\DaVinci Resolve\Support\Fusion\Templates\Edit\Titles\CineCaptions");
+        string traidos = Path.Combine(op.Dir, @"_internal\motions_resolve\Edit\Titles\CineCaptions");
+        try
+        {
+            if (Directory.Exists(titulos) && Directory.Exists(traidos))
+            {
+                foreach (string f in Directory.GetFiles(traidos)) { string t = Path.Combine(titulos, Path.GetFileName(f)); if (File.Exists(t) && Borrado.Arbol(t, Log)) n++; }
+                if (Directory.GetFileSystemEntries(titulos).Length == 0) Directory.Delete(titulos);
+            }
+        }
+        catch (Exception ex) { Log("Títulos de Resolve: " + ex.Message); }
         return n;
     }
 
@@ -2040,7 +2077,7 @@ class Instalacion
         else
         {
             BorrarCarpetaSiExiste(op.Dir);
-            BorrarCarpetaSiExiste(op.Dir.TrimEnd('\\') + ".anterior");
+            foreach (string a in Anteriores(op.Dir)) BorrarCarpetaSiExiste(a);
         }
         BorrarCarpetaSiExiste(CarpetaMotorIA());
         BorrarCarpetaSiExiste(Path.Combine(Sitio.Local, "CineCaptions"));       // (con carpeta elegida es un enlace: se quita él)
@@ -2110,8 +2147,9 @@ class Instalacion
         }
         catch { }
         List<string> restos = new List<string>();
-        foreach (string p in new string[] { op.Dir, op.Dir.TrimEnd('\\') + ".anterior", CarpetaMotorIA(), Path.Combine(Sitio.Local, "CineCaptions") })
+        foreach (string p in new string[] { op.Dir, CarpetaMotorIA(), Path.Combine(Sitio.Local, "CineCaptions") })
             if (Borrado.Existe(p)) restos.Add(p);
+        restos.AddRange(Anteriores(op.Dir));
         if (op.BorrarDatos && Borrado.Existe(Sitio.DatosUsuario)) restos.Add(Sitio.DatosUsuario);
         if (op.BorrarModelos) foreach (string m in RutasDeModelos()) if (Borrado.Existe(m)) restos.Add(m);
         foreach (string p in pendientes) if (!restos.Contains(p) && Borrado.Existe(p)) restos.Add(p);

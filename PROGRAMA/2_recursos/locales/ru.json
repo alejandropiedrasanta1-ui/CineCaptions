@@ -5715,6 +5715,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Титры лучше читаются на любом фоне; исправлены ошибки с цветом, таймингом и повторяющимися звуками.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Новый установщик для Windows и Mac: выберите «Лёгкий», «Рекомендуется» или «Всё» под свой компьютер, а загрузки сами подождут и продолжатся.",
     "Tamaño": "Размер",
-    "la imagen ya trae texto ahí (un cartel)": "в кадре там уже есть текст (вывеска)"
+    "la imagen ya trae texto ahí (un cartel)": "в кадре там уже есть текст (вывеска)",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "Большие анимации «Жидкий металл» и «Рой» теперь работают всегда, и ни одна не отключается из-за сбоя видеокарты.",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "Меньше текста и больше анимированных рисунков: журнал, подключение к DaVinci Resolve и справка понятны с первого взгляда.",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "Более аккуратные анимации во всех десяти оформлениях: ничего не обрезается по краям, и все тексты читаются.",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "«Всё за тебя»: выбранный вариант теперь тоже идёт со своими слоями, звуками и проектом для DaVinci Resolve и Premiere.",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "Три варианта меньше похожи друг на друга, а текст больше не проходит позади тебя, если в видео есть вывеска.",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Более надёжный установщик для Windows: если программа не закрывается, он скажет, какая именно и что делать."
   }
 }

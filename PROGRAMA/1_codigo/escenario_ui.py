@@ -78,7 +78,8 @@ class Titulo(QWidget):
     def paintEvent(self, _e):
         if self._pm is None:
             f = que_llene(self._texto, self.width() - 0.8 * self._px, self._px * 0.72)
-            self._pm = lamina(self.width(), self.height(), self.devicePixelRatioF(), lambda p: PIEL.titulo(p, QRectF(self.rect()), self._texto, f, Estado(nivel=0)))
+            self._pm = lamina(self.width(), self.height(), self.devicePixelRatioF(), lambda p: PIEL.titulo(p, QRectF(self.rect()).adjusted(0.36 * self._px, 0.36 * self._px, -0.36 * self._px, -0.36 * self._px), self._texto, f,      # (v6.15: el contorno y la sombra, dentro)
+                                                                                               Estado(nivel=0)))
         QPainter(self).drawPixmap(0, 0, self._pm)
 
 
@@ -712,8 +713,9 @@ class Escenario(Escena):
             f, c = divmod(i, cols)
             fuera = cols - 1 - c if espejo else c          # 0: la columna de fuera
             faltan = cols * filas - n if f == filas - 1 else 0
-            x = x0 + cw * (c + 0.5 + faltan / 2.0) + (6 if f % 2 == 0 else -5) * self.k * (-1 if espejo else 1) * (1 if fuera == 0 else -1)
-            y = y0 + ch * (f + 0.5) + ch * baja * (fuera % 2 if faltan == 0 else 1.0)
+            x = x0 + cw * (c + 0.5 + (faltan if espejo and cols == 2 else faltan / 2.0)) + (6 if f % 2 == 0 else -5) * self.k * (-1 if espejo else 1) * (1 if fuera == 0 else -1)
+            cae = 1 - fuera % 2 if espejo and cols == 2 else fuera % 2                 # (v6.15: a la derecha cae la de fuera: la de dentro tropezaba con la cúpula y le tapaba el nombre)
+            y = y0 + ch * (f + 0.5) + ch * baja * (cae if faltan == 0 else 1.0)
             g = ((8.0, 6.0, 7.0) if fuera % 2 == 0 else (5.0, 5.5, 4.5))[f % 3]
             out.append((QPointF(x, y), g * (-1 if (f + fuera) % 2 == 0 else 1) * (-1 if espejo else 1), 1 - fuera % 2 if espejo else fuera % 2))
         return w, out

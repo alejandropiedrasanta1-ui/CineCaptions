@@ -29,6 +29,7 @@ from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, 
 from PySide6.QtGui import QFontMetricsF, QIcon, QIconEngine, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QSizePolicy, QStyleOptionSlider, QWidget
 
+import borde_suave
 import carteles
 import motions_opciones as mo
 import movimiento as mov
@@ -149,7 +150,10 @@ class Latido:
     def _arranca(self):
         if mov.quieto() or (self._se_ve is not None and not self._se_ve()):
             self.quieta()
-            self._repinta()
+            try:
+                self._repinta()
+            except RuntimeError:                                              # (v6.15: su widget ya no está)
+                pass
         else:
             reloj().pedir(self)
 
@@ -183,8 +187,8 @@ class Latido:
             if x >= 1.0:
                 self._brinco = -1.0
             elif self._libro is mo:
-                self.escala = 1.0 + 0.20 * math.exp(-4.2 * x) * math.cos(9.0 * x) * min(1.0, x * 9.0)
-                self.giro = 11.0 * math.exp(-4.0 * x) * math.sin(11.0 * x)
+                self.escala = 1.0 + 0.10 * math.exp(-4.2 * x) * math.cos(9.0 * x) * min(1.0, x * 9.0)
+                self.giro = 8.0 * math.exp(-4.0 * x) * math.sin(11.0 * x)
         if self._dedo >= 0.0:                                                 # el dedo: se hunde de verdad, se pasa y encaja
             self._dedo += dt
             x = self._dedo / 0.36
@@ -218,7 +222,7 @@ class Latido:
 
 # ------------------------------------------------------------------------------------------------------------------------------ el widget
 def _a_la_vista(w):
-    return w.isVisible() and not w.window().isMinimized()
+    return ui.vivo(w) and w.isVisible() and not w.window().isMinimized()
 
 
 def latido_de(widget, clave):
@@ -241,10 +245,13 @@ def pintar_latido(p, lat, rect, q=None, a=1.0):
         r = r.adjusted(d, d, -d, -d)
     if lat.reposa():
         mo.dibujar_quieto(p, lat.clave, r, q, a)
-    elif abs(lat.giro) > 0.3:
+    elif abs(lat.giro) > 0.3 or lat.escala > 1.0:                             # (v6.15: crece y se ladea sin que su hueco lo corte)
         c = r.center()
-        with mo._en(p, c.x(), c.y(), 1.0, lat.giro):
-            mo.dibujar(p, lat.clave, r.translated(-c), lat.t, q, a)
+
+        def ladeado(l):
+            with mo._en(l, c.x(), c.y(), 1.0, lat.giro):
+                mo.dibujar(l, lat.clave, r.translated(-c), lat.t, q, a, True)
+        borde_suave.pintar(p, QRectF(rect), 0.05 * rect.width(), ladeado)
     else:
         mo.dibujar(p, lat.clave, r, lat.t, q, a)
 
@@ -454,9 +461,11 @@ class Cartel(QWidget):
 
     def paintEvent(self, _e):
         p = QPainter(self)
+        p.setRenderHints(borde_suave.SUAVE)                                  # (v6.15: sin esto, las ilustraciones salían con los bordes en escalera)
         r, s = QRectF(self.rect()), mo.piel()
         if self._viva and s is not None and type(s).vacio is not pieles_base().vacio:                        # (la pantalla vacía que dibuja esa apariencia)
-            s.vacio(p, r, _estado(t=self.latido.t if not self.latido.reposa() else 1.0))
+            m = 0.07 * r.height()                                            # (encogida ese poco, nada de lo que salta llega al borde)
+            borde_suave.pintar(p, r, m, lambda q: s.vacio(q, r.adjusted(m * 1.6, m, -m * 1.6, -m), _estado(t=self.latido.t if not self.latido.reposa() else 1.0)))
         else:
             carteles.cartel(p, self.latido.clave, r, self.latido.t, None, vestido.radio(self._radio, self.height()), self._a, **self._datos)
         p.end()
@@ -614,6 +623,8 @@ class _Dedo(QObject):
         boton.installEventFilter(self)
 
     def eventFilter(self, obj, e):
+        if not ui.vivo(obj):                                                  # v6.15: al destruirse aún se oculta, y Python ya lo da por borrado
+            return False
         t = e.type()
         if t == QEvent.Type.Enter:
             self.latido.senalar(obj.isEnabled())
@@ -634,6 +645,8 @@ def _paleta_boton(boton):
         return mo.de_un_color(ui.texto_acento() if tipo == 'primario' else '#FFFFFF', ui.ACCENT)
     if tipo == 'fantasma':
         return mo.paleta(boton)
+    if vestido.PIEL is not None:                                              # (v6.15: Hélice pone botones oscuros sobre papel crema: el dibujo, en la tinta del botón y no en la del panel)
+        return mo.segun_tinta(vestido._pinta_de(tipo or 'secundario', vestido.en_fondo(boton))[1])
     return mo.paleta()
 
 

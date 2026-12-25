@@ -19,6 +19,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, Qt, 
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QWidget
 
+import borde_suave
 import movimiento as mov
 import vestido
 
@@ -84,7 +85,9 @@ class EscenaViva(QWidget):
         p.setRenderHints(SUAVE)
         t = self._t()
         a = self.AIRE
-        PIEL.escena(p, QRectF(self.rect()).adjusted(a, a, -a, -a), self._clave, min(0.72, t / NACE * 0.72) if not mov.quieto() else 0.72, t if not mov.quieto() else 0.0, self._v)
+        r = QRectF(self.rect())                             # (v6.15: lo que entra desde fuera aparece poco a poco: su hueco lo cortaba)
+        borde_suave.pintar(p, r, max(a, r.width() * 0.10), lambda q: PIEL.escena(q, r.adjusted(a, a, -a, -a), self._clave, min(0.72, t / NACE * 0.72) if not mov.quieto() else 0.72,
+                                                                                    t if not mov.quieto() else 0.0, self._v))
         p.end()
 
 
@@ -144,7 +147,8 @@ def aviso(w, clave, lado=0, encima=False, donde=None):
     caja.moveLeft(max(0, min(v.width() - lado, caja.left())))
     caja.moveTop(max(0, min(v.height() - lado, caja.top())))
     a = lado * 0.3                                          # (sitio para lo que salta, que no salga cortado)
-    _Paso(v, caja.adjusted(-int(a), -int(a), int(a), int(a)), DURA, lambda p, r, u, t: PIEL.escena(p, r.adjusted(a, a, -a, -a), clave, u, t, None))
+    _Paso(v, caja.adjusted(-int(a), -int(a), int(a), int(a)), DURA, lambda p, r, u, t: borde_suave.pintar(
+        p, r, a * 0.8, lambda q: PIEL.escena(q, r.adjusted(a, a, -a, -a), clave, u, t, None)))
     return True
 
 

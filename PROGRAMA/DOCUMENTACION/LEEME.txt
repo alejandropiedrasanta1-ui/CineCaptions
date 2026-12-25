@@ -1,5 +1,5 @@
 ================================================================================
- CINECAPTIONS 6.14  ·  By Cinema Productions  —  LEEME
+ CINECAPTIONS 6.15  ·  By Cinema Productions  —  LEEME
  Subtítulos automáticos y virales para DaVinci Resolve
  Python 3.15.3 + PySide6 (Qt) · motor auxiliar 3.14.11 · Windows 10/11
  Documentación al día el 2026-12-25 (la rehace 3_compilar\documentar.py)

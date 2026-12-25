@@ -5872,6 +5872,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Captions są czytelniejsze na każdym tle, a błędy kolorów, czasu i powtarzających się dźwięków zostały naprawione.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Nowy instalator na Windows i Mac: wybierasz Lekki, Zalecane lub Wszystko, zależnie od komputera, a pobieranie czeka i samo się wznawia.",
     "Tamaño": "Rozmiar",
-    "la imagen ya trae texto ahí (un cartel)": "na obrazie jest tam już tekst (szyld)"
+    "la imagen ya trae texto ahí (un cartel)": "na obrazie jest tam już tekst (szyld)",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "Duże animacje „Płynny metal” i „Rój” działają teraz zawsze i żadna nie wyłącza się przez chwilowy błąd karty graficznej.",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "Mniej tekstu i więcej animowanych rysunków: Dziennik, połączenie z DaVinci Resolve i Pomoc są zrozumiałe na pierwszy rzut oka.",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "Czystsze animacje we wszystkich dziesięciu wyglądach: nic nie jest ucinane na krawędziach, a wszystkie teksty są czytelne.",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "„Wszystko za ciebie”: wybrana propozycja zawiera teraz także swoje warstwy, dźwięki oraz projekt do DaVinci Resolve i Premiere.",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "Trzy propozycje są mniej do siebie podobne, a tekst nie przechodzi już za tobą, gdy w filmie jest szyld.",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Solidniejszy instalator dla Windows: jeśli jakiś program nie daje się zamknąć, powie ci który i co zrobić."
   }
 }

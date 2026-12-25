@@ -5715,6 +5715,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "花字在任何背景上都更清晰易读，并修复了颜色、时间和音效重复方面的问题。",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Windows 和 Mac 全新安装程序：根据你的设备选择“轻量”“推荐”或“全部”，下载中断时会自动等待并继续。",
     "Tamaño": "大小",
-    "la imagen ya trae texto ahí (un cartel)": "画面中那里已经有文字（招牌）"
+    "la imagen ya trae texto ahí (un cartel)": "画面中那里已经有文字（招牌）",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "“液态金属”和“蜂群”的大型动画现在始终可用，也不会再因显卡的短暂故障而关闭。",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "更少文字，更多动画图示：日志、DaVinci Resolve 连接和帮助一目了然。",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "十种外观的动画更干净：边缘不再被裁切，所有文字都清晰可读。",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "“全部交给我”：您选择的方案现在也附带图层、声音以及 DaVinci Resolve 和 Premiere 工程。",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "三个方案之间差异更明显；视频中有招牌时，文字不再从人物身后穿过。",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Windows 安装程序更可靠：如果某个程序无法关闭，会告诉您是哪一个以及该怎么做。"
   }
 }

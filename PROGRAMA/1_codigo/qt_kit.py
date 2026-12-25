@@ -3609,7 +3609,7 @@ class MarcoVista(QWidget):
         p.drawRoundedRect(r, 12, 12)
         dentro = r.adjusted(8, 8, -8, -8)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor('#05080F'))
+        p.setBrush(QColorReal('#05080F'))
         p.drawRoundedRect(dentro, 8, 8)
         if self._fondo is not None:
             # el fotograma «cubre» el marco (como object-fit: cover) y se
@@ -3766,12 +3766,12 @@ class MarcoVista(QWidget):
                 self._dibujar_imagen(p, dentro, y + 6.0, lado_img, img)
         if self._aprox:
             p.setFont(fuente(10, peso='medio'))
-            p.setPen(QColor('#4F607A'))
+            p.setPen(QColorReal('#7F8DA8'))
             p.drawText(dentro.adjusted(0, 0, -10, -6),
                        int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom), tr('aprox.'))
         if self._pie:
             p.setFont(fuente(10, peso='medio'))
-            p.setPen(QColor('#4F607A'))
+            p.setPen(QColorReal('#7F8DA8'))
             p.drawText(dentro.adjusted(10, 0, 0, -6),
                        int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom), self._pie)
 

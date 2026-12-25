@@ -39,9 +39,9 @@ MARGEN_VENTANA = 18
 class Paso:
     """Un paso del recorrido. `objetivo` = función sin argumentos que devuelve un QWidget, un QRect/QRectF (coordenadas de la ventana) o None.
     `video` (v5.76): el id del tutorial que se reproduce en la tarjeta (tutoriales.TUTORIALES) o None."""
-    __slots__ = ('titulo', 'texto', 'objetivo', 'pagina', 'lado', 'margen', 'antes', 'redondeo', 'video')
+    __slots__ = ('titulo', 'texto', 'objetivo', 'pagina', 'lado', 'margen', 'antes', 'redondeo', 'video', 'dentro')
 
-    def __init__(self, titulo, texto, objetivo=None, pagina=None, lado='auto', margen=10, antes=None, redondeo=16, video=None):
+    def __init__(self, titulo, texto, objetivo=None, pagina=None, lado='auto', margen=10, antes=None, redondeo=16, video=None, dentro='abajo'):
         self.titulo = titulo
         self.texto = texto
         self.objetivo = objetivo
@@ -51,6 +51,7 @@ class Paso:
         self.antes = antes
         self.redondeo = redondeo            # radio de las esquinas del foco (muy grande = círculo)
         self.video = video
+        self.dentro = dentro                # si no cabe fuera del foco: 'abajo' o 'arriba' de la ventana
 
 
 class _Puntos(QWidget):
@@ -375,8 +376,8 @@ class Recorrido(QWidget):
                 pt = QPoint(int(foco.left() - 18 - cw), en_y(foco.center().y() - ch / 2))
             if cabe(pt):
                 return pt
-        # el foco ocupa casi toda la ventana: la tarjeta va dentro, abajo y centrada
-        return QPoint(en_x(foco.center().x() - cw / 2), en_y(H - ch - m))
+        # el foco ocupa casi toda la ventana: la tarjeta va dentro y centrada, abajo o donde no tape lo que se explica (v6.15: el nombre del estilo está abajo)
+        return QPoint(en_x(foco.center().x() - cw / 2), en_y(foco.top() + 10 if self.pasos[self._i].dentro == 'arriba' else H - ch - m))
 
     def _mover_tarjeta(self, foco):
         destino = self._posicion_tarjeta(foco)

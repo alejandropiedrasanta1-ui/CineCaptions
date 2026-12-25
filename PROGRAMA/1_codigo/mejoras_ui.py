@@ -345,7 +345,7 @@ class Selector(QWidget):
 
     def refrescar(self):
         no = falta(self.que)
-        m = no or AVISO.get(self.que, '')
+        m = _FALTA.get(self.que, '')                      # (v6.15: solo si falta algo que se puede arreglar; lo demás se ve apagado)
         self.ops.setEnabled(not no)
         self.ops.poner(actual(self.que), False)
         self.ops.setAccessibleDescription(tr(m) if m else '')

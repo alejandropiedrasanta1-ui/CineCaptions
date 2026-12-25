@@ -603,6 +603,8 @@ alfa presente en los .mov y que un clip opaco no sea todo negro. Todo va al Regi
 
 **Casos fijos (v6.14):** en `herramientas_dev/casos_todo.py`, que corre solo (`casos_todo.py [parte del nombre] [--veces 20]`: una carrera solo se ve repitiendo) o con `simular_equipos.py "todo por ti"` (22; `la_elegida_se_entrega_igual_que_las_otras` compara las tres carpetas): decide sin IA ni tarjeta, la IA vota sin romper, no cambia las preferencias, cancelar y fallar devuelven, respeta lo marcado, el repaso corrige lo que tapa la cara, la mirada ligera y el modelo sin ojos.
 
+**Pausas largas (v6.15):** los videos de las propuestas se graban en la carpeta y ahí no se quitan pausas (eso solo pasa en el timeline de Resolve), así que `Sesion._poner` retira ese motivo (`_no_prometer(d, ('ritmo',))`).
+
 ## motions-tema — «Motions del tema»: el objeto que actúa lo que se dice (v6.14)
 
 **Qué (v6.14):** el usuario (2026-12-24): «mejora el armado Todo por ti con más motion graphics relacionados al tema que se habla». Mientras se dice «se vende esta casa», el cartel gira a «Vendido»; con «puentes», el puente se arma tramo a tramo. 182 objetos en 23 temas (mascotas, espiritualidad, música, política y noticias, fútbol, campo, inmobiliaria, comida, negocios, finanzas, marketing, tecnología, salud, belleza, fitness, bodas, viajes, coches, educación, legal, familia, construcción, medio ambiente), todos vectoriales y dibujados aquí. Ninguno puede recordar al logo de una marca.

@@ -11,6 +11,7 @@ registro_ui.py
 """
 import html
 import math
+import re
 
 from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QFontMetricsF, QLinearGradient, QPainter, QPen
@@ -119,6 +120,8 @@ class SubtituloVivo(QWidget):
     def _nuevo(self, e):
         if e.nivel == 'aviso':                    # v5.5.7 (pedido del usuario): los avisos no se enseñan; solo información y errores
             return
+        if ui._vest.PIEL is not None and (e.nivel != 'error' or e.origen == 'excepción sin atrapar'):      # v6.15: con apariencia, aquí solo lo que de verdad paró algo;
+            return                                # lo técnico (que aparecía y se iba encima de Inicio) queda en el Registro
         if e.nivel == 'info' and e.origen in _SOLO_REGISTRO:   # v5.99: las tareas internas de fondo, solo en el Registro (la línea de
             return                                # «Emojis animados: 601 listos de 1390…» tapaba Inicio al abrir)
         self._entrada = e
@@ -172,6 +175,29 @@ class SubtituloVivo(QWidget):
         from PySide6.QtCore import QSize
         return QSize(int(QFontMetricsF(self.font()).horizontalAdvance(self._texto)) + 8, 30)
 
+    def _pintar_con_piel(self, p, W, H, fm, k, e):
+        """v6.15: la línea de apoyo en la letra de la página, y un error en una pastilla llena y centrada: se lee sobre cualquier fondo."""
+        centro = int(Qt.AlignmentFlag.AlignCenter)
+        p.setFont(self.font())
+        if k < 0.99 and self._texto and not self._compacto:
+            c = ui.QColorReal(ui._vest.tinta(self, '#FFFFFF'))
+            c.setAlphaF(1.0 - k)
+            p.setPen(c)
+            p.drawText(QRectF(2, -k * 12, W - 4, H), centro, fm.elidedText(self._texto, Qt.TextElideMode.ElideRight, W - 8))
+        if k > 0.01 and e is not None:
+            txt = fm.elidedText(e.mensaje.replace('\n', ' '), Qt.TextElideMode.ElideRight, W - 80)
+            a, dy = min(W - 4, fm.horizontalAdvance(txt) + 56), (1.0 - k) * 10.0
+            r = QRectF((W - a) / 2, 2 + dy, a, H - 4)
+            p.setOpacity(k)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(ui.QColorReal('#C4103C'))
+            p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+            p.setPen(QPen(ui.QColorReal('#FFFFFF'), 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            x, y = r.left() + 19, r.center().y()
+            p.drawLine(QPointF(x - 4, y - 4), QPointF(x + 4, y + 4))
+            p.drawLine(QPointF(x + 4, y - 4), QPointF(x - 4, y + 4))
+            p.drawText(r.adjusted(34, 0, -12, 0), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), txt)
+
     def paintEvent(self, _e):
         W, H = float(self.width()), float(self.height())
         p = QPainter(self)
@@ -181,6 +207,10 @@ class SubtituloVivo(QWidget):
         e = self._entrada
         nivel = e.nivel if e else 'info'
         col = QColor(COLOR_NIVEL.get(nivel, '#4589FF'))
+        if ui._vest.PIEL is not None:
+            self._pintar_con_piel(p, W, H, fm, k, e)
+            p.end()
+            return
         # fondo del aviso
         if k > 0.01 and e is not None:
             fondo = QColor(col)
@@ -330,89 +360,100 @@ class BotonRegistro(QAbstractButton):
         p.end()
 
 
+_DIBUJOS = (('conexion', r'resolve|fusion|davinci|puente|premiere|timeline'), ('disco_lleno', r'espacio|no space|errno 28|disk full'), ('licencia', r'licencia|license'),
+            ('sin_red', r'internet|timeout|timed out|getaddrinfo|urlopen|ssl|connection|red\b'), ('descargar', r'modelo|descarg|download|hugging'),
+            ('sonando', r'\baudio|\bvoz\b|whisper|qwen|transcri'), ('archivo_mal', r'no such file|permission|errno 13|\barchivo|\bruta|\.mp4|\.mov'))
+
+
+def dibujo_de(e):
+    """El dibujo animado que cuenta de qué va una anotación (v6.15: en vez de cuatro párrafos)."""
+    if e.nivel != 'error':
+        return ''
+    t = f'{e.origen} {e.mensaje}'.lower()
+    return next((d for d, busca in _DIBUJOS if re.search(busca, t)), 'averia')
+
+
+class _Redondo(Boton):
+    """Un botón que es solo su dibujo."""
+
+    def __init__(self, dibujo, nombre, orden, lado=40):
+        super().__init__('', orden, alto=lado, ancho=lado + 8, tam=12)
+        import opciones_ui
+        opciones_ui.en_boton(self, dibujo, 24)
+        self.setAccessibleName(nombre)
+
+
 class TarjetaEntrada(QFrame):
-    """Un aviso o error del Registro: título claro, qué pasó y qué hacer. Un clic en la cabecera la abre o la cierra."""
+    """Un aviso o error del Registro. v6.15 (el usuario: «menos texto y más motions»): su dibujo, qué es y QUÉ HACER, en una línea; lo demás (qué pasó, todos los pasos, el detalle
+    técnico) sale al pulsar «detalle» o la propia tarjeta."""
+    LADO = 62
+
     def __init__(self, entrada, abierta, al_copiar, padre=None):
         super().__init__(padre)
+        import opciones_ui
         import registro_ayuda
-        self._e = entrada
-        self._ayuda = registro_ayuda.explicar(entrada)
-        self._abierta = bool(abierta)
-        self._al_copiar = al_copiar
+        a = self._ayuda = registro_ayuda.explicar(entrada)
+        self._e, self._abierta, self._al_copiar, self._hover = entrada, False, al_copiar, False
         self._color = QColor(COLOR_NIVEL.get(entrada.nivel, '#4589FF'))
-        self._hover = False
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         v = QVBoxLayout(self)
-        v.setContentsMargins(58, 12, 16, 12)
-        v.setSpacing(4)
-        a = self._ayuda
-        # cabecera: título + hora
-        self._cab = QWidget()
-        self._cab.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        hc = QHBoxLayout(self._cab)
-        hc.setContentsMargins(0, 0, 0, 0)
-        hc.setSpacing(10)
-        hc.addWidget(Etiqueta(a.titulo, 15, peso='negrita', color='#FFFFFF'), 1)
-        veces = f'  ×{entrada.veces}' if entrada.veces > 1 else ''
-        hc.addWidget(Etiqueta(entrada.hora() + veces, 12, color='#7F8DA8'))
+        v.setContentsMargins(18, 14, 16, 14)
+        v.setSpacing(10)
+        self._cab, hc = caja_h(espacio=16)
+        dibujo = dibujo_de(entrada)
+        if dibujo:
+            hc.addWidget(opciones_ui.MotionOpcion(dibujo, self.LADO, viva=bool(abierta)).vigila(self), 0, Qt.AlignmentFlag.AlignVCenter)
+        else:
+            hc.addSpacing(26)
+        textos, ct = caja_v(espacio=3)
+        ct.addWidget(Etiqueta(a.titulo + (f'  ×{entrada.veces}' if entrada.veces > 1 else ''), 17 if dibujo else 14, peso='negrita', color='#FFFFFF', envolver=True))
+        linea = (a.pasos[0] if a.pasos else a.que) if dibujo else ''
+        if not linea:
+            linea = __import__('i18n').tr_libre(entrada.mensaje).replace('\n', ' ')
+            linea = linea[:157] + '…' if len(linea) > 160 else linea
+        if linea != a.titulo:
+            ct.addWidget(Etiqueta(linea, 14 if dibujo else 13, color='#B4C0D6', envolver=True))
+        hc.addWidget(textos, 1, Qt.AlignmentFlag.AlignVCenter)
+        hc.addWidget(Etiqueta(entrada.hora()[:5], 12, color='#7F8DA8'), 0, Qt.AlignmentFlag.AlignVCenter)
+        if dibujo:
+            hc.addWidget(_Redondo('copiar', tr('Copiar este error'), lambda: self._al_copiar(self._e)), 0, Qt.AlignmentFlag.AlignVCenter)
+            self._btn_det = _Redondo('detalle', tr('Ver detalle técnico'), self._alternar)
+            hc.addWidget(self._btn_det, 0, Qt.AlignmentFlag.AlignVCenter)
         v.addWidget(self._cab)
-        resumen = __import__('i18n').tr_libre(entrada.mensaje).replace('\n', ' ')
-        if len(resumen) > 160:
-            resumen = resumen[:157] + '…'
-        self._resumen = Etiqueta(resumen, 12, color='#8D9BB5', envolver=True)
-        self._resumen.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        v.addWidget(self._resumen)
-        # cuerpo (solo abierta)
-        self._cuerpo = QWidget()
-        cb = QVBoxLayout(self._cuerpo)
-        cb.setContentsMargins(0, 8, 0, 0)
-        cb.setSpacing(6)
-        import registro_ayuda as ra
-        impacto = tr(ra.ETIQUETA_IMPACTO.get(a.impacto, ''))
+        self._cuerpo = None
+
+    def _armar_cuerpo(self):
+        """(solo si se pide: casi nunca se abre)"""
+        a, e = self._ayuda, self._e
+        self._cuerpo, cb = caja_v(espacio=6)
+        cb.setContentsMargins(self.LADO + 16, 0, 0, 0)
         if a.que:
-            cb.addWidget(Etiqueta(tr('Qué pasó'), 11, peso='negrita', color=COLOR_NIVEL.get(entrada.nivel, '#4589FF')))
             cb.addWidget(Etiqueta(a.que, 13, color='#DCE6F5', envolver=True, seleccionable=True))
-        if impacto:
-            cb.addWidget(Etiqueta(impacto, 12, peso='medio', color={'bloquea': '#FF8F8F', 'parcial': '#F5B84B'}.get(a.impacto, '#24D18F')))
-        if a.pasos:
-            cb.addSpacing(2)
-            cb.addWidget(Etiqueta(tr('Qué hacer'), 11, peso='negrita', color='#24D18F'))
-            for i, paso in enumerate(a.pasos, 1):
-                cb.addWidget(Etiqueta(f'{i}.  {paso}', 13, color='#DCE6F5', envolver=True, seleccionable=True))
-        if entrada.origen:
-            cb.addSpacing(2)
-            cb.addWidget(Etiqueta(tr('Dónde: {o}', o=entrada.origen), 12, color='#7F8DA8', envolver=True))
-        fila, cf = caja_h(espacio=8)
-        self._btn_det = Boton(tr('Ver detalle técnico'), self._alternar_detalle, alto=30, ancho=170, tam=12)
-        cf.addWidget(self._btn_det)
-        import opciones_ui
-        cf.addWidget(opciones_ui.en_boton(Boton(tr('Copiar este error'), lambda: self._al_copiar(self._e), alto=32, ancho=160, tam=12), 'copiar', 20))
-        cf.addStretch(1)
-        cb.addWidget(fila)
-        self._det = QPlainTextEdit()
-        self._det.setReadOnly(True)
-        self._det.setPlainText((entrada.detalle.strip() or entrada.mensaje))
+        for i, paso in enumerate(a.pasos if len(a.pasos) > 1 else (), 1):
+            cb.addWidget(Etiqueta(f'{i}.  {paso}', 13, color='#DCE6F5', envolver=True, seleccionable=True))
+        det = QPlainTextEdit()
+        det.setReadOnly(True)
+        det.setPlainText((f'{e.origen}\n' if e.origen else '') + (e.detalle.strip() or e.mensaje))
         f = ui.fuente(11)
         f.setFamily('Consolas' if __import__('sys').platform == 'win32' else 'Menlo')   # Mac no tiene Consolas (Qt avisaba y tardaba 130 ms)
-        self._det.setFont(f)
-        self._det.setFixedHeight(130)
-        self._det.setStyleSheet(ui.traducir_hoja('QPlainTextEdit { background-color: #070D1A; border: 1px solid #1E2A42; border-radius: 8px; padding: 6px; color: #9FB0CC; }'))
-        self._det.hide()
-        cb.addWidget(self._det)
-        v.addWidget(self._cuerpo)
-        self._cuerpo.setVisible(self._abierta)
+        det.setFont(f)
+        det.setFixedHeight(130)
+        det.setStyleSheet(ui.traducir_hoja('QPlainTextEdit { background-color: #070D1A; border: 1px solid #1E2A42; border-radius: 8px; padding: 6px; color: #B4C0D6; }'))
+        cb.addWidget(det)
+        self.layout().addWidget(self._cuerpo)
 
-    def _alternar_detalle(self):
-        self._det.setVisible(not self._det.isVisible())
-        self._btn_det.setText(tr('Ocultar detalle técnico') if self._det.isVisible() else tr('Ver detalle técnico'))
+    def _alternar(self):
+        self._abierta = not self._abierta
+        if self._cuerpo is None:
+            self._armar_cuerpo()
+        self._cuerpo.setVisible(self._abierta)
+        self.updateGeometry()
+        self.update()
 
     def mousePressEvent(self, e):
-        if e.button() == Qt.MouseButton.LeftButton and e.position().y() < self._cab.height() + self._resumen.height() + 26:
-            self._abierta = not self._abierta
-            self._cuerpo.setVisible(self._abierta)
-            self.updateGeometry()
-            self.update()
+        if e.button() == Qt.MouseButton.LeftButton and e.position().y() < self._cab.geometry().bottom() + 10:
+            self._alternar()
             e.accept()
             return
         super().mousePressEvent(e)
@@ -430,33 +471,22 @@ class TarjetaEntrada(QFrame):
     def paintEvent(self, _e):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        c = self._color
-        fondo = QColor(c)
-        fondo.setAlpha(26 if self._abierta else (18 if self._hover else 10))
-        if ui._vest.PIEL is not None:                              # (v6.14: una tarjeta de la piel; la gravedad la dicen su icono y su letra)
+        c, info = self._color, self._e.nivel != 'error'
+        if ui._vest.PIEL is not None:                              # (v6.14: una tarjeta de la piel)
             ui._piel.superficie(p, self.rect(), self, encima=self._hover)
-            _icono_nivel(p, self._e.nivel, 30.0, 26.0, 13.0, c)
-            p.end()
-            return
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor('#0E1628'))
-        p.drawRoundedRect(r, 14, 14)
-        p.setBrush(fondo)
-        p.drawRoundedRect(r, 14, 14)
-        borde = QColor(c)
-        borde.setAlpha(110 if self._abierta else 55)
-        p.setPen(QPen(borde, 1.0))
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawRoundedRect(r, 14, 14)
-        _icono_nivel(p, self._e.nivel, 30.0, 26.0, 13.0, c)
-        # flecha de abrir/cerrar
-        p.setPen(QPen(QColor('#7F8DA8'), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-        x, y = 30.0, 54.0
-        if self._abierta:
-            p.drawPolyline([QPointF(x - 4, y + 1.5), QPointF(x, y - 2.5), QPointF(x + 4, y + 1.5)])
         else:
-            p.drawPolyline([QPointF(x - 4, y - 1.5), QPointF(x, y + 2.5), QPointF(x + 4, y - 1.5)])
+            r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+            fondo, borde = QColor(c), QColor(c)
+            fondo.setAlpha(26 if self._abierta else (18 if self._hover else 10))
+            borde.setAlpha(110 if self._abierta else 55)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor('#0E1628'))
+            p.drawRoundedRect(r, 14, 14)
+            p.setBrush(fondo)
+            p.setPen(QPen(borde, 1.0))
+            p.drawRoundedRect(r, 14, 14)
+        if info:
+            _icono_nivel(p, self._e.nivel, 30.0, self._cab.geometry().center().y() + 1.0, 11.0, c)
         p.end()
 
 
@@ -481,6 +511,7 @@ class DialogoRegistro(Dialogo):
         cc.addWidget(Segmentado(self._opciones, self._var, self._filtrar, alto=36, tam=14), 0, Qt.AlignmentFlag.AlignTop)
         capa.addWidget(cab)
         self._resumen = Etiqueta('', 13, peso='medio', color='#DCE6F5')
+        self._resumen.hide()                                       # v6.15: cuántos hay ya se ve
         capa.addWidget(self._resumen)
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
@@ -495,7 +526,9 @@ class DialogoRegistro(Dialogo):
         capa.addWidget(self._scroll, 1)
         pie, cp = caja_h(espacio=10)
         self._cuenta = Etiqueta('', 12, color='#8D9BB5')
-        cp.addWidget(self._cuenta, 1)
+        self._cuenta.hide()
+        cp.addWidget(self._cuenta)
+        cp.addStretch(1)
         import opciones_ui
         cp.addWidget(opciones_ui.en_boton(Boton(tr('Copiar informe'), self._copiar, alto=38, ancho=150, tam=13), 'copiar', 22))
         cp.addWidget(opciones_ui.en_boton(Boton(tr('Enviar informe'), self._enviar, alto=38, ancho=150, tam=13), 'enviar', 22))
@@ -555,7 +588,12 @@ class DialogoRegistro(Dialogo):
                 primero_error = False
             self._cl.insertWidget(self._cl.count() - 1, TarjetaEntrada(e, abierta, self._copiar_una))
         if not datos:
-            vacio = Etiqueta(tr('Sin errores.') if self._nivel == 'error' else tr('Sin información todavía.'), 14, color='#6C7B96', alineacion=Qt.AlignmentFlag.AlignCenter)
+            import opciones_ui
+            vacio, cv = caja_v(espacio=10)
+            cv.addSpacing(46)
+            cv.addWidget(opciones_ui.MotionOpcion('todo_bien' if self._nivel == 'error' else 'nav_registro', 168, viva=True), 0, Qt.AlignmentFlag.AlignHCenter)
+            cv.addWidget(Etiqueta(tr('Sin errores.') if self._nivel == 'error' else tr('Sin información todavía.'), 17, peso='negrita', color='#C6D2E6',
+                                  alineacion=Qt.AlignmentFlag.AlignCenter))
             self._cl.insertWidget(0, vacio)
         extra = ' · ' + tr('mostrando las {n} más recientes', n=self.MAXIMO) if len(datos) > self.MAXIMO else ''
         self._cuenta.setText((tr('1 anotación') if len(datos) == 1 else tr('{n} anotaciones', n=len(datos))) + extra)   # (v5.83: decía «1 anotaciones»)

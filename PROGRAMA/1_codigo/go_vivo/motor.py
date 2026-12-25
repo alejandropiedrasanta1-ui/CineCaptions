@@ -157,9 +157,13 @@ class Motor:
         self.mod = mod
         f = formato()
         self.sup = superficie or crear_superficie()
-        self.ctx = QOpenGLContext()
-        self.ctx.setFormat(f)
-        if not (self.ctx.create() and self.ctx.makeCurrent(self.sup)) or self.ctx.format().version() < (3, 3):
+        for intento in range(3):                            # (v6.15: con la tarjeta llena o el controlador ocupado, el primer contexto puede no salir en un equipo que sí puede)
+            self.ctx = QOpenGLContext()
+            self.ctx.setFormat(f)
+            if self.ctx.create() and self.ctx.makeCurrent(self.sup) and self.ctx.format().version() >= (3, 3):
+                break
+            time.sleep(0.15 * (intento + 1))
+        else:
             raise SinGrafica('sin OpenGL 3.3')
         self.g = self.ctx.functions()
         self.vao = QOpenGLVertexArrayObject()
@@ -226,7 +230,7 @@ class Motor:
         for n, v in k.items():
             loc = p.uniformLocation(n)
             if loc >= 0:
-                p.setUniformValue(loc, float(v[0]), float(v[1])) if isinstance(v, tuple) else p.setUniformValue1f(loc, float(v))
+                p.setUniformValue(loc, float(v[0]), float(v[1])) if isinstance(v, (tuple, list)) else p.setUniformValue1f(loc, float(v))
 
     def _de_estado(self, p, e):
         self.uniformes(p, uT=e['t'], uProg=e['prog'], uPaso=e['paso'], uClic=e['clic'], uFin=e['fin'], uError=e['error'], uVoz=e['voz'], uTrab=e['trab'],

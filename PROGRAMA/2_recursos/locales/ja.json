@@ -5715,6 +5715,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "どんな背景でもキャプションが読みやすくなり、色、タイミング、サウンドの重複に関する不具合を修正しました。",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "WindowsとMacのインストーラーを刷新：お使いの機器に合わせて「ライト」「おすすめ」「すべて」から選べます。ダウンロードは中断しても待機し、自動で再開します。",
     "Tamaño": "サイズ",
-    "la imagen ya trae texto ahí (un cartel)": "そこには映像の中にすでに文字があります（看板など）"
+    "la imagen ya trae texto ahí (un cartel)": "そこには映像の中にすでに文字があります（看板など）",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "「液体メタル」と「スウォーム」の大きなアニメーションが必ず動くようになり、グラフィックカードの一時的な不調で消えることもなくなりました。",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "文字を減らし、動くイラストを増やしました。ログ、DaVinci Resolveとの接続、ヘルプがひと目でわかります。",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "10種類の外観すべてでアニメーションがきれいになりました。端で切れることがなく、文字もすべて読めます。",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "「すべておまかせ」：選んだ提案にも、レイヤー、サウンド、DaVinci ResolveとPremiere用のプロジェクトが付くようになりました。",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "3つの提案の違いがはっきりし、動画に看板があるときは文字が人物の後ろを通らなくなりました。",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Windows版インストーラーがより丈夫に：閉じられないプログラムがあれば、どれで何をすればよいかを教えます。"
   }
 }

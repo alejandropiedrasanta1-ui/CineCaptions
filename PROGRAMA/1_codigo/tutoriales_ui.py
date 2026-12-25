@@ -537,7 +537,7 @@ class _FilaTutorial(QFrame):
         self.detalle = ui.Etiqueta(duracion, 12, color=ui.TEXT_MUTED)
         cc.addWidget(self.detalle)
         c.addWidget(col, 1, Qt.AlignmentFlag.AlignVCenter)
-        self._hover = False
+        self._hover, self._suena = False, None
         self.poner_elegida(False)
 
     def poner_elegida(self, si):
@@ -551,8 +551,14 @@ class _FilaTutorial(QFrame):
         else:
             css = 'background: transparent; border: 1px solid transparent;'
         self.setStyleSheet(f'QFrame#tutFila {{ {css} border-radius: 12px; }}')
-        texto = (tr('Reproduciendo') + '  ·  ' + self._dur) if (si and self._dur) else (tr('Reproduciendo') if si else self._dur)
-        self.detalle.configure(text=texto, text_color=ui.ACCENT_CLARO if si else ui.TEXT_MUTED)
+        self.detalle.configure(text=self._dur, text_color=ui.ACCENT_CLARO if si else ui.TEXT_MUTED)
+        self.setAccessibleDescription(tr('Reproduciendo') if si else '')
+        if si and self._suena is None:                          # v6.15: el que está sonando se ve en sus barras, no en una palabra
+            import opciones_ui
+            self._suena = opciones_ui.MotionOpcion('sonando', 26, viva=True)
+            self.layout().addWidget(self._suena, 0, Qt.AlignmentFlag.AlignVCenter)
+        if self._suena is not None:
+            self._suena.setVisible(bool(si))
         self._elegida = si
 
     def enterEvent(self, e):

@@ -541,6 +541,27 @@ def instalar_motions_en_resolve(forzar=False):
     return copiados, error
 
 
+def quitar_motions_de_resolve():
+    """v6.15: al desinstalar, los títulos que puso instalar_motions_en_resolve (solo los nuestros, por su nombre; lo que el usuario guardara ahí se queda)."""
+    origen = BASE_RECURSOS / 'motions_resolve' / 'Edit' / 'Titles' / 'CineCaptions'
+    nuestros = [p.name for p in origen.iterdir() if p.suffix in ('.setting', '.png')] if origen.is_dir() else []
+    borrados = []
+    for raiz in carpetas_templates_resolve():
+        carpeta = raiz / 'Edit' / 'Titles' / 'CineCaptions'
+        for nombre in nuestros:
+            try:
+                if (carpeta / nombre).is_file():
+                    (carpeta / nombre).unlink()
+                    borrados.append(str(carpeta / nombre))
+            except OSError as exc:
+                _FALLOS_LIMPIEZA.append(f'{carpeta / nombre}: {exc}')
+        try:
+            carpeta.rmdir()                                                   # (solo si quedó vacía)
+        except OSError:
+            pass
+    return borrados
+
+
 def instalar_scripts_en_resolve(destino=None, forzar=False):
     """Copia nuestros .lua a UNA carpeta de scripts de Resolve.
 

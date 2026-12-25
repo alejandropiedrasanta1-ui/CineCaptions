@@ -7174,6 +7174,7 @@ def ias_se_preparan_para_solo_el_ultimo_video_y_no_durante_un_go():
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import casos_sonido  # noqa: E402,F401 (el grupo «Sonido»)
+import casos_animaciones  # noqa: E402,F401 (el grupo «Animaciones»)
 import casos_todo  # noqa: E402,F401 (el grupo «Todo por ti»)
 import casos_montaje  # noqa: E402,F401 (el grupo «Montaje»)
 import casos_planos  # noqa: E402,F401 (los 15 planos propios, también en «Montaje»)

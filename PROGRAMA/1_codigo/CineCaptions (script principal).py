@@ -664,6 +664,7 @@ class IdiomasTraduccionWindow(Dialogo):
             visibles.sort(key=lambda p: (not p['instalado'], p['nombre_from'], p['nombre_to']))
             n_mios = sum((1 for p in self._todos if p['instalado']))
             self.estado.configure(text=tr('{len} de {len2} pares · 1 descargado', len=len(visibles), len2=len(self._todos)) if n_mios == 1 else tr('{len} de {len2} pares · {n_mios} descargados', len=len(visibles), len2=len(self._todos), n_mios=n_mios), text_color=TEXT_MUTED)
+            self.estado.setVisible(bool(texto))                 # (v6.15: cuántos quedan solo importa al buscar)
             for p in visibles[:200]:
                 self._filas.append(self._fila(p))
             if len(visibles) > 200:
@@ -690,9 +691,14 @@ class IdiomasTraduccionWindow(Dialogo):
             else:
                 cf.addWidget(motion_ui.MotionVivo('descarga', ancho=110, alto=28, activa=True))
         else:
-            cf.addWidget(opciones_ui.en_boton(Boton(tr('Descargar'), lambda p=paquete: self._descargar(p), alto=30, ancho=112, tam=12), 'actualizar', 20))
+            cf.addWidget(self._bajar(paquete))
         self.lista.agregar(marco)
         return marco
+    def _bajar(self, paquete):
+        """v6.15: la flecha que cae en su bandeja; la palabra «Descargar» cien veces sobraba."""
+        b = opciones_ui.en_boton(Boton('', lambda: self._descargar(paquete), alto=34, ancho=52, tam=12), 'descargar', 24)
+        b.setAccessibleName(tr('Descargar'))
+        return b
     def _descargar(self, paquete):
         clave = (paquete['from'], paquete['to'])
         if clave in self._descargando:
@@ -1764,7 +1770,7 @@ class ComposicionWindow(QWidget):
         p.drawRoundedRect(r, 12, 12)
         dentro = r.adjusted(8, 8, -8, -8)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor('#05080F'))
+        p.setBrush(QColorReal('#05080F'))             # (v6.15: los captions son los de verdad, casi siempre blancos: el cuadro, oscuro también en las apariencias claras)
         p.drawRoundedRect(dentro, 8, 8)
         layout = composicion.layout_del_bloque(self.valor, 0)
         lc, ld = composicion.lados(layout)
@@ -10870,6 +10876,9 @@ class SubtitleApp(QWidget):
             try:
                 w, h, cx, cy = carr._medidas()
                 r = carr._transformar(0.0, w, h, cx, cy)[0]
+                nombre = getattr(getattr(carr, 'titulo', None), 'r', None)      # v6.15: con su nombre entero dentro del foco
+                if nombre is not None and not nombre.isEmpty():
+                    r = r.united(nombre)
                 esq = carr.mapTo(self, QPoint(0, 0))
                 return r.translated(esq.x(), esq.y())
             except Exception:
@@ -10916,8 +10925,8 @@ class SubtitleApp(QWidget):
             return None
         return [
             P(*textos('inicio'), (lambda: self.go_panel.donde_go()), 'inicio', lado='abajo', margen=-34, redondeo=400, video='inicio'),
-            P(*textos('estilo'), carta_central, 'estilos', lado='abajo', margen=8, redondeo=22, video='estilo', antes=self._guia_devolver_carrusel),
-            P(*textos('crea'), carta_central, 'estilos', lado='abajo', margen=8, redondeo=22, video='crea', antes=ir_a_crear),
+            P(*textos('estilo'), carta_central, 'estilos', lado='abajo', dentro='arriba', margen=8, redondeo=22, video='estilo', antes=self._guia_devolver_carrusel),
+            P(*textos('crea'), carta_central, 'estilos', lado='abajo', dentro='arriba', margen=8, redondeo=22, video='crea', antes=ir_a_crear),
             P(*textos('corrector'), editor, 'editor', lado='abajo', video='corrector', antes=self._guia_devolver_carrusel),
         ] + ([P(*textos('efectos'), seccion_efectos, 'efectos', lado='abajo', video='efectos')] if self._pro_activa() else []) + [   # v5.97: solo con la PRO
             P(*textos('ajustes'), lambda: self.isla.rect_de('ajustes'), 'inicio', lado='abajo', margen=6, video='ajustes'),

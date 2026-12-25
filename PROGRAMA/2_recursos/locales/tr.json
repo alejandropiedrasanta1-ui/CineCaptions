@@ -5872,6 +5872,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Captions her arka planda daha iyi okunuyor; renk, zamanlama ve tekrarlanan ses hataları düzeltildi.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Windows ve Mac için yeni yükleyici: bilgisayarına göre Hafif, Önerilen veya Tümü'nü seçersin; indirmeler bekler ve kendiliğinden devam eder.",
     "Tamaño": "Boyut",
-    "la imagen ya trae texto ahí (un cartel)": "görüntüde orada zaten yazı var (bir tabela)"
+    "la imagen ya trae texto ahí (un cartel)": "görüntüde orada zaten yazı var (bir tabela)",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "“Sıvı metal” ve “Sürü”nün büyük animasyonları artık her zaman çalışıyor ve hiçbiri ekran kartındaki bir aksaklık yüzünden kapanmıyor.",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "Daha az metin, daha çok hareketli çizim: Kayıt, DaVinci Resolve bağlantısı ve Yardım bir bakışta anlaşılıyor.",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "On görünümün hepsinde daha temiz animasyonlar: kenarlarda hiçbir şey kesilmiyor ve tüm yazılar okunuyor.",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "“Her şey senin için”: seçtiğin öneri artık katmanları, sesleri ve DaVinci Resolve ile Premiere projesiyle birlikte geliyor.",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "Üç öneri birbirine daha az benziyor ve videoda bir tabela olduğunda yazı artık arkandan geçmiyor.",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Daha dayanıklı Windows yükleyicisi: bir program kapanmıyorsa hangisi olduğunu ve ne yapman gerektiğini söylüyor."
   }
 }

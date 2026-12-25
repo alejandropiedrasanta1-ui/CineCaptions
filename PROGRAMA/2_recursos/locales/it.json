@@ -5733,6 +5733,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "I sottotitoli si leggono meglio su qualsiasi sfondo, e sono stati corretti errori di colore, di tempi e di suoni ripetuti.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Nuovo installer per Windows e Mac: scegli Leggero, Consigliato o Tutto in base al tuo computer, e i download aspettano e riprendono da soli.",
     "Tamaño": "Dimensione",
-    "la imagen ya trae texto ahí (un cartel)": "l'immagine ha già del testo lì (un cartello)"
+    "la imagen ya trae texto ahí (un cartel)": "l'immagine ha già del testo lì (un cartello)",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "Le animazioni grandi di «Metallo liquido» e «Sciame» ora funzionano sempre, e nessuna si spegne per un intoppo della scheda grafica.",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "Meno testo e più disegni animati: il Registro, la connessione con DaVinci Resolve e l’Aiuto si capiscono a colpo d’occhio.",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "Animazioni più pulite in tutti e dieci gli aspetti: niente viene tagliato ai bordi e tutti i testi si leggono.",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "«Tutto per te»: la proposta che scegli ora include anche i suoi livelli, i suoi suoni e il suo progetto per DaVinci Resolve e Premiere.",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "Le tre proposte si somigliano meno, e il testo non passa più dietro di te quando nel video c’è un cartello.",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Programma di installazione per Windows più robusto: se un programma non si lascia chiudere, ti dice quale e cosa fare."
   }
 }

@@ -19,6 +19,7 @@ from pieles.trazos import marco, tramo
 
 
 class PielHelice(EscenaHelice, MomentosHelice, Piel):
+    PASTILLA = (2, 12, 2, 2)                               # (las perforaciones de arriba: la línea de Inicio se escribía encima)
     PANEL, PANEL2, TEXTO, TEXTO2 = CREMA, '#E7D09C', TINTA, '#614A2D'
     RADIO, RADIO_BOTON = 7.0, 5.0
 

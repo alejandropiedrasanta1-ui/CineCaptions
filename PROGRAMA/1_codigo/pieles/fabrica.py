@@ -127,10 +127,11 @@ def _sombra_bola(p, r):
 
 
 def _campo(p, r, foco):
+    entero, r = r, r.adjusted(2.6 * foco, 2.6 * foco, -2.6 * foco, -2.6 * foco)      # (v6.15: el aro del foco, por dentro de su sitio: fuera, el campo lo cortaba y quedaban cuatro esquinas)
     s = ruta(r, min(15.0, r.height() / 2))
     p.setPen(NADA)
     if foco:
-        q = pastilla(r.adjusted(-2.6 * foco, -2.6 * foco, 2.6 * foco, 2.6 * foco), 17)
+        q = pastilla(entero, min(17.0, entero.height() / 2))
         infla(p, q, SOL, 6)
     for i, c in enumerate(('#8F9CDD', '#B9C4F2', '#DCE2FC', '#FFFFFF')):
         p.setBrush(QColor(c))

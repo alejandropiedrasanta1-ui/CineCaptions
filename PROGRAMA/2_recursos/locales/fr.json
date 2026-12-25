@@ -5733,6 +5733,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Les sous-titres se lisent mieux sur n’importe quel fond, et des bugs de couleur, de timing et de sons répétés ont été corrigés.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Nouvel installateur sur Windows et Mac : tu choisis Léger, Recommandé ou Tout selon ton ordinateur, et les téléchargements attendent et reprennent tout seuls.",
     "Tamaño": "Taille",
-    "la imagen ya trae texto ahí (un cartel)": "l’image a déjà du texte à cet endroit (un panneau)"
+    "la imagen ya trae texto ahí (un cartel)": "l’image a déjà du texte à cet endroit (un panneau)",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "Les grandes animations « Métal liquide » et « Essaim » fonctionnent désormais toujours, et aucune ne s’éteint à cause d’un raté de la carte graphique.",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "Moins de texte et plus de dessins animés : le Journal, la connexion à DaVinci Resolve et l’Aide se comprennent d’un coup d’œil.",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "Des animations plus nettes dans les dix apparences : rien n’est coupé sur les bords et tous les textes sont lisibles.",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "« Tout pour toi » : la proposition que tu choisis est aussi livrée avec ses calques, ses sons et son projet pour DaVinci Resolve et Premiere.",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "Les trois propositions se ressemblent moins, et le texte ne passe plus derrière toi quand il y a une pancarte dans la vidéo.",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Un installateur Windows plus solide : si un programme refuse de se fermer, il te dit lequel et quoi faire."
   }
 }

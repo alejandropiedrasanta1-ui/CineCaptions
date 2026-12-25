@@ -25,6 +25,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 
 import apariencias as ap
+import borde_suave
 import movimiento as mov
 import vestido
 
@@ -2043,13 +2044,20 @@ def dibujar_quieto(p, clave, rect, q=None, a=1.0):
     return True
 
 
-def dibujar(p, clave, rect, t, q=None, a=1.0):
-    """`t`: segundos (de cualquier tamaño: se repite solo)."""
+def dibujar(p, clave, rect, t, q=None, a=1.0, entero=False):
+    """`t`: segundos (de cualquier tamaño: se repite solo). Lo que se sale de `rect` se desvanece en su borde (borde_suave), salvo con `entero`."""
     de = _TODOS.get(clave)
     if de is None or a <= 0.01:
         return False
     f, dura, _quieto = de
     r = QRectF(rect)
+    if not entero:
+        m = borde_suave.sale(clave, lambda l, z, u: dibujar(l, clave, z, u, q, 1.0, True), dura, _quieto)
+        if m[0]:
+            lado = min(r.width(), r.height())
+            e = m[1] * lado
+            borde_suave.pintar(p, r, m[0] * lado, lambda l: dibujar(l, clave, r.adjusted(e, e, -e, -e), t, q, a, True))
+            return True
     k = min(r.width(), r.height()) / LADO
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -2060,3 +2068,6 @@ def dibujar(p, clave, rect, t, q=None, a=1.0):
     f(p, t % dura, q or paleta())
     p.restore()
     return True
+
+
+import motions_mas  # noqa: E402,F401  (v6.15: los del Registro, el asistente, Ayuda y Tutoriales se apuntan aquí)

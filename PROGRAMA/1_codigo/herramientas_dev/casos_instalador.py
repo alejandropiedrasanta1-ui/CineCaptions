@@ -176,7 +176,7 @@ def la_animacion_que_no_arranca_deja_paso_a_la_ligera_y_se_recuerda():
             lanzados.append(1)
             return [sys.executable, '-c', codigo]
         with parches((P, '_orden_de_lanzar', orden), (U, 'MUDO_S', 1.5), (U, 'ARRANCAR_S', 1.5), (U, '_ROTAS', {}), (U, '_MIRADO', [True]), (U, '_LIBRES', []),
-                     (ajustes_ui, 'guardar_prefs', guardado.append)):
+                     (U, 'puede', lambda: False), (ajustes_ui, 'guardar_prefs', guardado.append)):
             t = U.Taller('plano')
             t.fallo.connect(avisos.append)
             t.marcha(30)
@@ -187,7 +187,7 @@ def la_animacion_que_no_arranca_deja_paso_a_la_ligera_y_se_recuerda():
             esperar(avisos and t.sin_grafica and t.muda and len(lanzados) == 1, f'{que}: {avisos} {t.sin_grafica} {len(lanzados)} lanzados')
             U._romper('plano', avisos[0], todas=t.sin_grafica, muda=t.muda)
             esperar(guardado and P.sin_grafica(json.loads(json.dumps(guardado[-1]))) and U.rota('metal'), f'{que}: no se recuerda: {guardado}')
-    with parches((P, '_ARM', {'v': True})):
+    with parches((P, 'WIN', True), (P, '_ARM', {'v': True})):              # (v6.15: en un Mac, windows_arm() ni lo mira)
         esperar(P.sin_grafica({}) and P._apariencia() is None, 'en Windows ARM no puede lanzarse la animación grande')
 
 
@@ -236,3 +236,30 @@ def al_usar_la_voz_se_baja_lo_que_quedo_para_despues():
         with parches((__import__('shutil'), 'disk_usage', lambda _p: types.SimpleNamespace(free=30e9))):
             M._subir(M._siguiente(), 0)
         esperar(len(hecho) == 2 and nivel['v'] == 'recomendado', 'llena un disco casi lleno')
+
+
+@caso('Código')
+def al_desinstalar_se_quitan_los_titulos_de_resolve_y_no_los_del_usuario():
+    """v6.15: los títulos que copia instalar_motions_en_resolve se van con el programa; uno que el usuario guardó en esa carpeta se queda."""
+    import instalador_scripts as I
+    with tempfile.TemporaryDirectory() as d:
+        raiz = Path(d)
+        with parches((I, 'carpetas_templates_resolve', lambda: [raiz])):
+            copiados, error = I.instalar_motions_en_resolve()
+            carpeta = raiz / 'Edit' / 'Titles' / 'CineCaptions'
+            esperar(not error and len(copiados) >= 5, f'no se instalaron: {len(copiados)} {error}')
+            (carpeta / 'El mio.setting').write_text('del usuario', encoding='utf-8')
+            quitados = I.quitar_motions_de_resolve()
+            esperar(len(quitados) >= 5 and [p.name for p in carpeta.iterdir()] == ['El mio.setting'], f'quitados {len(quitados)}; quedan {[p.name for p in carpeta.iterdir()][:5]}')
+            (carpeta / 'El mio.setting').unlink()
+            I.quitar_motions_de_resolve()
+            esperar(not carpeta.exists(), 'la carpeta vacía se queda')
+
+
+@caso('Código')
+def las_copias_de_vuelta_atras_no_viajan():
+    """Un node.antes.exe (100 MB) que dejó una actualización de librerías iba dentro de la primera 6.15."""
+    K = _contenido()
+    malos = [n for n in ('edicion_pro/remotion/runtime/node.antes.exe', 'modelos/x.onnx.bak', 'a\\b.py.orig', 'c.antes') if not K.sobra(n)]
+    buenos = [n for n in ('edicion_pro/remotion/runtime/node.exe', 'modelos/modnet.onnx', 'sfx/antes_del_golpe.mp3') if K.sobra(n)]
+    esperar(not malos and not buenos, f'viajan {malos}; se quedan fuera {buenos}')

@@ -39,6 +39,9 @@ CALLADO_S = 4.0                                            # sin dar un cuadro: 
 # corre cinco veces más despacio; en el Mac no: ahí son 8 s para el primer saludo y 20 para el primer cuadro
 MUDO_S, ARRANCAR_S = 8.0, 8.0 if P.WIN else 20.0
 _ROTAS = {}                                                 # clave (o '*': todas) → por qué; hasta reiniciar
+_HASTA, _VECES = {}, {}                                     # v6.15: las que solo tropezaron: hasta cuándo descansan · cuántas veces van (a la cuarta, hasta reiniciar)
+_PUEDE = []                                                 # (ya dibujó en este equipo: si un día falla, es un tropiezo)
+DESCANSO_S, OTRA_VEZ_S = 25.0, (0.5, 2.0)                   # lo que se queda la ligera · lo que espera cada nuevo intento
 _MIRADO = []
 _AL_SALIR = []
 _VIVOS = set()                                              # los talleres en marcha
@@ -57,6 +60,9 @@ def guardada():
 
 def rota(clave):
     _mirar_sin_grafica()
+    if clave in _HASTA and time.perf_counter() > _HASTA[clave]:
+        _HASTA.pop(clave)
+        _ROTAS.pop(clave, None)
     return _ROTAS.get('*') or _ROTAS.get(clave)
 
 
@@ -108,10 +114,44 @@ def _guardar_primero(clave, im):
 def _romper(clave, motivo, todas=False, muda=False):
     if rota(clave):
         return
+    if todas and puede():                                   # v6.15: este equipo ya la dibujó: la ligera, solo un rato
+        _VECES[clave] = _VECES.get(clave, 0) + 1
+        _ROTAS[clave] = motivo
+        if _VECES[clave] <= 3:
+            _HASTA[clave] = time.perf_counter() + DESCANSO_S
+            _anotar(clave, f'{motivo}. Inicio sigue un momento con su versión ligera y lo vuelve a intentar.')
+            return
+        todas = False
     _ROTAS['*' if todas else clave] = motivo
     _anotar(clave, f'{motivo}. Inicio sigue con su versión ligera hasta reiniciar.')
     if todas:
         _recordar_sin_grafica(muda)
+
+
+def puede():
+    """¿Se ha visto ya, con esta versión, la animación grande en este equipo?"""
+    if not _PUEDE:
+        try:
+            import ajustes_ui
+            from version import APP_VERSION
+            return ajustes_ui.leer_prefs().get('go_con_grafica') == APP_VERSION
+        except Exception:
+            return False
+    return True
+
+
+def _recordar_que_puede():
+    if _PUEDE:
+        return
+    ya = puede()
+    _PUEDE.append(True)
+    if not ya:
+        try:
+            import ajustes_ui
+            from version import APP_VERSION
+            ajustes_ui.guardar_prefs({'go_con_grafica': APP_VERSION, 'go_sin_grafica': None})
+        except Exception:
+            pass
 
 
 def _recordar_sin_grafica(muda=False):
@@ -160,7 +200,7 @@ class Taller(QObject):
         self.imagen, self.estado, self.ms, self.nivel, self.cuadros = None, None, 0.0, 0, 0
         self.motivo, self.sin_grafica, self.muda = '', False, False
         self._ventana, self._tope, self._adaptar, self._fps = (max(2, int(ventana[0])), max(2, int(ventana[1]))), tuple(tope), adaptar, 0
-        self._cerrado, self._listo, self._caidas, self._pendiente = False, False, 0, False
+        self._cerrado, self._listo, self._caidas, self._pendiente, self._intentos = False, False, 0, False, 0
         self._palabras, self._guion, self._foto, self._fotos = list(palabras or [tr('Listo')]), [], None, {}
         self._marco = P.Marco(self._capacidad())
         self._mudo, self._visto = 0.0, time.perf_counter()
@@ -291,6 +331,11 @@ class Taller(QObject):
         elif que == 'foto':
             self._tirar_foto(aviso['memoria'])
         elif que == 'fallo' and aviso['id'] in (self.id, None):
+            if aviso['sin_grafica'] and self._intentos < len(OTRA_VEZ_S):      # v6.15: con un proceso nuevo, que el de antes puede haberse quedado sin tarjeta
+                espera, self._intentos = OTRA_VEZ_S[self._intentos], self._intentos + 1
+                self._hijo.matar()
+                self._relevo(espera)
+                return
             self._rendirse(aviso['motivo'], aviso['sin_grafica'])
         elif que == 'caida':
             self._cayo('se cerró solo')
@@ -303,7 +348,9 @@ class Taller(QObject):
         self.imagen = im if self._adaptar else im.copy()    # (la de Inicio se pinta desde la memoria compartida; la de una tarjeta puede vivir más que su taller)
         self.estado, self.ms = {'modo': P.MODOS[modo], 'k': k, 'pct': pct}, us / 1000.0
         self.cuadros += 1
-        self._mudo = 0.0
+        self._mudo, self._intentos = 0.0, 0
+        if self.cuadros == 1:
+            _recordar_que_puede()
         self.cuadro.emit()
 
     def _vigilar(self):
@@ -331,10 +378,13 @@ class Taller(QObject):
             self._rendirse(f'el proceso que la dibuja {que} dos veces')
             return
         _anotar(self.clave, f'el proceso que la dibuja {que}; se lanza otro')
+        self._relevo()
+
+    def _relevo(self, demora=0.0):
         viejo, self._marco, self._pendiente = self._marco, P.Marco(self._capacidad()), False
         self.imagen = self.imagen.copy() if self.imagen is not None else None
         viejo.soltar()
-        self._contratar(P.Hijo(self._desde_el_hilo))
+        self._contratar(P.Hijo(self._desde_el_hilo, demora))
 
     def _rendirse(self, motivo, sin_grafica=False):
         self.motivo, self.sin_grafica = motivo, bool(sin_grafica)
@@ -584,11 +634,23 @@ def montar(app):
         panel.poner_viva(vista, app._paginas.get('inicio'))
         if ligera and vista is not None and hay is not None and hay.clave == clave and hay.hace == 'trabaja':
             vista.heredar(hay.taller._guion, hay.taller._palabras, hay.taller._foto)
+    if ligera and clave in _HASTA:                          # (v6.15: solo tropezó: se vuelve a intentar)
+        QTimer.singleShot(int(1000 * max(0.5, _HASTA[clave] - time.perf_counter() + 0.3)), lambda: _volver(app))
     app.escena_go.setVisible(en_inicio and panel.viva is None)
     if panel.viva is not None:
         panel.viva.setVisible(en_inicio)
         if panel._zona is not None:
             panel._zona.raise_()
+
+
+def _volver(app):
+    """De la ligera a la grande cuando ya descansó; a mitad de un GO no se cambia."""
+    if not ui.vivo(app):
+        return
+    if getattr(app.go_panel.viva, 'hace', 'reposo') == 'trabaja':
+        QTimer.singleShot(4000, lambda: _volver(app))
+        return
+    montar(app)
 
 
 def camino_go(clave, w, h):

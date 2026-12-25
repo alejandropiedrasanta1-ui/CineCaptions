@@ -169,7 +169,7 @@ def aire(pieza):
         w, h = {'tarjeta': (300, 180), 'tarjeta2': (240, 90), 'dialogo': (420, 300), 'boton': (150, 42), 'chip': (90, 30), 'campo': (200, 42), 'isla': (320, 50), 'interruptor': (42, 24),
                 'casilla': (18, 18), 'redonda': (18, 18), 'cuadro_icono': (38, 38), 'isla_activa': (110, 38), 'riel': (240, 36), 'opcion': (180, 34), 'marco_video': (220, 380)}.get(pieza, (160, 40))
         sale = [0, 0, 0, 0]
-        for e in (Estado(), Estado(encima=1.0), Estado(pulsado=1.0, encima=1.0), Estado(elegido=1.0)):
+        for e in (Estado(), Estado(encima=1.0), Estado(pulsado=1.0, encima=1.0), Estado(elegido=1.0), Estado(elegido=1.0, encima=1.0)) + ((Estado(foco=1.0),) if pieza == 'campo' else ()):
             try:
                 sale = [max(a, b) for a, b in zip(sale, _dibujada(lambda p, r: f(p, r, e), w, h))]
             except Exception:
@@ -679,6 +679,9 @@ def dialogo(d):
         x = max(4.0, min(m.left(), m.right()) - 20.0)
         r = QRectF(x, a.bottom() + 5.0, d.width() - 2 * x, 10)
         r.setBottom(b.top() - 6.0 if b is not None else d.height() - 8.0)
+    if r != getattr(d, '_hoja_en', None):                                    # v6.15: la hoja ha cambiado de sitio y quizá solo se repinta un trozo: entera, o queda la de antes a medias
+        d._hoja_en = r
+        d.update()
     if r.height() > 30:
         PIEL.dialogo(p, hueco(r, 'dialogo'), Estado(t=ahora(), semilla=semilla(d), nivel=1))
     p.end()

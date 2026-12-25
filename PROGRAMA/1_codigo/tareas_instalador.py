@@ -554,11 +554,11 @@ def _tarea_quitar_scripts(estado):
     usuario en la misma carpeta no se toca). Lo de ~/DaVinciSubtitles
     -proyectos, licencia, ajustes- se conserva."""
     import instalador_scripts as ins
-    borrados = ins.desinstalar_scripts_del_menu()
+    borrados = ins.desinstalar_scripts_del_menu() + ins.quitar_motions_de_resolve()
     for ruta in borrados:
         estado.info(f'Borrado: {ruta}')
     estado.progreso(100)
-    estado.ok(f'{len(borrados)} scripts quitados del menú de Resolve')
+    estado.ok(f'{len(borrados)} piezas quitadas de Resolve')
 
 
 # ---------------------------------------------------------------------------

@@ -5733,6 +5733,12 @@
     "Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.": "Die Captions sind auf jedem Hintergrund besser lesbar, und Fehler bei Farben, Timing und doppelten Sounds wurden behoben.",
     "Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.": "Neuer Installer für Windows und Mac: Du wählst Leicht, Empfohlen oder Alle, passend zu deinem Computer, und die Downloads warten und laufen von selbst weiter.",
     "Tamaño": "Größe",
-    "la imagen ya trae texto ahí (un cartel)": "im Bild steht dort schon Text (ein Schild)"
+    "la imagen ya trae texto ahí (un cartel)": "im Bild steht dort schon Text (ein Schild)",
+    "Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.": "Die großen Animationen «Flüssiges Metall» und «Schwarm» funktionieren jetzt immer, und keine schaltet sich wegen eines Aussetzers der Grafikkarte ab.",
+    "Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.": "Weniger Text und mehr animierte Zeichnungen: Protokoll, Verbindung mit DaVinci Resolve und Hilfe versteht man auf einen Blick.",
+    "Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.": "Sauberere Animationen in allen zehn Erscheinungsbildern: Nichts wird am Rand abgeschnitten, und alle Texte sind lesbar.",
+    "«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.": "«Alles für dich»: Der gewählte Vorschlag bringt jetzt auch seine Ebenen, seine Sounds und sein Projekt für DaVinci Resolve und Premiere mit.",
+    "Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.": "Die drei Vorschläge ähneln sich weniger, und der Text läuft nicht mehr hinter dir, wenn im Video ein Schild zu sehen ist.",
+    "Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.": "Robusterer Windows-Installer: Lässt sich ein Programm nicht schließen, sagt er dir, welches es ist und was zu tun ist."
   }
 }

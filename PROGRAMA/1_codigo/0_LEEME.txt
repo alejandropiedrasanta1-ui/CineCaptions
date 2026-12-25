@@ -39,7 +39,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
             v6.14: dibuja las animaciones grandes del GO (Ajustes › Apariencia) con la tarjeta gráfica, fuera de la ventana.
         plano.py
             v6.14: «Plano». El botón rojo se vuelve una máquina con ojos que se come el vídeo y lo devuelve subtitulado.
-    herramientas_dev\   (73 archivos)
+    herramientas_dev\   (74 archivos)
     pieles\   (51 archivos)
     remotion\   (17484 archivos)
     actualizaciones.py
@@ -75,6 +75,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     avisos_sistema.py
     banco_pruebas.py
         banco de pruebas: timeline temporal con fondo liso + audio, render en Resolve y comparación cuadro a cuadro con un video de referencia.
+    borde_suave.py
+        v6.15: lo que se sale del hueco de un dibujo animado se desvanece en el borde en vez de verse guillotinado.
     bpm.py
         detección de BPM y de los golpes de pulso de una música (v5.4.8), solo con numpy.
     brillo_ui.py
@@ -85,6 +87,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         caché de transcripciones: el mismo video con el mismo motor e idioma no se vuelve a transcribir.
     camara_lenta.py
         v6.14: el instante fuerte, a cámara lenta y sin tirones (RIFE inventa los cuadros que faltan).
+    camino_ui.py
+        v6.15: un camino de pasos dibujados (hecho · ahora · luego) y una puerta grande con su dibujo: menos texto en el asistente y en Ayuda.
     carteles.py
         los dibujos animados GRANDES: cada opción contada como un cartel, con letra enorme, capas de profundidad y un golpe en cada vuelta.
     catalogo_ia.py
@@ -404,6 +408,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v6.14: los motions de siempre, con el material del estilo de captions (neón, volumen, pegatina, línea).
     motions_inicio.py
         Inicio en reposo: una ficha de video cae, entra en el botón y sale con sus subtítulos (qué hacer, sin leerlo).
+    motions_mas.py
+        v6.15: más dibujos animados en el sitio de los textos: el Registro, el asistente de Resolve, Ayuda, las descargas y Tutoriales.
     motions_opciones.py
         la biblioteca: un dibujo animado por opción del programa, que enseña lo que esa opción HACE en el video.
     motions_tema.py

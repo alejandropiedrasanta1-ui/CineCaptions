@@ -29,7 +29,7 @@ import re
 import time
 from pathlib import Path
 
-VERSION = "6.14 (importar estilos)"
+VERSION = "6.15 (importar estilos)"
 
 # Los mismos nombres y el mismo tope que el resto del programa.
 NOMBRES = {

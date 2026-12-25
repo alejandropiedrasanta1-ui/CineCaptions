@@ -146,6 +146,10 @@
 
 **Añadir una apariencia:** ficha en `apariencias._A`, clase en `fondos_apariencia` (y en `MOTIVOS`) y, si lleva placa, su jpg de 1920×1200. Comprobar con capturas de todas las páginas y midiendo el contraste.
 
+**Ventanas sueltas a medio repintar (v6.15):** la hoja se pinta donde acaba la cabecera; si la cabecera se recoloca, Qt solo repinta ese trozo y quedaba la hoja vieja a los lados (Registro). `piel_ui.dialogo` guarda dónde la pintó (`_hoja_en`) y, si cambia, repinta la ventana entera. `aire()` mide también el campo con foco.
+
+**La tira de avisos de Inicio (v6.15):** con apariencia solo enseña errores que pararon algo, en una pastilla llena; lo técnico queda en el Registro.
+
 ## motions-opciones — Un dibujo animado por opción, los carteles y el golpe al elegir (v6.14)
 **Pedido (2026-12-24):** «agrega más motion graphics a todo y a todas las opciones y páginas», «más impactantes» y «en vez de texto, motion graphics; menos texto es mejor». Cada opción se entiende por un dibujo que enseña lo que HACE en el video.
 
@@ -160,6 +164,14 @@
 **Con piel (pieles/):** el cuadrito, las tarjetas del Mosaico, la pantalla vacía y el golpe son los de la piel; `segun_tinta(tinta)` decide si el dibujo va con todos sus colores o entero en la tinta de la pieza.
 
 **Coste (medido):** a 30 px, 0,06-0,08 ms de media y 0,4 el peor (escala 200 %); quieto, 0,01 ms (un pixmap por tamaño y colores: la isla y los chips de Inicio se repintan con cada cuadro de la escena); cartel, 0,3-3,5 ms. En reposo el reloj está parado.
+
+**Nada se corta en el borde (v6.15):** un widget solo pinta dentro de sí, y 48 de los dibujos (lo que entra volando, lo que crece al señalarlo) se guillotinaban. `borde_suave.py`: `sale()` mira una vez cada dibujo a lo largo de su vuelta y dice cuánto margen necesita; `pintar()` lo dibuja en una imagen y lo desvanece hacia el filo. Lo usan `motions_opciones.dibujar` (con `entero=True` se salta), `opciones_ui.pintar_latido` (brinco y ladeo) y `vida_ui` (miniescenas). Un dibujo nuevo no tiene que hacer nada.
+
+**Botones que se borran (v6.15):** al destruirse, Qt aún manda Hide: `_Dedo` y `_a_la_vista` comprueban `ui.vivo` (era el «Internal C++ object (Boton) already deleted» del Registro).
+
+**Dibujos en el sitio de los textos (v6.15, «todas las secciones y pestañas, menos texto y más motions»):** `motions_mas.py` = 14 dibujos más (chat, descargar, avería, sin red, disco lleno, archivo mal, los cinco pasos de Resolve, detalle, todo bien, sonando); se apuntan solos en la biblioteca. `camino_ui.py` = `Camino` (pasos dibujados: hecho · ahora · luego) y `Puerta` (un botón grande con su dibujo). Dónde: Registro (dibujo + qué hacer; el detalle, al pedirlo: `registro_ui.dibujo_de` elige el dibujo), asistente de Resolve, Ayuda (dos puertas), Idiomas (la flecha), Tutoriales (barras en el que suena), Mis palabras y el Registro vacío.
+
+**Cortes corregidos a la vez (v6.15):** `Cartel` pinta con bordes suaves y encogido (las ilustraciones salían en escalera y la estrella, cortada); `escenario_ui.Titulo` deja sitio al contorno (Hélice cortaba «Corrector»); los iconos de los botones neutros van en la tinta del botón; en Efectos, la última carta de la derecha se aparta de la cúpula.
 
 ## escenario — La composición «Escenario»: Efectos y Estilo (v6.14)
 
@@ -240,6 +252,8 @@
 **Muestras para el usuario:** el mp4 va limpio y mudo; para enseñarlo se renderiza una copia con `VideoTutorial.render` (subtítulo, barra y altavoz como en la app) y la voz mezclada (scratchpad).
 
 **Dónde:** `recorrido_ui.py` · `Paso(video=…)`, `Recorrido._construir_tarjeta` (la tira), `_pintar_tarjeta`; `tutoriales.py` · `TUTORIALES`, `carpeta_de`, `ruta_video`, `ruta_voz`, `duracion`, `subtitulos`, `toca_guia`, `marcar_guia_vista`, `poner_guia_activa`; `tutoriales_ui.py` · `VideoTutorial`, `PanelTutoriales`; script principal · `_pasos_recorrido`, `iniciar_recorrido`, `_recorrido_auto`, `_recorrido_fin`, `_recorrido_no_mostrar`, `_guia_devolver_carrusel`; `ajustes_ui.py` · `VentanaAjustes._pag_tutoriales`; `vistas_slider.Reproductor` · `posicion`, `duracion`, `pausar`. Mientras dura la guía NO se renderizan solas las vistas reales.
+
+**La tira arriba en los pasos de Estilo (v6.15):** `Paso(dentro='arriba')` la pone en lo alto cuando no cabe fuera del foco; en «Elige tu estilo» y «Crea tu estilo» tapaba el nombre, que está abajo. El foco de la carta incluye ahora su nombre (`carr.titulo.r`).
 
 ## nota — LIQUID GLASS
 

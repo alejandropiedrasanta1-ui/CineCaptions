@@ -1486,7 +1486,7 @@ class PanelGo(QWidget):
                       ('resolve', tr('Colocar en el timeline')))
         self.escena = None                      # EscenaGo (la pone SubtitleApp): esfera 3D, absorción, cometas y explosión
         c = QVBoxLayout(self)
-        c.setContentsMargins(0, 6, 0, 6)
+        c.setContentsMargins(0, 6, 0, 6 if vestido.PIEL is None else 26)     # (v6.15: sitio para el canto de la tarjeta de los chips)
         c.setSpacing(0)
         c.addStretch(2)
         self.boton = BotonGo()
@@ -1671,6 +1671,10 @@ class PanelGo(QWidget):
         r = QRectF(caja).adjusted(-20, -12, 20, 12)
         if vestido.PIEL is not None:                                   # (v6.14: una tarjeta de la piel; y sus letras, las de esa tarjeta)
             import piel_ui
+            i, a, d, b = piel_ui.aire('tarjeta')                       # (v6.15: el canto y la sombra de la tarjeta van por fuera: los chips no la pisan)
+            x = getattr(vestido.PIEL, 'PASTILLA', (0, 0, 0, 0))        # (lo que la tarjeta lleva dibujado por dentro de su borde)
+            r = r.adjusted(-i - x[0], -a - x[1], d + x[2], b + x[3])
+            r.setBottom(min(r.bottom(), self.height() - 1.0))
             p = QPainter(self)
             p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
             piel_ui.superficie(p, r, self, n=1, s=1)

@@ -107,7 +107,8 @@ class DialogoMisPalabras(Dialogo):
         capa.setSpacing(12)
         import opciones_ui
         from PySide6.QtCore import Qt
-        capa.addWidget(opciones_ui.Cartel('mis_palabras', 330, 190, viva=True), 0, Qt.AlignmentFlag.AlignHCenter)      # v6.14: cada palabra, con su sonido
+        self._cartel = opciones_ui.Cartel('mis_palabras', 330, 190, viva=True)
+        capa.addWidget(self._cartel, 0, Qt.AlignmentFlag.AlignCenter)      # v6.14: cada palabra, con su sonido
         self._lista = ui.Desplazable()
         capa.addWidget(self._lista, 1)
         fila, cf = caja_h(espacio=10)
@@ -120,6 +121,9 @@ class DialogoMisPalabras(Dialogo):
     def _pintar(self):
         ui.limpiar_capa(self._lista.capa)
         reglas = sfx_mis_reglas.leer()
+        self._lista.setVisible(bool(reglas))                                 # (v6.15: sin ninguna, el dibujo en medio y nada más)
+        self.layout().setStretchFactor(self._cartel, 0 if reglas else 1)
+        self._cartel.setFixedSize(*((330, 190) if reglas else (460, 300)))
         nombres = dict(sfx_mis_reglas.SONIDOS)
         for r in reglas:
             fila, cf = caja_h(espacio=12)
@@ -129,8 +133,6 @@ class DialogoMisPalabras(Dialogo):
             cf.addWidget(textos, 1)
             cf.addWidget(Boton(tr('Cambiar'), lambda _=False, rr=r: self._editar(rr), tipo='neutro', alto=32, tam=12))
             self._lista.capa.addWidget(fila)
-        if not reglas:
-            self._lista.capa.addWidget(Etiqueta(tr('Todavía no hay ninguna.'), 13, color='#8FA2C2'))
         self._lista.capa.addStretch(1)
 
     def _editar(self, regla):

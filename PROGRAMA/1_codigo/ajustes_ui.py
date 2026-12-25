@@ -617,6 +617,14 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.15', [
+        'Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.',
+        'Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.',
+        'Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.',
+        '«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.',
+        'Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.',
+        'Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.',
+    ]),
     ('6.14', [
         'Interfaz nueva: el estilo «Plano» viene de fábrica y hay diez apariencias, cada una con su propio escenario, su fondo vivo y sus animaciones. Las clásicas siguen en Ajustes.',
         '«Todo por ti» prepara tres propuestas distintas de tu video. Las ves con sonido, eliges una y las otras dos quedan guardadas por si cambias de idea.',
@@ -3021,7 +3029,7 @@ class VentanaAjustes(_Panel):
         cc.addWidget(logo)
         col, ccol = caja_v(espacio=4)
         ccol.addWidget(Etiqueta('CineCaptions', 26, peso='extra', color='#FFFFFF'))
-        self.acerca_version = Etiqueta(f'v{_version()} · ' + texto_canal(self._borrador['canal_beta']), 15, color=ui.TEXT_MUTED)
+        self.acerca_version = Etiqueta(f'v{_version()}' + (' · ' + texto_canal(True) if self._borrador['canal_beta'] else ''), 15, color=ui.TEXT_MUTED)
         ccol.addWidget(self.acerca_version)
         cc.addWidget(col, 1)
         cc.addWidget(_pastilla('arrows-clockwise', tr('Se actualiza sola')), 0, Qt.AlignmentFlag.AlignVCenter)   # v5.70: el aviso va siempre
@@ -3077,7 +3085,7 @@ class VentanaAjustes(_Panel):
         except Exception:
             ccr.addWidget(Etiqueta('By Cinema Productions', 15, peso='negrita', color='#FFFFFF'))
         ccr.addWidget(Etiqueta('© 2026 Cinema Productions', 13, color=ui.TEXT_MUTED))
-        f_cred = _Fila(tr('Créditos'), tr('Transcripción: Qwen3-ASR y Whisper · Traducción: Argos · Interfaz: Qt (PySide6).'),
+        f_cred = _Fila(tr('Créditos'), 'Qwen3-ASR · Whisper · Argos · Qt',
                        cred, 380, ultima=True, icono='heart')
         capa.addWidget(g_cab)
         capa.addWidget(_grupo(f_lic, f_cred))
@@ -3096,6 +3104,7 @@ class VentanaAjustes(_Panel):
             except Exception:
                 pass
         self.lic_detalle.setText(detalle)
+        self.lic_detalle.setVisible(bool(d.get('hay_clave')))              # (v6.15: sin clave, el punto rojo y el botón ya lo dicen)
         self.lic_desact.setVisible(d['activa'])
         self.lic_btn.setVisible(d['configurada'])
         self.lic_btn.configure(text=tr('Ver mi licencia') if d['activa'] else tr('Activar licencia'))
@@ -3158,32 +3167,10 @@ class VentanaAjustes(_Panel):
         mismo que «Enviar informe» del Registro) y la web cinecaptions.shop."""
         import registro
         import registro_ui
-        t = QFrame()
-        t.setObjectName('tarjetaSoporte')
-        t.setStyleSheet(ui.traducir_hoja('QFrame#tarjetaSoporte { background-color: qlineargradient(x1:0, y1:0, x2:1, y2:1, '
-                                         'stop:0 rgba(37,211,102,30), stop:0.55 #0D1627, stop:1 #0D1627); '
-                                         'border: 1px solid rgba(37,211,102,70); border-radius: 14px; }'))
-        c = QHBoxLayout(t)
-        c.setContentsMargins(28, 26, 28, 26)
-        c.setSpacing(24)
-        c.addWidget(opciones_ui.MotionOpcion('ayuda', 84).vigila(t), 0, Qt.AlignmentFlag.AlignVCenter)      # v6.14: preguntas y te contestan
-        col, cc = caja_v(espacio=6)
-        cc.addWidget(Etiqueta(tr('¿Necesitas ayuda?'), 21, peso='extra', color='#FFFFFF'))
-        cc.addWidget(TextoAjustable(tr('El informe se copia solo: pégalo en el chat.'), 14))
-        cc.addSpacing(2)
-        cc.addWidget(Etiqueta('WhatsApp  +502 3657 3658   ·   cinecaptions.shop', 13, color=ui.TEXT_MUTED))
-        c.addWidget(col, 1, Qt.AlignmentFlag.AlignVCenter)
-        botones, cb = caja_v(espacio=10)
-        wa = Boton(tr('Escribir por WhatsApp'), lambda: registro_ui.enviar_informe(self), alto=50, tam=15, negrita=True,
-                   icono=ui.icono_linea('ph.whatsapp-logo-bold', '#04220F'), lado_icono=21)
-        wa.setStyleSheet('QPushButton { background-color: #25D366; color: #04220F; border: none; border-radius: 12px; padding: 0 18px; }'
-                         'QPushButton:hover { background-color: #3EE07C; } QPushButton:pressed { background-color: #1EB858; }')
-        cb.addWidget(wa)
-        web = opciones_ui.en_boton(Boton(tr('Visitar cinecaptions.shop'), lambda: registro_ui.abrir_web(registro.WEB_SOPORTE, self), tipo='neutro', alto=46,
-                                         tam=14), 'web', 24)
-        cb.addWidget(web)
-        botones.setFixedWidth(300)
-        c.addWidget(botones, 0, Qt.AlignmentFlag.AlignVCenter)
+        from camino_ui import Puerta
+        t, c = caja_h(espacio=18)                                # v6.15 («menos texto y más motions»): dos puertas; el informe se copia solo al entrar en WhatsApp
+        c.addWidget(Puerta('chat', 'WhatsApp', lambda: registro_ui.enviar_informe(self)), 1)
+        c.addWidget(Puerta('web', 'cinecaptions.shop', lambda: registro_ui.abrir_web(registro.WEB_SOPORTE, self)), 1)
         return t
 
     # -- aplicar / cerrar -----------------------------------------------------

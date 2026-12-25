@@ -12,6 +12,57 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-25 16:36  ·  v6.15  ·  (automático)
+    nuevos (2):
+      + 1_codigo/camino_ui.py
+      + 1_codigo/motions_mas.py
+    modificados (49):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/asistente_resolve_ui.py
+      ~ 1_codigo/crea_estilo_ui.py
+      ~ 1_codigo/escenario_ui.py
+      ~ 1_codigo/herramientas_dev/casos_animaciones.py
+      ~ 1_codigo/mejoras_ui.py
+      ~ 1_codigo/motions_opciones.py
+      ~ 1_codigo/opciones_ui.py
+      ~ 1_codigo/registro_ui.py
+      ~ 1_codigo/sfx_mis_reglas_ui.py
+      ~ 1_codigo/tutoriales_ui.py
+      … y 37 más
+
+2026-12-25 16:25  ·  v6.14  ·  cambio explicado
+    Animaciones de las apariencias: el ratón ya no rompe Metal líquido ni Enjambre, un tropiezo de la tarjeta no apaga la animación grande, los dibujos se desvanecen en el borde en vez de cortarse, las ventanas se repintan enteras, la tira de Inicio solo enseña errores de verdad y se leen los textos del Corrector.
+    nuevos (2):
+      + 1_codigo/borde_suave.py
+      + 1_codigo/herramientas_dev/casos_animaciones.py
+    modificados (17):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/editor_ui.py
+      ~ 1_codigo/escenario_ui.py
+      ~ 1_codigo/go_vivo/motor.py
+      ~ 1_codigo/go_vivo_proceso.py
+      ~ 1_codigo/go_vivo_ui.py
+      ~ 1_codigo/herramientas_dev/casos_instalador.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/motions_opciones.py
+      ~ 1_codigo/opciones_ui.py
+      ~ 1_codigo/piel_ui.py
+      ~ 1_codigo/pieles/fabrica.py
+      … y 5 más
+
+2026-12-25 15:57  ·  v6.14  ·  cambio explicado
+    Instalador: si la copia anterior está ocupada se aparta con otro nombre, y si algo no se deja cerrar dice que se reinicie el equipo. Al desinstalar se van los títulos de Resolve. La guía ya no tapa el nombre del estilo. Las propuestas de «Todo por ti» no prometen quitar pausas en los vídeos de la carpeta.
+    modificados (8):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/herramientas_dev/casos_instalador.py
+      ~ 1_codigo/herramientas_dev/casos_todo.py
+      ~ 1_codigo/instalador_scripts.py
+      ~ 1_codigo/propuestas.py
+      ~ 1_codigo/recorrido_ui.py
+      ~ 1_codigo/tareas_instalador.py
+      ~ 3_compilar/Instalador.cs
+
 2026-12-25 15:29  ·  v6.14  ·  cambio explicado
     Ahorro de tokens puesto: tope de contexto 250.000 en los ajustes del proyecto (el del usuario va por modelo y se perdía con cada modelo nuevo), seis conectores sin uso apagados y subagentes de menos de ~100 pasos
 

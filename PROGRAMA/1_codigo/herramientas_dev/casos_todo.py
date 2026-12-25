@@ -594,6 +594,12 @@ def go_usa_la_elegida_y_las_otras_dos_se_graban_al_acabar():
             esperar(a.plantilla_sel == 'VIRAL' and _hasta_que(lambda: s.estado()['fase'] == 'listas'), f'{s.estado()}')
             esperar([x[:2] for x in T.pedidos] == [('entera', 'A'), ('entera', 'B'), ('entera', 'C')] and s.estado()['propuestas'][0]['video']['estado'] == 'lista', f'la elegida, la primera y también con su carpeta: {T.pedidos}')
             esperar(s.datos['palabras'][0]['word'] == ps[0]['word'].upper(), 'las tres llevan la ortografía ya corregida')
+            # v6.15: se graban en la carpeta, donde las pausas no se quitan (solo en Resolve): no se prometen
+            pausado = casa / 'pausado.mp4'
+            pausado.write_bytes(b'y')
+            q = P._nueva(pausado, ps, None, 'es', 'resolve')
+            q._poner([dict(d, mirada={}, motivos=[*d['motivos'], ('ritmo', 'Fuera las pausas largas')]) for d in s.datos['propuestas']])
+            esperar(all(d['motivos'] and 'ritmo' not in dict(d['motivos']) for d in q.datos['propuestas']), f"{[d['motivos'] for d in q.datos['propuestas']]}")
             # el usuario prefiere la B: el siguiente GO la pone, sin volver a pensar
             s.elegir('B')
             with parches((TT, 'proponer', lambda *a, **k: esperar(False, 'volvió a analizar'))):
