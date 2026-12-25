@@ -192,7 +192,7 @@ jobs:
           python-version: '3.14'
       - uses: actions/setup-node@v7
         with:
-          node-version: '26.13.0'
+          node-version: '26.15.1'
       - name: Clave de PRUEBA y dos versiones (5.98 y 5.99)
         env:
           CINECAPTIONS_PYTHON: python3
@@ -414,7 +414,7 @@ jobs:
           python-version: ${{ matrix.arq == 'Intel' && '3.13' || '3.14' }}     # (Intel: onnxruntime solo hasta Python 3.13)
       - uses: actions/setup-node@v7
         with:
-          node-version: '26.13.0'
+          node-version: '26.15.1'
       - name: Compilar con la versión subida a 5.99
         env:
           CINECAPTIONS_PYTHON: python3

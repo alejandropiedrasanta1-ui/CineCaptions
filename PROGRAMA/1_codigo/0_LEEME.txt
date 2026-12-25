@@ -41,7 +41,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
             v6.14: «Plano». El botón rojo se vuelve una máquina con ojos que se come el vídeo y lo devuelve subtitulado.
     herramientas_dev\   (73 archivos)
     pieles\   (51 archivos)
-    remotion\   (17473 archivos)
+    remotion\   (17484 archivos)
     actualizaciones.py
         actualizaciones automáticas: lee un version.json publicado, descarga el instalador, comprueba su huella SHA-256 y lo lanza.
     actualizar_fondo.py

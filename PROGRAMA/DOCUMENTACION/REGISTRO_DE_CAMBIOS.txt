@@ -12,6 +12,38 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-25 15:29  ·  v6.14  ·  cambio explicado
+    Ahorro de tokens puesto: tope de contexto 250.000 en los ajustes del proyecto (el del usuario va por modelo y se perdía con cada modelo nuevo), seis conectores sin uso apagados y subagentes de menos de ~100 pasos
+
+2026-12-25 15:27  ·  v6.14  ·  cambio explicado
+    6.15: librerías al día (torch 2.16 en el motor de voz/IA de este equipo, Node 26.15.1, webpack 5.114.4) y medir_tokens.py dice el tope de compactación que vale de verdad y lo que gastan los subagentes: el 250.000 solo estaba puesto para Opus 5.5 y con Opus 5.6 se volvía a 1M
+    nuevos (11):
+      + 1_codigo/remotion/node_modules/webpack/lib/devtool/stringifySourcesContent.js
+      + 1_codigo/remotion/node_modules/webpack/lib/graph/connectionActivity.js
+      + 1_codigo/remotion/node_modules/webpack/lib/javascript/AcyclicModuleAnnotationPlugin.js
+      + 1_codigo/remotion/node_modules/webpack/lib/javascript/plain-answers.js
+      + 1_codigo/remotion/node_modules/webpack/lib/javascript/script-names.js
+      + 1_codigo/remotion/node_modules/webpack/lib/javascript/syntax-decisions.js
+      + 1_codigo/remotion/node_modules/webpack/lib/javascript/syntax-notes.js
+      + 1_codigo/remotion/node_modules/webpack/lib/javascript/syntax-reader.js
+      + 1_codigo/remotion/node_modules/webpack/lib/util/AsyncVisitorRun.js
+      + 1_codigo/remotion/node_modules/webpack/lib/util/VisitorIsolation.js
+      + 1_codigo/remotion/node_modules/webpack/lib/util/locateVisitorError.js
+    modificados (94):
+      ~ 1_codigo/edicion_pro.py
+      ~ 1_codigo/edicion_pro_tema5.py
+      ~ 1_codigo/herramientas_dev/casos_todo.py
+      ~ 1_codigo/herramientas_dev/medir_tokens.py
+      ~ 1_codigo/mirada.py
+      ~ 1_codigo/remotion/node_modules/.package-lock.json
+      ~ 1_codigo/remotion/node_modules/webpack/bin/webpack.js
+      ~ 1_codigo/remotion/node_modules/webpack/lib/Compilation.js
+      ~ 1_codigo/remotion/node_modules/webpack/lib/Compiler.js
+      ~ 1_codigo/remotion/node_modules/webpack/lib/MultiCompiler.js
+      ~ 1_codigo/remotion/node_modules/webpack/lib/asset/AssetGenerator.js
+      ~ 1_codigo/remotion/node_modules/webpack/lib/config/defaults.js
+      … y 82 más
+
 2026-12-25 14:39  ·  v6.14  ·  cambio explicado
     6.15 · «Todo por ti»: la propuesta elegida se entrega igual que las otras (video, capas, sonidos y proyecto para DaVinci y Premiere, con «Retocar»). Con el MP4 de GO se guardan su edición y salen de ahí las capas; con Resolve o Premiere la graba el taller. B ya no dibuja lo mismo que A; con un cartel en la imagen la palabra no pasa por detrás; «El texto pasa detrás de ti» solo se dice si pasa; el LEEME dice qué abrir en DaVinci, y su proyecto sale siempre (las pistas llenas, juntas).
     modificados (13):

@@ -25,6 +25,7 @@ import time
 
 META_PICO_MEDIANO = 150_000   # mediana del pico de contexto de las sesiones principales
 META_PICO_MAXIMO = 300_000    # ninguna sesion principal por encima
+META_TOPE = 250_000
 META_PESO_FIJO = 75_000       # contexto de la primera peticion de una sesion (93k el 2026-12-21)
 
 
@@ -33,11 +34,15 @@ def carpeta_del_proyecto():
     return os.path.join(os.path.expanduser("~"), ".claude", "projects", re.sub(r"[^A-Za-z0-9]", "-", raiz))
 
 
+MODELOS = {}  # transcripcion -> (hora, modelo) de su ultima respuesta
+
+
 def leer_sesion(ruta, herr, arch):
     """Devuelve (usos por peticion en orden, fecha) y suma en herr/arch lo que metio cada herramienta."""
     usos = {}
     llamadas = {}
     fecha = ""
+    MODELOS.pop(ruta, None)
     try:
         fh = open(ruta, encoding="utf-8", errors="replace")
     except OSError:
@@ -59,6 +64,8 @@ def leer_sesion(ruta, herr, arch):
             if d.get("type") == "assistant":
                 if isinstance(m.get("usage"), dict):
                     usos[m.get("id") or d.get("uuid")] = m["usage"]
+                    if str(m.get("model") or "").startswith("claude"):
+                        MODELOS[ruta] = (str(d.get("timestamp") or ""), m["model"])
                 for c in cont if isinstance(cont, list) else ():
                     if isinstance(c, dict) and c.get("type") == "tool_use":
                         llamadas[c.get("id")] = (c.get("name") or "?", c.get("input") or {})
@@ -88,6 +95,22 @@ def leer_sesion(ruta, herr, arch):
 
 def contexto(u):
     return sum(int(u.get(k) or 0) for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+
+
+def tope_vigente(modelo):
+    """Tope de compactacion que vale para ese modelo y de donde sale. Manda el proyecto sobre el usuario; en un mismo archivo, el del modelo sobre el general."""
+    raiz = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    for nombre, ruta in (("proyecto", os.path.join(raiz, ".claude", "settings.local.json")), ("proyecto", os.path.join(raiz, ".claude", "settings.json")),
+                         ("usuario", os.path.join(os.path.expanduser("~"), ".claude", "settings.json"))):
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                d = json.load(f)
+        except Exception:
+            continue
+        v = ((d.get("modelSettings") or {}).get(modelo) or {}).get("autoCompactWindow") or d.get("autoCompactWindow")
+        if isinstance(v, (int, float)):
+            return int(v), nombre
+    return 0, "sin poner"
 
 
 def k(n):
@@ -154,6 +177,16 @@ def main():
         meta("pico de contexto, mediana", picos[len(picos) // 2], META_PICO_MEDIANO)
         meta("pico de contexto, la peor sesion", picos[-1], META_PICO_MAXIMO)
         meta("peso fijo (primera peticion), mediana", primeros[len(primeros) // 2], META_PESO_FIJO)
+        modelo = max(MODELOS.values(), default=("", ""))[1]
+        tope, de = tope_vigente(modelo)
+        print("  %-46s %7s  (meta <= %s)  %s" % ("tope de compactacion, " + modelo + " (" + de + ")", k(tope) if tope else "?", k(META_TOPE),
+                                                "OK" if 0 < tope <= META_TOPE else "FALTA: el gasto se triplica"))
+        if subagentes:
+            picos = sorted(s["pico"] for s in subagentes)
+            print("Subagentes (cada uno es otra conversacion que tambien engorda)")
+            meta("pico de contexto, mediana", picos[len(picos) // 2], META_PICO_MEDIANO)
+            meta("pico de contexto, el peor", picos[-1], META_PICO_MAXIMO)
+            print("  con mas de 150 peticiones: %d de %d" % (sum(s["pet"] > 150 for s in subagentes), len(subagentes)))
         print("Sesiones mas caras")
         for s in sorted(principales, key=lambda s: -s["total"])[:5]:
             print("  %s  %7s  %4d peticiones  pico %5s" % (s["fecha"], M(s["total"]), s["pet"], k(s["pico"])))

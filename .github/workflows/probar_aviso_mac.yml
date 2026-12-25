@@ -29,7 +29,7 @@ jobs:
           python-version: '3.14'
       - uses: actions/setup-node@v7
         with:
-          node-version: '26.13.0'
+          node-version: '26.15.1'
       - name: Versión publicada (la «nueva» de la prueba)
         run: |
           NUEVA=$(curl -fsSL https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/latest/download/version.json | python3 -c "import json,sys; v=json.load(sys.stdin)['estable']['version'].split('.'); print('.'.join(v[:2]))")
