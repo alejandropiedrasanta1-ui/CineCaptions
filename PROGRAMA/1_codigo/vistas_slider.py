@@ -43,7 +43,7 @@ def ruta_poster(nombre):
 
 
 def ruta_video_captions(nombre):
-    """v5.5.9: el mismo ejemplo SOLO con los captions (sin la Edición PRO): la píldora «Solo captions» de la tarjeta."""
+    """v5.5.9: el mismo ejemplo SOLO con los captions: el que enseña la tarjeta de un estilo con su «Modo PRO» apagado."""
     return _archivo(nombre, '_captions.mp4')
 
 

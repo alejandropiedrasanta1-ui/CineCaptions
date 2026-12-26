@@ -59,7 +59,6 @@ MESES = ('enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto
          'janeiro', 'fevereiro', 'março', 'maio', 'junho', 'julho', 'setembro', 'outubro', 'novembro', 'dezembro')
 DIAS = ('lunes', 'martes', 'miércoles', 'miercoles', 'jueves', 'viernes', 'sábado', 'sabado', 'domingo', 'monday', 'tuesday', 'wednesday', 'thursday',
         'friday', 'saturday', 'sunday', 'segunda', 'terça', 'quarta', 'quinta', 'sexta')
-HORA_SIGUE = ('de', 'am', 'pm', 'a', 'p', 'hrs', 'hr', 'horas', 'h', 'oclock')
 TEXTOS = {'es': {'apunte': 'apunta bien', 'incluido': 'Todo incluido', 'conectados': 'Conectados'},
           'en': {'apunte': 'save the date', 'incluido': 'All included', 'conectados': 'Connected'},
           'pt': {'apunte': 'anota aí', 'incluido': 'Tudo incluído', 'conectados': 'Conectados'}}

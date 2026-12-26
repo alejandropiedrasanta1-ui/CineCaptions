@@ -46,14 +46,6 @@ def indice_de_palabras(bloques):
     return indice
 
 
-def primera_palabra_de(bloques, k):
-    """El índice de la primera palabra del bloque k (donde se guarda su estilo manual), o None."""
-    for i, kk in enumerate(indice_de_palabras(bloques)):
-        if kk == k:
-            return i
-    return None
-
-
 def asignar(bloques, palabras, numeros, fijo=0):
     """Pone b['estilo'] = n en cada bloque con apoyo. numeros = los números de variante del pack (p. ej. [1, 2, 3]); fijo = la variante fija (0 = alternar).
     Devuelve {k: n}. Sin números no toca nada."""

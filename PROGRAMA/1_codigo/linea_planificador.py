@@ -52,11 +52,6 @@ ROJO = dict(LINEA, clip='v rojo', clip_activa='v rojo activa', fuente=('Anton', 
             armonico=True)                        # v5.97: cortes armónicos (_lineas_armonicas) y «veinte C» juntas; el Tema 3 (LINEA) sigue igual
 
 
-def perfil_de(clip):
-    """El perfil por el nombre de un clip («v rojo…» → ROJO; lo demás, LINEA)."""
-    return ROJO if str(clip or '').startswith('v rojo') else LINEA
-
-
 def _visible(texto, perfil=LINEA):
     t = str(texto).strip()
     return t.upper() if perfil.get('mayusculas', True) else t

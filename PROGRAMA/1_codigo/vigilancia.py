@@ -552,6 +552,13 @@ def revisar_salud_al_arrancar():
                         'arranque')
         except Exception as e:
             r.aviso(f'Actualizaciones: no pude programar la búsqueda con el programa cerrado ({type(e).__name__}: {e}).', 'arranque')
+    if sys.platform == 'darwin' and getattr(sys, 'frozen', False):
+        try:                                          # v6.15: el segundo icono que dejaban en el Dock las actualizaciones hasta la 6.14
+            import instalar_mac
+            if instalar_mac.dock_al_dia():
+                r.info('Dock: quité el icono repetido de CineCaptions.', 'arranque')
+        except Exception as e:
+            r.info(f'Dock: no pude mirar si CineCaptions sale repetido ({type(e).__name__}: {e}).', 'arranque')
     avisar_equipo()
     return fallas
 

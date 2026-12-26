@@ -28,10 +28,9 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (QBrush, QColor, QFontMetricsF, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap,
                            QRadialGradient, QRegion, QTransform)
-from PySide6.QtWidgets import QFrame, QSizePolicy, QWidget
+from PySide6.QtWidgets import QSizePolicy, QWidget
 
 import carteles
-import motions_opciones
 import opciones_ui
 import qt_kit as ui
 import vestido
@@ -112,7 +111,7 @@ class Carta:
         self.pack = pack
         self.video = video                    # v5.4.5: mp4 con los captions REALES de Resolve (vistas_slider); se reproduce cuando la tarjeta está al centro
         self.poster = poster                  # el fotograma que se ve cuando no está al centro
-        self.video_sin = video_sin            # v5.5.9: el mismo ejemplo SOLO con captions (sin la Edición PRO): la píldora de la tarjeta
+        self.video_sin = video_sin            # v5.5.9: el mismo ejemplo SOLO con captions: el del estilo con su «Modo PRO» apagado
         self.poster_sin = poster_sin
         self._poster_sin_img = None
         self.foto = 0
@@ -170,7 +169,6 @@ class CarruselPacks(QWidget):
     elegida = Signal(str)
     centrada = Signal(object)
     anadir = Signal()
-    vista_pro = Signal(bool)                      # v5.5.9: la píldora de la tarjeta: True = el ejemplo con la Edición PRO, False = solo captions
 
     GIRO = 24.0                                   # grados de giro de las tarjetas vecinas
     PASO = 0.94                                   # separación de las tarjetas vecinas, en anchos de tarjeta
@@ -187,7 +185,7 @@ class CarruselPacks(QWidget):
         self._t0_centro = time.perf_counter()
         self._ultimo = time.perf_counter()
         self._arrastre = None
-        self._hover = None                       # ('pildora', 'pro'|'sin') | ('carta', i)
+        self._hover = None                       # ('carta', i)
         self._entrada_t0 = None
         self._entro = False
         self._rueda = 0
@@ -196,14 +194,12 @@ class CarruselPacks(QWidget):
         self._px = {}
         self._reprod = {}                        # valor de la carta -> vistas_slider.Reproductor (solo suena el de la tarjeta del centro)
         self._glow = QColor(ui.ACCENT)
-        # v5.5.9 (el usuario: «más animaciones; cuando selecciono un tema, una mejor animación; una píldora para ver con o sin modo PRO»)
-        self.modo_pro = True                     # qué ejemplo se ve en la tarjeta del centro
-        self.al_mostrar = None                   # fn() al aparecer el slider (Proyecto: la píldora vuelve a lo que hará GO, aunque la PRO se cambiara en Inicio)
-        self._pill_k = 1.0                       # la píldora, animada (1 = «Con PRO»)
-        self._pill_geo = None                    # (toda, «Con PRO», «Solo captions») de la tarjeta del centro, para el clic
-        self._cambio_t0 = None                   # fundido entre los dos ejemplos al cambiar la píldora
+        # v6.15 (el usuario: «quita esto en todo»): sin la píldora «Solo captions / Con PRO»; de cada estilo se ve lo que hará GO con él
+        self._con_pro = frozenset()              # los que tienen la PRO encendida (poner_ejemplos)
+        self.al_mostrar = None                   # fn() al aparecer el slider: los ejemplos se ponen al día
+        self._cambio_t0 = None                   # fundido entre los dos ejemplos del centro al cambiar su «Modo PRO»
         self._img_previa = None
-        self._sel_t0 = None                      # la animación de «elegir este tema»
+        self._sel_t0 = None                      # v5.5.9 (el usuario: «cuando selecciono un tema, una mejor animación»)
         self._sel_valor = None
         self._tilt = [0.0, 0.0]                  # la del centro se inclina un poco hacia el ratón
         self._tilt_obj = [0.0, 0.0]
@@ -275,25 +271,26 @@ class CarruselPacks(QWidget):
             self._elegido = valor
             self.update()
 
-    def poner_vista_pro(self, pro, animar=True):
-        """Qué ejemplo se ve: con la Edición PRO o solo con los captions (si la tarjeta trae los dos)."""
-        pro = bool(pro)
-        if pro == self.modo_pro:
+    def poner_ejemplos(self, con_pro, animar=True):
+        """De cada estilo, el ejemplo de lo que hará GO con él: con la PRO (`con_pro`: los que la tienen encendida) o solo sus captions."""
+        con_pro, c = frozenset(con_pro), self.carta_central()
+        if con_pro == self._con_pro:
             return
-        c = self.carta_central()
-        if animar and c is not None:
+        if animar and c is not None and (c.valor in con_pro) == self._sin(c):
             r = self._reprod.get(c.valor)
-            self._img_previa = (r.imagen() if r is not None else None) or c.imagen_poster(sin=not self.modo_pro)
+            self._img_previa = (r.imagen() if r is not None else None) or c.imagen_poster(sin=self._sin(c))
             self._cambio_t0 = time.perf_counter()
-        else:
-            self._pill_k = 1.0 if pro else 0.0
-        self.modo_pro = pro
+        self._con_pro = con_pro
         self._gestionar_video()
         self._arrancar()
         self.update()
 
+    def _sin(self, carta):
+        """¿GO le pondría solo los captions?"""
+        return carta.valor not in self._con_pro
+
     def _video_de(self, carta):
-        return carta.video_sin if (not self.modo_pro and getattr(carta, 'video_sin', None)) else getattr(carta, 'video', None)
+        return carta.video_sin if (self._sin(carta) and getattr(carta, 'video_sin', None)) else getattr(carta, 'video', None)
 
     def carta_central(self):
         return self._cartas[self._obj] if self._cartas and 0 <= self._obj < len(self._cartas) else None
@@ -388,12 +385,11 @@ class CarruselPacks(QWidget):
             img = r.imagen() if r is not None else None
             if img is not None:
                 return img
-        return carta.imagen_poster(sin=not self.modo_pro)
+        return carta.imagen_poster(sin=self._sin(carta))
 
     def _en_movimiento(self):
         ahora = time.perf_counter()
         animando = ((self._sel_t0 is not None and ahora - self._sel_t0 < 1.0) or (self._cambio_t0 is not None and ahora - self._cambio_t0 < 0.4)
-                    or abs(self._pill_k - (1.0 if self.modo_pro else 0.0)) > 0.002
                     or abs(self._tilt[0] - self._tilt_obj[0]) + abs(self._tilt[1] - self._tilt_obj[1]) > 0.02)
         return animando or self._arrastre is not None or abs(self._obj - self._pos) > 0.0008 or abs(self._vel) > 0.004
 
@@ -411,8 +407,6 @@ class CarruselPacks(QWidget):
             self._pos += self._vel * dt
             if abs(self._obj - self._pos) < 0.0008 and abs(self._vel) < 0.004:
                 self._pos, self._vel = float(self._obj), 0.0
-        k = min(1.0, dt * 14.0)
-        self._pill_k += ((1.0 if self.modo_pro else 0.0) - self._pill_k) * k
         for i in (0, 1):
             self._tilt[i] += (self._tilt_obj[i] - self._tilt[i]) * min(1.0, dt * 8.0)
         self._actualizar_glow()
@@ -576,7 +570,6 @@ class CarruselPacks(QWidget):
             p.drawText(self.rect(), int(Qt.AlignmentFlag.AlignCenter), tr('Todavía no hay estilos'))
             p.end()
             return
-        self._pill_geo = None
         entrada = 1.0
         if self._entrada_t0 is not None:
             entrada = max(0.0, min(1.0, (time.perf_counter() - self._entrada_t0) / 0.55))
@@ -615,7 +608,7 @@ class CarruselPacks(QWidget):
         p.restore()
 
     def _capas_quietas(self, w, h, cx, cy, entrada, orden):
-        """v5.82: (resplandor, lados) ya pintados si el slider está QUIETO (nada se desliza, ni entra, ni anima la elección, la píldora o
+        """v5.82: (resplandor, lados) ya pintados si el slider está QUIETO (nada se desliza, ni entra, ni anima la elección o
         la inclinación); None si no. Se rehacen solos si cambia algo de lo que pintan (la clave)."""
         if (entrada < 1.0 or self._arrastre is not None or abs(self._obj - self._pos) > 0.0008 or abs(self._vel) > 0.004
                 or self._sel_t0 is not None and time.perf_counter() - self._sel_t0 < 1.0
@@ -626,7 +619,7 @@ class CarruselPacks(QWidget):
         if self._hover and self._hover[0] == 'carta' and 0 <= self._hover[1] < len(self._cartas):
             if abs(self._hover[1] - self._pos) >= 0.5 and self._cartas[self._hover[1]].tipo == 'anadir':
                 hover = self._hover
-        clave = (self.width(), self.height(), round(dpr, 3), round(self._pos, 4), self._glow.rgba(), self._elegido, self.modo_pro, hover,
+        clave = (self.width(), self.height(), round(dpr, 3), round(self._pos, 4), self._glow.rgba(), self._elegido, self._con_pro, hover,
                  tuple(id(self._cartas[k]) for k in orden))
         if self._capas is not None and self._capas[0] == clave:
             return self._capas[1], self._capas[2]
@@ -868,11 +861,8 @@ class CarruselPacks(QWidget):
 
     def _dibujar_textos(self, p, carta, rect, esc, centro=False):
         pad = 16.0 * esc
-        # (v5.5.9: sin la «V» del formato arriba: el usuario la quitó) · la píldora «Con PRO / Solo captions» en la del centro
-        # v5.5.10 (pedido: «quita el título y el subtítulo de la tarjeta: abajo ya dice el tema; solo las píldoras, más abajo»): la píldora va
-        # al pie, centrada, y la tarjeta no lleva textos (arriba solo «✓ En uso» si es el tema elegido)
-        if centro and getattr(carta, 'video_sin', None) and getattr(carta, 'video', None):
-            self._dibujar_pildora(p, rect, esc, rect.bottom() - pad)
+        # v5.5.10 (pedido: «quita el título y el subtítulo de la tarjeta: abajo ya dice el tema»): la tarjeta no lleva textos (solo «✓ En uso» si es el
+        # tema elegido); v6.15: tampoco la píldora «Solo captions / Con PRO» del pie
         if carta.valor == self._elegido:
             f = ui.fuente(11.5 * esc, peso='negrita')
             p.setFont(f)
@@ -927,14 +917,14 @@ class CarruselPacks(QWidget):
             p.setFont(ui.fuente(tam, peso='negrita'))
         p.drawText(QRectF(rect.left() + 14, c.y() + 84 * esc, rect.width() - 28, 30 * esc), int(Qt.AlignmentFlag.AlignCenter), titulo)
 
-    def _latido(self, clave, libro=motions_opciones):
-        """El movimiento de cada dibujo pintado en el slider (la carta «Crea tu estilo» y la píldora de la del centro)."""
+    def _latido(self, clave, libro):
+        """El movimiento de cada dibujo pintado en el slider (la carta «Crea tu estilo»)."""
         d = self.__dict__.setdefault('_latidos', {})
         if clave not in d:
             d[clave] = opciones_ui.Latido(clave, self.update, lambda: opciones_ui._a_la_vista(self), libro)
         return d[clave]
 
-    # -- elegir (la animación) y la píldora ------------------------------------------------------------------------------
+    # -- elegir (la animación) -------------------------------------------------------------------------------------------
     def _progreso_sel(self, carta):
         """0→1 durante la animación de «elegir este tema» de esa tarjeta; None si no está animando."""
         if self._sel_t0 is None or carta.valor != self._sel_valor:
@@ -992,57 +982,6 @@ class CarruselPacks(QWidget):
             p.drawPath(estrella)
         p.restore()
 
-    def _dibujar_pildora(self, p, rect, esc, y_pie):
-        """v5.5.9: «Solo captions | ✦ Con PRO» al pie de la tarjeta del centro: qué ejemplo se ve (quizá el usuario solo quiere captions).
-        v5.5.10: «Con PRO» a la DERECHA, para que cuadre con los botones de abajo («En uso» | «Edición PRO»)."""
-        pad = 14.0 * esc
-        f = ui.fuente(12.0 * esc, peso='negrita')
-        fm = QFontMetricsF(f)
-        textos = (tr('Con PRO'), tr('Solo captions'))
-        dib = 25.0 * esc                                                        # (v6.14: delante, su dibujo: tu video, solo o con todo lo que pone la PRO)
-        anchos = [fm.horizontalAdvance(t) + 26.0 * esc + dib for t in textos]
-        alto = 36.0 * esc
-        total = anchos[0] + anchos[1] + 6.0 * esc
-        x0, y0 = max(rect.left() + pad * 0.5, rect.center().x() - total / 2.0), y_pie - alto          # v5.5.10: centrada al pie
-        toda = QRectF(x0, y0, total, alto)
-        r_sin = QRectF(x0 + 3.0 * esc, y0 + 3.0 * esc, anchos[1], alto - 6.0 * esc)
-        r_pro = QRectF(r_sin.right(), y0 + 3.0 * esc, anchos[0], alto - 6.0 * esc)
-        self._pill_geo = (toda, r_pro, r_sin)
-        k = max(0.0, min(1.0, self._pill_k))
-        p.save()
-        p.setPen(QPen(QColor(255, 255, 255, 46), 1.0))
-        p.setBrush(QColor(8, 12, 22, 175))
-        if PIEL is None:
-            p.drawRoundedRect(toda, alto / 2, alto / 2)
-        else:
-            fuera = PIEL.riel(p, toda, piel_ui.Estado(t=piel_ui.ahora(), nivel=2)) or piel_ui.Tinta(PIEL.texto2)
-        sel = QRectF(r_sin.left() + (r_pro.left() - r_sin.left()) * k, r_pro.top(), r_sin.width() + (r_pro.width() - r_sin.width()) * k, r_pro.height())
-        oro, azul = QColor('#E7C27D'), QColor(ui.ACCENT)
-        mezcla = QColor(int(azul.red() + (oro.red() - azul.red()) * k), int(azul.green() + (oro.green() - azul.green()) * k),
-                       int(azul.blue() + (oro.blue() - azul.blue()) * k))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(mezcla)
-        if PIEL is None:
-            p.drawRoundedRect(sel, sel.height() / 2, sel.height() / 2)
-        else:
-            dentro = PIEL.isla_activa(p, sel, piel_ui.Estado(elegido=1.0, t=piel_ui.ahora(), nivel=2)) or fuera
-        p.setFont(f)
-        for r, texto, activo, clave in ((r_pro, textos[0], k > 0.5, 'pro'), (r_sin, textos[1], k <= 0.5, 'sin')):
-            encima = self._hover == ('pildora', clave)
-            if activo:
-                tinta = QColor('#1C1406') if clave == 'pro' else QColor('#FFFFFF' if vestido.AP is None else vestido.AP.sobre_acento)
-            else:
-                tinta = QColor(255, 255, 255, 235 if encima else 160)
-            if PIEL is not None:
-                tinta = QColor((dentro if activo else fuera).color)
-            lat = self._latido('pro' if clave == 'pro' else 'solo_captions')
-            lat.senalar(encima)
-            opciones_ui.pintar_latido(p, lat, QRectF(r.left() + 9.0 * esc, r.center().y() - dib / 2, dib, dib),
-                                      motions_opciones.de_un_color(tinta.name(), mezcla.name()) if activo else None, 1.0 if activo or encima else 0.7)
-            p.setPen(tinta)
-            p.drawText(r.adjusted(dib + 4.0 * esc, 0, 0, 0), int(Qt.AlignmentFlag.AlignCenter), texto)
-        p.restore()
-
     def _dibujar_motas(self, p):
         """v5.5.9: motas de luz que suben despacio detrás de las tarjetas, del color del resplandor (más vida en Proyecto).
         v5.82: en el instante del último tic (_t_motas): así la zona que se repinta (_repintar_tic) es justo donde se pintan."""
@@ -1070,11 +1009,6 @@ class CarruselPacks(QWidget):
                 break
         return mejor
 
-    def _en_control(self, x, y):
-        if self._pill_geo is not None and self._pill_geo[0].contains(x, y):
-            return ('pildora', 'pro' if self._pill_geo[1].contains(x, y) else 'sin')
-        return None
-
     def mouseMoveEvent(self, e):
         x, y = e.position().x(), e.position().y()
         if self._arrastre is not None:
@@ -1096,10 +1030,8 @@ class CarruselPacks(QWidget):
             self._actualizar_glow()
             self.update()
             return
-        c = self._en_control(x, y)
-        if c is None:
-            k = self._en_carta(x, y)
-            c = ('carta', k) if k is not None else None
+        k = self._en_carta(x, y)
+        c = ('carta', k) if k is not None else None
         if c != self._hover:
             self._hover = c
             self.setCursor(Qt.CursorShape.PointingHandCursor if c else Qt.CursorShape.ArrowCursor)
@@ -1121,7 +1053,7 @@ class CarruselPacks(QWidget):
             return
         self.setFocus()
         x, y = e.position().x(), e.position().y()
-        self._arrastre = {'x0': x, 'x': x, 'pos0': self._pos, 'mov': False, 'control': self._en_control(x, y), 'carta': self._en_carta(x, y),
+        self._arrastre = {'x0': x, 'x': x, 'pos0': self._pos, 'mov': False, 'carta': self._en_carta(x, y),
                           'muestras': [(time.perf_counter(), x)]}
         self._vel = 0.0
         self._arrancar()
@@ -1135,13 +1067,7 @@ class CarruselPacks(QWidget):
         n = len(self._cartas)
         if not a['mov']:
             self._pos = a['pos0']
-            c = a['control']
-            if c and c[0] == 'pildora':
-                quiere = c[1] == 'pro'
-                if quiere != self.modo_pro:
-                    self.poner_vista_pro(quiere)
-                    self.vista_pro.emit(quiere)
-            elif a['carta'] is not None:
+            if a['carta'] is not None:
                 k = a['carta']
                 if k == self._obj:
                     carta = self._cartas[k]
@@ -1224,67 +1150,3 @@ class CarruselPacks(QWidget):
             return
         e.accept()
 
-
-class HeroCrear(QFrame):
-    """La sección «Crea tu estilo» (debajo del slider): una banda con degradado, un halo con destellos a la izquierda y el texto y los
-    botones encima (los pone quien la arma). El icono y el halo los pinta ella; el contenido deja ~100 px de margen izquierdo."""
-
-    def __init__(self, padre=None):
-        super().__init__(padre)
-        self.setObjectName('heroCrear')
-        self.setMinimumHeight(128)
-        self._icono = ui.icono_linea('ph.sparkle-bold', '#FFFFFF')
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        camino = QPainterPath()
-        camino.addRoundedRect(r, 22, 22)
-        g = QLinearGradient(r.topLeft(), r.bottomRight())
-        verde = QColor(ui.VERDE)
-        g.setColorAt(0.0, QColor(int(verde.red() * 0.16 + 8), int(verde.green() * 0.16 + 14), int(verde.blue() * 0.16 + 22)))
-        g.setColorAt(0.55, QColor('#0C1830'))
-        g.setColorAt(1.0, QColor('#150F33'))
-        p.fillPath(camino, QBrush(g))
-        p.setClipPath(camino)
-        # el halo del icono (verde) y una luz violeta lejana arriba a la derecha
-        h = QRadialGradient(QPointF(r.left() + 54, r.center().y()), 150)
-        c0 = QColor(ui.VERDE)
-        c0.setAlpha(80)
-        c1 = QColor(ui.VERDE)
-        c1.setAlpha(0)
-        h.setColorAt(0.0, c0)
-        h.setColorAt(1.0, c1)
-        p.fillRect(self.rect(), QBrush(h))
-        v = QRadialGradient(QPointF(r.right() - 90, r.top() + 10), 240)
-        v0 = QColor('#8C6CFF')
-        v0.setAlpha(46)
-        v1 = QColor('#8C6CFF')
-        v1.setAlpha(0)
-        v.setColorAt(0.0, v0)
-        v.setColorAt(1.0, v1)
-        p.fillRect(self.rect(), QBrush(v))
-        # destellos sueltos
-        p.setPen(Qt.PenStyle.NoPen)
-        for dx, dy, rad, a in ((0.12, 0.2, 2.2, 150), (0.2, 0.78, 1.6, 110), (0.34, 0.3, 1.4, 90), (0.62, 0.82, 1.8, 70), (0.9, 0.3, 1.6, 90), (0.78, 0.18, 1.2, 80)):
-            p.setBrush(QColor(255, 255, 255, a))
-            p.drawEllipse(QPointF(r.left() + r.width() * dx, r.top() + r.height() * dy), rad, rad)
-        p.setClipping(False)
-        # el círculo del icono
-        c = QPointF(r.left() + 54, r.center().y())
-        anillo = QColor(ui.VERDE)
-        anillo.setAlpha(150)
-        p.setPen(QPen(anillo, 1.6))
-        fondo = QColor(ui.VERDE)
-        fondo.setAlpha(46)
-        p.setBrush(fondo)
-        p.drawEllipse(c, 30, 30)
-        if self._icono is not None:
-            pm = self._icono.pixmap(30, 30)
-            p.drawPixmap(QPointF(c.x() - 15, c.y() - 15), pm)
-        borde = QColor(255, 255, 255, 30)
-        p.setPen(QPen(borde, 1.0))
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawRoundedRect(r, 22, 22)
-        p.end()

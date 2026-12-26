@@ -289,11 +289,6 @@ def asignar(eid, valor):
     return nuevos
 
 
-def restablecer_todos():
-    import ajustes_ui
-    ajustes_ui.guardar_prefs({PREF_SONIDOS: {}})
-
-
 FAMILIAS_GENERICAS = {'pop_a', 'pop_b', 'pop_c', 'pop_d', 'ding', 'tick', 'swish'}      # las que no dicen nada del emoji: aquí el contexto decide
 FAMILIA_POSITIVA, FAMILIA_NEGATIVA = 'acierto', 'error'
 
@@ -424,11 +419,3 @@ def agregar_eventos(bloques, pista_sfx=None):
         pista.setdefault('sfx_config', {'nombre_pista_audio': 'SFX', 'volumen_db': None, 'al_inicio': False})
     return n, pista
 
-
-def resumen_familias(ids=None):
-    """{familia: cuántos emojis} — para revisar el reparto."""
-    cuenta = {}
-    for e in (emojis.catalogo() if ids is None else [{'id': i} for i in ids]):
-        f = familia_de(e['id'], e.get('grupo'))
-        cuenta[f] = cuenta.get(f, 0) + 1
-    return cuenta

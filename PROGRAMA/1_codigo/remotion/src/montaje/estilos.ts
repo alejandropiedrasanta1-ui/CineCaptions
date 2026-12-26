@@ -25,14 +25,16 @@ const crear = (b: Base): Estilo => ({ n: b.n, fuentes: b.fuentes, mundo: b.mundo
     : { lima: relleno(b.mundo.acento), magenta: relleno(b.mundo.segundo), blanco: b.blanco || [[0, '#FFFFFF'], [0.6, tono(b.mundo, '#F4F0FF')], [1, tono(b.mundo, '#CFC5EE')]], morado: relleno(b.mundo.base) } });
 
 const K = 'fuentes/kit/', F = 'fuentes/';
+// las letras que solo usa un estilo: se cargan con él (armarPro), no en todos los vídeos
+export const FUENTES_DE: Record<number, [string, string, FontFaceDescriptors?][]> = { 4: [['InterX', 'fuentes/estilos/Inter-ExtraBold.ttf']], 5: [['Mont', 'fuentes/estilos/Montserrat-Black.ttf'], ['SerifI', 'fuentes/dmserif-i.ttf']] };
 export const FUENTES_MONTAJE: [string, string, FontFaceDescriptors?][] = [['Cond', K + 'cond.ttf'], ['Inter', K + 'inter.ttf', { weight: '100 900' }], ['Serif', K + 'serif.ttf'], ['Script', K + 'script.ttf'],
   ['CCAnton', F + 'anton.ttf'], ['CCCaveat', F + 'caveat.ttf'], ['CCInstr', F + 'serif-400.woff2'], ['CCInstrI', F + 'serif-400i.woff2'], ['CCOutfit', F + 'outfit-800.woff2'], ['CCEsp', F + 'especial.ttf']];
 export const ESTILOS: Record<number, Estilo> = Object.fromEntries(([
   { n: 1, fuentes: { fuerte: 'Cond', sans: 'Inter', fina: 'Serif', mano: 'Script', pesoSans: '800' }, mundo: { base: '#5B2AB0', acento: '#D6FF3B', segundo: '#FF2DCB', blanco: '#ECE8F6' }, tinta: '#14101E', claro: '#ECE8F6', noche: '#0B0716' },
   { n: 2, fuentes: { fuerte: 'Serif', sans: 'Inter', fina: 'CCInstrI', mano: 'CCCaveat', pesoSans: '700' }, mundo: { base: '#24508C', acento: '#E2558A', segundo: '#C9386F', blanco: '#F3E7CF', viveza: 0.85 }, tinta: '#231F2E', claro: '#F3E7CF', noche: '#11182A' },
   { n: 3, fuentes: { fuerte: 'Inter', sans: 'Inter', fina: 'Serif', mano: 'CCCaveat', pesoSans: '900' }, mundo: { base: '#243049', acento: '#5AA0FF', segundo: '#F0322F', blanco: '#F2F5FA', viveza: 0.75 }, tinta: '#10141C', claro: '#F2F5FA', noche: '#0A0D13' },
-  { n: 4, fuentes: { fuerte: 'CCOutfit', sans: 'Inter', fina: 'Serif', mano: 'CCCaveat', pesoSans: '800' }, mundo: { base: '#3B3D41', acento: '#C8F21C', segundo: '#8E96A8', blanco: '#F1F3EE', viveza: 0.2 }, tinta: '#141518', claro: '#F1F3EE', noche: '#101113' },
-  { n: 5, fuentes: { fuerte: 'CCOutfit', sans: 'Inter', fina: 'Serif', mano: 'CCCaveat', pesoSans: '700' }, mundo: { base: '#17354F', acento: '#F8E3BE', segundo: '#F0553B', blanco: '#F7EEDD', viveza: 0.8 }, tinta: '#14202C', claro: '#F7EEDD', noche: '#08121C' },
+  { n: 4, fuentes: { fuerte: 'InterX', sans: 'Inter', fina: 'Serif', mano: 'CCCaveat', pesoSans: '800' }, mundo: { base: '#3B3D41', acento: '#C8F21C', segundo: '#8E96A8', blanco: '#F1F3EE', viveza: 0.2 }, tinta: '#141518', claro: '#F1F3EE', noche: '#101113' },
+  { n: 5, fuentes: { fuerte: 'Mont', sans: 'Inter', fina: 'SerifI', mano: 'CCCaveat', pesoSans: '700' }, mundo: { base: '#17354F', acento: '#F8E3BE', segundo: '#F0553B', blanco: '#F7EEDD', viveza: 0.8 }, tinta: '#14202C', claro: '#F7EEDD', noche: '#08121C' },
   { n: 6, fuentes: { fuerte: 'CCInstr', sans: 'Inter', fina: 'CCInstrI', mano: 'CCInstrI', pesoSans: '600' }, mundo: { base: '#174534', acento: '#D3DF5A', segundo: '#B5472F', blanco: '#EDE5D2', viveza: 0.8 }, tinta: '#17211B', claro: '#EDE5D2', noche: '#08170F' },
   { n: 7, fuentes: { fuerte: 'CCAnton', sans: 'Inter', fina: 'Serif', mano: 'CCEsp', pesoSans: '900' }, mundo: { base: '#2C2C2E', acento: '#F4F2EC', segundo: '#DB121E', blanco: '#EFEDE8', viveza: 0.08 }, tinta: '#0C0C0D', claro: '#EFEDE8', noche: '#070707' },
   { n: 8, fuentes: { fuerte: 'CCOutfit', sans: 'Inter', fina: 'Serif', mano: 'CCCaveat', pesoSans: '700' }, mundo: { base: '#5A3A1E', acento: '#FFB53D', segundo: '#E8742A', blanco: '#FFF3DD', viveza: 0.95 }, tinta: '#24160A', claro: '#FFF3DD', noche: '#130B04' },

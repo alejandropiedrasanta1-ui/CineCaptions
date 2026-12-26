@@ -59,25 +59,92 @@ def _ruta_tile(t):
     return s.rstrip('/')
 
 
-def fijar_en_dock(app, reiniciar=True):
-    """CineCaptions en el Dock (una vez; quita las de otras rutas, p. ej. ~/Applications). Como CineSlide 9.62: se edita persistent-apps
-    de com.apple.dock y se reinicia el Dock. Devuelve 'fijada' | 'ya_estaba'."""
-    app = str(app).rstrip('/')
+def _nuestro(t):
+    """¿Este icono del Dock es de CineCaptions? (también los que se quedaron apuntando a la carpeta de una versión anterior)"""
+    if (t.get('tile-data') or {}).get('bundle-identifier') == BUNDLE_ID:
+        return True
+    return re.search(r'/\.?CineCaptions[^/]*\.app(\.viejo|\.nuevo)?$', _ruta_tile(t)) is not None
+
+
+def _apunta_a(t, app):
+    """¿El icono lleva a ESTA carpeta? La ruta y, si el Dock ya le puso su marcador («book»), el número de archivo de la carpeta que guarda
+    dentro: con la misma ruta y otro número sigue a la CineCaptions.app que se apartó al actualizar."""
+    if _ruta_tile(t) != app:
+        return False
+    marcador = (t.get('tile-data') or {}).get('book')
+    if not marcador:
+        return True
+    try:
+        return os.stat(app).st_ino.to_bytes(8, 'little') in bytes(marcador)
+    except OSError:
+        return True
+
+
+def _un_solo_icono(d, app, fijar):
+    """Deja en el Dock `d` (sus preferencias) UN CineCaptions, el de `app`: los fijados repetidos o que apuntan a una versión que ya no está se
+    quedan en uno, en el sitio del primero, y sobra el de los «recientes» (el Dock lo pinta junto al fijado). Con `fijar`, si no había ninguno lo
+    pone al final. True si cambió algo."""
+    cambio = False
+    fijados = d.get('persistent-apps') or []
+    nuestros = [t for t in fijados if _nuestro(t)]
+    bueno = next((t for t in nuestros if _apunta_a(t, app)), None)
+    if (nuestros or fijar) and (bueno is None or len(nuestros) > 1):
+        bueno = bueno or {'tile-type': 'file-tile',
+                          'tile-data': {'file-label': 'CineCaptions', 'bundle-identifier': BUNDLE_ID,
+                                        'file-data': {'_CFURLString': 'file://' + urllib.parse.quote(app) + '/', '_CFURLStringType': 15}}}
+        sitio = fijados.index(nuestros[0]) if nuestros else len(fijados)
+        d['persistent-apps'] = ([t for t in fijados[:sitio] if not _nuestro(t)] + [bueno]
+                                + [t for t in fijados[sitio:] if not _nuestro(t)])
+        cambio = True
+    recientes = d.get('recent-apps') or []
+    nuestros = [t for t in recientes if _nuestro(t)]
+    if nuestros and (any(_nuestro(t) for t in d.get('persistent-apps') or []) or len(nuestros) > 1 or not _apunta_a(nuestros[0], app)):
+        d['recent-apps'] = [t for t in recientes if not _nuestro(t)]
+        cambio = True
+    return cambio
+
+
+def _leer_dock():
     crudo = subprocess.run(['/usr/bin/defaults', 'export', 'com.apple.dock', '-'], capture_output=True, timeout=30).stdout
-    d = plistlib.loads(crudo) if crudo.strip() else {}
-    antes = d.get('persistent-apps', [])
-    apps = [t for t in antes if not (_ruta_tile(t).endswith('/CineCaptions.app') and _ruta_tile(t) != app)]
-    if len(apps) == len(antes) and any(_ruta_tile(t) == app for t in apps):
-        return 'ya_estaba'
-    if not any(_ruta_tile(t) == app for t in apps):
-        apps.append({'tile-type': 'file-tile',
-                     'tile-data': {'file-label': 'CineCaptions', 'bundle-identifier': BUNDLE_ID,
-                                   'file-data': {'_CFURLString': 'file://' + urllib.parse.quote(app) + '/', '_CFURLStringType': 15}}})
-    d['persistent-apps'] = apps
+    return plistlib.loads(crudo) if crudo.strip() else {}
+
+
+def _escribir_dock(d, reiniciar=True):
     subprocess.run(['/usr/bin/defaults', 'import', 'com.apple.dock', '-'], input=plistlib.dumps(d), check=True, timeout=30)
     if reiniciar:
         subprocess.run(['/usr/bin/killall', 'Dock'], capture_output=True, timeout=30)
+
+
+def fijar_en_dock(app, reiniciar=True):
+    """CineCaptions en el Dock (una vez; quita las de otras rutas, p. ej. ~/Applications). Como CineSlide 9.62: se edita persistent-apps
+    de com.apple.dock y se reinicia el Dock. Devuelve 'fijada' | 'ya_estaba'."""
+    d = _leer_dock()
+    if not _un_solo_icono(d, str(app).rstrip('/'), fijar=True):
+        return 'ya_estaba'
+    _escribir_dock(d, reiniciar)
     return 'fijada'
+
+
+def dock_al_dia(app=None):
+    """v6.15 (el usuario: «en Mac, después de actualizar, sale un segundo icono abajo»): las actualizaciones hasta la 6.14 cambiaban la carpeta
+    CineCaptions.app entera y el Dock se quedaba con el icono de la vieja y otro de la nueva. Lo que ya quedó repetido se arregla aquí, la primera
+    vez que se abre cada versión (nunca más de una: el Dock se reinicia). Si el usuario quitó CineCaptions del Dock no se le vuelve a poner.
+    True si arregló algo."""
+    import actualizar_fondo
+    import archivos_seguros
+    from version import APP_VERSION
+    app = str(app or actualizar_fondo.app_instalada()).rstrip('/')
+    if actualizar_fondo.app_de_paso(app):
+        return False
+    marca = actualizar_fondo.carpeta_estado() / 'dock.json'
+    if (archivos_seguros.leer_json(marca, {}) or {}).get('version') == APP_VERSION:
+        return False
+    archivos_seguros.escribir_json(marca, {'version': APP_VERSION})             # (antes de tocar nada: pase lo que pase, una sola vez)
+    d = _leer_dock()
+    if not _un_solo_icono(d, app, fijar=False):
+        return False
+    _escribir_dock(d)
+    return True
 
 
 def pasos(estado, idioma='es'):

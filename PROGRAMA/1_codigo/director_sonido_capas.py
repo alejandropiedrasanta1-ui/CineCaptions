@@ -22,7 +22,6 @@ Todo en streaming por trozos (un video de una hora no carga una hora de audio en
 manda sobre la sugerencia de la IA.
 """
 import hashlib
-import time
 from pathlib import Path
 
 import numpy as np

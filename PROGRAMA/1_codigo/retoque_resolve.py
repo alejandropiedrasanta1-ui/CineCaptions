@@ -18,7 +18,6 @@ Vale para los estilos que colocan palabra por palabra (2 al 9). El Estilo 1 (Kin
 ese sigue necesitando «Generar». Nada de esto corre en el hilo de la interfaz (`aplicar` habla con Resolve).
 """
 import copy
-import json
 import time
 from pathlib import Path
 

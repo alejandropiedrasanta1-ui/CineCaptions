@@ -40,6 +40,9 @@ def _sobre(fondo, *otros):
     return max(otros + ('#FFFFFF', '#101010'), key=lambda c: ap.contraste(c, fondo))
 
 
+_CICLO = [3.0]              # lo que dura el cartel que se está pintando
+
+
 def _escena(p, W, q, fondo, u, giro=-18.0):
     """El suelo del cartel: el color, su luz, y unas franjas en diagonal que se deslizan."""
     r = QRectF(-W / 2 - 1, -51, W + 2, 102)
@@ -54,7 +57,7 @@ def _escena(p, W, q, fondo, u, giro=-18.0):
     p.save()
     p.rotate(giro)
     paso = 26.0
-    x = -W - paso + (u * 9.0) % paso
+    x = -W - paso + (paso * max(1, round(_CICLO[0] * 9.0 / paso)) * u / _CICLO[0]) % paso      # un número entero de franjas por vuelta: al repetirse no salta
     while x < W:
         p.fillRect(QRectF(x, -130, paso * 0.46, 260), _k(_sobre(fondo), 0.045))
         x += paso
@@ -115,7 +118,7 @@ def _pro(p, u, W, q, d):
     dx, dy = _temblor(u, 0.62, fuerza)
     p.save()
     p.translate(dx, dy)
-    z = 1.0 + (0.10 if dens == 'espectaculo' else 0.04) * suave(_t(u, 0.5, 2.6))
+    z = 1.0 + (0.10 if dens == 'espectaculo' else 0.04) * suave(_t(u, 0.5, 2.6)) * (1 - fin)      # (vuelve a su sitio antes de repetir: sin salto)
     p.scale(z, z)
     _txt(p, 'W', -W * 0.30 + 5 * math.sin(u * 1.1), 6, 118, letra, 0.07 * (1 - fin), tipo, 1, -8)              # (la capa del fondo: la letra gigante, casi invisible)
     sube = bota(_t(u, 0.05, 0.70)) * (1 - fin)
@@ -464,6 +467,10 @@ def cartel(p, clave, r, t, q=None, radio=16.0, a=1.0, **datos):
     k = r.height() / 100.0
     p.translate(r.center())
     p.scale(k, k)
+    _CICLO[0] = dura
     f(p, t % dura, r.width() / k, q, datos)
     p.restore()
     return True
+
+
+import carteles_guia  # noqa: E402,F401  (v6.15: los de la guía y las ventanas; se apuntan solos)

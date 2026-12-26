@@ -8,14 +8,17 @@ panel flotante y ocupa la ventana como una página más, con el menú de arriba 
     montar(v)        recoloca sus piezas: título gigante, la página elegida, el muelle con las pestañas y la cúpula «Listo»; Cancelar y Aplicar salen cuando hay algo que aplicar
     CartasDestino    con qué trabaja GO: tres cartas; la elegida viaja al centro y crece
     CapaPagina       lo que hace de CapaModal: tapa la ventana entera, sin velo
+    _Relevo          (v6.15) de una pestaña a otra: la hoja de antes sale lanzada y la nueva llega por el otro lado; el título cambia con ella (titulo_vivo.py)
 """
-from PySide6.QtCore import QEvent, QPointF, Qt
-from PySide6.QtGui import QPainter
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
+from PySide6.QtGui import QPainter, QPixmap, QRegion
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
+import movimiento as mov
+import opciones_ui
 import piel_ui
 import qt_kit as ui
-import vestido
+import titulo_vivo
 from escena_lienzo import SUAVE, que_quepa
 from escenario_ui import CartasGrandes, Cupula, Muelle, Opcion
 from qt_kit import tr
@@ -91,6 +94,71 @@ class _Hoja(QWidget):
             p.end()
 
 
+class _Relevo(QWidget):
+    """Tapa la banda de la hoja mientras se cambia de pestaña. Son dos fotos: debajo no se repinta nada."""
+    SALE, ESPERA, DURA = 0.20, 0.07, 0.50
+
+    def __init__(self, pag, sentido, hacer):
+        super().__init__(pag)
+        self.pag, self.s, self.t = pag, sentido, 0.0
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.a, self.ra = self._foto()
+        hacer()
+        self.b, self.rb = self._foto()
+        self.setGeometry(QRect(0, 0, pag.width(), pag.height()).intersected(self.ra.united(self.rb).adjusted(-pag.width(), -26, pag.width(), 26)))
+        self.show()
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+        self.raise_()
+        for w in (pag.titulo._vivo, pag.muelle, pag.cupula):
+            if w is not None:
+                w.raise_()
+        opciones_ui.reloj().pedir(self)
+
+    def _foto(self):
+        h, f = self.pag.hoja, self.pag.devicePixelRatioF()
+        pm = QPixmap(max(1, round(h.width() * f)), max(1, round(h.height() * f)))
+        pm.setDevicePixelRatio(f)
+        pm.fill(Qt.GlobalColor.transparent)
+        h.render(pm, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+        return pm, h.geometry()
+
+    def paso(self, dt):
+        self.t += min(dt, 0.034)
+        if self.t >= self.DURA:
+            self.quitar()
+            return False
+        self.update()
+        return True
+
+    def quitar(self):
+        if self.pag._relevo is self:
+            self.pag._relevo = None
+        self.hide()
+        self.deleteLater()
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHints(SUAVE)
+        p.translate(-self.x(), -self.y())
+        self.pag.pintar_fondo(p)
+        W, u, v = self.pag.width(), mov.lim(self.t / self.SALE), mov.lim((self.t - self.ESPERA) / (self.DURA - self.ESPERA))
+        if u < 1.0:
+            self._pone(p, self.a, self.ra, -self.s * W * u * u, -self.s * 7.0 * u)
+        if v > 0.0:
+            k = titulo_vivo._atras(v, 1.15)
+            self._pone(p, self.b, self.rb, self.s * W * (1.0 - k), self.s * 7.0 * (1.0 - k))
+        p.end()
+
+    @staticmethod
+    def _pone(p, pm, r, dx, giro):
+        c = r.center()
+        p.save()
+        p.translate(c.x() + 1 + dx, c.y() + 1)
+        p.rotate(giro)
+        p.drawPixmap(QPointF(-r.width() / 2.0, -r.height() / 2.0), pm)
+        p.restore()
+
+
 class _Pagina(QWidget):
     """Coloca las piezas (se pone dentro de la VentanaAjustes, a su tamaño)."""
 
@@ -100,6 +168,8 @@ class _Pagina(QWidget):
         self.setProperty('fondo_de_pagina', True)
         self.titulo = ui.Etiqueta(tr('Ajustes'), 60, peso='extra', color='#FFFFFF', alineacion=Qt.AlignmentFlag.AlignCenter)
         self.titulo.setParent(self)
+        self._relevo = None
+        titulo_vivo.vivir(self.titulo, self)
         self.hoja = _Hoja(self)
         self.hoja.layout().addWidget(v.pila)
         self.muelle = Muelle(self)
@@ -113,16 +183,29 @@ class _Pagina(QWidget):
         self.pie.setLayout(QVBoxLayout())
         v.pila.currentChanged.connect(lambda _k: self.colocar())
 
+    def relevar(self, k, hacer):
+        """`hacer` pone la pestaña `k`. False: no hay relevo (sin animaciones, o aún no se ve) y lo hace quien llama."""
+        antes = self.v.pila.currentIndex()
+        if self._relevo is not None:
+            self._relevo.quitar()
+        if k == antes or mov.quieto() or not self.isVisible() or self.window().isMinimized():
+            return False
+        self._relevo = _Relevo(self, 1 if k > antes else -1, hacer)
+        return True
+
     def paintEvent(self, ev):
+        p = QPainter(self)
+        self.pintar_fondo(p)
+        p.end()
+
+    def pintar_fondo(self, p):
         import fondos_apariencia
         fondo = getattr(self.v.app, 'fondo', None)
         hecho = getattr(fondo, '_lienzo', None)
-        p = QPainter(self)
         if hecho is not None and hecho[0][:3] == (self.width(), self.height(), round(self.devicePixelRatioF(), 2)):
             p.drawImage(0, 0, hecho[1])                                    # (el lienzo de la página, que ya estaba hecho)
         else:
             p.drawImage(QPointF(0, 0), fondos_apariencia.lienzo_dialogo(self.width(), self.height(), self.devicePixelRatioF()))
-        p.end()
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -139,6 +222,7 @@ class _Pagina(QWidget):
         esc = max(0.72, min(1.4, W / 1360.0, H / 860.0))
         general = self.v.pila.currentIndex() == 0
         px = round((92 if general else 74) * esc)
+        self.titulo.setText(tr('Ajustes') if general else self.v.pestanas._nombres[self.v.pila.currentIndex()])
         self.titulo.setFont(que_quepa(self.titulo.text(), px, W * 0.8))
         y = round(80 * max(esc, 0.94))
         self.titulo.setGeometry(0, y, W, round(px * 1.22))

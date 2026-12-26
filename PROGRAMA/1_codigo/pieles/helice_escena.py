@@ -253,8 +253,10 @@ class EscenaHelice:
         self._capas(p, r, e, pinta_tarjeta, 'v', e.semilla % 5)
         return Tinta(self.texto)
 
+    AIRE_NOMBRE = (0, 11, 3)                                           # (las perforaciones, a los lados)
+
     def hueco_carta(self, r):
-        pie = max(26.0, r.height() * 0.15)
+        pie = max(32.0, r.height() * 0.15)
         return QRectF(r.x() + 7, r.y() + 2, r.width() - 14, r.height() - pie - 1)
 
     def cupula(self, p, r, e, lineas, fuente):

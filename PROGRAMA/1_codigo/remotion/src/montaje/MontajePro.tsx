@@ -2,10 +2,10 @@
 // montaje/MontajePro.tsx — la composición del montaje automático: recibe el plan de 1_codigo/montaje_pro.py (estilo y planos como datos) y pinta cada plano.
 import React from 'react';
 import { Composition } from 'remotion';
-import { Armar, Contexto, crearMontaje, MontajeProps, Trozo } from './Montaje';
+import { cargarFuentes, Armar, Contexto, crearMontaje, MontajeProps, Trozo } from './Montaje';
 import { horizontal } from './motor';
 export { ponerCuadro } from './motor';
-import { ESTILOS, FUENTES_MONTAJE } from './estilos';
+import { ESTILOS, FUENTES_DE, FUENTES_MONTAJE } from './estilos';
 import { conPasos } from './transiciones';
 import { Estilo, ponerVista, PROF, REAL, TALLA } from './planos/comunes';
 import { tapaPorProf, UsoProf } from './profundidad';
@@ -41,6 +41,7 @@ const conVista = (p: any, tr: Trozo): Trozo => {
 };
 export const armarPro: Armar = async c => {
   const e = ESTILOS[Number(c.plan.estilo) || 1] || ESTILOS[1], solo = c.plan.solo as number[] | undefined, out: Trozo[] = [];
+  if (typeof FontFace !== 'undefined' && FUENTES_DE[e.n || 1]) await cargarFuentes(FUENTES_DE[e.n || 1]);
   TALLA.cab = Number(c.plan.cabeza) || 0.1104; TALLA.base = horizontal() ? 0.205 : 0.1104;      // (en horizontal la cabeza ocupa más del alto)
   if ((e.n || 1) !== 1 && e.mundo) {      // el mundo real, hacia la base del estilo (un paso, no un baño)
     const b = new THREE.Color(tono(e.mundo, '#5B2AB0')).convertLinearToSRGB(), m = Math.max(b.r, b.g, b.b), k = 0.22; REAL.canal.set(1.02 - k + k * b.r / m, 0.98 - k + k * b.g / m, 1.0 - k + k * b.b / m); REAL.tinteS.setRGB(b.r * 0.10, b.g * 0.10, b.b * 0.10); REAL.saturacion = e.n === 7 ? 0 : 0.62 + 0.24 * (e.mundo as { viveza?: number }).viveza!;

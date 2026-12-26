@@ -41,7 +41,7 @@ def hechos():
         else:
             d['fallo'] = str(e.get('motivo') or '')
         d['edicion'] = 'studio' if 'Studio' in str(e.get('producto') or '') else ins.edicion_de_resolve(refrescar=True)
-        d['api_cerrada'] = not d['conectado'] and bool(resolve_mcp.scripting_desactivado() or resolve_bridge.scripting_desactivado(pasivo=True))
+        d['api_cerrada'] = not d['conectado'] and bool(resolve_bridge.scripting_desactivado(pasivo=True))
         titulo = ins._titulo_de_resolve()                       # «DaVinci Resolve - <proyecto>»: así se sabe aunque la API no conteste
         if not d['proyecto'] and ' - ' in titulo:
             d['proyecto'] = titulo.split(' - ', 1)[1].strip() or None
@@ -64,15 +64,15 @@ def pasos(d):
         lista.append(Paso(clave, estado, titulo, '' if bien else ayuda, accion if estado == 'mal' else None, boton if estado == 'mal' else ''))
     con = bool(d.get('conectado'))
     paso('instalado', con or d.get('instalado') is not False, tr('DaVinci Resolve está instalado'),
-         tr('No lo encuentro en este equipo. Instálalo desde la web de Blackmagic Design (la versión gratuita también sirve) y vuelve aquí.'))
-    paso('abierto', con or d.get('abierto'), tr('Está abierto'), tr('Ábrelo y espera a que termine de cargar.'), 'abrir', tr('Abrir Resolve'))
+         tr('Instálalo desde la web de Blackmagic Design: la versión gratuita sirve.'))
+    paso('abierto', con or d.get('abierto'), tr('Está abierto'), '', 'abrir', tr('Abrir Resolve'))
     # con el MCP conectado y sin proyecto, falta el proyecto; por el Puente no se pregunta: solo corre con uno abierto
     paso('proyecto', bool(d.get('proyecto')) or d.get('modo') in ('puente', 'studio'), tr('Tiene un proyecto abierto'),
-         tr('En la pantalla de proyectos de Resolve, haz doble clic en uno (o crea uno nuevo).'), 'frente', tr('Ver Resolve'))
+         tr('Haz doble clic en un proyecto de Resolve.'), 'frente', tr('Ver Resolve'))
     if studio:
         if d.get('ocupado') and not con:
             paso('ordenes', False, tr('Contesta a CineCaptions'),
-                 tr('Resolve está ocupado: si está reproduciendo o renderizando, páralo o espera a que acabe. Esta ventana lo vuelve a mirar sola.'), 'frente', tr('Ver Resolve'))
+                 tr('Resolve está ocupado: espera a que acabe.'), 'frente', tr('Ver Resolve'))
         else:
             paso('ordenes', con, tr('Contesta a CineCaptions'),
                  tr('En Resolve: menú DaVinci Resolve › Preferencias › Sistema › General, pon «Scripting externo con» en «Local», guarda y reinicia Resolve.')
@@ -83,9 +83,9 @@ def pasos(d):
         paso('scripts', False, tr('Los scripts de CineCaptions están en su menú'), str(d['mac_tienda']))
     else:
         paso('scripts', con or (d.get('scripts') and not d.get('scripts_viejos')), tr('Los scripts de CineCaptions están en su menú'),
-             tr('Faltan o son de otra versión: los pongo yo. Después reinicia Resolve si estaba abierto.'), 'scripts', tr('Instalarlos'))
+             tr('Después, reinicia Resolve si estaba abierto.'), 'scripts', tr('Instalarlos'))
     paso('puente', con, tr('El Puente está en marcha'),
-         tr('Lo pongo en marcha yo, o hazlo tú en Resolve: menú Área de trabajo › Scripts › CineCaptions_Puente.'), 'puente', tr('Ponerlo en marcha'))
+         tr('O en Resolve: Área de trabajo › Scripts › CineCaptions_Puente.'), 'puente', tr('Ponerlo en marcha'))
     return lista
 
 
@@ -94,12 +94,10 @@ def listo(lista):
 
 
 def resumen(d, lista):
-    """La línea de arriba: qué falta, o con qué proyecto está conectado."""
+    """El titular: falta un paso o ya está todo (v6.15: el nombre del proyecto va debajo del dibujo)."""
     if listo(lista):
-        if d.get('proyecto'):
-            return tr('Todo listo: conectado con el proyecto «{p}».', p=d['proyecto'])
-        return tr('Todo listo: ya puedes pulsar GO.')
-    return tr('Falta un paso para conectar.')
+        return tr('Todo listo')
+    return tr('Falta un paso')
 
 
 def arreglar(accion):

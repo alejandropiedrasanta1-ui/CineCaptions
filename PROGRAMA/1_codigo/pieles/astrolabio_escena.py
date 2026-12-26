@@ -289,6 +289,8 @@ class EscenaAstrolabio:
         self._capas(p, r, e, pinta_tarjeta, False, 0)
         return Tinta(self.texto)
 
+    AIRE_NOMBRE = (0, 5, 5)                                            # (el latón, debajo)
+
     def hueco_carta(self, r):
         pie = max(26.0, r.height() * 0.15)
         return QRectF(r.x() + 6, r.y() + 6, r.width() - 12, r.height() - pie - 8)

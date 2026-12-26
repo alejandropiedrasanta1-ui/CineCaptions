@@ -33,7 +33,7 @@ def _nuestros_scripts():
     else:
         archivos = []
         for patron in EXTENSIONES_MENU:
-            archivos += origen.glob(patron)
+            archivos += [p for p in origen.glob(patron) if p.name not in NOMBRES_VIEJOS]
         return sorted(archivos, key=lambda p: p.name)
 # v5.4.43: la marca anterior del programa («RCS», antes de llamarse CineCaptions) dejó copias viejas de los scripts en el menú de Resolve («RCS_Puente», «RCS_Subtitulos»…) AL LADO de las
 # nuevas «CineCaptions_…»: el menú salía con todo duplicado y el usuario no sabía cuál correr (ni cuál de los dos Puentes estaba vivo). Solo estos nombres, que son nuestros; nunca otro script.
@@ -41,12 +41,15 @@ NOMBRES_VIEJOS = (
     'RCS_ArmarVideo.lua', 'RCS_DetectarVideo.lua', 'RCS_Efectos.lua', 'RCS_Exportar_PackDRB.lua', 'RCS_ImportarEstilos.lua', 'RCS_InsertarSFX.lua', 'RCS_Pausas.lua',
     'RCS_Prueba_MediaPool.lua', 'RCS_Puente.lua', 'RCS_SfxMarcadores.lua', 'RCS_SfxReemplazar.lua', 'RCS_Subtitulos.lua', 'RCS_Vista.lua',
     'RCS.py', 'RCS - Detectar Video.py', 'RCS - Importar Estilos.py', 'RCS - Insertar SFX.py', 'RCS - Puente.py', 'RCS - SFX Marcadores.py', 'RCS - SFX Reemplazar.py', 'RCS - Vista Real.py',
+    # v6.15: los tres del SFX Lab (sonido en el cabezal, en los marcadores y reemplazar): su pantalla se quitó y ya no los lanzaba nadie; seguían en el menú de Resolve Free.
+    'CineCaptions_InsertarSFX.lua', 'CineCaptions_SfxMarcadores.lua', 'CineCaptions_SfxReemplazar.lua',
+    'CineCaptions - Insertar SFX.py', 'CineCaptions - SFX Marcadores.py', 'CineCaptions - SFX Reemplazar.py',
 )
 SUBCARPETAS_DE_SCRIPTS = ('Utility', 'Edit', 'Comp', 'Color', 'Deliver')
 
 
 def retirar_scripts_viejos(respaldar=True):
-    """Borra de TODAS las carpetas de scripts de Resolve (Free y Studio, usuario y sistema) las copias de la marca anterior (NOMBRES_VIEJOS). Antes de borrar deja una copia en
+    """Borra de TODAS las carpetas de scripts de Resolve (Free y Studio, usuario y sistema) los scripts viejos (NOMBRES_VIEJOS: los de la marca anterior y los que el programa ya no usa). Antes de borrar deja una copia en
     ~/DaVinciSubtitles/respaldo_scripts_viejos/. Devuelve la lista de rutas retiradas. Nunca lanza."""
     retirados = []
     try:
@@ -74,7 +77,7 @@ def retirar_scripts_viejos(respaldar=True):
         if retirados:
             try:
                 import registro
-                registro.info(tr('Retiré {n} script(s) viejos de la marca anterior (RCS_…) del menú de Resolve: ahora solo salen los CineCaptions_… (Resolve los quita del menú al abrirse de nuevo).', n=len(retirados)), 'Scripts de Resolve')
+                registro.info(tr('Retiré {n} script(s) viejos del menú de Resolve: ahora solo salen los que se usan (Resolve los quita del menú al abrirse de nuevo).', n=len(retirados)), 'Scripts de Resolve')
             except Exception:
                 pass
     except Exception:
@@ -92,7 +95,7 @@ def _todos_los_nombres_del_programa():
         for patron in ['*.py', '*.lua']:
             for p in origen.glob(patron):
                 nombres.add(p.name)
-        nombres.update({'CineCaptions.py', 'CineCaptions - Insertar SFX.py', 'CineCaptions - Detectar Video.py', 'CineCaptions - Puente.py'})
+        nombres.update({'CineCaptions.py', 'CineCaptions - Detectar Video.py', 'CineCaptions - Puente.py'})
         nombres.update(NOMBRES_VIEJOS)
         return nombres
 SUBCARPETA_SCRIPTS = 'Utility'

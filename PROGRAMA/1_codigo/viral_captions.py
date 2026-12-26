@@ -55,9 +55,6 @@ def nombre_variante(base, k):
     return base + (' ' + c if c else '')
 
 
-def todos_los_clips():
-    """Los nombres de todos los clips de efecto (cada efecto con sus variantes de color)."""
-    return [nombre_variante(b, k) for b in COLORES for k in range(len(COLORES[b]))]
 CAP = {'Inter 18pt': 0.737, 'Inter 28pt': 0.728, 'Barlow Semi Condensed': 0.70}            # altura de las mayúsculas / em (medida con Pillow)
 # el centro del cuadro de Text+ queda a esta fracción del em por ENCIMA/DEBAJO del centro de las mayúsculas (medido contra el render de Resolve; Inter: 0)
 DY_EM = {'Inter 18pt': 0.0, 'Inter 28pt': 0.0, 'Barlow Semi Condensed': 0.0}

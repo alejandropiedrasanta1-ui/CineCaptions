@@ -1,20 +1,18 @@
-# Sonido y emojis (SFX Lab, reglas, emojis)
+# Sonido y emojis (qué suena y cuándo, emojis)
 
-## sfx-lab — Sonido / SFX Lab
+## sfx-lab — Qué suena y cuándo: reglas de sonido (la página Sonido ya no existe)
 
-**Qué:** Sonido / SFX Lab
+**Qué:** qué suena y cuándo
 
-**Dónde:** `sfx_studio.py`, `sfx_rules.py`, `sfx_editor.py`, `sfx_audio.py`
-
-**Biblioteca en popup (5.5.10, pedido del usuario):** la barra de la biblioteca (buscador, chips de categorías/sonidos, «Atajo global (Enviar)», «+ Mi carpeta») ya NO va en la página: `SfxStudio._riel` se crea hijo del Lab y oculto, y `_acomodar` solo coloca `_centro` y `_der`. Cada sonido de las reglas (y la principal) tiene un solo botón «Buscar archivo…» (`_buscar_sonido(seccion, indice)`) en vez de «Usar el elegido» + «Archivo…»; abre `abrir_biblioteca(subtitulo, al_usar)` → `_DialogoBiblioteca` (modal), que toma prestado el riel dentro de un `Desplazable`. Tocar un chip llama a `_cargar_sonido`, que avisa al popup por `_al_cargar_dialogo`; «Usar este sonido» o «Desde mi computadora…» llaman a `al_usar(Path)` y cierran. Al terminar (`finished`, o `hideEvent` no espontáneo) `_devolver` para el sonido y re-cuelga el riel oculto del Lab: si no, `WA_DeleteOnClose` lo borraría con el diálogo. La pestaña Emojis usa el mismo popup (`PanelEmojis(oir, buscar, aviso)`; «Buscar archivo…» → `_buscar_archivo`). Prueba: harness con prefs en memoria, `lab._buscar_sonido('inicio', 1)` + `lab._cargar_sonido(ruta)` + `dlg._usar_este()`, parcheando `sfx_rules.guardar_modo`.
+**Dónde:** `sfx_rules.py`, `sfx_audio.py`, `sonido_skill.py` (lo que suena hoy). Las pantallas —`sfx_studio.py` y `sfx_editor.py` (SFX Lab), `emojis_sfx_ui.py`, `director_sonido_ui.py`, `director_sonido_vista.py`, `director_sonido_sesion.py` y `sonido_skill_ui.py`— se borraron en la 6.15: la página Sonido ya no estaba en el menú. Vuelven con Git (`cf1b2047`). Las preferencias que guardaban siguen valiendo; «Mis palabras» (`sfx_mis_reglas_ui.py`) se abre desde Ajustes.
 
 **De quién es una pista «SFX» (v6.12):** `_pista_audio_reutilizable` (.py) / `pista_audio_reutilizable` (.lua) daban por nuestra cualquier pista «SFX» con clips cortos y la vaciaban: se borraban los efectos puestos a mano. Ahora cada clip tiene que salir de un archivo nuestro (`_audio_es_nuestro` / `NOMBRES.audio_es_nuestro`: DaVinciSubtitles, la carpeta del programa, la biblioteca elegida o los sonidos de esta corrida); ante la duda, es del usuario y se crea otra pista. El .lua limpia además TODAS las «SFX n» viejas al empezar, como el .py. Caso: `los_audios_del_usuario_en_una_pista_sfx_no_se_borran`.
 
-## ducking-energia — Estilo desde imagen, ducking y curva de energía
+## ducking-energia — Ducking y curva de energía
 
-**Qué:** Estilo desde una imagen / ducking / curva de energía
+**Qué:** ducking / curva de energía
 
-**Dónde:** `estilo_desde_imagen.py`, `ducking.py`, `energia.py`
+**Dónde:** `ducking.py`, `energia.py`
 
 ## sonido-palabra — Sonido por palabra (simple/avanzado)
 
@@ -28,7 +26,7 @@
 
 **Qué:** Sonido de cada emoji (fuego → fuego, beso → beso…)
 
-**Dónde:** `emojis_sfx.py` · `familia_de`, `sonido_de`, `asignar`, `agregar_eventos`; audios `2_recursos/sfx_emoji/` (67 son grabaciones CC0/dominio público de `generador_sfx_emoji/reales/` + `FUENTES.json`, el resto sintetizado; `generar_sfx_emoji.py` los junta y escribe `LICENCIAS.txt`); el usuario puede sustituir una familia en `~/DaVinciSubtitles/sfx_emoji/` o cambiar el sonido emoji por emoji en SFX Lab > Reglas > **Emojis** (`emojis_sfx_ui.py` · `PanelEmojis`; pref `sfx_emoji_sonidos`)
+**Dónde:** `emojis_sfx.py` · `familia_de`, `sonido_de`, `asignar`, `agregar_eventos`; audios `2_recursos/sfx_emoji/` (67 son grabaciones CC0/dominio público de `generador_sfx_emoji/reales/` + `FUENTES.json`, el resto sintetizado; `generar_sfx_emoji.py` los junta y escribe `LICENCIAS.txt`); el usuario puede sustituir una familia en `~/DaVinciSubtitles/sfx_emoji/` o el sonido emoji por emoji con la pref `sfx_emoji_sonidos` (su pantalla se borró en la 6.15)
 
 ## nota — SONIDO — UN SONIDO POR PALABRA
 
@@ -74,7 +72,7 @@
 ## nota — v5.5 — IDEAS NUEVAS
 
 7) v5.5 — IDEAS NUEVAS
-   Estilo desde una imagen (estilo_desde_imagen.py): de un fotograma saca acento, base, grosor de letra y arriba/abajo, y arma
+   [QUITADO en la 6.15] Estilo desde una imagen: de un fotograma saca acento, base, grosor de letra y arriba/abajo, y arma
      un pack de 3 variantes en tu carpeta de packs con el generador de packs Viral.
    Curva de energía (energia.py): palabras/segundo alrededor de cada palabra -> 0..1; en tramos calmados no suenan todas
      (siempre la principal, la primera y la última). Interruptor en Sonido (preferencia sfx_curva_energia).
@@ -89,7 +87,7 @@ v5.7 · Sonidos de emojis: 1_codigo/emojis_sfx.py asigna a cada emoji (por palab
 una de ~100 «familias»; los audios viven en 2_recursos/sfx_emoji/<familia>.wav (los fabrica 2_recursos/generador_sfx_emoji/generar_sfx_emoji.py por síntesis, sin
 derechos; --hoja saca los espectrogramas para revisarlos). Un .wav/.mp3 con el mismo nombre en ~/DaVinciSubtitles/sfx_emoji/ manda sobre el del programa.
 SubtitleApp._sfx_de_emojis suma un evento 'sfx_eventos' (categoría «Emojis») al bloque que lleva el emoji, en el instante en que sale su línea; los scripts de Resolve ya
-colocan esos eventos (pistas SFX, SFX 2…). Interruptor: SFX Lab > «Sonidos de emojis» (pref sfx_emojis). Solo con los efectos activos.
+colocan esos eventos (pistas SFX, SFX 2…). Pref sfx_emojis (su interruptor ya no está en pantalla). Solo con los efectos activos.
 Fix de animación: dynamic_subtitles.proteger_animaciones marca 'salto_anim' (s) en las LÍNEAS que se ven menos de ANIM_ENTRADA_S + MIN_VISIBLE_S (0,75 s); CineCaptions.py
 y CineCaptions_Subtitulos.lua (gemelos) arrancan el comp esos segundos adelantado (solo con pack/plantillas). Las líneas con tiempo reproducen su entrada entera (regla v1.0.68).
 
@@ -102,8 +100,8 @@ Colores en la línea de tiempo (CineCaptions.py y CineCaptions_Subtitulos.lua): 
 
 ## nota — v5.8 · Sonido emoji por emoji
 
-v5.8 · Sonido emoji por emoji: SFX Lab > Reglas automáticas > pestaña «Emojis» (tercera opción junto a Simple y Avanzado; solo cambia la vista, no el modo de las reglas).
-emojis_sfx_ui.PanelEmojis: rejilla de los ~1 400 emojis (un solo widget que pinta lo visible) + el sonido del elegido; se puede poner otra familia, el sonido elegido en la
+v5.8 · Sonido emoji por emoji (la pantalla, SFX Lab > Reglas automáticas > «Emojis», se borró en la 6.15; la pref sigue valiendo).
+Era una rejilla de los ~1 400 emojis (un solo widget que pinta lo visible) + el sonido del elegido; se puede poner otra familia, el sonido elegido en la
 biblioteca, un archivo propio, «sin sonido» o volver al original. Se guarda en la pref sfx_emoji_sonidos {id: familia | ruta | ''}; emojis_sfx.sonido_de decide qué suena
 (un archivo propio que ya no existe cae al original) y agregar_eventos lo usa al generar (GO, Generar del editor y regeneraciones).
 
@@ -136,7 +134,7 @@ biblioteca, un archivo propio, «sin sonido» o volver al original. Se guarda en
 
 **Por qué no LottieFiles:** bajar de allí exige una cuenta y su licencia no permite redistribuir las animaciones dentro de otra aplicación; Microsoft Teams Animated (Tarikul-Islam-Anik) es «all rights reserved». Con licencias abiertas hay Fluent 3D (MIT) y Noto (animado y fijo, CC BY 4.0). Un Lottie/GIF/WebP propio sigue entrando como «Mi PNG…» / archivos en `~/DaVinciSubtitles/emojis`.
 
-**v5.4.29 — pantalla Sonido más simple (pedido del usuario):** `sfx_studio._pintar_reglas` solo ofrece «Simple» y «Emojis» (fuera el modo Avanzado, la curva de energía, el interruptor «Sonidos de emojis» y el botón «Música con ducking…»). `sfx_rules.cargar_modo()` devuelve SIEMPRE `modo='simple'` (un `avanzado` viejo se ignora), `curva_energia_activa()` devuelve False, y trae `principal` (el efecto sonoro elegido para la palabra principal, 1 ruta; vacío = automático: `categoria_por_clave`, el sonido propio de cada efecto del estilo) y `activas` = {palabra, principal, intro, final} (`TARJETAS_SONIDO`). `_aplicar_modo` convierte los interruptores en `simple_donde='ninguna'` (palabra o principal apagadas), `simple_intro`/`simple_final` en False y pone `simple_principal`; `asignar_eventos_por_palabra` usa el efecto elegido en «principal» antes que `categoria_por_clave`. UI: con «Solo la principal» la tarjeta de las palabras pasa a «Sonido del texto principal» (`_cuerpo_principal`: «Automático» o el archivo elegido, ▶, Editar, «Buscar archivo…» (desde 5.5.10; antes «Usar el elegido» + «Archivo…»), Volver a automático) junto a Introducción y Final; con «Ninguna» solo quedan Introducción y Final. Cada tarjeta lleva un interruptor (`_cambiar_tarjeta`) que atenúa y bloquea su cuerpo. Prueba sin tocar tus archivos: `sfx_rules.CARPETA_USUARIO/ARCHIVO_MODO` a una carpeta temporal. Inicio: se quitó el chip «Idioma»; GO pone el idioma en «Detectar automáticamente» al empezar.
+**v5.4.29 — pantalla Sonido más simple (pedido del usuario):** la pantalla (borrada en la 6.15) solo ofrecía «Simple» y «Emojis» (fuera el modo Avanzado, la curva de energía, el interruptor «Sonidos de emojis» y el botón «Música con ducking…»). `sfx_rules.cargar_modo()` devuelve SIEMPRE `modo='simple'` (un `avanzado` viejo se ignora), `curva_energia_activa()` devuelve False, y trae `principal` (el efecto sonoro elegido para la palabra principal, 1 ruta; vacío = automático: `categoria_por_clave`, el sonido propio de cada efecto del estilo) y `activas` = {palabra, principal, intro, final} (`TARJETAS_SONIDO`). `_aplicar_modo` convierte los interruptores en `simple_donde='ninguna'` (palabra o principal apagadas), `simple_intro`/`simple_final` en False y pone `simple_principal`; `asignar_eventos_por_palabra` usa el efecto elegido en «principal» antes que `categoria_por_clave`. UI: con «Solo la principal» la tarjeta de las palabras pasa a «Sonido del texto principal» (`_cuerpo_principal`: «Automático» o el archivo elegido, ▶, Editar, «Buscar archivo…» (desde 5.5.10; antes «Usar el elegido» + «Archivo…»), Volver a automático) junto a Introducción y Final; con «Ninguna» solo quedan Introducción y Final. Cada tarjeta lleva un interruptor (`_cambiar_tarjeta`) que atenúa y bloquea su cuerpo. Prueba sin tocar tus archivos: `sfx_rules.CARPETA_USUARIO/ARCHIVO_MODO` a una carpeta temporal. Inicio: se quitó el chip «Idioma»; GO pone el idioma en «Detectar automáticamente» al empezar.
 
 ## emojis-posicion-free — Emojis en Resolve Free: posición, animación y orden
 
@@ -174,7 +172,7 @@ biblioteca, un archivo propio, «sin sonido» o volver al original. Se guarda en
 
 ## sonido-pro — Sonido › Edición PRO: los sonidos de sus gráficos, con mando (v5.5.7)
 
-Tercera pestaña de «Reglas automáticas» (`sfx_studio._pintar_reglas_pro`; la página abre en ella si la PRO está activa): interruptor
+La pestaña se borró en la 6.15; quedan sus preferencias, que siguen mandando: interruptor
 `pro_sonidos`, volumen `pro_sonidos_nivel` (suave −5 dB · normal · fuerte +3 dB, `edicion_pro.NIVEL_SONIDOS_DB`) y las tres familias
 `pro_sonidos_familias` = movimiento (whoosh) · apariciones (toques/pop) · riser + golpe, cada una con «Oír un ejemplo» (uno distinto por clic, de
 `edicion_pro_sonido._archivos`). `edicion_pro.aplicar` salta los sonidos de una familia apagada (`FAMILIA_DE_PISTA` por la pista PRO-*) y suma el
@@ -310,18 +308,7 @@ retoques de la página las conservan; cada GO empieza de cero). En los golpes el
 SOUND SCORE = 25 voz + 15 ruido + 15 sincronía + 10 música + 10 consistencia + 15 protección de la voz + 10 mezcla, cada parte de su medida
 (`FORMULA`). PRUEBA ESPAÑOL (Tema 1): 89/100, −14,1 LUFS, −3,7 dBTP, sincronía 3 ms.
 
-**Fase 6 — la página SONIDO = AI Sound Director (`director_sonido_ui.PaginaDirector`, motor `director_sonido_sesion`):** `SubtitleApp._asegurar_sfx`
-arma esta página (el SFX Lab de antes solo si la nueva no se pudiera construir: red técnica, no una página a elegir). Cabecera (interruptor, Tema, AI
-Sonic Style, video, Sound Score en un anillo: un clic da el desglose), estado con ✓ (voz, ruido —«es música, no ruido» si la trae—, música, ambiente,
-sonido de motions, mezcla, master), acciones (▶ Original / ▶ AI Sound = mezclas reales de 15 s desde el instante elegido, Deshacer todo, Aplicar a
-Resolve —solo tras un GO con el director; plan `solo_ai` por `efectos_visuales.aplicar`—, Rediseñar sonido), controles (Estilo + intensidad,
-densidad, prioridad de voz, música, ambiente; AUTO = sin clave en `ai_sound_controles`), la línea (VIDEO · VOZ · MÚSICA · AMBIENTE · SONIDOS IA; clic =
-el sonido más cercano, otro clic en el mismo sitio pasa al siguiente solapado), el inspector (diseño IA, por qué, importancia; Oír, Menos…/Más… con
-sus opciones, Regenerar, Silenciar, Bloquear) y «Dile a AI Sound Director…» (reglas en español: menos/más sonidos, la voz más clara, estilos, sin
-música/ambiente, «quita el sonido de X», «rediseña el inicio/el final», «como estaba»). Los retoques van a `estado['ajustes']` por la `clave` del
-evento (origen|caption|tipo|instante) y SOLO ese evento se rehace (los demás reutilizan su WAV: el nombre es su contenido); «Rediseñar» sube la ronda
-(otras variaciones, lo bloqueado se queda). Si el video de Inicio no pasó por GO con el director, la página enseña el último que sí (lo dice). Sin
-globos: todo en una línea de estado. Textos traducidos (5 idiomas).
+**La página SONIDO (fase 6, v5.35) ya no existe:** tuvo tres caras —la del AI Sound Director, el editor A+B y el «Mezclador» (v5.67)—, salió del menú y su código se borró en la 6.15. Lo que hacía por detrás sigue: `sonido_skill.resumen/visual/editar/revisar` y `sonido_oido.escuchar/arreglar` (los usan las pruebas y GO), sin ninguna pantalla que los llame.
 
 **v5.37 — el director se encarga de TODO (el usuario: «en el Tema 1 aún suenan las reglas viejas y la página no hace nada»):** tres fallos
 encontrados con el Registro, `contexto.json` y una lectura del timeline: (1) `efectos_visuales.aplicar` no pasaba `apagar_sfx` al plan de Resolve,
@@ -344,13 +331,6 @@ luminoso, menor si es sobrio; nada oscuro en un video luminoso), Quality Gate, u
 frases) y 2 dB más baja (−17 bajo la voz, −23 cuando habla). También si nada de Epidemic encaja. **Ambiente:** `_ambiente_del_autor` = la
 grabación del autor de ESE entorno (`AMBIENTE_DE`: calle, naturaleza, agua, gente, café, viento…; lluvia solo donde llueve); un entorno sin
 grabación (interior) → silencio.
-**La página hace de verdad:** cada cambio (control, retoque, Rediseñar, Deshacer, «Dile…») va SOLO a Resolve en el mismo hilo
-(`director_sonido_sesion.aplicar_al_momento`: si el último GO fue con el director y Resolve está abierto; si no, queda pendiente). Cabecera con
-«En Resolve y al día · hh:mm» o «Hay cambios que aún no están en Resolve» (y «Aplicar a Resolve» pasa a botón principal); secciones con título;
-fila «Material» (cuánto material de las bibliotecas); carril MOTIONS PRO (los rehechos y los callados); el inspector dice qué archivo de la
-biblioteca eligió o si se sintetizó; anillo del Sound Score más grande. Descargas CC0 (Kenney) o Sonniss: solo con el permiso del usuario, a «Mis
-sonidos».
-
 **Probar (sin el Resolve del usuario):** `python 1_codigo/herramientas_dev/probar_pagina_director.py` (la página: motor + Qt sin pantalla, capturas
 PNG; 43) y `python 1_codigo/herramientas_dev/probar_director_sonido.py --fase 0|1|2|3|4|5|todo [--salida X] [--muestras Y]` (322; fase 4 con el
 Epidemic FALSO de `probar_epidemic.py` sirviendo audio de verdad; fase 5 compara la mezcla medida con una suma independiente). También con Python 3.15.1
@@ -361,24 +341,6 @@ Epidemic FALSO de `probar_epidemic.py` sirviendo audio de verdad; fase 5 compara
 `.lua`, con y sin io; voz limpia de referencia con SAPI por COM `herramientas_dev/_voz_sapi.py` + fondos: ruido + hum, música sintética, ambientes de
 `sfx_library/Ambientes`, aire acondicionado; regresión «apagado = HEAD» con `git show`; de punta a punta GO → `efectos_visuales.aplicar` → Resolve
 falso). Deja VOICE_ORIGINAL_* / VOICE_AI_* para escuchar.
-
-### Revisión de la página Sonido — 21 de octubre de 2026
-
-Cambio limitado al contenido de Sonido y su lógica. La navegación, `isla_ui`, `qt_kit`, Inicio, los estilos globales y la versión quedan intactos.
-
-`PaginaDirector` conserva los componentes Qt existentes. La línea, el tramo A/B, Aplicar y la lista de eventos aparecen antes de los controles y del diagnóstico. El inspector se coloca al lado a partir de 1000 px de ancho útil y debajo en ventanas menores. Los seis controles usan los Combo existentes; sus preferencias siguen siendo globales y se indica que también afectan a próximos GO. El diagnóstico conserva sus ocho estados, plegado de inicio. Las acciones se llaman «Crear otra versión» y «Restaurar diseño IA».
-
-Los cambios de la página se guardan localmente y quedan pendientes: solo «Aplicar a Resolve» envía. La página bloquea los controles afectados durante un trabajo, conserva la frase si se rechaza o falla, mantiene los errores visibles y muestra «Medición pendiente» cuando el score quedó desactualizado. La lista permite elegir con las flechas y escuchar con Enter. La selección también mueve el tramo A/B.
-
-`director_sonido_sesion.resumen` respeta el video elegido; no lo sustituye por el último diseñado. Los pedidos con negación no pueden caer en su regla positiva; los controles por tramo no compatibles piden aclaración sin ejecutar. Una orden combinada de capas y sección recalcula ambas partes.
-
-El último GO guarda destino (proyecto, timeline e ID cuando existe) y sesión. Preparar el plan deja pendiente; `confirmar_colocacion` confirma solo tras éxito real y si la sesión sigue vigente. `Aplicar` compara el destino antes y después del envío. Los gemelos `colocar_efectos.py` y `CineCaptions_Efectos.lua` comprueban `destino_ai` antes de tocar bins o pistas; sin ese campo conservan el comportamiento previo. En Free, la comprobación autoritativa ocurre dentro del script. Un GO antiguo sin destino pide repetir GO para vincularlo.
-
-`cerrar_preparacion` congela el resultado compartido mediante un candado: después del límite de espera, el trabajador puede terminar su cálculo pero no publicar ni sobrescribir el diseño colocado. Si GO reconstruye automáticamente un timeline tras un fallo, `revincular_colocacion` renueva solo su sesión/destino antes de repetir, conservando el audio. No se revincula ante un cambio manual de destino.
-
-Pruebas aisladas: página/motor 48; fase 0, 32; sesión segura, 17; guardia Python/Lua con y sin io, 32; ciclo y resultados tardíos, 7. Todas pasan. Sin Resolve real ni preferencias del usuario. Capturas y mediciones en `4_diseno/propuesta_sonido/auditoria_2026_10_21/implementacion/`: a 1240×900 la línea empieza en y=298 del área útil (antes y=789), con inspector y acciones visibles.
-
-**Página SONIDO = «elige una versión» (v5.42, diseño C elegido por el usuario: «la página de sonido me estresa»):** a la vista solo «Sonido», el video · Tema N, una pastilla de estado (En Resolve y al día / Cambios sin aplicar / Listo para aplicar / Haz GO…), el cuadro del video en su formato (`VistaVideo`, un cuadro a 1/4 leído con PyAV en un hilo) con ▶ y «Antes | Con sonido», y tres `TarjetaVersion`: Suave · Cinemática (la que diseñó la IA = controles en Auto, «Recomendada») · Con energía. Cada versión es un juego de los controles de siempre (`VERSIONES`, solo estilo/intensidad/densidad/música; voz y ambiente son del usuario): elegirla = `poner_control` + `_rehacer(capas=True)` en un hilo, queda pendiente; ▶ en otra la prepara, la elige y suena; `version_de(controles)` dice cuál está (None = ajustada a mano). Si el video ya trae música, las descripciones dicen «respeta la música del video». «Ajustar a mano» (plegado) guarda el interruptor del director, la línea con su inspector y los seis controles. Fuera de la página: el Sound Score, «Dile a AI Sound Director…» y el diagnóstico (el motor los sigue calculando). Pruebas: `herramientas_dev/probar_pagina_director.py` (53).
 
 ## sonido-biblioteca — Sonido con la biblioteca del autor (v5.43: reemplaza el diseño de SFX del AI Sound Director y su página)
 
@@ -393,8 +355,6 @@ Pruebas aisladas: página/motor 48; fase 0, 32; sesión segura, 17; guardia Pyth
 **Archivos y nivel:** `catalogo()` usa `catalogo_sfx.json` de la biblioteca (lo escribe la skill: duración, PICO, fin audible) o mide con PyAV y guarda en `sound_director/cache/catalogo_biblioteca.json`. `hornear` escribe cada SFX recortado (whoosh = pico + 1 s; cola en silencio fuera), con fundido de 0,2 s y su nivel DENTRO del WAV (Resolve ignora el volumen de clip por script): pico objetivo por categoría −3 dB con voz, ≤ −1 dBFS, en `sound_director/<huella>/sfx_biblioteca/`. El PICO de cada sonido cae en el frame del evento (`ini = segundo − pico`).
 
 **Enganche en GO:** `_director_sonido_arrancar` → si la preferencia `sonido_skill` (encendida por defecto) → `sonido_skill.preparar(ctx, res)` en vez de `director_sonido.preparar` (si el interruptor del director estaba apagado se enciende: su tubería es la que coloca). `res['sfx']` tiene la forma de `director_sonido_sfx.fabricar`, así que `al_colocar`, las pistas `AI SFX …`, `apagar_sfx` de Simple, `confirmar_colocacion` y `director_sonido_sesion.aplicar` siguen iguales. El diseño queda en el estado del video (`sfx_plan`, `sonido_skill`) y la foto de GO en `contexto.json` (para rehacer sin GO).
-
-**Página SONIDO = editor visual A+B (`sonido_skill_ui.PaginaSonido`; el usuario eligió combinar dos propuestas):** la página del AI Sound Director ya NO se muestra (`director_sonido_ui.py` sigue en el código: lo usan pruebas y el MCP). Todo en un desplazable vertical: cabecera (logo, video · sonidos · estilo, «● cambios sin aplicar», «Rehacer», «Aplicar a Resolve»); (B) cinco `TarjetaEstilo` (Automático, Elegante, Dinámico, Lista, Cinética), `AroTipos` (cuántos de cada pista), Gancho al inicio / Fiesta o mar y la carpeta; (A) `CuadroVideo` (el fotograma del momento elegido con su etiqueta; clic = escuchar) e inspector (`IconoGrande`, tipo · segundo, archivo · pista, `Onda` del WAV horneado, POR QUÉ, ▶ Escuchar · Otra variante · ◀/▶ un fotograma · Quitar = `sonido_skill.editar`, y la revisión); (A) `LineaTiempo`: tira de fotogramas, onda de la voz, un carril por pista con bloques de color (ícono dibujado `pintar_icono` + onda), línea en el PICO, cabezal rojo en el momento elegido, zoom −/+ (elegir centra el editor ahí); (B) `TarjetaMomento` por sonido (fotograma, segundo, ícono, nombre, onda, porqué; clic = elegir). Datos: `resumen` + `visual(video, filas)` (miniaturas por segundo con PyAV solo de fotogramas clave —`skip_frame='NONKEY'`, rotación como `cuadro_del_video`—, voz en 1200 barras, ondas de cada WAV; caché `miniaturas/` + `visual.json` en la carpeta del video: ESPAÑOL 8,3 s la 1.ª vez, 0,5 s después). Pruebas (scratchpad, sin Resolve, aislado): Tema 1 real sobre ESPAÑOL.mov, PRUEBAS (7).mp4 y «3 things from beginner to pro.mp4»: palabras clave con sonido 34/35, 49/49, 35/35; aros → KINETIC 19/20, 23/24, 15/15; 50, 53 y 39 sonidos; miniaturas 63/85/77; TODO PASA.
 
 **Lo aprendido de los creadores (v5.48):** la skill midió 70 videos de 5 creadores de Instagram y el usuario pidió llevarlo a la página. (1) **Solo sonidos curados** (`curado`): nunca `17_EXTRAIDOS_REFERENCIAS`, `_DE_REFERENCIAS` ni `solo_ejercicio` (los recortes sacados de los videos de creadores le sonaron «de primaria»). (2) **`Elector`** igual al de la skill (`apoyo_decision.Elector`): por pool 1 principal + `VARIANTES_POR_ROL` = 3 de otras familias (`familia` del catálogo), nunca la misma familia seguida, ningún archivo en más del `TOPE_REPETIR` = 40 % de su pool; si un pool se queda sin lugar, `RESPALDO` da el vecino (antes rotaba por TODO el pool: 19–23 archivos distintos en un video; los creadores usan 3–4 por tipo). (3) **Lo aprobado primero** (`usos_aprobados`, `pools_de`): las filas de los CSV de `_datos_catalogo/aprobados.json` pesan 5 y las réplicas de creadores (`00_REFERENCIAS_CREADORES/*/*/EJERCICIO - linea de tiempo.csv`) 1; el pool se ordena por ese peso. (4) **Densidad de los creadores** (`densidad_creadores` de `~/.sonorizar-sfx/datos/refs.json`, estilos con ≥ 5 videos; `max10`): elegante ~3, dinámico ~7, cinética ~16 por ventana de 10 s (antes 7/11/16); sin datos, `DENSIDAD_ESTILO`. (5) El brillo tras un impacto no entra si cae a < 0,25 s de otro sonido. Medido sobre el GO real de ESPAÑOL.mov (62 s, 60 eventos): elegante 30 → 11 SFX, dinámico 50 → 30, cinética 53 → 53; archivos distintos 19–23 → 7–10; 0 extraídos; revisión sin avisos.
 
@@ -420,7 +380,7 @@ Pruebas aisladas: página/motor 48; fase 0, 32; sesión segura, 17; guardia Pyth
 
 **Pendiente:** con `sonido_skill` encendido NO se hacen la voz restaurada ni el ambiente del director (para tenerlos, apagar el interruptor de la página); los aros solo se ven si los bloques traen sus clips `k ring…`. (El nivel fijo de los SFX, −3 dB con voz, ya sigue a la voz medida desde la v5.93: tema `sonido-oido`.)
 
-**Página SONIDO «Mezclador» (v5.67, propuesta C elegida por el usuario entre 3 renderizadas):** tres columnas sin desplazable general sobre el cielo de constelaciones (`proyecto_ui.CieloDePagina` en `_pagina_sfx`, que no repinta las zonas de las tarjetas: `PaginaSonido.zonas()`). Izquierda (330): logo, video · sonidos, «● cambios sin aplicar», estado; ESTILO = 5 `TarjetaEstilo` tipo radio (50 px); OPCIONES = Gancho al inicio, Fiesta o mar, «Música en los próximos GO» (`sonido_musica.PREF_MUSICA`) y «Sonido en los próximos GO» (`sonido_skill.PREF_ON`); BIBLIOTECA (nombre de la carpeta + Cambiar carpeta…); abajo «Aplicar a Resolve» y «Rehacer». Centro: MEZCLA con ◀ n/N ▶ (recorrer sonidos), −/+ y «Ajustar» (`_ajustar_zoom` → `LineaTiempo.ajustar_ancho`: todo el video a lo ancho); la `LineaTiempo` sin tira de fotogramas (`TIRA = 0`) llena el alto (`ajustar_alto`: voz ~34 % hasta 170 px, carriles hasta 112) con cabezal blanco y burbuja de tiempo; debajo el inspector (ícono, tipo · tiempo, archivo, por qué, `Onda` que encoge, Escuchar · Otra variante · ◀/▶ 1 fotograma · Quitar, revisión). Derecha (326): `CuadroVideo` vertical 9:16 (alto según la ventana, `resizeEvent`) y MÚSICA (3 candidatas + Sin música + Escuchar, crédito). `AroTipos` y la tira de `TarjetaMomento` siguen creados pero ocultos. Los glifos «⇄» salían como cuadro en Qt: textos sin ellos. **Audio suelto:** `sonido_skill.visual` rompía con un .wav/.mp3 (`streams.video[0]`, IndexError en el hilo → la página quedaba vacía); ahora sin imágenes guarda `solo_audio` en `visual.json` y sigue con la voz y las ondas. Probado sin pantalla a 2293×960 y 1600×760 con un diseño real de 35 sonidos cargado en memoria.
+**Audio suelto (v5.67):** `sonido_skill.visual` rompía con un .wav/.mp3 (`streams.video[0]`, IndexError en el hilo → la página quedaba vacía); ahora sin imágenes guarda `solo_audio` en `visual.json` y sigue con la voz y las ondas.
 
 **El Estilo 7 ya suena, y el tope no crece al cubo (v6.13):** sus captions son de UNA línea sin palabra clave ni tamaño: todos quedaban `texto_chico`, que en «dinámico» no suena, y GO le ponía 0 sonidos teniendo juego propio (`21_ESTILOS/ESTILO_7`); en `etiquetas_de_go`, si ningún caption destaca (`sin_clave`) y el estilo de sonido no lleva chicos, cada uno cuenta como `texto_grande` (el Estilo 3 no cambia). Un diseño vacío sigue pudiendo ser silencio a propósito: no poner un «seguro» en `al_colocar`. El tope por 10 s ya no vuelve al principio cada vez que quita uno: 20 min de video, 17,5 s → 0,04 s, con el mismo resultado en 960 casos al azar.
 
@@ -439,8 +399,6 @@ Pruebas aisladas: página/motor 48; fase 0, 32; sesión segura, 17; guardia Pyth
 **Auditoría de la biblioteca (`auditar`, `filtrar_pools`):** las pruebas de «sfx check» que sirven para grabaciones reales. GRAVES (fuera de GO si su pool tiene otro): casi mudo, saturado (≥ 3 tramos pegados o mesetas en el pico), golpe doble (solo impacto). ARREGLABLES al hornear: DC (se quita), bordes y cola cortada (fundidos; además 1 ms de entrada si empieza sonando). AVISOS: clic suelto, resonancia metálica (solo no tonales), cola que vuelve a subir (ya en la cola, sostenida y audible). Caché en `sound_director/cache/oido_auditoria.json` por tamaño y fecha; solo se mide lo que el Elector usa (1 + variantes por pool). En la biblioteca del autor (51 archivos medidos): ningún grave; 1 DC (POSITIVO 6), colas cortadas y alguna cola que sube.
 
 **Escuchar la mezcla (`escuchar`, `arreglar`):** en un hilo y en caché (`oido.json`, por firma del plan): la mezcla completa con `director_sonido_mezcla.medir` (LUFS, LRA, true peak, clipping) y por sonido su semáforo: verde ≤ 1 cuadro del cuadro de SU animación (`visual`, que no cambia al moverlo a mano), ámbar ≤ 100 ms, rojo más; «pisa la voz» si queda a menos de 1,5 dB de la voz de su frase (K; lo aprobado queda ≤ −2,5 dB) y «tapado» si va 10 dB bajo la música (los aros KINETIC no: van bajos a propósito). Veredicto Listo para publicar / Casi / Revisar y acciones por segundo; las que tienen arreglo (mover a su cuadro, subir/bajar dB, quitar el amontonado) las aplica `arreglar` en una sola horneada (`rehornear`). El pico distingue si el video ya llega saturado o lo empujan los sonidos. `editar` gana la acción 'nivel'. Medido: 1,5 s en un video de 62 s y 26 sonidos.
-
-**Página (el usuario eligió la C de 3 renderizadas, 2026-11-17: «el inspector es el Oído»):** en `sonido_skill_ui` el inspector crece a 218 px (la voz de la mezcla baja a 104) y tiene tres partes. Izquierda: lo de siempre (ícono, tipo · tiempo, archivo, «Por qué» en una línea con «Tema N» → «Estilo N») + «PARA REVISAR» con 4 `ChipAccion` en 2×2 (punto de color, tiempo, qué pasa, arreglo en verde; tocar = `sonido_oido.arreglar(video, solo={i})` en `_trabajar`) o «Todo en orden…». Centro: `CuadroACuadro` (la onda real del WAV colocado como en Resolve, `s['onda']` de `escuchar`, sobre una regla de −4 a +12 cuadros; zona verde ±1 cuadro y ámbar ±100 ms centradas donde DEBE sonar —el offset del tipo—; línea blanca «empieza la animación», discontinua «suena»; píldora Al cuadro / Casi / Fuera de cuadro / Sin sonido + ms). Derecha: `SelloOido` (LISTO / CASI / REVISAR girado −8°, «N por revisar») y tres medidores con zona buena y frase: Volumen (−16…−12 LUFS «bien para redes»), Pico (≤ −1 dBTP «sin saturar»), Rango (≤ 10 LU «cómodo en el móvil»). En la mezcla, raya de estado bajo cada bloque y borde ámbar/rojo con brillo (`LineaTiempo.estados`). `_escuchar` corre en un hilo tras cada `_pintar` (en caché si el plan no cambió; una respuesta vieja se descarta por contador). Recuadro estrecho: primero se esconde el cuadro a cuadro (< 1160 px) y luego el sello (< 872), y el veredicto pasa a «PARA REVISAR · CASI» en su color. Textos con `tr` (45 nuevos en `traducciones_extra.json`, aplicados a los 9 catálogos). Probado sin pantalla con la ventana real a 2293×960 y 1600×760 (`captura_oido.py` del scratchpad: escribe solo ahí), con datos reales y con problemas inyectados, y el clic en una acción (mueve el sonido 140 ms y queda pendiente de Aplicar).
 
 ## sonido-frases — El sonido por frases: juegos con capas, motions por gestos y sitio para la voz (v6.14)
 
@@ -485,6 +443,32 @@ Pruebas aisladas: página/motor 48; fase 0, 32; sesión segura, 17; guardia Pyth
 **Ajustes del usuario (v6.14):** `pro_sonidos`, su nivel y sus familias también mandan fuera de DaVinci y sobre los motions del kit del Estilo 1; antes `redisenar_pro` ignoraba el nivel.
 
 **Cómo se comprueba (v6.14):** `simular_equipos.py "Sonido "` (siete casos: los nueve estilos en su palabra, bajo la voz, sin saturar y sin repetirse; suave y callado; carácter; motions; biblioteca entera y proyectos viejos; tono). Elegido por medida y espectrograma, NO de oído: falta que el dueño lo escuche.
+
+## musica-propia — La música de «Todo por ti», compuesta con código para cada video (v6.15)
+
+**Qué (v6.15):** los videos de «Todo por ti» salían sin música, porque la carpeta `02_MUSICA` del autor no viaja con el programa. Ahora, si no hay biblioteca de música, el programa COMPONE la de ese video y la toca nota a nota con numpy (3-5 s de trabajo para un video de 25 s). No hay grabaciones de nadie ni nada hecho por una IA: no hay que citarla ni pagarla. La misma edición da siempre la misma música.
+
+**Cuándo suena:** solo con «Todo por ti» (`director_sonido.contexto` deja su decisión en `ctx['_direccion']`; un GO normal no la lleva). NO suena si la decisión es «sin sonidos» (`callado`), si la IA oyó música en el video, si el video ya trae música debajo de la voz (`trae_musica`: confianza ≥ `YA_SUENA` 0,40; medido: voz sola o con ruido hasta 0,35, con música debajo desde 0,41; en la duda, no se pone), si Efectos ya puso una, ni en menos de 6 s (`MINIMO_S`). En más de 10 min (`LARGO_S`) acompaña solo los primeros 90 s.
+
+**Sin interruptor en pantalla:** a propósito (el dueño quita botones). La pref oculta `sonido_musica` = False la apaga; en el proyecto es un solo clip en su pista.
+
+**Cómo se compone:** `componer` mueve el pulso del estilo hasta un 6 % para que los cortes y los golpes caigan en un tiempo, y pone la palabra del gancho en el primer tiempo de un compás, con un silencio justo antes. `forma` crece hasta el gancho, estalla ahí y sigue por frases de 4 compases, con un respiro cada ~50 s. `canto` toca una frase corta solo donde nadie habla. `final` pone el último acorde a unos 2,5 s del final.
+
+**Un carácter por estilo:** `musica_partituras.ESTILOS` (pulso, acordes, escala, LUFS de cada grupo de instrumentos) y una función por estilo: 1 sintetizador que late (107) · 2 piano de fieltro (70) · 3 clics y bajo corto (120) · 4 contrabajo y láminas (111) · 5 cuerdas pellizcadas y arpa en seis por ocho (100) · 6 piano, cuerdas finas y latón (72) · 7 arcos cortos y tambores (92) · 8 cuerda de nailon (84) · 9 fieltro y loza (68). Los instrumentos están en `musica_instrumentos` (osciladores, cuerda pulsada, láminas, tambores, una sala generada).
+
+**Debajo de la voz:** `ganancia` sigue la `Cama` de la voz medida: 15 dB por debajo mientras habla, 8,5 en los huecos (baja ANTES de que hablen y vuelve despacio) y ningún golpe a menos de 12. Medido con una entrevista real en los nueve estilos: 15,3-17,4 dB hablando y 9,3-11,3 en los huecos.
+
+**Los efectos van en su tono:** las notas están listas antes que el archivo, así que `sonido_skill.preparar` pasa su tono a `hornear` y los sonidos afinados quedan en la misma tonalidad. El archivo se graba en su propio hilo (`preparar` devuelve la música y ese hilo) mientras se hornean los efectos: en un video de 9,6 min tarda 37 s y los efectos no la esperan. El MP4 espera hasta 300 s, como DaVinci y Premiere.
+
+**Dónde va:** en DaVinci, pista «AI MUSIC» (un clip); en Premiere, su propia pista; en el MP4, mezclada (`render_sin_resolve.con_sonido` la añade a los captions con `'musica': True`, `musica_de` la separa); en las propuestas, sola en A4 como `4 Sonido/Musica.wav`, con una línea en el LEEME (`propuestas_obra.NOTA_MUSICA`).
+
+**En el montaje por planos:** `montaje_obra.sonido(…, musica={'d': decisión, 'palabras': …})` llama a `musica_propia.del_montaje`: los golpes salen de los cortes y de los números del plan, y los efectos se afinan a su tono. Queda sola en A4 («Musica»). Medido en los nueve estilos con el mismo guion (25,4 s, 12 planos): mezcla a −14,5/−14,6 LUFS con pico 0,66-0,71, voz 15,0-16,4 dB por encima, y la suma de las pistas es la mezcla (−83 dB de diferencia).
+
+**Acaba con la imagen:** `sonido_musica.duracion` usa el largo de la imagen cuando el sonido del archivo la pasa por menos de 1 s (los móviles lo hacen). Antes la música quedaba unos cuadros más larga y dejaba cuadros negros al final del timeline.
+
+**El MP4 del Estilo 1 lleva ya los mismos sonidos que DaVinci:** «Grabar video» con ese estilo pasaba al motor neón los captions sin los sonidos de la biblioteca; ahora recibe los mismos que los demás. `kit_neon_mp4` decide si «ya suena» sin contar la música.
+
+**Probado:** `casos_sonido.py la_musica` (cuándo suena, cero notas falsas en los nueve estilos, una sola pista), una propuesta entera con los Estilos 1 y 6 (el MP4 contra sus archivos sueltos: no falta ni se repite ningún sonido, pico −2,4 dBFS) y la colocación con el DaVinci y el Premiere simulados. NO probado: en DaVinci y Premiere reales, ni con canciones comerciales de fondo. La calidad musical se comprobó midiendo, no de oído.
 
 ## sonido-por-estilo — Cada estilo con SUS sonidos (v5.95, sin compilar)
 

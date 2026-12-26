@@ -17,7 +17,6 @@ hace `herramientas_dev/hacer_vectores_motions.py`; un objeto nuevo o cambiado qu
 from __future__ import annotations
 
 import hashlib
-import json
 from pathlib import Path
 
 import numpy as np

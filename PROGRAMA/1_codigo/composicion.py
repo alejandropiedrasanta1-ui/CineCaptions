@@ -32,7 +32,6 @@ Lo que manda aqui:
 """
 import json
 import time
-from pathlib import Path
 
 import sfx_rules
 import sidecar_lua

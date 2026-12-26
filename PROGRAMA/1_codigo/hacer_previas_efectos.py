@@ -16,7 +16,6 @@ Solo hace falta repetirlo si cambian los efectos o su animación.
 import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent

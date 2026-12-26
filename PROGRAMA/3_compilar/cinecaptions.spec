@@ -95,7 +95,7 @@ def _sobra(nombre):
     # sombrea y QtCore falla con ERROR_PROC_NOT_FOUND al cargar.
     if os.path.basename(n) in ('icuuc.dll', 'icudt78.dll'):
         return True
-    # v5.53: chrome-headless-shell deja su chrome_debug.log junto al .exe cuando se usa para capturas: no viaja en el instalador
+    # v5.53: chrome-headless-shell deja su registro (chrome_debug.log; desde la 6.15, debug.log) junto al .exe cuando se usa para capturas: no viaja en el instalador
     if contenido.sobra(n):                                           # (v6.14: ni los __pycache__ ni los iconos de carpeta)
         return True
     # v5.53: la descarga de Chrome de Remotion (ensureBrowser) ya va copiada en runtime/chrome: no viaja dos veces

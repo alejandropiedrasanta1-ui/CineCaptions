@@ -69,15 +69,16 @@ def _nombre(p, clave, texto, r, color):
         return
     camino, x = QPainterPath(), 0.0
     camino.setFillRule(Qt.FillRule.WindingFill)              # (Clash dibuja cada letra con trazos que se pisan: sin esto salen agujeros)
+    gorda = clave == 'clash' and bool(cruda.fontTable('fvar').size())       # (la variable, sin instancia, sale en su peso más fino: se engorda con su propio contorno)
     glifos = cruda.glyphIndexesForString(texto)
     for g, paso in zip(glifos, cruda.advancesForGlyphIndexes(glifos, QRawFont.LayoutFlag.KernedAdvances)):
         camino.addPath(cruda.pathForGlyph(g).translated(x, 0))
-        x += paso.x()
-    k = min(1.0, r.width() / max(1.0, x))
+        x += paso.x() + (1.9 if gorda else 0.0)              # (y el hueco crece lo que engorda la letra: si no, se pisan)
+    k = min(1.45, r.width() / max(1.0, x))
     p.save()
     p.translate(r.x(), r.center().y() + cruda.capHeight() * k / 2)
     p.scale(k, k)
-    if clave == 'clash' and cruda.fontTable('fvar').size():  # (la variable, sin instancia, sale en su peso más fino: se engorda con su propio contorno)
+    if gorda:
         p.setPen(QPen(_c(color), 2.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
         p.setBrush(_c(color))
         p.drawPath(camino)
@@ -221,7 +222,7 @@ class Tarjeta(QAbstractButton):
         rota = bool(a.animacion and go_vivo_ui.rota(a.animacion))
         viva = self._viva
         if rota:
-            p.setOpacity(0.45)
+            p.setOpacity(0.80)
         if isinstance(viva, QImage):
             p.drawImage(img, viva)
         elif viva is not None or self._pm is not None:

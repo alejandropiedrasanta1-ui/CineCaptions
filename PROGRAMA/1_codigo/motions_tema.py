@@ -82,7 +82,6 @@ def _indice(lang):
 
 
 _INDICES = {}
-_FORMAS = {}
 
 
 def _casa(partes, pl, i):

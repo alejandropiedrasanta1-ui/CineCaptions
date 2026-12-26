@@ -1,9 +1,9 @@
 # CineCaptions · By Cinema Productions
 # 1_codigo/herramientas_dev/hacer_videos_tutorial.py — graba los videos de los tutoriales (2_recursos/tutoriales) con la interfaz REAL, sin pantalla: cursor, clics de verdad y cámara.
 """
-hacer_videos_tutorial.py  (v5.82)
+hacer_videos_tutorial.py  (v6.15)
 ---------------------------------
-    python hacer_videos_tutorial.py [ids...] [--salida CARPETA] [--voz NOMBRE] [--voz-idiomas es,en,…]
+    python hacer_videos_tutorial.py [ids...] [--salida CARPETA] [--voz NOMBRE] [--voz-idiomas es,en,…] [--cache CARPETA]
                                     (sin ids: todos; ids en tutoriales.ORDEN)
 
 La ventana real (QT_QPA_PLATFORM=offscreen, 1440×900 a escala 1,5) hace lo que pide el guion de cada página con clics y movimientos de
@@ -22,6 +22,10 @@ v5.82, la voz: cada frase de g.decir() es también LOCUCIÓN. Antes de grabar se
 conector de Higgsfield, voz «Andre», hombre enérgico y alegre: --voz el_andre, la de fábrica); aquí se lee su índice: el guion espera a que acabe cada frase antes de lo siguiente (la más larga de --voz-idiomas, para que quepan
 todas) y, al terminar, cada idioma tiene su pista con cada frase en el segundo en que se dijo: voz/<idioma>/<id>.m4a (AAC mono 24 kHz).
 Sin índice se graba igual (con una duración estimada por letras) y sin pista.
+
+v6.15: los guiones son los de la interfaz «Escenario» con la apariencia de fábrica. El archivo se arrastra con la animación de verdad de la
+ventana (arrastre_ui), no con un contorno pintado aquí. --cache: dónde están las frases si no es la caché de siempre (la misma opción de
+voz_tutoriales.py). Con --salida, Ajustes › Tutoriales enseña los videos de ESA carpeta: `ajustes` se graba el último, con los demás hechos.
 """
 import argparse
 import faulthandler
@@ -43,7 +47,9 @@ os.environ.update(QT_QPA_PLATFORM='offscreen', QT_SCALE_FACTOR='1.5', QT_QPA_FON
 IDIOMA_UI = next((sys.argv[i + 1] for i, x in enumerate(sys.argv[:-1]) if x == '--idioma-ui'), 'es').strip().lower() or 'es'
 os.environ['CINECAPTIONS_IDIOMA'] = IDIOMA_UI
 # lo que el guion teclea o enseña como «cosas del usuario» (el archivo soltado, el nombre de su estilo), en el idioma de la interfaz
-TEXTOS_UI = {'en': {'mi_video': 'my_video', 'Mi estilo de reels': 'My reels style'}}
+TEXTOS_UI = {'en': {'mi_video': 'my_video', 'Mi estilo de reels': 'My reels style', 'ganamos': 'earned',
+                    'Así ganamoz 10.000 euros en un mes con este truco que nadie te cuenta':
+                    'We eraned 10,000 dollars in one month with this trick nobody tells you'}}
 
 
 def _t(texto):
@@ -178,6 +184,11 @@ except Exception:
     pass
 ajustes_ui.VentanaAjustes._preparar_premiere = lambda self, *a, **k: None
 try:
+    import instalador_scripts                                       # v6.15: apunta en edicion.json si Resolve es Studio o Free
+    instalador_scripts._guardar_edicion = lambda *a, **k: None
+except Exception:
+    pass
+try:
     import i18n
     i18n.guardar_idioma = lambda *a, **k: False
 except Exception:
@@ -224,10 +235,10 @@ except Exception:
     pass
 
 import qt_kit as ui                                                 # noqa: E402
-from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, QTimer   # noqa: E402
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QRectF, Qt, QTimer, QUrl   # noqa: E402
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF   # noqa: E402
 from PySide6.QtTest import QTest                                    # noqa: E402
-from PySide6.QtWidgets import QAbstractButton, QLabel, QLineEdit, QScrollArea, QWidget   # noqa: E402
+from PySide6.QtWidgets import QAbstractButton, QLineEdit, QWidget   # noqa: E402
 
 app = ui.crear_app([sys.argv[0]], carpeta_fuentes=M.BASE_RECURSOS / 'fonts')
 DPR = 1.5
@@ -286,7 +297,7 @@ def _sprite_archivo():
 # ---------------------------------------------------------------------------------------------------- el hilo que compone y codifica
 class Grabadora:
     """Recibe (t, búfer, estado) y escribe el mp4 a 30 fps fijos: cada cuadro de salida usa el último búfer llegado (los tirones de la
-    interfaz se ven como son; no se aceleran). Encima: contorno de soltar, ondas de clic, archivo arrastrado y cursor."""
+    interfaz se ven como son; no se aceleran). Encima: ondas de clic, archivo arrastrado y cursor."""
 
     def __init__(self, mp4, jpg, acento):
         self.mp4, self.jpg = Path(mp4), Path(jpg)
@@ -334,19 +345,6 @@ class Grabadora:
 
         def a_salida(x, y):
             return QPointF((x - x0) * k, (y - y0) * k)
-        if est['contorno'] > 0.01:
-            a = int(230 * est['contorno'])
-            c = QColor(self.acento)
-            c.setAlpha(a)
-            pen = QPen(c, 2.6 * k)
-            pen.setStyle(Qt.PenStyle.DashLine)
-            p.setPen(pen)
-            f = QColor(self.acento)
-            f.setAlpha(int(30 * est['contorno']))
-            p.setBrush(f)
-            esq = a_salida(8, 8)
-            fin = a_salida(est['ancho'] - 8, est['alto'] - 8)
-            p.drawRoundedRect(QRectF(esq, fin), 14 * k, 14 * k)
         for (x, y, t0) in est['ondas']:
             edad = T - t0
             if 0 <= edad < 0.65:
@@ -453,6 +451,20 @@ class Tween:
         return time.perf_counter() - self.t0 >= self.dur
 
 
+class _Arrastrado:
+    """Lo que la ventana mira de un arrastre de Windows (la posición y el archivo): el video de muestra, que no existe ni se abre."""
+
+    def __init__(self, donde):
+        self._donde, self._datos = QPointF(donde), QMimeData()
+        self._datos.setUrls([QUrl.fromLocalFile('C:/' + _t('mi_video') + '.mp4')])
+
+    def position(self):
+        return self._donde
+
+    def mimeData(self):
+        return self._datos
+
+
 class Guion:
     """Lo que el guion de cada video puede hacer. Cada método que lleva tiempo DEVUELVE los segundos que dura: el guion los cede (`yield`)."""
 
@@ -466,7 +478,7 @@ class Guion:
         self.apretado = False
         self.ondas = []
         self.archivo = None                  # [alfa, escala] o None
-        self.contorno = 0.0
+        self._dentro = False                 # el archivo ya entró en la ventana (dragEnter)
         self._cur = None
         self._cam = None
         self._ar = None
@@ -478,6 +490,8 @@ class Guion:
         self.dlg = None
         self.hover = True
         self._ultimo_mov = None
+        self.tirones = []                    # v6.15: [(segundo, cuánto)]: más de 0,12 s sin poder copiar la ventana (la interfaz estaba parada)
+        self._t_copia = 0.0
         self._reloj = QTimer()
         self._reloj.setTimerType(Qt.TimerType.PreciseTimer)
         self._reloj.setInterval(16)
@@ -625,11 +639,15 @@ class Guion:
 
     def con_archivo(self, si=True):
         self.archivo = [1.0, 1.0] if si else None
+        self._dentro = False
         return 0.0
 
-    def soltar_archivo(self, dur=0.35):
-        self._ar = Tween(1.0, 0.0, dur)
-        self.ondas.append((self.cursor.x(), self.cursor.y(), time.perf_counter() - self.t0))
+    def soltar_archivo(self, luego=None, dur=0.2):
+        """v6.15: lo suelta donde está el cursor. La ventana se lo traga con su animación (arrastre_ui) y, al acabar, llama a `luego`: nunca llega
+        al programa un archivo de verdad."""
+        self._ar = Tween(self.archivo[0] if self.archivo else 0.0, 0.0, dur)
+        self._dentro = False
+        self.v._arrastre('soltar', _Arrastrado(self.cursor), luego or (lambda: None))
         return dur
 
     def poster(self):
@@ -708,9 +726,10 @@ class Guion:
                 self._ar = None
                 self.archivo = None
         W, H = self.tam()
-        dentro = self.archivo is not None and 0 <= self.cursor.x() <= W and 0 <= self.cursor.y() <= H
-        meta = 1.0 if dentro else 0.0
-        self.contorno += (meta - self.contorno) * 0.18
+        if self.archivo is not None and self._ar is None and 0 <= self.cursor.x() < W and 0 <= self.cursor.y() < H:
+            self.v._arrastre('mover' if self._dentro else 'entrar', _Arrastrado(self.cursor))      # (lo que Windows manda al pasar un archivo)
+            self._dentro = True
+            self.archivo = [max(0.0, self.archivo[0] - 0.08), 1.0]      # (dentro, la ventana dibuja su propia ficha: con las dos no se veía ninguna)
         if self.hover and self.archivo is None and 0 <= self.cursor.x() < W and 0 <= self.cursor.y() < H:
             pt = self.cursor.toPoint()
             if pt != self._ultimo_mov:
@@ -727,6 +746,9 @@ class Guion:
             return
         W, H = self.tam()
         t = time.perf_counter() - self.t0
+        if t - self._t_copia > 0.12:
+            self.tirones.append((round(self._t_copia, 1), round(t - self._t_copia, 2)))
+        self._t_copia = t
         self.ondas = [o for o in self.ondas if t - o[2] < 1.0]
         encima = []
         o = self.fuente.mapToGlobal(QPoint(0, 0))
@@ -739,7 +761,7 @@ class Guion:
                 pass
         est = {'camara': QRectF(self.camara), 'cursor': (self.cursor.x(), self.cursor.y()) if self.visible else None,
                'apretado': self.apretado, 'ondas': list(self.ondas), 'archivo': tuple(self.archivo) if self.archivo else None,
-               'contorno': self.contorno, 'ancho': W, 'alto': H, 'encima': encima}
+               'ancho': W, 'alto': H, 'encima': encima}
         if os.environ.get('CC_TUT_DEPURAR') and int(t * 30) % 15 == 0:
             print(f'    t={t:5.2f} cursor={est["cursor"]} cam={est["camara"]}', flush=True)
         self.g.poner(t, img, est)
@@ -753,10 +775,10 @@ VOZ = {'nombre': 'el_andre', 'idiomas': ['es'], 'carpeta': None, 'indice': {}}
 SR_VOZ = 24000
 
 
-def cargar_voz(nombre, idiomas):
-    """El índice de voz_tutoriales.py (~/.cache/cinecaptions_tts/frases/<voz>/indice.json): {idioma: {frase: [archivo, segundos]}}."""
+def cargar_voz(nombre, idiomas, cache=None):
+    """El índice de voz_tutoriales.py (<cache>/frases/<voz>/indice.json): {idioma: {frase: [archivo, segundos]}}."""
     import json
-    carpeta = Path.home() / '.cache' / 'cinecaptions_tts' / 'frases' / nombre
+    carpeta = (Path(cache) if cache else Path.home() / '.cache' / 'cinecaptions_tts') / 'frases' / nombre
     try:
         indice = json.loads((carpeta / 'indice.json').read_text(encoding='utf-8'))
     except Exception:
@@ -831,7 +853,9 @@ def montar_voz(ident, voces, fin_v, salida):
     return hechos
 
 
-# ---------------------------------------------------------------------------------------------------- ayudas para encontrar widgets
+# ---------------------------------------------------------------------------------------------------- ayudas para encontrar las piezas
+# v6.15: la interfaz «Escenario» dibuja casi todo (cartas, teclas, interruptores) en una sola escena: no son widgets sino piezas, con su
+# `.escena` y su rectángulo `.r`. Se buscan por objeto y no por su texto: los mismos guiones graban la interfaz en inglés.
 def por_texto(raiz, texto, clase=QWidget):
     for w in raiz.findChildren(clase):
         try:
@@ -842,9 +866,37 @@ def por_texto(raiz, texto, clase=QWidget):
     return None
 
 
+def _de_clase(raiz, nombre):
+    """Los widgets visibles de esa clase (por su nombre), de izquierda a derecha y de arriba abajo."""
+    xs = [x for x in raiz.findChildren(QWidget) if type(x).__name__ == nombre and x.isVisible()]
+    xs.sort(key=lambda x: (x.mapTo(x.window(), QPoint(0, 0)).y(), x.mapTo(x.window(), QPoint(0, 0)).x()))
+    return xs
+
+
+def _caja(g, w, r):
+    """El rectángulo `r` del widget `w`, en la ventana grabada."""
+    e = w.mapTo(g.fuente, QPoint(0, 0)) if w is not g.fuente else QPoint(0, 0)
+    return QRectF(r).translated(e.x(), e.y())
+
+
+def _en(g, w, r):
+    """El centro de ese rectángulo."""
+    return _caja(g, w, r).center()
+
+
+def _pieza(g, z):
+    """El centro de una pieza de la escena."""
+    return _en(g, z.escena, z.r)
+
+
 # ---------------------------------------------------------------------------------------------------- los guiones
 # v5.82: cada guion CUENTA lo que hace (g.decir: voz + subtítulo) y la acción va con la frase: mientras se dice, el cursor va; lo que debe
 # oírse antes de verse espera con g.esperar_voz(). Frases cortas y claras, de tú, en el español neutro de la interfaz.
+CAM_GO = QRectF(413, 82, 614, 764)                    # GO trabajando: los pasos arriba, el botón en medio y la barra y el tiempo abajo
+SOLTAR = QPointF(650, 480)                            # dentro del GO, sin taparle el centro
+FUERA = QPointF(-60, 640)                             # de donde viene el archivo
+
+
 def _trabajar(p, pasos, cada):
     """Los pasos de GO, uno tras otro (la escena de Inicio los va cantando)."""
     orden = [k for k, _n in p.PASOS]
@@ -853,16 +905,16 @@ def _trabajar(p, pasos, cada):
     return len(pasos) * cada
 
 
-def _reposo(p, modo='resolve'):
-    """La línea bajo GO como con el editor abierto (el arnés no tiene Resolve ni Premiere: diría «cerrado» o «no encuentro»). Los textos son
-    los de la app (_pintar_go_reposo / premiere.textos_estado)."""
+def _terminar(p, **k):
+    """El final de un GO que salió bien (k: `ver`, el botón de cada editor, como en _go_terminado)."""
+    p.paso('resolve', 'hecho')
+    p.terminar(True, '', [(12, 'bloques', 'n'), (48, 'palabras', 'n'), (18.5, 'duración', 't')], **k)
+
+
+def _reposo(p):
+    """Inicio como recién abierto: el botón y sus opciones, sin texto."""
     p.boton.poner_estado('listo')
-    if modo == 'premiere':
-        p.reposo(M.tr('{n} detectado · conectado', n='Adobe Premiere Pro 2026') + ' · ' + M.tr('suelta un video aquí'), forzar=True, tono='ok')
-    elif modo == 'mp4':
-        p.reposo(M.tr('GO te devuelve el video con los subtítulos (Ajustes)') + ' · ' + M.tr('suelta un video aquí'), forzar=True)
-    else:
-        p.reposo(M.tr('DaVinci Resolve {e}{v} detectado', e='Studio', v=' 21.2'), forzar=True, tono='ok')   # el texto de colocacion.estado_resolve
+    p.reposo(forzar=True)
 
 
 def _pasos_de(p, modo):
@@ -878,67 +930,61 @@ def _pasos_de(p, modo):
         p.renombrar_paso('resolve', M.tr('Colocar en el timeline'), M.tr('Colocando'))
 
 
-def _abrir_ajustes(g, pestana='general', expandir=True):
-    """El camino de verdad: el engranaje de la barra → «Expandir ajustes» → la pestaña. Deja la ventana en g.dlg (o None)."""
-    v = g.v
-    g.dlg = None
-    r = v.isla.rect_de('ajustes')
-    yield g.mover(QPointF(r.center()), 1.0)
+def _inicio(g):
+    """Inicio como recién abierto y con Resolve; al acabar de grabar vuelve a quedar así. Devuelve el panel del GO."""
+    p = g.v.go_panel
+    g.v._pintar_go_reposo = lambda *a, **k: None
+    g.v.ir_a('inicio', animar=False)
+    _pasos_de(p, 'resolve')
+    _reposo(p)
+    g.despues += [lambda: _pasos_de(p, 'resolve'), lambda: _reposo(p)]
+    return p
+
+
+def _engranaje(g):
+    """El engranaje de la barra: el panel rápido."""
+    yield g.mover(QPointF(g.v.isla.rect_de('ajustes').center()), 1.0)
     yield 0.2
-    g.clic()                                          # el panel rápido
+    g.clic()
     yield 0.9
-    boton = por_texto(v, M.tr('Expandir ajustes'), QAbstractButton) if expandir else None
-    if boton is not None:
-        yield g.mover(lambda: g.centro(boton), 0.8)
-        yield 0.2
-        g.clic()
-        yield 1.1
-    dlg = getattr(v, '_ventana_ajustes', None)
-    if dlg is None or not ui.vivo(dlg):
-        dlg = next((x for x in v.findChildren(ajustes_ui.VentanaAjustes) if x.isVisible()), None)
-    if dlg is None:
-        return
-    g.dlg = dlg
-    i = dlg.PESTANAS.index(pestana) if pestana in dlg.PESTANAS else 0
-    if i:
-        yield g.mover(lambda: _pestana(g, dlg, i), 0.9)
-        yield 0.2
-        g.clic()
-        yield 0.9
 
 
-def _pestana(g, dlg, i):
-    c = dlg.pestanas.mapTo(g.fuente, dlg.pestanas._cajas()[i].center().toPoint())
-    return QPointF(c.x(), c.y())
+def _expandir(g):
+    """«Expandir ajustes» del panel rápido: la ventana entera, que queda en g.dlg cuando acaba su transición (el rótulo gigante)."""
+    boton = por_texto(g.v, M.tr('Expandir ajustes'), QAbstractButton)
+    yield g.mover(lambda: g.centro(boton), 0.8)
+    yield 0.2
+    g.clic()
+    yield 1.9
+    g.dlg = g.v._ventana_ajustes
 
 
-def _fila(dlg, titulo):
-    """La fila de Ajustes con ese título (su _Fila) o None."""
-    t = M.tr(titulo)
-    for e in dlg.findChildren(QLabel):
-        try:
-            if e.isVisible() and (e.text() or '').strip() == t:
-                w = e.parentWidget()
-                while w is not None and type(w).__name__ != '_Fila':
-                    w = w.parentWidget()
-                if w is not None:
-                    return w
-        except Exception:
-            pass
-    return None
+def _a_pestana(g, i):
+    """La pestaña `i` de Ajustes, en el muelle de abajo: 0 General · 1 Apariencia · 2 Tutoriales · 3 Ayuda."""
+    yield g.mover(lambda: g.centro(g.dlg._pagina.muelle.fila[i]), 0.8)
+    yield 0.2
+    g.clic()
+    yield 0.9
 
 
-def _llave(fila):
-    return next((x for x in fila.findChildren(QWidget) if type(x).__name__ == 'Interruptor' and x.isVisible()), None) if fila else None
+def _listo(g):
+    """«Listo», la cúpula de Ajustes: cierra (con su transición)."""
+    dlg = g.dlg
+    yield g.mover(lambda: g.centro(dlg._pagina.cupula), 1.0)
+    yield 0.2
+    g.clic()
+    g.dlg = None
+    yield 1.7
 
 
-def _punto_llave(g, llave):
-    return g.centro(llave, -llave.width() / 2 + 22, 0) if llave.width() > 60 else g.centro(llave)
+def _carta(g, cartas, clave):
+    """El centro de una de las tres cartas de General ('resolve', 'premiere' o 'mp4') donde esté ahora: la elegida viaja al centro."""
+    return _en(g, cartas, cartas._caja(cartas._lugar[cartas._i(clave)].x, 0.0)[0])
 
 
 def _desplazar(barra, hasta, ms=900):
     """Mueve una barra de desplazamiento con suavidad (como la rueda de verdad)."""
-    a, pasos = barra.value(), 28
+    a, pasos = barra.value(), max(28, int(ms / 16))
     b = max(barra.minimum(), min(barra.maximum(), int(hasta)))
     for i in range(pasos + 1):
         QTimer.singleShot(int(i * ms / pasos), lambda i=i: barra.setValue(int(a + (b - a) * _suave2(i / pasos))))
@@ -955,187 +1001,214 @@ def _cerrar_ajustes(g):
     g.dlg = None
 
 
+def _sin_grabar(segundos):
+    """Antes de la primera espera de un guion: deja correr la interfaz, sin grabarla, para que lo que se carga la primera vez no salga a tirones."""
+    fin = time.perf_counter() + segundos
+    while time.perf_counter() < fin:
+        app.processEvents()
+        time.sleep(0.002)
+
+
+def _nace_centrada(g, clase, w, h):
+    """Las ventanas de esa clase salen ya con ese tamaño y en el centro de la grabada (sin escritorio, nacían en la esquina y saltaban)."""
+    mostrar = clase.show
+
+    def show(dlg):
+        mostrar(dlg)
+        dlg.resize(w, h)
+        dlg.move(g.v.mapToGlobal(QPoint((g.v.width() - w) // 2, (g.v.height() - h) // 2)))
+    clase.show = show
+    g.despues.append(lambda: setattr(clase, 'show', mostrar))
+
+
+def _entrar_en(g, dlg):
+    """Una ventana propia que se abre encima: la cámara se acerca hasta que la llena y desde ahí se graba ella sola."""
+    v = g.fuente
+    w, h = dlg.width(), dlg.height()
+    esq = dlg.mapToGlobal(QPoint(0, 0)) - v.mapToGlobal(QPoint(0, 0))
+    yield 0.6
+    for _ in range(20):                               # recién abierta carga sus miniaturas y va a tirones: con la cámara quieta no se nota
+        if not g.tirones or g._t_copia - g.tirones[-1][0] > 0.45:
+            break
+        yield 0.1
+    g.camara_a(QRectF(esq.x(), esq.y(), w, h), 0.7, aire=1.0)
+    yield 0.75
+    g.cursor = g.cursor - QPointF(esq)
+    g.poner_fuente(dlg)
+
+
 def g_inicio(g):
-    v = g.v
-    p = v.go_panel
-    v._pintar_go_reposo = lambda *a, **k: None
-    v.ir_a('inicio', animar=False)
-    _pasos_de(p, 'resolve')
-    _reposo(p)
-    g.cursor = QPointF(-60, 640)
+    p = _inicio(g)
+    g.cursor = QPointF(FUERA)
     g.con_archivo(True)
-    yield 0.5
+    yield 0.4
     yield from g.decir('Arrastra tu video a la ventana de CineCaptions')
-    yield g.mover(QPointF(470, 520), 1.8)
+    yield g.mover(SOLTAR, 2.2)
+    yield g.esperar_voz(0.1)
     g.poster()
-    yield 0.2
-    yield g.soltar_archivo(0.3)
     yield from g.decir('Al soltarlo, crea su proyecto en Resolve y empieza solo')
-    p.empezar()
+    g.soltar_archivo(p.empezar)
+    yield 1.0
+    g.camara_a(CAM_GO, 1.2, aire=1.0)
     yield _trabajar(p, ['timeline', 'voz'], 1.3)
-    yield g.esperar_voz(0.2)
-    _reposo(p)                                        # la otra manera: con tu timeline abierto, GO
+    yield g.esperar_voz(0.3)
+    g.camara_a(None, 0.8)                             # la otra manera: con tu timeline abierto, GO
+    _reposo(p)
     yield from g.decir('¿Ya tienes tu timeline abierto en DaVinci Resolve?')
-    boton = p.boton
-    g.camara_a(g.rect(boton).adjusted(-40, -30, 40, 170), 1.2, aire=1.12)
-    yield g.mover(lambda: g.centro(boton, 8, 4), 1.4)
+    yield g.mover(QPointF(1090, 640), 0.8)
+    yield 0.4
+    yield g.mover(lambda: g.centro(p.donde_go(), 8, 4), 1.0)
     yield g.esperar_voz(0.1)
     yield from g.decir('Solo pulsa GO')
-    yield 0.75
-    g.clic(real=False)
+    yield 0.6
+    g.clic()
+    yield 0.35
     p.empezar()
+    yield g.mover(QPointF(1010, 760), 0.8)
     yield g.esperar_voz(0.1)
+    g.camara_a(CAM_GO, 1.2, aire=1.0)
     yield from g.decir('Transcribe tu voz, diseña los subtítulos y los coloca')
     yield _trabajar(p, ['timeline', 'voz', 'ia', 'diseno', 'sfx', 'resolve'], 0.62)
     yield g.esperar_voz()
-    p.paso('resolve', 'hecho')
-    p.terminar(True, 'Todo colocado en tu timeline', [(12, 'bloques', 'n'), (48, 'palabras', 'n'), (18.5, 'duración', 't')])
+    _terminar(p)
     yield from g.decir('¡Listo! Todo queda en tu timeline')
-    yield g.esperar_voz(0.9)
+    yield g.esperar_voz(0.2)
     g.camara_a(None, 1.0)
-    yield 1.1
-    _reposo(p)
+    yield 0.9
+    ver = por_texto(p, M.tr('Ver en Resolve'))
+    if ver is not None:
+        yield g.mover(lambda: g.centro(ver), 0.8)
+    yield 1.2
 
 
-def _carrusel(v):
-    return v._plantillas_ventana.carrusel
+def _estilos(g):
+    """La página Estilo, parada en la carta en uso y siempre con dos a su derecha antes de «Crea tu estilo». Devuelve el carrusel, dónde
+    empieza y dónde está «Crea tu estilo»; al acabar de grabar, todo vuelve a como estaba."""
+    v = g.v
+    v.ir_a('nuevo', animar=False)
+    carr = v._plantillas_ventana.carrusel
+    usado = carr._elegido
+    k_uso = next((i for i, c in enumerate(carr._cartas) if c.valor == usado and c.tipo != 'anadir'), 0)
+    k_crea = next((i for i, c in enumerate(carr._cartas) if c.tipo == 'anadir'), len(carr._cartas))
 
-
-def _centro_carta(g, carr, k):
-    w, h, cx, cy = carr._medidas()
-    r = carr._transformar(k - carr._pos, w, h, cx, cy)[0]
-    c = carr.mapTo(g.fuente, r.center().toPoint())
-    return QPointF(c.x(), c.y() + r.height() * 0.12)
+    def como_estaba():
+        if carr._elegido != usado:
+            carr.elegida.emit(usado)
+        _carrusel_en(carr, k_uso)
+    g.despues.append(como_estaba)
+    k0 = max(0, min(k_uso, k_crea - 3))
+    _carrusel_en(carr, k0)
+    return carr, k0, k_crea
 
 
 def _carrusel_en(carr, k):
-    """Deja el carrusel en la tarjeta k AL MOMENTO (sin la animación de girar): lo que un video movió no se arrastra al siguiente."""
+    """Deja el carrusel en la carta k AL MOMENTO (sin deslizarse): lo que un video movió no se arrastra al siguiente."""
     carr._ir_a(k)
-    carr._pos = float(carr._obj)
+    carr._eje.s.poner(float(carr._obj))
+    carr._desliza()
     carr.update()
 
 
-def _al_en_uso(carr):
-    """El carrusel en la tarjeta del estilo en uso, al momento: cada video de Estilo empieza igual, haga lo que haga el anterior."""
-    k = next((i for i, c in enumerate(carr._cartas) if c.valor == carr._elegido and c.tipo != 'anadir'), None)
-    if k is not None:
-        _carrusel_en(carr, k)
-
-
-def _rect_carta(g, carr, k):
-    w, h, cx, cy = carr._medidas()
-    r = carr._transformar(k - carr._pos, w, h, cx, cy)[0]
-    esq = carr.mapTo(g.fuente, QPoint(0, 0))
-    return QRectF(r).translated(esq.x(), esq.y())
+def _centro_carta(g, carr, k):
+    return _en(g, carr, carr.lugar(k - carr._pos)[0])
 
 
 def g_estilo(g):
-    v = g.v
-    v.ir_a('nuevo', animar=False)
-    carr = _carrusel(v)
-    _al_en_uso(carr)
+    carr, k0, _k_crea = _estilos(g)
     yield 0.4
     yield from g.decir('Cada tarjeta es un estilo, con subtítulos de verdad')
-    yield g.esperar_voz(0.3)
-    k0 = int(round(carr._pos))
+    yield g.mover(lambda: _centro_carta(g, carr, k0), 1.5)
+    yield g.esperar_voz(0.2)
     yield from g.decir('Toca una tarjeta de los lados para pasarlas')
-    yield g.mover(lambda: _centro_carta(g, carr, k0 + 1), 1.1)
+    yield g.mover(lambda: _centro_carta(g, carr, k0 + 1), 0.9)
     yield 0.2
     g.clic()
-    yield 1.3
-    yield g.mover(lambda: _centro_carta(g, carr, k0 + 2), 0.8)
-    yield 0.2
-    g.clic()
+    yield 1.2
+    g.clic()                                          # (la siguiente ya está en el mismo sitio)
     yield 1.1
     yield from g.decir('Haz clic en la del centro para usarla')
-    yield g.mover(lambda: _centro_carta(g, carr, k0 + 2), 0.8)
-    yield 0.5
+    yield g.mover(lambda: _centro_carta(g, carr, k0 + 2), 0.9)
+    yield g.esperar_voz(-0.5)
     g.clic()                                          # la del centro: se usa («En uso»)
-    g.poster()
+    yield 0.7
+    g.camara_a(QRectF(440, 372, 832, 520), 1.0, aire=1.0)               # de cerca: su nombre y «En uso»
     yield g.esperar_voz(0.2)
     yield from g.decir('La que usas dice «En uso»')
-    yield g.esperar_voz(0.5)
+    yield g.mover(lambda: _pieza(g, carr.cupula), 0.9)
+    g.poster()
+    yield g.esperar_voz(0.4)
+    g.camara_a(None, 0.9)
     yield from g.decir('Puedes cambiarlo cuando quieras')
     yield g.mover(lambda: _centro_carta(g, carr, k0 + 1), 0.9)
     yield 0.2
     g.clic()
-    yield 1.0
-    yield g.mover(lambda: _centro_carta(g, carr, k0), 0.8)
+    yield 1.1
+    yield g.mover(lambda: _centro_carta(g, carr, k0 + 1), 0.7)
     yield 0.2
     g.clic()
-    yield 1.2
-    g.clic()                                          # (vuelve a usar el de antes)
-    yield g.esperar_voz(0.8)
+    yield 1.6
+    yield g.esperar_voz(0.6)
 
 
 def g_crea(g):
+    import crea_estilo_ui
     v = g.v
-    v.ir_a('nuevo', animar=False)
-    carr = _carrusel(v)
-    _al_en_uso(carr)
-    n = len(carr._cartas)
-    k = next((i for i, c in enumerate(carr._cartas) if c.tipo == 'anadir'), n - 1)
-    k_antes = int(round(carr._pos))
-    g.despues.append(lambda: _carrusel_en(carr, k_antes))      # (el siguiente video no empieza en «Crea tu estilo»)
+    _nace_centrada(g, crea_estilo_ui.CreaEstiloDialogo, 1320, 825)
+    carr, k0, k_crea = _estilos(g)
+    v._plantillas_ventana.carrusel.anadir.emit()      # se abre y se cierra una vez antes: sus tarjetas ya quedan dibujadas
+    _sin_grabar(3.5)
+    v._plantillas_ventana._galeria_estilo.close()
+    _sin_grabar(0.5)
     yield 0.3
     yield from g.decir('La última tarjeta de Estilo es «Crea tu estilo»')
-    carr._ir_a(k)
-    yield 1.3
-    yield g.mover(lambda: _centro_carta(g, carr, k), 1.0)
-    yield g.esperar_voz(0.1)
-    g.clic(real=False)
-    yield 0.25
-    v._plantillas_ventana._crear_estilo()
+    yield g.mover(lambda: _centro_carta(g, carr, carr._obj), 0.9)
+    for _ in range(k_crea - k0):
+        g.rueda(carr, 1)
+        yield 0.55
+    yield g.esperar_voz(0.3)
+    g.clic()
+    yield 0.4
     dlg = v._plantillas_ventana._galeria_estilo
-    yield 0.6
-    g.poner_fuente(dlg)
-    g.cursor = QPointF(dlg.width() * 0.55, dlg.height() * 0.62)
-    yield 1.8                                                   # (las miniaturas de la galería tardan en salir: antes se veían negras)
-    base, prin = dlg._rej_base, dlg._rej_prin
-    previa = next((x for x in dlg.findChildren(QWidget) if type(x).__name__ == '_Previa' and x.isVisible()), None)
+    yield from g.decir('Elige un texto base: las palabras normales')
+    yield from _entrar_en(g, dlg)
+    base, prin, previa = dlg._rej_base, dlg._rej_prin, dlg._previa
 
     def celda(rej, i):
-        r = rej._rect(i)
-        c = rej.mapTo(dlg, r.center().toPoint())
-        return QPointF(c.x(), c.y())
-    g.camara_a(g.rect(base).united(g.rect(prin)), 1.0, aire=1.04)       # de cerca: las tarjetas
-    yield from g.decir('Elige un texto base: las palabras normales')
+        return _en(g, rej, rej._rect(i))
+    g.camara_a(QRectF(0, 88, 896, 560), 1.0, aire=1.0)                  # de cerca: los textos base y los primeros principales
     yield g.mover(lambda: celda(base, 1), 1.0)
     yield 0.3
     g.clic()
     yield g.esperar_voz(0.2)
+    g.camara_a(QRectF(0, 234, 896, 560), 0.9, aire=1.0)                 # y los principales
     yield from g.decir('Y los textos principales que quieras: se turnan frase a frase')
     yield g.mover(lambda: celda(prin, 0), 0.8)
     yield 0.2
     g.clic()
-    yield 0.9
+    yield 0.8
     yield g.mover(lambda: celda(prin, 3), 0.7)
     yield 0.2
     g.clic()
-    yield 0.8
+    yield 0.7
     yield g.mover(lambda: celda(prin, 4), 0.6)
     yield 0.2
     g.clic()
     yield g.esperar_voz(0.2)
-    if previa is not None:                                              # la previa vertical: se turnan frase a frase
-        g.camara_a(g.rect(previa).adjusted(-200, 0, 0, 0), 1.1, aire=1.08)
-        g.poster()
-        yield from g.decir('La previa te enseña cómo queda')
-        yield g.esperar_voz(1.4)
-    g.camara_a(None, 1.0)
-    nombre = next((e for e in dlg.findChildren(QLineEdit) if e.isVisible()), None)
-    if nombre is not None:
-        yield from g.decir('Ponle un nombre y créalo')
-        yield g.mover(lambda: g.centro(nombre), 1.0)
-        g.clic()
-        yield 0.2
-        nombre.selectAll()
-        yield g.teclear(_t('Mi estilo de reels'), nombre, 55)
-        yield 0.3
-        crear = por_texto(dlg, M.tr('Crear mi estilo'), QAbstractButton)
-        if crear is not None:
-            yield g.mover(lambda: g.centro(crear), 0.8)
-        yield g.esperar_voz(1.0)
+    g.camara_a(g.rect(previa).adjusted(-330, 0, 0, 0), 1.1, aire=1.03)  # la previa vertical
+    yield from g.decir('La previa te enseña cómo queda')
+    yield g.mover(lambda: g.centro(previa, -previa.width() * 0.36, previa.height() * 0.30), 0.9)
+    g.poster()
+    yield g.esperar_voz(1.4)
+    g.camara_a(QRectF(496, 0, 824, 515), 1.0, aire=1.0)                 # arriba a la derecha: el nombre y «Crear mi estilo»
+    yield from g.decir('Ponle un nombre y créalo')
+    yield g.mover(lambda: g.centro(dlg._nombre), 1.0)
+    g.clic()
+    yield 0.2
+    dlg._nombre.selectAll()
+    yield g.teclear(_t('Mi estilo de reels'), dlg._nombre, 55)
+    yield 0.2
+    yield g.mover(lambda: g.centro(dlg._b_crear), 0.8)                  # (solo se señala: crearía un estilo de verdad)
+    yield g.esperar_voz(1.0)
     try:
         dlg.close()
     except Exception:
@@ -1144,400 +1217,273 @@ def g_crea(g):
 
 
 def g_probar(g):
-    """v5.82: probar los estilos en la página Estilo: arrastrar, la rueda, «Solo captions | Con PRO» y usar uno."""
-    v = g.v
-    v.ir_a('nuevo', animar=False)
-    carr = _carrusel(v)
-    _al_en_uso(carr)
-    k_crea = next((i for i, c in enumerate(carr._cartas) if c.tipo == 'anadir'), len(carr._cartas))
-    k0 = k_uso = int(round(carr._pos))
-    if k0 > k_crea - 3:                               # (sitio a la derecha: arrastre y rueda nunca llegan a «Crea tu estilo»)
-        _carrusel_en(carr, max(0, k_crea - 3))
+    """v5.82: probar los estilos en la página Estilo: arrastrar, la rueda, «Modo PRO» y usar uno."""
+    carr, k0, _k_crea = _estilos(g)
+    k0 = max(0, k0 - 1)
+    _carrusel_en(carr, k0)
+    paso = 329.0 * carr.k
     yield 0.4
-    k0 = int(round(carr._pos))
-
-    def pildora(cual):
-        geo = carr._pill_geo
-        if not geo:
-            return _centro_carta(g, carr, round(carr._pos))
-        r = geo[1] if cual == 'pro' else geo[2]
-        c = carr.mapTo(g.fuente, r.center().toPoint())
-        return QPointF(c.x(), c.y())
     yield from g.decir('Pasa los estilos arrastrando las tarjetas')
-    centro = _centro_carta(g, carr, k0)
-    yield g.mover(centro, 1.0)
+    yield g.mover(lambda: _centro_carta(g, carr, k0) + QPointF(60, 60), 0.9)
     g.apretar()
-    yield 0.12
-    paso = carr._medidas()[0] * carr.PASO                # una tarjeta justa, despacio (sin inercia al soltar)
-    yield g.mover(QPointF(centro.x() - paso, centro.y() + 6), 1.0)
     yield 0.15
+    yield g.mover(lambda: g.cursor + QPointF(-paso, 8), 0.75)
     g.soltar()
-    yield 1.3
-    yield g.esperar_voz(0.1)
-    yield from g.decir('O con la rueda del ratón')
-    yield g.mover(lambda: _centro_carta(g, carr, round(carr._pos)), 0.6)
-    g.rueda(carr, 1)
-    yield 1.2
-    if carr._cartas[int(round(carr._pos))].tipo == 'anadir':   # (por si acaso: nunca la tarjeta de «Crea tu estilo»)
-        g.rueda(carr, -1)
-        yield 1.0
-    yield g.esperar_voz(0.2)
-    k = round(carr._pos)
-    g.camara_a(_rect_carta(g, carr, k).adjusted(-60, -10, 60, 90), 1.0, aire=1.05)
-    yield from g.decir('«Solo captions» enseña solo los subtítulos')
-    yield g.mover(lambda: pildora('sin'), 1.0)
-    yield 0.2
-    g.clic()
-    yield g.esperar_voz(0.8)
-    yield from g.decir('La opción «Con PRO» suma la edición de video: zooms, efectos y más')     # («Con PRO» solo sonaba a «compró»)
-    yield g.mover(lambda: pildora('pro'), 0.7)
-    yield 0.2
-    g.clic()
+    yield 0.6
+    yield g.mover(lambda: _centro_carta(g, carr, carr._obj) + QPointF(60, 60), 0.5)
+    g.apretar()
+    yield 0.15
+    yield g.mover(lambda: g.cursor + QPointF(-paso, 8), 0.7)
+    g.soltar()
     g.poster()
-    yield g.esperar_voz(1.2)
-    g.camara_a(None, 1.0)
-    pro = next((x for x in v.findChildren(QAbstractButton) if type(x).__name__ == 'BotonCompacto' and getattr(x, 'tipo', '') == 'pro'
-                and x.isVisible()), None)
-    if pro is not None:
-        yield from g.decir('Y con «Activar edición PRO», GO también edita tu video')
-        yield g.mover(lambda: g.centro(pro), 1.0)
-        yield g.esperar_voz(0.4)
+    yield g.esperar_voz(0.3)
+    yield from g.decir('O con la rueda del ratón')
+    yield g.mover(lambda: _centro_carta(g, carr, carr._obj) + QPointF(30, 40), 0.5)
+    g.rueda(carr, -1)
+    yield 0.75
+    g.rueda(carr, -1)
+    yield g.esperar_voz(0.4)
+    yield from g.decir('GO también edita tu video: zooms, efectos y más')
+    g.camara_a(QRectF(400, 380, 760, 500), 1.1, aire=1.0)
+    if carr.s_pro.visible:
+        yield g.mover(lambda: _pieza(g, carr.s_pro), 1.1)
+    yield g.esperar_voz(0.3)
+    g.camara_a(None, 0.9)
     yield from g.decir('Cuando te guste uno, haz clic en el del centro para usarlo')
-    yield g.mover(lambda: _centro_carta(g, carr, round(carr._pos)), 1.0)
-    yield 0.5
-    if carr._cartas[int(round(carr._pos))].tipo != 'anadir':
-        g.clic()
-    yield g.esperar_voz(1.0)
-    valor0 = carr._cartas[k_uso].valor if 0 <= k_uso < len(carr._cartas) else None
-
-    def volver():                                     # (ya sin grabar: el estilo de antes vuelve a estar en uso, para los demás videos)
-        _carrusel_en(carr, k_uso)
-        if valor0 is not None:
-            carr.elegida.emit(valor0)
-    g.despues.append(volver)
+    yield g.mover(lambda: _centro_carta(g, carr, carr._obj), 1.1)
+    yield g.esperar_voz(-0.7)
+    g.clic()
+    yield 1.9
 
 
 def g_premiere(g):
     """v5.82: cambiar GO de DaVinci Resolve a Premiere Pro (Ajustes › General) y un GO en Premiere."""
-    v = g.v
-    p = v.go_panel
-    v._pintar_go_reposo = lambda *a, **k: None
-    v.ir_a('inicio', animar=False)
-    _pasos_de(p, 'resolve')
-    _reposo(p)
-    ver = p.al_ver_resolve                            # (con Premiere, «Ver en Resolve» no pinta nada al final: no se enseña)
-    p.al_ver_resolve = None
-    g.despues += [lambda: setattr(p, 'al_ver_resolve', ver), lambda: _pasos_de(p, 'resolve'), lambda: _reposo(p)]
+    p = _inicio(g)
+    for si in (True, False):                          # el primer cambio de editor carga lo de Premiere (1 s con la ventana parada)
+        ajustes_ui.guardar_prefs({'go_premiere': si})
+        g.v._refrescar_estado()
+        _sin_grabar(0.8)
     yield 0.4
     yield from g.decir('¿Editas en Premiere Pro? Abre los ajustes')
-    yield from _abrir_ajustes(g, 'general')
-    dlg = g.dlg
-    if dlg is None:
-        return
-    f_res, f_pre, f_mp4 = _fila(dlg, 'Usar con DaVinci Resolve'), _fila(dlg, 'Usar con Premiere Pro'), _fila(dlg, 'Video sin editores (DaVinci y Premiere)')
-    if f_res is not None and f_mp4 is not None:
-        g.camara_a(g.rect(f_res).united(g.rect(f_mp4)), 1.0, aire=1.08)
+    yield from _engranaje(g)
+    yield from _expandir(g)
+    cartas = _de_clase(g.dlg, 'CartasGrandes')[0]
     yield g.esperar_voz(0.1)
-    llave = _llave(f_pre)
-    yield from g.decir('En General, enciende «Usar con Premiere Pro»')
-    if llave is not None:
-        yield g.mover(lambda: _punto_llave(g, llave), 1.1)
-        yield g.esperar_voz(0.1)
-        g.clic()
-        g.poster()
-    yield 0.8
+    yield from g.decir('En General eliges con qué trabaja GO: Resolve, Premiere o solo el video')
+    yield g.mover(lambda: _carta(g, cartas, 'resolve'), 1.4)
+    yield 1.4
+    yield g.mover(lambda: _carta(g, cartas, 'premiere'), 0.7)
+    yield 0.35
+    yield g.mover(lambda: _carta(g, cartas, 'mp4'), 0.9)
+    yield g.esperar_voz(0.2)
     yield from g.decir('Solo uno va encendido: el de DaVinci Resolve se apaga solo')
-    llave_r = _llave(f_res)
-    if llave_r is not None:
-        yield g.mover(lambda: _punto_llave(g, llave_r), 1.0)
+    yield g.mover(lambda: _carta(g, cartas, 'premiere'), 1.0)
+    yield 0.2
+    g.clic()
+    yield 1.0
+    g.poster()
+    yield g.mover(lambda: _carta(g, cartas, 'resolve'), 1.0)
     yield g.esperar_voz(0.3)
     yield from g.decir('Para volver, enciende otra vez el de DaVinci Resolve')
-    yield g.esperar_voz(0.3)
-    g.camara_a(None, 1.0)
-    listo = por_texto(dlg, M.tr('Listo'), QAbstractButton)
-    if listo is not None:
-        yield g.mover(lambda: g.centro(listo), 1.0)
-        yield 0.2
-        g.clic()
-        yield 0.9
-    _cerrar_ajustes(g)
+    yield g.esperar_voz(0.2)
     _pasos_de(p, 'premiere')
-    _reposo(p, 'premiere')
-    g.camara_a(g.rect(p.boton).adjusted(-60, -40, 60, 190), 1.1, aire=1.1)
-    yield from g.decir('Inicio ya dice que trabajas con Premiere Pro')
-    yield g.esperar_voz(0.3)
-    g.camara_a(None, 1.0)
-    g.cursor = QPointF(-60, 640)
+    _reposo(p)
+    yield from _listo(g)
+    yield g.mover(FUERA, 0.7)
     g.con_archivo(True)
     yield from g.decir('Suelta tu video y GO arma la secuencia: video, subtítulos y sonidos')
-    yield g.mover(QPointF(470, 520), 1.6)
-    yield 0.2
-    yield g.soltar_archivo(0.3)
-    p.empezar()
+    yield g.mover(SOLTAR, 1.5)
+    yield 0.1
+    g.soltar_archivo(p.empezar)
+    yield 0.9
+    g.camara_a(CAM_GO, 1.1, aire=1.0)
     yield _trabajar(p, ['timeline', 'voz', 'ia', 'diseno', 'sfx', 'resolve'], 0.6)
-    yield g.esperar_voz()
-    p.paso('resolve', 'hecho')
-    p.terminar(True, M.tr('Listo: en Premiere Pro, secuencia «{s}». Pulsa GO para otro.', s=_t('mi_video')),
-               [(12, 'bloques', 'n'), (48, 'palabras', 'n'), (18.5, 'duración', 't')])
+    yield g.esperar_voz(0.1)
+    _terminar(p, ver=False)                           # (en Premiere no hay botón de ver)
     yield from g.decir('Si Premiere está cerrado, CineCaptions lo abre solo')
-    yield g.esperar_voz(1.0)
-    _pasos_de(p, 'resolve')
-    _reposo(p)
+    yield g.esperar_voz(0.2)
+    g.camara_a(None, 1.0)
+    yield 1.4
 
 
 def g_sin_editores(g):
-    """v5.82: cambiar a «Video sin editores (DaVinci y Premiere)»: GO devuelve una copia MP4 con los subtítulos."""
-    v = g.v
-    p = v.go_panel
-    v._pintar_go_reposo = lambda *a, **k: None
-    v.ir_a('inicio', animar=False)
-    _pasos_de(p, 'resolve')
-    _reposo(p)
-    ver = p.al_ver_resolve                            # (sin editores, «Ver en Resolve» no pinta nada al final: no se enseña)
-    p.al_ver_resolve = None
-    g.despues += [lambda: setattr(p, 'al_ver_resolve', ver), lambda: _pasos_de(p, 'resolve'), lambda: _reposo(p)]
+    """v5.82: sin DaVinci ni Premiere: GO graba los subtítulos en una copia MP4 del video."""
+    p = _inicio(g)
     yield 0.4
     yield from g.decir('¿No usas editor de video? Abre los ajustes')
-    yield from _abrir_ajustes(g, 'general')
-    dlg = g.dlg
-    if dlg is None:
-        return
-    f_res, f_mp4 = _fila(dlg, 'Usar con DaVinci Resolve'), _fila(dlg, 'Video sin editores (DaVinci y Premiere)')
-    if f_res is not None and f_mp4 is not None:
-        g.camara_a(g.rect(f_res).united(g.rect(f_mp4)), 1.0, aire=1.08)
+    yield from _engranaje(g)
+    yield from _expandir(g)
+    cartas = _de_clase(g.dlg, 'CartasGrandes')[0]
     yield g.esperar_voz(0.1)
-    llave = _llave(f_mp4)
     yield from g.decir('Enciende «Video sin editores»')
-    if llave is not None:
-        yield g.mover(lambda: _punto_llave(g, llave), 1.1)
-        yield g.esperar_voz(0.05)
-        g.clic()
-        g.poster()
-    yield g.esperar_voz(0.5)
+    yield g.mover(lambda: _carta(g, cartas, 'mp4'), 1.3)
+    yield g.esperar_voz(-0.4)
+    g.clic()
+    yield 0.9
+    g.poster()
     yield from g.decir('GO graba los subtítulos y los sonidos en una copia MP4 de tu video')
-    yield g.esperar_voz(0.3)
-    g.camara_a(None, 1.0)
-    listo = por_texto(dlg, M.tr('Listo'), QAbstractButton)
-    if listo is not None:
-        yield g.mover(lambda: g.centro(listo), 1.0)
-        yield 0.2
-        g.clic()
-        yield 0.9
-    _cerrar_ajustes(g)
+    yield g.mover(lambda: _carta(g, cartas, 'mp4'), 1.2)
+    yield g.esperar_voz(-0.9)
     _pasos_de(p, 'mp4')
-    _reposo(p, 'mp4')
-    g.cursor = QPointF(-60, 640)
+    _reposo(p)
+    yield from _listo(g)
+    yield g.mover(FUERA, 0.7)
     g.con_archivo(True)
     yield from g.decir('Suelta tu video y pulsa GO: no hace falta DaVinci ni Premiere')
-    yield g.mover(QPointF(470, 520), 1.6)
-    yield 0.2
-    yield g.soltar_archivo(0.3)
-    p.empezar()
+    yield g.mover(SOLTAR, 1.4)
+    yield 0.1
+    g.soltar_archivo(p.empezar)
+    yield 0.9
+    g.camara_a(CAM_GO, 1.1, aire=1.0)
     yield _trabajar(p, ['timeline', 'voz', 'ia', 'diseno', 'sfx', 'resolve'], 0.6)
-    yield g.esperar_voz()
-    p.paso('resolve', 'hecho')
-    p.terminar(True, M.tr('Listo: «{n}», junto a tu video. Pulsa GO para otro.', n=_t('mi_video') + ' (CineCaptions).mp4'),
-               [(12, 'bloques', 'n'), (48, 'palabras', 'n'), (18.5, 'duración', 't')])
-    g.camara_a(g.rect(p.boton).adjusted(-80, -40, 80, 210), 1.1, aire=1.1)
+    yield g.esperar_voz(0.1)
+    _terminar(p, ver=(M.tr('Abrir carpeta'), lambda *_a: None))
     yield from g.decir('Tu video con subtítulos queda junto al original')
-    yield g.esperar_voz(1.0)
-    g.camara_a(None, 0.8)
-    yield 0.6
-    _pasos_de(p, 'resolve')
-    _reposo(p)
+    yield g.esperar_voz(0.2)
+    g.camara_a(None, 1.0)
+    yield 2.0
 
 
 def g_interfaz(g):
-    """v5.82: Ajustes › Interfaz: la escena de Inicio (pasar el ratón la mueve), el fondo y el color de resaltado."""
+    """v5.82: la escena de Inicio, el tamaño y el idioma (Ajustes › Apariencia)."""
+    import go_vivo_ui
     v = g.v
-    v.ir_a('inicio', animar=False)
-    yield 0.3
-    yield from g.decir('En los ajustes, Interfaz cambia cómo se ve CineCaptions')
-    yield from _abrir_ajustes(g, 'interfaz')
-    dlg = g.dlg
-    if dlg is None:
-        return
-    tarjetas = list(getattr(dlg, '_tarjetas_estilo', []) or [])
-    if tarjetas:
-        g.camara_a(g.rect(tarjetas[0]).united(g.rect(tarjetas[-1])), 1.0, aire=1.12)
-    yield g.esperar_voz(0.1)
-    yield from g.decir('Pasa el ratón por una escena para verla en movimiento')
-    if tarjetas:
-        yield g.mover(lambda: g.centro(tarjetas[0], 0, -20), 1.0)
-        yield 1.6
-        yield g.mover(lambda: g.centro(tarjetas[-1], 0, -20), 1.0)
-        yield 1.2
-    yield g.esperar_voz(0.1)
-    elegida = next((t for t in tarjetas if t.isChecked()), tarjetas[0] if tarjetas else None)
-    otra = next((t for t in reversed(tarjetas) if t is not elegida), None)
-    if otra is not None:
-        yield from g.decir('Haz clic en la que más te guste')
-        yield g.mover(lambda: g.centro(otra, 0, -20), 0.5)
-        yield 0.2
-        g.clic()
-        g.poster()
-        yield g.esperar_voz(0.6)
-    zona = dlg.pila.currentWidget()
-    barra = zona.verticalScrollBar() if hasattr(zona, 'verticalScrollBar') else None
-    f_fondo = _fila(dlg, 'Fondo de la interfaz')
-    f_acento = _fila(dlg, 'Color de resaltado')
-    g.camara_a(None, 0.9)
-    if barra is not None:
-        yield _desplazar(barra, barra.maximum(), 900)
-    seg = next((x for x in f_fondo.findChildren(QWidget) if type(x).__name__ == 'Segmentado'), None) if f_fondo else None
-    if f_fondo is not None and f_acento is not None:
-        g.camara_a(g.rect(f_fondo).united(g.rect(f_acento)), 1.0, aire=1.15)
-    if seg is not None:
-        yield from g.decir('Elige el fondo: azul o negro')
-        actual = seg._indice()
-        for i in ([1 - actual, actual] if actual in (0, 1) else [0]):
-            r = seg._rect(i)
-            yield g.mover(lambda r=r: g.centro(seg, r.center().x() - seg.width() / 2, 0), 0.8)
-            yield 0.2
-            g.clic()
-            yield 0.9
-        yield g.esperar_voz(0.2)
-    muestras = getattr(dlg, '_muestras', None)
-    if muestras is not None:
-        yield from g.decir('Y el color de resaltado que más te guste')
-        paso = getattr(muestras, 'PASO', 42)
-        for i in (2, 4):
-            yield g.mover(lambda i=i: g.centro(muestras, (i + 0.5) * paso - muestras.width() / 2, -11), 0.7)
-            yield 0.5
-        yield g.esperar_voz(0.2)
-    aplicar = por_texto(dlg, M.tr('Aplicar'), QAbstractButton)
-    g.camara_a(None, 1.0)
-    yield from g.decir('Pulsa «Aplicar»: el fondo, el color, el idioma y el tamaño se ven al reiniciar')
-    if aplicar is not None:
-        yield g.mover(lambda: g.centro(aplicar), 1.2)
-    yield g.esperar_voz(0.9)
-    _cerrar_ajustes(g)
+    _inicio(g)
+    antes = go_vivo_ui.guardada()
+    g.despues.append(lambda: (ajustes_ui.guardar_prefs({'go_estilo': antes}), go_vivo_ui.montar(v)))
     yield 0.4
+    yield from g.decir('El engranaje abre los ajustes rápidos')
+    yield from _engranaje(g)
+    yield from g.decir('«Expandir ajustes» los abre todos')
+    yield from _expandir(g)
+    dlg = g.dlg
+    yield from _a_pestana(g, 1)
+    una, otra = dlg._galeria.tarjetas[0], dlg._galeria.tarjetas[1]
+    g.camara_a(QRectF(200, 72, 1040, 650), 1.0, aire=1.0)               # el rótulo y las dos primeras
+    yield from g.decir('Pasa el ratón por una escena para verla en movimiento')
+    yield g.mover(lambda: g.centro(una), 0.9)
+    yield 1.0
+    yield g.mover(lambda: g.centro(otra), 0.8)
+    yield g.esperar_voz(0.6)
+    yield from g.decir('Haz clic en la que más te guste')
+    yield g.esperar_voz(-0.9)
+    g.clic()
+    yield 0.4
+    g.poster()
+    yield g.esperar_voz(0.6)
+    g.camara_a(None, 0.9)
+    barra = dlg.pila.currentWidget().verticalScrollBar()
+    yield _desplazar(barra, barra.maximum(), 1400)
+    combo = _de_clase(dlg, 'Combo')[-1]
+    yield from g.decir('Pulsa «Aplicar»: el idioma y el tamaño se ven al reiniciar')
+    yield g.mover(lambda: g.centro(combo), 0.9)
+    yield 0.1
+    g.clic()
+    yield 0.6
+    lista = combo.view()
+    fila = lista.visualRect(combo.model().index(max(0, combo.currentIndex() + (1 if combo.currentIndex() + 1 < combo.count() else -1)), 0))
+    donde = lista.viewport().mapToGlobal(fila.center()) - g.fuente.mapToGlobal(QPoint(0, 0))
+    yield g.mover(QPointF(donde), 0.5)
+    yield 0.15
+    g.clic()
+    yield 0.4
+    yield g.mover(lambda: g.centro(dlg.aplicar_btn), 0.9)
+    yield 0.1
+    g.clic(real=False)                                # (de verdad reiniciaría el programa)
+    yield g.esperar_voz(1.0)
+    _cerrar_ajustes(g)
 
 
 def g_ayuda(g):
-    """v5.82: Ajustes › Ayuda (soporte por WhatsApp, diagnóstico, versión y licencia). Solo se señala: ningún clic abre nada."""
-    v = g.v
-    v.ir_a('inicio', animar=False)
-    yield 0.3
+    """v5.82: Ajustes › Ayuda: WhatsApp con el informe y, abajo, la versión y la licencia. Solo se señala."""
+    _inicio(g)
+    yield 0.4
     yield from g.decir('¿Algo no funciona? Abre Ayuda en los ajustes')
-    yield from _abrir_ajustes(g, 'ayuda')
+    yield from _engranaje(g)
+    yield from _expandir(g)
     dlg = g.dlg
-    if dlg is None:
-        return
-    wa = por_texto(dlg, M.tr('Escribir por WhatsApp'), QAbstractButton)
-    if wa is None:
-        wa = next((b for b in dlg.findChildren(QAbstractButton) if b.isVisible() and 'WhatsApp' in (b.text() or '')), None)
-    tarjeta = wa.parentWidget() if wa is not None else None
-    while tarjeta is not None and tarjeta.width() < 700:
-        tarjeta = tarjeta.parentWidget()
-    if tarjeta is not None:
-        g.camara_a(tarjeta, 1.0, aire=1.15)
+    yield from _a_pestana(g, 3)
+    puerta = _de_clase(dlg, 'Puerta')[0]
+    licencia_ = _de_clase(dlg, 'Boton')[0]
     yield g.esperar_voz(0.1)
+    g.camara_a(QRectF(200, 72, 1040, 650), 1.0, aire=1.0)               # el rótulo entero y el panel, sin el muelle
     yield from g.decir('Escríbenos por WhatsApp: el informe de tu equipo va listo para enviar')
-    if wa is not None:
-        yield g.mover(lambda: g.centro(wa), 1.1)
+    yield g.mover(lambda: g.centro(puerta), 1.2)
+    yield 0.6
     g.poster()
     yield g.esperar_voz(0.3)
-    diag = por_texto(dlg, M.tr('Ejecutar diagnóstico'), QAbstractButton)
-    if diag is not None:
-        g.camara_a(g.rect(diag).adjusted(-760, -60, 40, 160), 1.0, aire=1.05)
-        yield from g.decir('«Ejecutar diagnóstico» revisa Resolve, el motor de voz y tu licencia')
-        yield g.mover(lambda: g.centro(diag), 1.0)
-        yield g.esperar_voz(0.3)
-    zona = dlg.pila.currentWidget()
-    barra = zona.verticalScrollBar() if hasattr(zona, 'verticalScrollBar') else None
-    g.camara_a(None, 1.0)
-    if barra is not None:
-        yield _desplazar(barra, barra.maximum(), 1000)
     yield from g.decir('Y abajo ves tu versión y tu licencia')
-    yield g.mover(QPointF(g.tam()[0] * 0.5, g.tam()[1] * 0.62), 1.0)
+    yield g.mover(lambda: QPointF(g.rect(puerta).center().x(), g.centro(licencia_).y() - 70), 1.0)
+    yield 0.5
+    yield g.mover(lambda: g.centro(licencia_), 0.9)
     yield g.esperar_voz(1.0)
+    g.camara_a(None, 0.9)
+    yield 1.0
     _cerrar_ajustes(g)
     yield 0.3
 
 
-PALABRAS = 'Así ganamoz 10.000 euros en un mes con este truco que nadie te cuenta'.split()
+# La frase que se corrige: la segunda palabra se oyó mal. En inglés, con las mismas palabras en los mismos sitios.
+PALABRAS = _t('Así ganamoz 10.000 euros en un mes con este truco que nadie te cuenta').split()
+CORREGIDA = _t('ganamos')
 
 
 def g_corrector(g):
     v = g.v
     palabras = [{'word': t, 'start': 0.6 + i * 0.38, 'end': 0.6 + i * 0.38 + 0.33} for i, t in enumerate(PALABRAS)]
-    roles = [None] * len(palabras)
-    ed = M.WordTagWindow(v, palabras, roles, 'zz_tutorial_guia', idioma='es')
+    ed = M.WordTagWindow(v, palabras, [None] * len(palabras), 'zz_tutorial_guia', idioma=IDIOMA_UI)
     v._editor = ed
     v._editor_vacio.hide()
-    try:
-        v._cielo_corrector.hide()
-    except Exception:
-        pass
     v._editor_capa.addWidget(ed, 1)
-    try:
-        t, s = v._cabeceras['editor']
-        t.configure(text=ed.titulo())
-        s.configure(text=ed.subtitulo())
-    except Exception:
-        pass
+
+    def quitar():
+        v._editor = None
+        ed.hide()
+        v._editor_capa.removeWidget(ed)
+        ed.setParent(None)
+        ed.deleteLater()
+        v._editor_vacio.show()
+    g.despues.append(quitar)
     v.ir_a('editor', animar=False)
-    yield 0.4
-    yield from g.decir('Después de GO, tus palabras aparecen aquí')
-    yield g.esperar_voz(0.3)
-    lienzo = next((x for x in ed.findChildren(M.LienzoPalabras) if x.isVisible()), None)
+    yield 0.6
+    esc = _de_clase(ed, 'Escena')[0]
+    lienzo = _de_clase(ed, 'LienzoPalabras')[0]
 
     def palabra(i):
         x0, y0, x1, y1 = lienzo._cajas[i]
-        c = lienzo.mapTo(g.fuente, QPoint(int((x0 + x1) / 2), int((y0 + y1) / 2)))
-        return QPointF(c.x(), c.y())
+        return _en(g, lienzo, QRectF(x0, y0, x1 - x0, y1 - y0))
 
     def pincel(nombre):
-        try:
-            b = ed.brush_btn.boton(M.tr(nombre))
-            return g.centro(b)
-        except Exception:
-            return None
-    if lienzo is None:
-        return
-    zona = g.rect(lienzo)
-    zona.setHeight(min(zona.height(), 260))
-    try:
-        zona = zona.united(g.rect(ed.brush_btn))
-    except Exception:
-        pass
-    g.camara_a(zona, 1.0, aire=1.08)                  # de cerca: los pinceles y las palabras
-    yield 0.5
+        return g.centro(esc.muelle.fila[list(ed.brush_btn._value_list).index(M.tr(nombre))])
+    yield from g.decir('Después de GO, tus palabras aparecen aquí')
+    yield g.mover(lambda: palabra(3) + QPointF(0, 60), 1.4)
+    yield g.esperar_voz(0.2)
+    g.camara_a(QRectF(30, 84, 870, 806), 1.0, aire=1.0)                 # las palabras y, abajo, los pinceles
     yield from g.decir('Elige un pincel: Principal es la palabra grande')
-    destino = pincel('Principal')
-    if destino is not None:
-        yield g.mover(destino, 1.0)
-        yield 0.25
-        g.clic()
+    yield g.mover(lambda: pincel('Principal'), 1.2)
+    yield 0.3
+    g.clic()
     yield g.esperar_voz(0.1)
     yield from g.decir('Toca una palabra para marcarla')
     yield g.mover(lambda: palabra(2), 0.9)
-    yield 0.25
+    yield 0.2
+    g.clic()
+    yield 0.4
+    yield g.mover(lambda: palabra(3), 0.5)
     g.clic()
     yield g.esperar_voz(0.3)
     yield from g.decir('Arriba es el texto pequeño de encima')
-    destino = pincel('Arriba')
-    if destino is not None:
-        yield g.mover(destino, 0.9)
-        yield 0.25
-        g.clic()
-    yield 0.6
-    yield g.mover(lambda: palabra(0), 0.9)
-    yield 0.25
+    yield g.mover(lambda: pincel('Arriba'), 1.0)
+    yield 0.2
     g.clic()
+    yield 0.4
+    yield g.mover(lambda: palabra(0), 0.9)
+    yield 0.2
+    g.clic()
+    yield 0.4
     g.poster()
     yield g.esperar_voz(0.3)
-    destino = pincel('Principal')
-    if destino is not None:
-        yield g.mover(destino, 0.8)
-        g.clic()
-        yield 0.4
-    yield g.mover(lambda: palabra(3), 0.7)
-    g.clic()
-    yield 0.8
-    # corregir lo que se oyó mal: doble clic y escribir
+    g.camara_a(QRectF(40, 92, 836, 522), 1.0, aire=1.0)                 # corregir lo que se oyó mal: doble clic y escribir
     yield from g.decir('Con doble clic corriges lo que se oyó mal')
     yield g.mover(lambda: palabra(1), 1.0)
     yield 0.3
@@ -1545,260 +1491,131 @@ def g_corrector(g):
     yield 0.9
     dlg = next((tw for tw in g.ventanas_encima() if tw.windowTitle() == M.tr('Editar palabra')), None)
     if dlg is not None:
-        chip = por_texto(dlg, 'ganamos')                          # «¿Querías decir?» → la sugerencia
+        chip = por_texto(dlg, CORREGIDA)                                # «¿Querías decir?» → la sugerencia
         if chip is not None:
-            yield g.mover(lambda: g.a_fuente(chip), 0.9)
+            yield g.mover(lambda: g.a_fuente(chip), 0.8)
             yield 0.3
             g.clic()
         else:
             entrada = next((e for e in dlg.findChildren(QLineEdit) if e.isVisible()), None)
             if entrada is not None:
-                yield g.mover(lambda: g.a_fuente(entrada), 0.8)
+                yield g.mover(lambda: g.a_fuente(entrada), 0.7)
                 g.clic()
-                yield 0.2                                       # (el clic va en diferido: seleccionar DESPUÉS, si no escribe al final)
+                yield 0.2                                               # (el clic va en diferido: seleccionar DESPUÉS, si no escribe al final)
                 entrada.selectAll()
-                yield g.teclear('ganamos', entrada, 80)
+                yield g.teclear(CORREGIDA, entrada, 80)
                 yield 0.4
                 g.tecla(Qt.Key.Key_Return, entrada)
     yield g.esperar_voz(0.3)
     yield from g.decir('Y listo: palabra corregida')
-    yield g.esperar_voz(0.8)
+    yield g.mover(lambda: palabra(1) + QPointF(30, 70), 0.8)
+    yield g.esperar_voz(0.4)
     g.camara_a(None, 1.0)
-    yield 1.0
-    try:
-        v._editor = None
-        ed.hide()
-        v._editor_capa.removeWidget(ed)
-        ed.setParent(None)
-        ed.deleteLater()
-        v._editor_vacio.show()
-    except Exception:
-        pass
-
-
-def _de_clase(raiz, nombre):
-    """Los widgets visibles de esa clase, de arriba abajo y de izquierda a derecha."""
-    xs = [x for x in raiz.findChildren(QWidget) if type(x).__name__ == nombre and x.isVisible()]
-    xs.sort(key=lambda x: (x.mapTo(raiz.window(), QPoint(0, 0)).y(), x.mapTo(raiz.window(), QPoint(0, 0)).x()))
-    return xs
-
-
-def g_sonido(g):
-    v = g.v
-    v.ir_a('sfx', animar=False)
-    yield 1.0
-    pag = getattr(v, '_director_pagina', None) or v
-    estilos = _de_clase(pag, 'TarjetaEstilo')            # Automático, Elegante, Dinámico, Lista, Cinética
-    llaves = {x.text(): x for x in _de_clase(pag, 'Interruptor')}
-    aplicar = por_texto(pag, M.tr('Aplicar a Resolve'), QAbstractButton)
-    if estilos:                                          # v5.82: de cerca (antes la columna entera: la letra no se leía)
-        g.camara_a(g.rect(estilos[0]).united(g.rect(estilos[-1])).adjusted(-30, -70, 260, 40), 1.0, aire=1.05)
-    yield from g.decir('Elige cómo suena tu video')
-    yield g.esperar_voz(0.2)
-    def elegir(k):                                       # (las frases van literales en g.decir: voz_tutoriales.py las lee del código)
-        yield g.mover(lambda: g.centro(estilos[k], -60, 0), 1.0)
-        yield 0.2
-        g.clic()
-        yield g.esperar_voz(0.3)
-    if len(estilos) > 2:
-        yield from g.decir('Dinámico pone un efecto en cada palabra clave')
-        yield from elegir(2)
-    if len(estilos) > 1:
-        yield from g.decir('Elegante usa pocos efectos, y suaves')
-        yield from elegir(1)
-    g.poster()
-    fiesta = llaves.get(M.tr('Fiesta o mar')) or next(iter(llaves.values()), None)   # (textos de la app con M.tr: en inglés no se encontraban)
-    if fiesta is not None:
-        g.camara_a(g.rect(fiesta).adjusted(-40, -150, 300, 150), 1.0, aire=1.05)
-        yield from g.decir('Enciende o apaga cada opción con su interruptor')
-        yield g.mover(lambda: g.centro(fiesta, -fiesta.width() / 2 + 22, 0), 1.0)
-        yield 0.2
-        g.clic()
-        yield 1.1
-        g.clic()
-        yield g.esperar_voz(0.3)
-    if aplicar is not None:
-        g.camara_a(g.rect(aplicar).adjusted(-40, -170, 40, 60), 1.0, aire=1.1)
-        yield from g.decir('«Aplicar a Resolve» pone los cambios en tu timeline')
-        yield g.mover(lambda: g.centro(aplicar), 1.0)
-        yield g.esperar_voz(0.3)
-    if estilos:
-        g.camara_a(g.rect(estilos[0]).united(g.rect(estilos[-1])).adjusted(-30, -70, 260, 40), 1.0, aire=1.05)
-        yield from g.decir('Automático elige según tu estilo')
-        yield g.mover(lambda: g.centro(estilos[0], -60, 0), 1.0)
-        yield 0.2
-        g.clic()
-        yield g.esperar_voz(0.6)
-    g.camara_a(None, 1.0)
-    yield 1.0
-
-
-_CARTAS_EFECTO = ('TarjetaEfecto', 'TarjetaVertical')   # v5.93: TarjetaVertical, las opciones de la página «Escenario»
+    yield 1.4
 
 
 def g_efectos(g):
     v = g.v
     v.ir_a('efectos', animar=False)
-    yield 1.0
-    pag = getattr(v, '_efectos_widget', None) or v
-    secciones = _de_clase(pag, 'SeccionEstilo')
-    if not secciones:
-        return
-    s1 = secciones[0]
-    # (v5.93 «Escenario»: la sección se reparte en dos columnas que coloca la página: info —con su interruptor— y opciones)
-    cartas = sorted([x for x in getattr(s1, 'opciones', s1).findChildren(QWidget) if type(x).__name__ in _CARTAS_EFECTO and x.isVisible()],
-                    key=lambda x: (x.mapTo(v, QPoint(0, 0)).y(), x.mapTo(v, QPoint(0, 0)).x()))
-    llave = next(iter(_de_clase(getattr(s1, 'info', s1), 'Interruptor')), None)
+    yield 0.8
+    pag = v._efectos_widget
+    e = pag.escena
     yield from g.decir('Aquí eliges los efectos que GO pone solo')
-    g.camara_a(g.rect(pag if hasattr(s1, 'opciones') else s1), 1.0, aire=1.02)
+    yield g.mover(lambda: _pieza(g, e.video), 1.5)
     yield g.esperar_voz(0.2)
     yield from g.decir('El gancho del inicio es el primer segundo de tu video')
+    yield g.mover(lambda: _pieza(g, pag._teclas['gancho']), 1.1)
+    yield 0.2
+    g.clic()
     yield g.esperar_voz(0.2)
     yield from g.decir('Toca una tarjeta para elegirla')
-    elegida = next((i for i, c in enumerate(cartas) if getattr(c, 'elegida', getattr(c, '_elegida', False))), 4)
-    for k in (5, 2):                                   # Fuego, Lima eléctrica
-        if len(cartas) > k:
-            yield g.mover(lambda k=k: g.centro(cartas[k], 0, -40), 1.0)
-            yield 0.2
-            g.clic()
-            if k == 5:
-                g.poster()
-            yield 1.3
-    yield g.esperar_voz(0.1)
-    if llave is not None:                              # apagar y volver a encender en GO
-        yield from g.decir('Apágalo o enciéndelo con su interruptor')
-        yield g.mover(lambda: g.centro(llave, -llave.width() / 2 + 22, 0), 1.0)
-        yield 0.2
-        g.clic()
-        yield 1.0
-        g.clic()
-        yield g.esperar_voz(0.3)
-    if len(cartas) > elegida:                          # vuelve a la que estaba
-        yield g.mover(lambda: g.centro(cartas[elegida], 0, -40), 0.9)
-        g.clic()
-        yield 0.6
-    barra_lat = getattr(pag, '_barra', None)           # v5.93: la segunda sección se abre en su pestaña
-    fila2 = barra_lat.filas.get(secciones[1].clave) if barra_lat is not None and len(secciones) > 1 else None
-    if fila2 is not None:
-        g.camara_a(None, 1.0)
-        yield from g.decir('Más abajo: captions detrás de ti, emojis y más')
-        yield g.mover(lambda: g.centro(fila2, 0, 0), 1.0)
-        yield 0.2
-        g.clic()
-        yield 0.6
-        s2 = secciones[1]
-        cartas2 = sorted([x for x in getattr(s2, 'opciones', s2).findChildren(QWidget) if type(x).__name__ in _CARTAS_EFECTO and x.isVisible()],
-                         key=lambda x: (x.mapTo(v, QPoint(0, 0)).y(), x.mapTo(v, QPoint(0, 0)).x()))
-        if len(cartas2) > 2:
-            yield g.mover(lambda: g.centro(cartas2[2], 0, 0), 1.0)
-            yield 0.2
-            g.clic()
-            yield g.esperar_voz(0.2)
-            yield from g.decir('GO aplica solo lo que elijas')
-            yield g.mover(lambda: g.centro(cartas2[1], 0, 0), 0.8)
-            g.clic()
-            yield g.esperar_voz(0.6)
-        return
-    zona = next((s for s in v.findChildren(QScrollArea) if s.isVisible() and s.height() > 500), None)
-    if zona is not None and len(secciones) > 1:
-        g.camara_a(None, 1.0)
-        yield from g.decir('Más abajo: captions detrás de ti, emojis y más')
-        barra = zona.verticalScrollBar()
-        a = barra.value()
-        b = min(barra.maximum(), a + int(secciones[1].mapTo(zona.widget(), QPoint(0, 0)).y() - 20))
-        yield _desplazar(barra, b, 1050)
-        yield 0.3
-        s2 = secciones[1]
-        cartas2 = sorted([x for x in s2.findChildren(QWidget) if type(x).__name__ == 'TarjetaEfecto' and x.isVisible()],
-                         key=lambda x: x.mapTo(v, QPoint(0, 0)).x())
-        g.camara_a(g.rect(s2), 1.0, aire=1.02)
-        if len(cartas2) > 2:
-            yield g.mover(lambda: g.centro(cartas2[2], 0, -40), 1.0)
-            yield 0.2
-            g.clic()
-            yield g.esperar_voz(0.2)
-            yield from g.decir('GO aplica solo lo que elijas')
-            yield g.mover(lambda: g.centro(cartas2[1], 0, -40), 0.8)
-            g.clic()
-            yield g.esperar_voz(0.6)
-        g.camara_a(None, 1.0)
-        yield _desplazar(barra, a, 900)
-        yield 0.4
+    carta = e.cartas[4]                               # (arriba, la primera de la derecha)
+    yield g.mover(lambda: _pieza(g, carta), 1.1)
+    yield 0.4
+    g.clic()
+    yield 1.4
+    g.poster()
+    yield g.esperar_voz(0.3)
+    yield from g.decir('Apágalo o enciéndelo con su interruptor')
+    g.camara_a(QRectF(380, 200, 680, 520), 1.0, aire=1.0)
+    yield g.mover(lambda: _pieza(g, pag._sw), 1.0)
+    yield 0.3
+    g.clic()
+    yield 1.1
+    g.clic()
+    yield g.esperar_voz(0.4)
+    g.camara_a(None, 0.9)
+    yield from g.decir('Más abajo: captions detrás de ti, emojis y más')
+    yield g.mover(lambda: _pieza(g, pag._teclas['detras']), 1.0)
+    yield 0.2
+    g.clic()
+    yield 1.6
+    yield g.mover(lambda: _pieza(g, pag._teclas['emoji']), 0.5)
+    yield 0.2
+    g.clic()
+    yield g.esperar_voz(0.6)
+    yield from g.decir('GO aplica solo lo que elijas')
+    yield g.mover(lambda: _pieza(g, e.video), 1.0)
+    yield g.esperar_voz(0.9)
 
 
 def g_ajustes(g):
-    v = g.v
-    v.ir_a('inicio', animar=False)
+    """Los ajustes, pestaña por pestaña. Se graba el ÚLTIMO: en Tutoriales salen las miniaturas de los demás."""
+    _inicio(g)
     yield 0.4
     yield from g.decir('El engranaje abre los ajustes rápidos')
-    r = v.isla.rect_de('ajustes')
-    yield g.mover(QPointF(r.center()), 1.2)
-    yield 0.2
-    g.clic()                                          # el panel rápido
-    yield g.esperar_voz(0.3)
-    expandir = por_texto(v, M.tr('Expandir ajustes'), QAbstractButton)
-    if expandir is not None:
-        yield from g.decir('«Expandir ajustes» los abre todos')
-        yield g.mover(lambda: g.centro(expandir), 1.0)
-        yield 0.2
-        g.clic()
-        yield g.esperar_voz(0.2)
-    dlg = getattr(v, '_ventana_ajustes', None)
-    if dlg is None:
-        dlg = next((x for x in v.findChildren(ajustes_ui.VentanaAjustes) if x.isVisible()), None)
-    if dlg is None:
-        return
-    g.dlg = dlg
-    f_res, f_mp4 = _fila(dlg, 'Usar con DaVinci Resolve'), _fila(dlg, 'Video sin editores (DaVinci y Premiere)')
-    if f_res is not None and f_mp4 is not None:
-        g.camara_a(g.rect(f_res).united(g.rect(f_mp4)), 1.0, aire=1.1)
+    yield from _engranaje(g)
+    yield from g.decir('«Expandir ajustes» los abre todos')
+    yield from _expandir(g)
+    dlg = g.dlg
+    cartas = _de_clase(dlg, 'CartasGrandes')[0]
+    yield g.esperar_voz(0.1)
     yield from g.decir('En General eliges con qué trabaja GO: Resolve, Premiere o solo el video')
-    yield g.esperar_voz(0.3)
-    g.camara_a(None, 1.0)
-    k = dlg.PESTANAS.index('interfaz') if 'interfaz' in dlg.PESTANAS else 1
-    yield from g.decir('En Interfaz, el idioma, el fondo y la escena de Inicio')
-    yield g.mover(lambda: _pestana(g, dlg, k), 1.0)
-    yield 0.2
-    g.clic()
+    yield g.mover(lambda: _carta(g, cartas, 'resolve'), 1.4)
+    yield 1.4
+    yield g.mover(lambda: _carta(g, cartas, 'premiere'), 0.7)
+    yield 0.35
+    yield g.mover(lambda: _carta(g, cartas, 'mp4'), 0.9)
+    yield g.esperar_voz(0.1)
+    yield from _a_pestana(g, 1)
+    yield from g.decir('En los ajustes, el idioma, el fondo y la escena de Inicio')
+    barra = dlg.pila.currentWidget().verticalScrollBar()
+    yield g.mover(lambda: g.centro(dlg._galeria.tarjetas[0]), 0.8)
+    yield 0.4
+    yield _desplazar(barra, barra.maximum(), 1500)
+    yield g.mover(lambda: g.centro(_de_clase(dlg, 'BotonIdioma')[0]), 0.7)
     yield g.esperar_voz(0.4)
-    k = dlg.PESTANAS.index('tutoriales') if 'tutoriales' in dlg.PESTANAS else len(dlg.PESTANAS) - 2
+    yield from _a_pestana(g, 2)
     yield from g.decir('En Tutoriales están todos estos videos')
-    yield g.mover(lambda: _pestana(g, dlg, k), 1.0)
+    filas = dlg._tut_filas
+    yield g.mover(lambda: g.centro(filas[0]), 0.9)
+    yield 0.2
+    g.poster()
+    yield g.mover(lambda: g.centro(filas[3]), 1.0)
+    yield g.esperar_voz(0.2)
+    barra2 = dlg.pila.currentWidget().verticalScrollBar()
+    yield _desplazar(barra2, barra2.maximum(), 900)
+    yield from g.decir('Y aquí apagas o enciendes esta guía')
+    yield g.mover(lambda: g.centro(dlg._tut_interruptor), 1.0)
     yield 0.2
     g.clic()
-    g.poster()
-    yield 1.2
-    lista = getattr(dlg, '_tut_filas', None) or []
-    if len(lista) > 2:
-        yield g.mover(lambda: g.centro(lista[1]), 1.0)
-        yield 0.2
-        g.clic()
-    yield g.esperar_voz(0.6)
-    guia = getattr(dlg, '_tut_interruptor', None)
-    if guia is not None:
-        zona = next((s for s in dlg.findChildren(QScrollArea) if s.isVisible() and s.height() > 300), None)
-        if zona is not None:
-            zona.ensureWidgetVisible(guia, 20, 60)
-            yield 0.4
-        yield from g.decir('Y aquí apagas o enciendes esta guía')
-        yield g.mover(lambda: g.centro(guia), 1.0)
-        yield 0.2
-        g.clic()
-        yield 0.9
-        g.clic()
-        yield g.esperar_voz(0.8)
+    yield 1.0
+    g.clic()
+    yield g.esperar_voz(0.9)
     _cerrar_ajustes(g)
-    yield 0.6
 
 
-GUIONES = {'inicio': g_inicio, 'estilo': g_estilo, 'crea': g_crea, 'corrector': g_corrector, 'sonido': g_sonido, 'efectos': g_efectos,
-           'ajustes': g_ajustes, 'probar': g_probar, 'premiere': g_premiere, 'sin_editores': g_sin_editores, 'interfaz': g_interfaz,
-           'ayuda': g_ayuda}
+GUIONES = {'inicio': g_inicio, 'estilo': g_estilo, 'crea': g_crea, 'corrector': g_corrector, 'efectos': g_efectos,
+           'probar': g_probar, 'premiere': g_premiere, 'sin_editores': g_sin_editores, 'ayuda': g_ayuda, 'interfaz': g_interfaz,
+           'ajustes': g_ajustes}
 
 
 def grabar(v, ident, salida):
     print(f'· {ident}…', flush=True)
-    _PREFS_MEM.clear()                                # v5.82: cada video empieza con las prefs reales (Premiere / sin editores no se arrastran)
+    _PREFS_MEM.clear()                                # v5.82: lo que un video cambió no se arrastra al siguiente
+    _PREFS_MEM.update(go_premiere=False, go_salida_mp4=False)      # v6.15: todos empiezan con Resolve, use lo que use quien graba
+    for c in (tutoriales._CARPETAS, tutoriales._DURACIONES, tutoriales._SUBTITULOS):       # (la lista de Tutoriales, con lo grabado hasta ahora)
+        c.clear()
     graba = Grabadora(salida / f'{ident}.mp4', salida / f'{ident}.jpg', ui.ACCENT_CLARO)
     g = Guion(v, graba)
     gen = GUIONES[ident](g)
@@ -1831,8 +1648,9 @@ def grabar(v, ident, salida):
             acabar('el guion falló')
             return
         QTimer.singleShot(max(1, int(float(espera or 0) * 1000)), avanzar)
-    g.empezar()
-    QTimer.singleShot(1, avanzar)
+    primera = next(gen)                               # v6.15: lo que el guion prepara antes de su primera espera va SIN grabar (abrir el Corrector la
+    g.empezar()                                       # primera vez son 0,7 s con la ventana parada)
+    QTimer.singleShot(max(1, int(float(primera or 0) * 1000)), avanzar)
     QTimer.singleShot(90000, lambda: acabar('el guion no terminó en 90 s: se corta'))
     while not fin['listo']:
         app.processEvents()
@@ -1848,6 +1666,8 @@ def grabar(v, ident, salida):
         app.processEvents()
         time.sleep(0.01)
     print(f'  {ident}: {t:.1f} s, {graba.cuadros} cuadros' + (f'  FALLO {graba.fallo}' if graba.fallo else ''), flush=True)
+    if g.tirones:
+        print(f'  {ident}: tirones (segundo, cuánto) ' + ' '.join(f'{a}:{b}' for a, b in g.tirones), flush=True)
     if not graba.fallo and not graba.jpg.is_file():   # v5.82: el guion no marcó miniatura: un cuadro a un tercio del video
         try:
             import av
@@ -1900,15 +1720,23 @@ def main():
     ap.add_argument('--salida', help='de fábrica, 2_recursos/tutoriales (español) o 2_recursos/tutoriales/<idioma>')
     ap.add_argument('--voz', default='el_andre', help='la voz de voz_tutoriales.py (su índice de frases): ElevenLabs «Andre», la que viaja')
     ap.add_argument('--voz-idiomas', help='los idiomas con locución (el guion espera a la frase más larga de todos); de fábrica, el de la interfaz')
+    ap.add_argument('--cache', help='la carpeta de las frases (voz_tutoriales.py --cache); de fábrica, ~/.cache/cinecaptions_tts')
     a = ap.parse_args()
     ids = a.ids or list(GUIONES)
     salida = Path(a.salida) if a.salida else (tutoriales.carpeta() if IDIOMA_UI == 'es' else tutoriales.carpeta() / IDIOMA_UI)
     salida.mkdir(parents=True, exist_ok=True)
+    if a.salida:
+        tutoriales.carpeta = lambda: salida           # v6.15: Ajustes › Tutoriales enseña los que se están grabando, no los del programa
     import i18n
     print(f'interfaz en «{i18n.idioma()}» → {salida}', flush=True)
-    cargar_voz(a.voz, [x.strip() for x in (a.voz_idiomas or IDIOMA_UI).split(',') if x.strip()])
+    cargar_voz(a.voz, [x.strip() for x in (a.voz_idiomas or IDIOMA_UI).split(',') if x.strip()], a.cache)
     v = M.SubtitleApp()
     v._guardar_preferencias = lambda *a, **k: None
+    # v6.15: un clic de verdad en GO lo hunde, pero no arranca nada; y la animación no saca fotogramas del video ni del timeline de quien graba
+    import go_vivo_ui
+    go_vivo_ui.foto_del_timeline = go_vivo_ui._guardar_primero = lambda *a, **k: None
+    v.go_panel.video_actual = v.go_panel.bloques_hechos = None
+    v.go_panel.go.disconnect()
     v._emojis_anim_anotado = True
     v.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
     v.resize(ANCHO_V, ALTO_V)

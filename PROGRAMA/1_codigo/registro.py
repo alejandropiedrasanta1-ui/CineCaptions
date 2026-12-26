@@ -268,10 +268,6 @@ def excepcion(texto=None, origen=''):
     return error(mensaje, origen or donde, detalle=texto)
 
 
-def ruta_archivo():
-    return ARCHIVO
-
-
 # ---- ganchos: lo que ya falla en cualquier parte llega solo al registro
 def _gancho_excepcion(tipo, valor, tb):
     try:
@@ -795,17 +791,6 @@ def mensaje_whatsapp(entradas=None, tope=1800):
 def enlace_whatsapp(texto, numero=WHATSAPP_SOPORTE):
     from urllib.parse import quote
     return f'https://wa.me/{numero}?text={quote(texto, safe="")}'
-
-
-def guardar_reporte():
-    """Escribe reporte_soporte.txt en la carpeta de datos y devuelve su ruta (o None)."""
-    try:
-        ruta = CARPETA / 'reporte_soporte.txt'
-        CARPETA.mkdir(parents=True, exist_ok=True)
-        ruta.write_text(reporte_soporte(), encoding='utf-8')
-        return ruta
-    except Exception:
-        return None
 
 
 def _fallos_nativos():

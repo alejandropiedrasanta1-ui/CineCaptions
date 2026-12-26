@@ -14,7 +14,6 @@ v5.55: las que enseñan un emoji (el saludo, la fecha / hora / sitio y el concep
 """
 import re
 import unicodedata
-from pathlib import Path
 
 SALUDOS = {'hola', 'holaa', 'holi', 'hello', 'hi', 'hey', 'buenas', 'bienvenidos', 'bienvenidas', 'bienvenido', 'welcome', 'ola', 'oi', 'saludos'}
 A_QUIEN = {'amigos', 'amigas', 'chicos', 'chicas', 'todos', 'todas', 'gente', 'familia', 'guys', 'everyone', 'everybody', 'friends', 'pessoal', 'galera'}

@@ -27,7 +27,6 @@ COMP = {'pictograma': 'PictogramaE', 'tablero': 'TableroE', 'polaroid': 'Polaroi
 # ni las reglas); siguen en el paquete para los proyectos viejos que los tengan
 RETIRADAS = {'pictograma', 'personajes'}
 FAMILIAS = tuple(COMP)
-COMPS = frozenset(COMP.values())
 DUR = {'pictograma': 3.2, 'tablero': 3.6, 'polaroid': 3.4, 'cuaderno': 3.6, 'fecha': 3.2, 'vidrio': 3.0, 'chat': 3.4, 'collage': 3.2, 'movil': 3.6, 'tijeras': 3.2, 'foto': 3.0,
        'personajes': 4.2}
 # v5.5.9 (pedido: «que este muñeco pueda explicar mis motions en cualquier video»): los PERSONAJES 3D (remotion/src/Pictos3D.tsx: el morado = la

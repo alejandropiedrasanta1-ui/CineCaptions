@@ -51,7 +51,6 @@ PALABRAS_GENERO = {g: set(t.split()) for g, t in _PAL.items()}
 _FRASES_GENERO = {'bts': ('detras de camara', 'behind the scenes', 'making of', 'por detras'), 'xv': ('mis xv', 'mis quince', 'quince años', 'quince anos'),
                   'inmobiliaria': ('bienes raices', 'real estate', 'en venta', 'for sale', 'square feet'), 'boda': ('nos casamos', 'el si', 'just married', 'save the date')}
 
-GENEROS = ('auto', 'general', 'inmobiliaria', 'boda', 'xv', 'restaurante', 'bts')
 # v5.5.2: la categoría que entiende la IA local (ia_texto.perfil) → el género de la edición
 GENERO_DE_CATEGORIA = {'boda': 'boda', 'xv': 'xv', 'fotografia': 'bts', 'inmobiliaria': 'inmobiliaria', 'restaurante': 'restaurante', 'cocina': 'restaurante'}
 
@@ -562,10 +561,6 @@ def huecos_sin_voz(palabras, duracion, minimo=2.4):
     if duracion - prev >= minimo:
         out.append((prev + 0.25, duracion - 0.3))
     return out
-
-
-def _cruza_corte(a, b, cortes):
-    return any(a + 0.05 < c < b - 0.05 for c in (cortes or []))
 
 
 def _mejor_tramo(a, b, cortes):

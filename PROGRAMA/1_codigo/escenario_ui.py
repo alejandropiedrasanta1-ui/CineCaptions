@@ -38,7 +38,7 @@ import piel_ui
 import qt_kit as ui
 import vestido
 from escena_lienzo import (AIRE, ICONO, PIEL, SUAVE, Escena, Ficha, Foto, Pieza, PiezaCarta, PiezaChapa, PiezaCupula, PiezaFlecha, PiezaGolpe, PiezaInterruptor, PiezaLetrero, PiezaMuelle, PiezaPalanca, PiezaPedestal,  # noqa: F401
-                           PiezaTecla, PiezaTexto, PiezaTitulo, PiezaTodo, PiezaVideo, Pose, Vuelo, anillo, atras, atras_mucho, cae, con_teclado, entre, lamina, pinta_cupula, que_llene, que_quepa)
+                           PiezaTecla, PiezaTitulo, PiezaTodo, PiezaVideo, Pose, Vuelo, anillo, atras, atras_mucho, cae, con_teclado, entre, lamina, pinta_cupula, que_llene, que_quepa)
 from piel_ui import Estado
 from qt_kit import QColorReal, Resorte, tr
 
@@ -77,9 +77,9 @@ class Titulo(QWidget):
 
     def paintEvent(self, _e):
         if self._pm is None:
-            f = que_llene(self._texto, self.width() - 0.8 * self._px, self._px * 0.72)
-            self._pm = lamina(self.width(), self.height(), self.devicePixelRatioF(), lambda p: PIEL.titulo(p, QRectF(self.rect()).adjusted(0.36 * self._px, 0.36 * self._px, -0.36 * self._px, -0.36 * self._px), self._texto, f,      # (v6.15: el contorno y la sombra, dentro)
-                                                                                               Estado(nivel=0)))
+            f, x, y = que_llene(self._texto, self.width() - 0.8 * self._px, self._px * 0.72), 0.36 * self._px, 0.56 * self._px
+            r = QRectF(self.rect()).adjusted(x, y, -x, -y)
+            self._pm = lamina(self.width(), self.height(), self.devicePixelRatioF(), lambda p: PIEL.titulo(p, r, self._texto, f, Estado(nivel=0)))
         QPainter(self).drawPixmap(0, 0, self._pm)
 
 
@@ -163,7 +163,7 @@ class Tecla(_ConFoco):
         t = PIEL.tecla(p, r, e) or piel_ui.Tinta(PIEL.texto)
         k = d * ICONO
         c = r.center() + QPointF(t.dx, t.dy)
-        opciones_ui.pintar_en(p, self, self._clave, QRectF(c.x() - k / 2, c.y() - k / 2, k, k), mo.segun_tinta(t.color))
+        opciones_ui.pintar_en(p, self, self._clave, QRectF(c.x() - k / 2, c.y() - k / 2, k, k), mo.segun_tinta(t.color, vestido.cara_de(PIEL, 'tecla', e.elegido > 0.5), e.elegido > 0.5))
         if piel_ui._por_teclado(self):
             anillo(p, r, e.foco, True)
         p.end()

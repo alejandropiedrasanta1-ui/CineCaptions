@@ -5,6 +5,7 @@ voz_tutoriales.py  (v5.82)
 --------------------------
     $PY voz_tutoriales.py --motor archivos --voz el_andre --listar pedido.json [--ids inicio,premiere]   (qué falta pedir al servicio)
     $PY voz_tutoriales.py --motor archivos --voz el_andre --desde CARPETA_DE_MP3 [--rehacer]           (importar lo descargado)
+    $PY voz_tutoriales.py --motor pistas --voz el_andre --idiomas es,en [--desde 2_recursos/tutoriales] [--cache CARPETA]   (sacarlas de los videos hechos)
     <python con PyTorch> voz_tutoriales.py --motor qwen|sapi [--idiomas es,en,…] [--voz NOMBRE] [--rehacer] [--disenar]
 
 El usuario pidió (2026-11-10) «agrégale voz» a los tutoriales: locución en español, con el volumen nivelado y sincronizada con lo que
@@ -26,6 +27,9 @@ Motores:
          confirma antes). `--listar pedido.json [--ids inicio,premiere]` escribe lo que falta (texto hablado + huella); se generan con el
          conector, los MP3 se bajan a `--desde`/<idioma>/<huella>.mp3 y `--motor archivos --desde …` los pule (silencios, −17 LUFS) y
          los mete en el índice. PRONUNCIA_SERVICIO: el servicio ya dice bien las marcas en inglés.
+  pistas (v6.15) lo que YA está dicho en los videos que viajan: corta cada <id>.m4a con los tiempos de subtitulos.json y rehace la caché con
+         esas frases, tal cual suenan. Gratis y sin internet: es lo que hace falta para volver a grabar los videos (interfaz nueva, mismas
+         frases) cuando ~/.cache ya no está. Una frase que no salga en ningún video no se puede sacar de aquí: esa sí hay que pedirla.
   qwen   Qwen3-TTS de Alibaba (Apache-2.0: uso comercial libre; local, en la GPU; habla los 10 idiomas de la app). La voz se DISEÑA una vez
          con Qwen3-TTS-12Hz-1.7B-VoiceDesign a partir de VOCES[nombre] (descripción + frase de muestra) y se guarda como referencia en
          4_diseno/voz_tutoriales/<nombre>.wav + .txt (--disenar la rehace); cada frase la dice Qwen3-TTS-12Hz-1.7B-Base CLONANDO esa
@@ -323,27 +327,35 @@ def acortar_pausas(x, sr=SR, umbral_db=-38.0, desde=0.28, resto=0.2):
     return out.astype(np.float32)
 
 
-def pulir(x, sr=SR):
-    """Sin silencio en las puntas (−40 dB del pico, con 70 ms antes y 140 ms después), pausas internas acortadas (acortar_pausas),
-    fundidos de 12 ms y nivelada a NIVEL_LUFS sin pasar de PICO_DB (si el pico mandaría, baja todo: nunca se recorta)."""
-    x = np.asarray(x, dtype=np.float32).reshape(-1)
-    x = x - float(np.mean(x)) if len(x) else x
+def recortar(x, sr=SR):
+    """Sin silencio en las puntas: desde 70 ms antes de lo primero que pasa de −40 dB del pico hasta 140 ms después de lo último."""
     pico = float(np.max(np.abs(x))) if len(x) else 0.0
     if pico <= 1e-6:
         return x
     v = int(0.01 * sr)
     env = np.sqrt(np.convolve(x.astype(np.float64) ** 2, np.ones(v) / v, mode='same'))
     voz = np.nonzero(env > pico * 10 ** (-40 / 20))[0]
-    if len(voz):
-        i0 = max(0, voz[0] - int(0.07 * sr))
-        i1 = min(len(x), voz[-1] + int(0.14 * sr))
-        x = x[i0:i1]
-    x = acortar_pausas(x, sr)
+    return x[max(0, voz[0] - int(0.07 * sr)):min(len(x), voz[-1] + int(0.14 * sr))] if len(voz) else x
+
+
+def fundir(x, sr=SR):
+    """Fundidos de 12 ms en las puntas."""
     f = min(len(x) // 4, int(0.012 * sr))
     if f > 1:
         rampa = np.linspace(0.0, 1.0, f, dtype=np.float32)
         x[:f] *= rampa
         x[-f:] *= rampa[::-1]
+    return x
+
+
+def pulir(x, sr=SR):
+    """Sin silencio en las puntas (−40 dB del pico, con 70 ms antes y 140 ms después), pausas internas acortadas (acortar_pausas),
+    fundidos de 12 ms y nivelada a NIVEL_LUFS sin pasar de PICO_DB (si el pico mandaría, baja todo: nunca se recorta)."""
+    x = np.asarray(x, dtype=np.float32).reshape(-1)
+    x = x - float(np.mean(x)) if len(x) else x
+    if not len(x) or float(np.max(np.abs(x))) <= 1e-6:
+        return x
+    x = fundir(acortar_pausas(recortar(x, sr), sr), sr)
     ganancia = 10 ** ((NIVEL_LUFS - lufs(x, sr)) / 20)
     pico = float(np.max(np.abs(x))) * ganancia
     tope = 10 ** (PICO_DB / 20)
@@ -478,6 +490,30 @@ def leer_audio(ruta):
     return np.concatenate(partes).astype(np.float32) if partes else np.zeros(0, dtype=np.float32)
 
 
+def frases_de_pistas(desde, voz, idioma, tabla, rehacer=False):
+    """(motor `pistas`) Las frases ya dichas en los videos hechos, a la caché y a `tabla`: cada pista se corta donde empieza cada frase (su
+    subtítulo) y se deja como estaba, sin volver a nivelarla. Se guarda con el nombre que le daría el servicio: `--listar` no la vuelve a pedir."""
+    desde, hechas = Path(desde), 0
+    raiz = desde if (desde / 'voz' / idioma).is_dir() else desde / idioma
+    subs = json.loads((raiz / 'subtitulos.json').read_text(encoding='utf-8'))
+    for ident, marcas in subs.items():
+        pista = raiz / 'voz' / idioma / f'{ident}.m4a'
+        faltan = [f for _a, _b, f in marcas if rehacer or f not in tabla or not (carpeta_voz(voz) / tabla[f][0]).is_file()]
+        if not faltan or not pista.is_file():
+            continue
+        x = leer_audio(pista)
+        for i, (t0, _t1, f) in enumerate(marcas):
+            if f not in faltan:
+                continue
+            fin = marcas[i + 1][0] if i + 1 < len(marcas) else len(x) / SR
+            y = fundir(recortar(x[int(t0 * SR):int(fin * SR)].copy()))
+            arch = f"{idioma}/{huella(voz, idioma, hablado(traduccion(f, idioma) or f, idioma, 'archivos', voz))}.wav"
+            guardar_wav(carpeta_voz(voz) / arch, y)
+            tabla[f] = [arch, round(len(y) / SR, 3)]
+            hechas += 1
+    return hechas
+
+
 def pendientes(voz, idioma, motor, indice, rehacer=False, solo=None):
     """[(frase, texto hablado, archivo)] que faltan de esa voz e idioma (`solo`: limitar a esas frases)."""
     base, tabla, out = carpeta_voz(voz), indice.get(idioma) or {}, []
@@ -497,19 +533,23 @@ def pendientes(voz, idioma, motor, indice, rehacer=False, solo=None):
 
 
 def main():
+    global CACHE
     ap = argparse.ArgumentParser()
-    ap.add_argument('--motor', default='qwen', choices=('qwen', 'sapi', 'archivos'),
-                    help='archivos: los audios ya hechos por un servicio de voz (ElevenLabs por Higgsfield), en --desde')
+    ap.add_argument('--motor', default='qwen', choices=('qwen', 'sapi', 'archivos', 'pistas'),
+                    help='archivos: los audios ya hechos por un servicio de voz (ElevenLabs por Higgsfield), en --desde; pistas: las de los videos hechos')
     ap.add_argument('--voz', default='clara')
     ap.add_argument('--idiomas', default='es')
     ap.add_argument('--rehacer', action='store_true', help='vuelve a decir todas las frases (si no, solo las que falten)')
     ap.add_argument('--disenar', action='store_true', help='vuelve a diseñar la voz de referencia (qwen)')
     ap.add_argument('--lote', type=int, default=6)
     ap.add_argument('--listar', help='solo escribe en este .json lo que falta (idioma, frase, texto hablado, huella): lo que se le pide al servicio')
-    ap.add_argument('--desde', help='(archivos) carpeta con <idioma>/<huella>.mp3|.wav descargados del servicio')
+    ap.add_argument('--desde', help='(archivos) carpeta con <idioma>/<huella>.mp3|.wav descargados del servicio; (pistas) la de los videos, de fábrica '
+                                    '2_recursos/tutoriales')
+    ap.add_argument('--cache', help='otra carpeta para las frases (de fábrica, ~/.cache/cinecaptions_tts); el grabador tiene la misma opción')
     ap.add_argument('--solo', help='(listar) un .json con una lista de frases: solo esas')
     ap.add_argument('--ids', help='(listar) solo las frases de estos tutoriales, separados por comas (p. ej. los de las muestras)')
     a = ap.parse_args()
+    CACHE = Path(a.cache) if a.cache else CACHE
     voz = 'sapi' if a.motor == 'sapi' else a.voz
     idiomas = [x.strip() for x in a.idiomas.split(',') if x.strip()]
     solo = set(json.loads(Path(a.solo).read_text(encoding='utf-8'))) if a.solo else None
@@ -527,6 +567,12 @@ def main():
     motor = None
     for idioma in idiomas:
         tabla = indice.setdefault(idioma, {})
+        if a.motor == 'pistas':
+            hechas = frases_de_pistas(a.desde or RAIZ / '2_recursos' / 'tutoriales', voz, idioma, tabla, a.rehacer)
+            faltan = [f for f in frases() if f not in tabla]
+            print(f'  [{idioma}] {hechas} frases sacadas de los videos ({len(tabla)} en total)' +
+                  (f'; {len(faltan)} de los guiones no están dichas en ninguno: ' + ' · '.join(faltan) if faltan else ''), flush=True)
+            continue
         faltan = pendientes(voz, idioma, a.motor, indice, a.rehacer)
         if not faltan:
             print(f'  [{idioma}] al día ({len(tabla)} frases)', flush=True)

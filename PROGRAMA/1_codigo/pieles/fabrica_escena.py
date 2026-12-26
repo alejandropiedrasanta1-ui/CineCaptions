@@ -5,7 +5,7 @@ import math
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPen
 
-from pieles.base import MARGEN, Piel, Tinta, color, mezcla, poner_placa
+from pieles.base import MARGEN, Piel, Tinta, color, lamina_de_titulo, mezcla, poner_placa
 from pieles.fabrica_globos import BLANCO, NADA, NOCHE, ROSA, SIN, SOL, TINTA, circulo, destello, foco, gajos, infla, letras, luces, pastilla, paso, sombra
 from pieles.fabrica_momentos import Momentos
 from pieles.nueve import lisa
@@ -115,15 +115,15 @@ def _visto(p, r):
     p.setPen(NADA)
 
 
-def _titulo(p, r, texto, letra):
+def _titulo(p, r, texto, letra, cabe=None):
     """Las letras globo del GO, cada una con su bamboleo, encima de una goma oscura que sigue su silueta: se leen sobre cualquier video."""
-    r = dentro(r)
+    cabe = cabe or dentro(r).width()
     f = QFont()
     f.fromString(letra)
     todas = letras(texto, f)
     ancho = max(s.boundingRect().right() for s, _ in todas) - min(s.boundingRect().x() for s, _ in todas)
-    if ancho > r.width() + 30:
-        f.setPixelSize(max(12, int(f.pixelSize() * (r.width() + 30) / ancho)))
+    if ancho > cabe + 30:
+        f.setPixelSize(max(12, int(f.pixelSize() * (cabe + 30) / ancho)))
         todas = letras(texto, f)
     t, b = f.pixelSize(), QRectF()
     for s, _ in todas:
@@ -143,6 +143,7 @@ def _titulo(p, r, texto, letra):
 
 class Escena(Momentos):
     MUEVE = ()
+    TITULO_BAJA = 0.80                                     # (la cola de la «j», con su goma y su sombra)
 
     def pedestal(self, p, r, e):
         """El flotador: la goma a rayas blancas y rosas da la vuelta muy despacio; las luces y la sombra se quedan quietas."""
@@ -162,6 +163,8 @@ class Escena(Momentos):
             d = round(28 * min(1.0, e.elegido))
             poner_placa(p, QRectF(r.right() - d * .72, r.y() - d * .28, d, d), _visto)
         return Tinta(TINTA)
+
+    AIRE_NOMBRE = (4, 5, 3)                                            # (el marco de la foto, encima)
 
     def hueco_carta(self, r):
         m = max(8.0, r.width() * .085)
@@ -211,7 +214,7 @@ class Escena(Momentos):
         return Tinta('#FFFFFF')
 
     def titulo(self, p, r, texto, fuente, e):
-        poner_placa(p, r.adjusted(-AIRE, -AIRE, AIRE, AIRE), _titulo, texto, fuente.toString())
+        poner_placa(p, lamina_de_titulo(r, self.TITULO_BAJA), _titulo, texto, fuente.toString(), round(r.width()))
 
 
 def _pitorro(p, r):

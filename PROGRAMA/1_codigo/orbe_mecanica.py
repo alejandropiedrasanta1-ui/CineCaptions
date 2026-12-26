@@ -23,7 +23,6 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QFont, QImage, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap,
                            QPolygonF, QRadialGradient)
 
-import qt_kit as ui
 from qt_kit import fuente
 
 
@@ -363,7 +362,6 @@ def _capa_botones(lado):
 
 class OrbeMecanica:
     """Dibuja el orbe. Una sola instancia por boton; las capas se cachean por tamaño y densidad de pantalla."""
-    LADO_BASE = 2300           # las capas se hacen en este sistema de coordenadas (radio 1000 = el radio del orbe)
 
     def __init__(self):
         self._capas = {}
@@ -707,38 +705,6 @@ class OrbeMecanica:
             for grueso, alfa in ((0.075, 46), (0.022, 235)):
                 p.setPen(QPen(QColor(255, 92, 92, int(alfa * rojo)), max(1.5, R * grueso)))
                 p.drawEllipse(QPointF(0, 0), R * 0.985, R * 0.985)
-        p.restore()
-
-    def _luz_cursor(self, p, R, lx, ly, k):
-        """Un foco de luz en la posición del cursor: reflejo cálido en el engranaje, verde en las runas y un brillo en el cristal."""
-        L = math.hypot(lx, ly)
-        if L < 1e-3:
-            return
-        ux, uy = lx / L, ly / L
-        inten = k * (0.30 + 0.70 * max(0.0, 1.0 - max(0.0, L - 0.3) / 1.5))
-        if inten < 0.03:
-            return
-        p.save()
-        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
-        p.setPen(Qt.PenStyle.NoPen)
-        for r_ext, r_int, dist, radio, col, al in ((0.77, 0.56, 0.665, 0.30, (255, 226, 170), 85), (0.985, 0.80, 0.90, 0.26, (110, 255, 190), 55)):
-            p.setClipPath(_anillo(0, 0, R * r_ext, R * r_int))
-            cx, cy = ux * R * dist, uy * R * dist
-            g = QRadialGradient(QPointF(cx, cy), R * radio)
-            g.setColorAt(0.0, QColor(col[0], col[1], col[2], int(al * inten)))
-            g.setColorAt(1.0, QColor(col[0], col[1], col[2], 0))
-            p.setBrush(QBrush(g))
-            p.drawEllipse(QPointF(cx, cy), R * radio, R * radio)
-        clip = QPainterPath()
-        clip.addEllipse(QPointF(0, 0), R * 0.41, R * 0.41)
-        p.setClipPath(clip)
-        d = min(L, 1.0) * R * 0.30
-        cx, cy = ux * d, uy * d
-        g = QRadialGradient(QPointF(cx, cy), R * 0.34)
-        g.setColorAt(0.0, QColor(235, 255, 245, int(95 * inten)))
-        g.setColorAt(1.0, QColor(235, 255, 245, 0))
-        p.setBrush(QBrush(g))
-        p.drawEllipse(QPointF(cx, cy), R * 0.34, R * 0.34)
         p.restore()
 
     def _palomita(self, p, R, r_domo, marca, alfa, acento):

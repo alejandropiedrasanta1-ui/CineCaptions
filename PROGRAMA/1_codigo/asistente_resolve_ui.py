@@ -24,12 +24,12 @@ class AsistenteResolve(Dialogo):
         capa = QVBoxLayout(self)
         capa.setContentsMargins(26, 22, 26, 20)
         capa.setSpacing(14)
-        self._titulo = Etiqueta(tr('Mirando cómo está DaVinci Resolve…'), 18, peso='medio', color='#FFFFFF', envolver=True)
+        self._titulo = Etiqueta('DaVinci Resolve', 18, peso='medio', color='#FFFFFF', envolver=True)
         capa.addWidget(self._titulo)
         from camino_ui import Camino
         self._camino = Camino()                                # v6.15: los pasos, dibujados; con palabras, solo el que toca
         capa.addWidget(self._camino)
-        capa.addSpacing(8)
+        capa.addStretch(1)
         self._lista, self._cl = caja_v(espacio=12)
         capa.addWidget(self._lista)
         self._aviso = Etiqueta('', 12, color='#E0A030', envolver=True)
@@ -68,9 +68,13 @@ class AsistenteResolve(Dialogo):
         ui.correr_en_hilo(self, AR.hechos, fin)
 
     def pintar(self, d):
-        lista = AR.pasos(d)
+        lista, antes = AR.pasos(d), getattr(self, '_listo', None)
         titulo = AR.resumen(d, lista)
-        firma = (titulo, tuple(lista))
+        firma = (titulo, d.get('proyecto'), tuple(lista))
+        listo, self._listo = AR.listo(lista), AR.listo(lista)
+        if listo and antes is False:                           # (v6.15: acaba de quedar conectado: se celebra)
+            import momentos
+            momentos.logrado(self)
         if firma == self._firma:                               # (cada 3 s: si nada cambió, no se rehace)
             return
         self._firma = firma
@@ -81,19 +85,19 @@ class AsistenteResolve(Dialogo):
         self._camino.poner([(DIBUJOS.get(p.clave, 'conexion'), p.estado, p.titulo) for p in lista])
         toca = next((p for p in lista if p.estado == 'mal'), None)
         if toca is None:
-            self._cl.addWidget(opciones_ui.MotionOpcion('todo_bien', 170, viva=True), 0, Qt.AlignmentFlag.AlignHCenter)
+            self._cl.addWidget(opciones_ui.MotionOpcion('todo_bien', 260, viva=True), 0, Qt.AlignmentFlag.AlignHCenter)
+            if d.get('proyecto'):
+                self._cl.addWidget(ui.Elidida(str(d['proyecto']), 20, color='#FFFFFF', alineacion=Qt.AlignmentFlag.AlignHCenter))
         else:
-            fila, cf = caja_h(espacio=22)
-            cf.addWidget(opciones_ui.MotionOpcion(DIBUJOS.get(toca.clave, 'conexion'), 128, viva=True), 0, Qt.AlignmentFlag.AlignVCenter)
-            textos, ct = caja_v(espacio=10)
+            centro = Qt.AlignmentFlag.AlignHCenter                                   # v6.15: el dibujo del paso, grande y en medio; debajo, su botón
+            self._cl.addWidget(opciones_ui.MotionOpcion(DIBUJOS.get(toca.clave, 'conexion'), 215, viva=True), 0, centro)
             if toca.ayuda:
-                ct.addWidget(Etiqueta(toca.ayuda, 15, color='#DCE6F5', envolver=True))
+                self._cl.addWidget(Etiqueta(toca.ayuda, 15, color='#DCE6F5', envolver=True, alineacion=centro))
             if toca.accion:
-                b = Boton(toca.boton, None, tipo='primario', alto=44, tam=15, negrita=True)
+                b = Boton(toca.boton, None, tipo='primario', alto=48, tam=16, negrita=True)
                 b.poner_comando(lambda a=toca.accion, bb=b: self._arreglar(a, bb))
-                ct.addWidget(b, 0, Qt.AlignmentFlag.AlignLeft)
-            cf.addWidget(textos, 1, Qt.AlignmentFlag.AlignVCenter)
-            self._cl.addWidget(fila)
+                self._cl.addSpacing(10)
+                self._cl.addWidget(b, 0, centro)
         self._cerrar_btn.setText(tr('Listo') if AR.listo(lista) else tr('Cerrar'))
 
     def _arreglar(self, accion, boton):

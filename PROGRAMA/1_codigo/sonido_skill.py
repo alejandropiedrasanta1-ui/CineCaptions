@@ -1079,12 +1079,21 @@ def preparar(ctx, res=None, al_estado=None, prefs=None):
         dire = FR.direccion(ctx, prefs=prefs if prefs is not None else _prefs())
         import sonido_musica as M                                   # v5.48: la música de 02_MUSICA (3 opciones; la 1.ª elegida)
         musica = M.preparar(ctx, filas, lib, E.carpeta_de(video) / 'musica_biblioteca', prefs)
-        plan_musica = M.plan(musica)
-        tono = tono_de_la_musica(ctx, plan_musica)                  # v6.14: los sonidos afinados, en el tono de la música que vaya a sonar
+        plan_musica, grabando = M.plan(musica), None
+        if not plan_musica:                                         # v6.15: sin biblioteca de música, «Todo por ti» compone la de este video (se graba mientras se hornean los sonidos)
+            import musica_propia
+            propia, grabando = musica_propia.preparar(ctx, filas, cama, E.carpeta_de(video) / 'musica_propia', prefs)
+            musica = propia or musica
+        tono = tuple(musica['tono']) if (musica or {}).get('tono') else tono_de_la_musica(ctx, plan_musica)     # v6.14: los sonidos afinados, en el tono de la música que vaya a sonar
         eventos = hornear(filas, cat, lib, E.carpeta_de(video) / 'sfx_biblioteca', con_voz, fps=fps, cama=cama, dire=dire, tono=tono)
         res['sfx'] = {'eventos': eventos, 'puestos': [{'tipo': f['tipo'], 'segundo': f['segundo'], 'archivo': f['archivo'],
                                                        'por_que': f['por_que'], 'fuente': 'biblioteca'} for f in filas],
                       'segundos': round(time.time() - t0, 2)}
+        listo.filas, listo.dire, listo.tono = [dict(f) for f in filas], dire, tono
+        listo.set()                                                 # (la PRO solo necesita saber dónde suena cada caption: no espera a la música)
+        if grabando is not None:
+            grabando.join()
+        plan_musica = M.plan(musica)
         if plan_musica:
             res['capas'] = {'musica': {'plan': plan_musica}}
         estado = E.cargar(video)
@@ -1097,7 +1106,6 @@ def preparar(ctx, res=None, al_estado=None, prefs=None):
         estado['sonido_skill'] = {'version': VERSION, 'estilo': estilo, 'pack': ctx.get('pack'), 'biblioteca': str(lib), 'filas': filas, 'con_voz': con_voz,
                                   'guia': guia, 'fecha': time.strftime('%Y-%m-%d %H:%M:%S'), 'fps': fps, 'direccion': dire, 'tono': list(tono) if tono else None}
         E.guardar(video, estado)
-        listo.filas, listo.dire, listo.tono = [dict(f) for f in filas], dire, tono
         log(f'{len(eventos)} sonidos de la biblioteca · estilo {NOMBRE_ESTILO.get(estilo, estilo)} · '
             + (f"música «{musica['candidatos'][0]['titulo']}»" if plan_musica else 'sin música')
             + (f' · voz {cama.voz:.1f} LUFS (SFX {cama.voz - O.VOZ_REF:+.1f} dB)' if cama is not None and cama.voz is not None else '')
@@ -1305,7 +1313,7 @@ def rehornear(video, filas, estado=None):
     try:
         import sonido_musica as M
         m = estado.get('sonido_musica') or {}
-        if m.get('candidatos') and M.rehacer_caidas(m, filas, lib, ctx):
+        if m.get('candidatos') and not m.get('propia') and M.rehacer_caidas(m, filas, lib, ctx):     # (la compuesta para el video no sale de la biblioteca: se queda como está)
             estado['sonido_musica'], estado['music_plan'] = m, M.plan(m)
     except Exception:
         log('la música no se pudo rehacer con las nuevas caídas', 'aviso')
@@ -1336,6 +1344,3 @@ def revisar(filas, cat=None):
         avisos.append(f'faltan variantes de «{p}» en la biblioteca (suena el mismo con microvariación)')
     return avisos
 
-
-def a_json(obj):
-    return json.dumps(obj, ensure_ascii=False, indent=1)

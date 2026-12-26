@@ -10,7 +10,6 @@ Estilos: 1 cian · 2 rosa · 4 blanco · 5 azul (barrido original) · 9-12 Scree
 """
 import os
 import sys
-from pathlib import Path
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)

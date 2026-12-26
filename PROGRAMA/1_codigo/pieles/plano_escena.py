@@ -5,7 +5,7 @@ import math
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainterPath, QPen, QTransform
 
-from pieles.base import MARGEN, Piel, Tinta, color, mezcla, poner_placa, ruta
+from pieles.base import MARGEN, Piel, Tinta, color, lamina_de_titulo, mezcla, poner_placa, ruta
 from pieles.plano_momentos import AZUL, BLANCO, CANTO, NADA, NARANJA, SIN, TINTA, Momentos, canteada, lim, muelle
 from pieles.silueta import gorda, tenida
 
@@ -46,16 +46,16 @@ def _pedestal(p, r):
     _arco(p, c - QPointF(0, d * .018), d * .375, d * .017, '#FFB49E')
 
 
-def _titulo(p, r, texto, letra):
+def _titulo(p, r, texto, letra, cabe=None):
     """La palabra: blanca, con un contorno de tinta tan grueso como un bloque y su canto. Un pelín torcida, como un sello."""
-    r = r.adjusted(AIRE, AIRE, -AIRE, -AIRE)
+    cabe = cabe or r.width() - 2 * AIRE
     f = QFont()
     f.fromString(letra)
     s = QPainterPath()
     s.setFillRule(Qt.FillRule.WindingFill)                 # (las letras variables se pisan a sí mismas)
     fm = QFontMetricsF(f)
     s.addText(QPointF(-fm.horizontalAdvance(texto) / 2, fm.capHeight() / 2), f, texto)
-    z = min(1.0, (r.width() + 40) / max(1.0, s.boundingRect().width()))
+    z = min(1.0, (cabe + 40) / max(1.0, s.boundingRect().width()))
     s = (QTransform().rotate(-2.2) * QTransform.fromScale(z, z)).map(s)
     t = f.pixelSize() * z
     b = s.boundingRect().adjusted(-t * .2, -t * .2, t * .2, t * .24)
@@ -71,6 +71,8 @@ def _titulo(p, r, texto, letra):
 
 
 class Escena(Momentos):
+    TITULO_BAJA = 0.64                                     # (la palabra va torcida: un lado baja más)
+
     def _visto(self, p, c, d):
         """La chapa de «este es el tuyo», en la esquina."""
         p.setPen(NADA)
@@ -160,4 +162,4 @@ class Escena(Momentos):
         return Tinta(BLANCO, 0.0, f.center().y() - r.center().y())
 
     def titulo(self, p, r, texto, fuente, e):
-        poner_placa(p, r.adjusted(-AIRE, -AIRE, AIRE, AIRE), _titulo, texto, fuente.toString())
+        poner_placa(p, lamina_de_titulo(r, self.TITULO_BAJA), _titulo, texto, fuente.toString(), round(r.width()))

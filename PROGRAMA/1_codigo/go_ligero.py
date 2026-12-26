@@ -127,9 +127,6 @@ class VistaLigera(QWidget):
         c.addEllipse(r)
         return c
 
-    def instantanea(self):
-        return self.grab()
-
     def cerrar(self):
         self._mira.stop()
         self._reloj.stop()

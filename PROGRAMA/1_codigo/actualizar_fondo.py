@@ -486,7 +486,8 @@ def _destino_app():
 def _reemplazar_app(origen, borrar_viejo=True):
     """Copia la app nueva junto a la instalada («….app.nuevo», con ditto: conserva firmas y permisos) y las cambia de nombre: cambiar de nombre
     es al momento, así nunca queda una app a medias; la vieja se borra después. De root: root:wheel y sin escribible por otros (el servicio
-    de root la ejecuta). Lanza si algo falla (la instalada se queda como estaba)."""
+    de root la ejecuta). v6.15: la carpeta CineCaptions.app instalada no cambia, solo lo de dentro (_cambiar_por_dentro).
+    Lanza si algo falla (la instalada se queda como estaba)."""
     destino = _destino_app()
     if app_de_paso(destino):
         raise RuntimeError(f'CineCaptions corre desde {destino}: arrástralo a Aplicaciones para poder actualizarlo')
@@ -505,18 +506,57 @@ def _reemplazar_app(origen, borrar_viejo=True):
         subprocess.run(['/usr/bin/xattr', '-d', 'com.apple.FinderInfo', str(nuevo)], capture_output=True, timeout=60)   # (rompe la firma estricta)
         if not (nuevo / 'Contents' / 'MacOS' / 'CineCaptions').is_file():
             raise RuntimeError('la copia de la app quedó incompleta')
-        if destino.exists():
-            os.rename(destino, viejo)
-        os.rename(nuevo, destino)
+        if not _cambiar_por_dentro(destino, nuevo, viejo):
+            if destino.exists():
+                os.rename(destino, viejo)
+            os.rename(nuevo, destino)
     except BaseException:
         shutil.rmtree(nuevo, ignore_errors=True)
         if viejo.exists() and not destino.exists():
             os.rename(viejo, destino)
+        elif (viejo / 'Contents').is_dir() and not (destino / 'Contents').exists():
+            os.rename(viejo / 'Contents', destino / 'Contents')
         raise
     if not borrar_viejo:
         return viejo                                                # (el programa abierto sigue corriendo desde ahí: se borra al cerrarse)
     shutil.rmtree(viejo, ignore_errors=True)
     return None
+
+
+def _cambiar_por_dentro(destino, nuevo, viejo):
+    """v6.15 (el usuario: «en Mac, después de actualizar, sale un segundo icono abajo»): hasta la 6.14 se cambiaba de nombre la carpeta .app
+    ENTERA con el programa abierto. El icono fijado en el Dock lleva el marcador de esa carpeta: se iba detrás de la vieja («….app.viejo», que
+    luego se borra) y la que se volvía a abrir era para el Dock OTRA aplicación, con su propio icono al lado. Ahora CineCaptions.app es siempre la
+    misma carpeta y solo cambia lo de dentro («Contents», también de golpe): el Dock, los permisos y los elementos de inicio la reconocen.
+    False, y todo como estaba, si no se puede (no había app, el paquete trae algo más que «Contents», macOS no deja): se cambia entera."""
+    if not (destino / 'Contents').is_dir() or [p.name for p in nuevo.iterdir()] != ['Contents']:
+        return False
+    try:
+        viejo.mkdir()
+        os.rename(destino / 'Contents', viejo / 'Contents')
+    except OSError:
+        shutil.rmtree(viejo, ignore_errors=True)                    # (vacía: «Contents» no se movió)
+        return False
+    try:
+        os.rename(nuevo / 'Contents', destino / 'Contents')
+    except OSError:
+        os.rename(viejo / 'Contents', destino / 'Contents')
+        shutil.rmtree(viejo, ignore_errors=True)
+        return False
+    shutil.rmtree(nuevo, ignore_errors=True)
+    ordenes = [['/usr/bin/xattr', '-d', atributo, str(destino)] for atributo in ('com.apple.quarantine', 'com.apple.FinderInfo')]     # (los de la carpeta que se queda: la copia ya va sin ellos)
+    if es_root():                                                   # (y su dueño: si la puso el usuario, podría cambiar lo que root ejecuta)
+        ordenes = [['/usr/sbin/chown', 'root:wheel', str(destino)], ['/bin/chmod', 'go-w', str(destino)], *ordenes]
+    for orden in ordenes:
+        try:
+            subprocess.run(orden, capture_output=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        os.utime(destino)                                           # (macOS vuelve a leer su versión y su icono)
+    except OSError:
+        pass
+    return True
 
 
 def entorno_para_abrir():
@@ -711,7 +751,7 @@ def _limpiar_restos_root(info):
     anterior N.app» porque el usuario no puede borrarla: aquí (root) se borra. Y la app nueva, que quedó del usuario, pasa a root:wheel sin
     escritura para otros, como deja _reemplazar_app las de este servicio: lo que root ejecuta solo lo cambia root."""
     import shutil
-    for viejo in Path('/Applications').glob('.CineCaptions anterior*.app'):
+    for viejo in Path('/Applications').glob('.CineCaptions anterior*'):
         shutil.rmtree(viejo, ignore_errors=True)
         info(f'borrada la app anterior apartada por el instalador ({viejo.name})')
     app = Path(APP_MAC)
@@ -981,16 +1021,3 @@ def asegurar_programada(exe=None):
         return 'creada'
     return 'fallo: ' + ' '.join((r.stderr or r.stdout or '').split())[:200]
 
-
-def quitar_programada():
-    if sys.platform == 'darwin':
-        subprocess.run(['/bin/launchctl', 'bootout', f'gui/{os.getuid()}/{ETIQUETA_MAC}'], capture_output=True, timeout=30)
-        try:
-            plist_usuario().unlink()
-            return True
-        except OSError:
-            return False
-    if not sys.platform.startswith('win'):
-        return False
-    r = subprocess.run(['schtasks', '/Delete', '/TN', NOMBRE_TAREA, '/F'], capture_output=True, timeout=30, creationflags=SIN_VENTANA)
-    return r.returncode == 0

@@ -26,6 +26,7 @@ def clasica():
 class PielClasica(Piel):
     PANEL, PANEL2, TEXTO, TEXTO2 = NOCHE, '#182743', LETRA, APAGADA
     RADIO, RADIO_BOTON = 20.0, 12.0
+    TITULO_BAJA = 0.54
 
     def _vidrio(self, p, s, e=None, a=0.94):
         """Una lámina de cristal: el azul, su borde de 1 px y la luz de arriba."""

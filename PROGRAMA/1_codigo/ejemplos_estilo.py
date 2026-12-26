@@ -23,7 +23,6 @@ Resolve (2_recursos/guia_estilo/vistas/ej_NN.jpg, hechas con construir_guia.py);
 """
 import json
 import re
-import zlib
 from pathlib import Path
 
 # ------------------------------------------------------------------ los ingredientes

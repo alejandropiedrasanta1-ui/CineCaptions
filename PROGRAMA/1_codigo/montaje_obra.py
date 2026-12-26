@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures.thread import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -19,8 +20,10 @@ import archivos_seguros
 import montaje_medios as MM
 
 SR = 48000
-# tomas = pasadas por cuadro (desenfoque de movimiento, lente y sombras); escala = 1 → 1080 de ancho
-CALIDADES = {'alta': {'tomas': 40, 'escala': 1.0, 'crf': 15, 'preset': 'medium'}, 'media': {'tomas': 26, 'escala': 1.0, 'crf': 17, 'preset': 'fast'}, 'ligera': {'tomas': 12, 'escala': 2 / 3, 'crf': 18, 'preset': 'veryfast'},
+# tomas = pasadas por cuadro (desenfoque de movimiento, lente y sombras); escala = 1 → 1080 de ancho. Medido con crf 15: «faster»
+# codifica 69 cuadros/s y «medium» 36, con 1 dB menos (y el que esperaba era el códec). Con crf 14 el vídeo de prueba pesó 98 MB
+# contra 85 de antes; su velocidad y su calidad con 14 no se han medido sueltas
+CALIDADES = {'alta': {'tomas': 40, 'escala': 1.0, 'crf': 14, 'preset': 'faster'}, 'media': {'tomas': 26, 'escala': 1.0, 'crf': 17, 'preset': 'fast'}, 'ligera': {'tomas': 12, 'escala': 2 / 3, 'crf': 18, 'preset': 'veryfast'},
              'vista': {'tomas': 12, 'escala': 0.5, 'crf': 20, 'preset': 'veryfast'}}
 LUFS_FINAL, TOPE_DB = -14.2, -1.0
 
@@ -170,6 +173,9 @@ def dibujar_objetos(plan, carpeta, fps=30, al_estado=None):
         sal = RM.salida_para('MotionTema', props, Path(carpeta) / 'objetos')
         trabajos.append((p, ident, sal, {'id': 'MotionTema', 'props': props, 'salida': str(sal)}))
     hechos = RM.renderizar([t[3] for t in trabajos], al_estado) if trabajos else {}
+
+    def guarda(x, ruta):
+        Image.fromarray(x).save(ruta, quality=92, method=1, exact=True)
     for p, ident, sal, _ in trabajos:
         d = Path(carpeta) / ident
         try:
@@ -177,12 +183,10 @@ def dibujar_objetos(plan, carpeta, fps=30, al_estado=None):
                 raise RuntimeError('no se animó')
             if not (d / 'listo').exists():
                 d.mkdir(parents=True, exist_ok=True)
-                with av.open(str(sal)) as c:
-                    n = 0
-                    for f in c.decode(video=0):
-                        Image.fromarray(f.to_ndarray(format='rgba')).save(d / f'{n:04d}.webp', quality=92, method=1, exact=True)
-                        n += 1
-                (d / 'listo').write_text(str(n))
+                with av.open(str(sal)) as c, ThreadPoolExecutor(6) as varios:
+                    van = [varios.submit(guarda, f.to_ndarray(format='rgba'), d / f'{n:04d}.webp') for n, f in enumerate(c.decode(video=0))]
+                    [x.result() for x in van]
+                (d / 'listo').write_text(str(len(van)))
             n = int((d / 'listo').read_text())
             p['objeto'] = {'carpeta': ident, 'total': n, 'fps': fps, 'desde': p['ini'], 'prop': 1}
         except Exception:
@@ -243,7 +247,8 @@ def limita(x, tope=TOPE_DB):
 
 
 def sonido(video, plan, carpeta, estilo, fps=30, con_sfx=True, musica=None):
-    """La mezcla del montaje y sus pistas sueltas. → {'mezcla': wav, 'voz': wav, 'eventos': […]}"""
+    """La mezcla del montaje y sus pistas sueltas. → {'mezcla': wav, 'voz': wav, 'eventos': […], 'musica': wav o None}
+    `musica`: {'d': lo que decidió «Todo por ti», 'palabras': las del vídeo sin cortar} para componerle la suya (musica_propia)."""
     import sonido_oido as O
     import sonido_planos as SP
     import sonido_skill as SK
@@ -253,15 +258,21 @@ def sonido(video, plan, carpeta, estilo, fps=30, con_sfx=True, musica=None):
     lu = O.lufs(v)
     if np.isfinite(lu) and lu > -60:
         v *= 10 ** ((-15.0 - lu) / 20)
-    n, efectos, eventos = v.shape[1], np.zeros_like(v), []
-    if con_sfx:
+    n, efectos, eventos, cama, banda, tono = v.shape[1], np.zeros_like(v), [], None, None, None
+    try:
+        m = v[:, :v.shape[1] // 2400 * 2400]
+        import sonido_fino as FI
+        b, o = FI.medir_voz(m)
+        cama = O.Cama(O.lufs_bloques(m), [{'start': p['start'], 'end': p['end'], 'word': p['word']} for p in plan.get('palabras') or []] or [{'start': 0, 'end': plan['fin']}], b, o)
+    except Exception:
+        _registrar('la medida de la voz')
+    if musica and cama is not None:
+        import musica_propia
+        banda, tono = musica_propia.del_montaje(video, musica.get('palabras'), plan, musica['d'], cama, dir_ / 'musica.wav')
+    if con_sfx and cama is not None:
         try:
-            m = v[:, :v.shape[1] // 2400 * 2400]
-            import sonido_fino as FI
-            b, o = FI.medir_voz(m)
-            cama = O.Cama(O.lufs_bloques(m), [{'start': p['start'], 'end': p['end'], 'word': p['word']} for p in plan.get('palabras') or []] or [{'start': 0, 'end': plan['fin']}], b, o)
             (dir_ / 'efectos').mkdir(exist_ok=True)
-            for i, (e, x, cuadro) in enumerate(SP._audios(SP.del_montaje(plan, estilo, fps, plan.get('temas') or ()), estilo, fps, cama, None)):
+            for i, (e, x, cuadro) in enumerate(SP._audios(SP.del_montaje(plan, estilo, fps, plan.get('temas') or ()), estilo, fps, cama, {'tono': tono} if tono else None)):
                 k = int(round(cuadro / fps * SR))
                 q = min(x.shape[1], n - k)
                 if q <= 0:
@@ -273,9 +284,9 @@ def sonido(video, plan, carpeta, estilo, fps=30, con_sfx=True, musica=None):
             _registrar('los sonidos')
             eventos = []
     x = v + efectos
-    if musica is not None:
-        q = min(n, musica.shape[1])
-        x[:, :q] += musica[:, :q]
+    if banda is not None:
+        q = min(n, banda.shape[1])
+        x[:, :q] += banda[:, :q]
     lu = O.lufs(x)
     g = 10 ** ((LUFS_FINAL - lu) / 20) if np.isfinite(lu) and lu > -60 else 1.0
     x = x * g
@@ -285,7 +296,7 @@ def sonido(video, plan, carpeta, estilo, fps=30, con_sfx=True, musica=None):
     SK._escribir_wav(dir_ / 'mezcla.wav', x * curva)
     SK._escribir_wav(dir_ / 'voz.wav', v * g * curva)
     np.save(dir_ / 'curva.npy', curva * g)
-    return {'mezcla': dir_ / 'mezcla.wav', 'voz': dir_ / 'voz.wav', 'eventos': eventos, 'curva': dir_ / 'curva.npy'}
+    return {'mezcla': dir_ / 'mezcla.wav', 'voz': dir_ / 'voz.wav', 'eventos': eventos, 'curva': dir_ / 'curva.npy', 'musica': dir_ / 'musica.wav' if banda is not None else None}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- el vídeo
@@ -363,20 +374,45 @@ def muestras(plan, medios, carpeta, segundos, salida, cal='vista', formato='jpeg
     return sorted(Path(salida).glob('*.' + ('png' if formato == 'png' else 'jpeg')), key=lambda p: int(p.stem.split('-')[-1]))
 
 
-TROZO = 210                     # cuadros por trozo, más o menos: abrir la página cuesta más que dibujar cincuenta; y si uno falla, solo se repite ese
+TROZO = 420                     # cuadros por trozo, como mucho y más o menos: abrir la página cuesta más que dibujar cincuenta; y si uno falla, solo se repite ese
 
 
-def partir(plan, n, fps=30):
-    """[(desde, hasta)…] en cuadros, cortando siempre donde cambia el plano (salvo un plano larguísimo)."""
+def partir(plan, n, fps=30, ala_vez=1, trozo=TROZO):
+    """[(desde, hasta)…] en cuadros, todos de largo parecido (así `ala_vez` navegadores acaban juntos) y cortando donde cambia el plano, si cambia por ahí cerca."""
     cortes = sorted({min(n, max(0, int(math.ceil(p['ini'] * fps - 1e-3)))) for p in plan['planos']} | {0, n})
+    m = max(1, math.ceil(n / trozo), min(ala_vez, n // 60))
     out, a = [], 0
-    for i, b in enumerate(cortes[1:], 1):
-        sig = cortes[i + 1] if i + 1 < len(cortes) else None
-        if sig is None or sig - a > TROZO * 1.25:
-            m = max(1, round((b - a) / (TROZO * 1.25)))
-            out += [(a + (b - a) * k // m, a + (b - a) * (k + 1) // m) for k in range(m)]
+    for k in range(1, m + 1):
+        justo = round(n * k / m)
+        b = min(cortes, key=lambda c: abs(c - justo))
+        if k == m or abs(b - justo) > 0.14 * n / m:
+            b = justo
+        if b > a:
+            out.append((a, b))
             a = b
-    return [(x, y) for x, y in out if y > x]
+    return out
+
+
+def _aparte(hazlo, nombre):
+    """Lo hace en otro hilo mientras se sigue; `espera()` devuelve lo que dio (o lanza su error)."""
+    caja = {}
+
+    def va():
+        try:
+            caja['da'] = hazlo()
+        except Exception as e:                                                # noqa: BLE001
+            caja['error'] = e
+    h = threading.Thread(target=va, daemon=True, name=nombre)
+    h.start()
+
+    def espera(tope=None):
+        h.join(tope)
+        if 'error' in caja:
+            raise caja['error']
+        if 'da' not in caja:
+            raise RuntimeError(f'«{nombre}» no acabó')
+        return caja['da']
+    return espera
 
 
 def _medios(video, plan, trabajo, fps, avisar, para, fino, comun):
@@ -396,7 +432,7 @@ def _medios(video, plan, trabajo, fps, avisar, para, fino, comun):
     return MM.preparar(video, plan['tramos'], plan['fin'], fps, trabajo, avance=avisar, cancelado=para, **mas), trabajo
 
 
-def montar(video, plan, salida, trabajo, progreso=None, cancelado=None, cal=None, fino=False, con_sfx=True, comun=None):
+def montar(video, plan, salida, trabajo, progreso=None, cancelado=None, cal=None, fino=False, con_sfx=True, comun=None, musica=None):
     """Graba el plan entero. `progreso(f, texto)`."""
     avisar, t0 = progreso or (lambda f, t='': None), time.time()
     para = cancelado or (lambda: False)
@@ -405,6 +441,7 @@ def montar(video, plan, salida, trabajo, progreso=None, cancelado=None, cal=None
     cal = calidad(cal)
     q = CALIDADES[cal]
     avisar(0.02, 'Recortando a la persona…')
+    objetos = _aparte(lambda: dibujar_objetos(plan, trabajo, fps), 'montaje-objetos')                  # (no les hacen falta los cuadros: van a la vez que el recorte)
     medios, casa = _medios(video, plan, trabajo, fps, lambda f: avisar(0.02 + 0.40 * f, 'Recortando a la persona…'), para, fino, Path(comun) if comun else None)
     if medios is None or para():
         raise Cortado()
@@ -418,18 +455,10 @@ def montar(video, plan, salida, trabajo, progreso=None, cancelado=None, cal=None
         import montaje_prof
         medios = montaje_prof.poner(medios, video, casa, plan['planos'], cal)
     avisar(0.42, 'Dibujando los objetos…')
-    dibujar_objetos(plan, trabajo, fps)
-    caja = {}
-
-    def suena():
-        try:
-            caja.update(sonido(video, plan, trabajo, int(plan['estilo']), fps, con_sfx))
-        except Exception as e:                                                # noqa: BLE001
-            caja['error'] = e
-    h = threading.Thread(target=suena, daemon=True, name='montaje-sonido')
-    h.start()
-    n = int(round(plan['fin'] * fps))
-    trozos = [{'desde': a, 'hasta': b - 1, 'salida': str(trabajo / 'trozos' / f'{cal}_{a:05d}.mp4')} for a, b in partir(plan, n, fps)]
+    objetos()
+    suena = _aparte(lambda: sonido(video, plan, trabajo, int(plan['estilo']), fps, con_sfx, musica), 'montaje-sonido')
+    n, procesos = int(round(plan['fin'] * fps)), 1 if cal == 'ligera' else 2
+    trozos = [{'desde': a, 'hasta': b - 1, 'salida': str(trabajo / 'trozos' / f'{cal}_{a:05d}.mp4')} for a, b in partir(plan, n, fps, procesos, TROZO // 2 if cal == 'ligera' else TROZO)]
     info = {}
 
     def dice(r):
@@ -437,7 +466,7 @@ def montar(video, plan, salida, trabajo, progreso=None, cancelado=None, cal=None
             info['motor'] = r['motor']
         if r.get('progreso') is not None:
             avisar(0.48 + 0.48 * float(r['progreso']), 'Grabando…')
-    orden = {'medios': str(trabajo), 'medios2': medios.get('casa'), 'props': _props(plan, medios, q), 'trozos': trozos, 'procesos': 2 if cal == 'alta' else 1, 'hilos': 2, 'crf': q['crf'], 'preset': q['preset']}
+    orden = {'medios': str(trabajo), 'medios2': medios.get('casa'), 'props': _props(plan, medios, q), 'trozos': trozos, 'procesos': procesos, 'hilos': 2, 'crf': q['crf'], 'preset': q['preset']}
     W, H = medidas(medios, q['escala'])
 
     def directo():
@@ -458,9 +487,7 @@ def montar(video, plan, salida, trabajo, progreso=None, cancelado=None, cal=None
         if 'mudo' in str(e) or 'GL' in str(e) or 'context' in str(e).lower():
             RM.SIN_GPU['si'] = True
         _node(trabajo, dict(orden, trozos=faltan or trozos, procesos=1), dice, para)
-    h.join(300)
-    if 'error' in caja or 'mezcla' not in caja:
-        raise caja.get('error') or RuntimeError('el sonido no acabó')
+    caja = suena(300)
     avisar(0.97, 'Uniendo…')
     salida = _unir([t['salida'] for t in trozos], caja['mezcla'], salida, fps)
     avisar(1.0, '')
@@ -482,7 +509,8 @@ def montar_propuesta(video, palabras, dur, d, mirada, idioma, salida, trabajo, p
     mal = MP.comprobar(plan) if plan else ['no salió ningún plano']
     if mal:
         raise NoVale('; '.join(mal[:2]))
-    r = montar(video, plan, salida, trabajo, progreso, cancelado, cal='vista' if min(med['ancho'], med['alto']) < 900 else None, con_sfx=d.get('sonido') != 'nada', fino=d.get('recorte') == 'fino', comun=Path(trabajo).parent / f'montaje_{Path(str(video)).stem[:40]}')
+    r = montar(video, plan, salida, trabajo, progreso, cancelado, cal='vista' if min(med['ancho'], med['alto']) < 900 else None, con_sfx=d.get('sonido') != 'nada', fino=d.get('recorte') == 'fino', comun=Path(trabajo).parent / f'montaje_{Path(str(video)).stem[:40]}',
+               musica=None if d.get('sonido') == 'nada' else {'d': dict(d, musica=((d.get('mirada') or mirada or {}).get('oido') or {}).get('musica')), 'palabras': palabras})      # (lo mismo que todo_por_ti.direccion: callado, o el vídeo ya trae la suya)
     r['obra'] = {'montaje': True, 'plan': plan, 'medios': r['medios'], 'sonido': r['sonido'], 'calidad': r['calidad'], 'trabajo': str(trabajo)}
     return r
 
@@ -528,8 +556,12 @@ def _codificador(ruta, w, h, fps, alfa):
 def _mete(o, s, rgba, alfa, n):
     import av
     from av.video.reformatter import ColorRange, Colorspace
-    f = av.VideoFrame.from_ndarray(np.ascontiguousarray(rgba if alfa else rgba[..., :3]), format='rgba' if alfa else 'rgb24')
-    f = f.reformat(format=s.codec_context.pix_fmt, dst_colorspace=Colorspace.ITU709, dst_color_range=ColorRange.MPEG)
+    if rgba.ndim == 2:                                                        # (ya viene en YUV 4:2:0, BT.709: tal cual al codificador)
+        f = av.VideoFrame.from_ndarray(rgba, format='yuv420p')
+        f.colorspace, f.color_range = Colorspace.ITU709, ColorRange.MPEG
+    else:
+        f = av.VideoFrame.from_ndarray(np.ascontiguousarray(rgba if alfa else rgba[..., :3]), format='rgba' if alfa else 'rgb24')
+        f = f.reformat(format=s.codec_context.pix_fmt, dst_colorspace=Colorspace.ITU709, dst_color_range=ColorRange.MPEG)
     f.pts, f.time_base = n, 1 / s.codec_context.framerate
     for p in s.encode(f):
         o.mux(p)
@@ -644,7 +676,9 @@ def capas(video, plan, obra, trabajo, progreso=None, cancelado=None, original=No
         textos = [{'ini': round(f[0]['t0'], 2), 'fin': round(max(f[-1]['t1'], f[0]['t0'] + 0.6), 2), 'texto': ' '.join(str(w['word']) for w in f)} for f in frases([dict(w, t0=w['start'], t1=w['end']) for w in plan.get('palabras') or []])]
     except Exception:
         _registrar('los subtítulos')
-    return {'fps': fps, 'ancho': W, 'alto': H, 'dur': plan['fin'], 'video': v1 + video_f, 'audio': pistas(plan, obra['sonido'], trabajo, fps),
+    from propuestas_obra import NOTA_MUSICA
+    suena = pistas(plan, obra['sonido'], trabajo, fps)
+    return {'fps': fps, 'ancho': W, 'alto': H, 'dur': plan['fin'], 'video': v1 + video_f, 'audio': suena, 'notas': [NOTA_MUSICA] if any(a['pista'] == 'A4' for a in suena) else [],
             'marcas': [{'t': round(p['ini'], 3), 'nombre': nombre_plano(i, p)} for i, p in enumerate(plan['planos'], 1)], 'textos': textos}
 
 
@@ -672,4 +706,8 @@ def pistas(plan, son, trabajo, fps=30):
     if aire is not None:
         SP.escribir_wav24(dir_ / 'Ambiente.wav', aire)
         out.append({'pista': 'A3', 'archivo': str(dir_ / 'Ambiente.wav'), 'nombre': 'Ambiente', 'ini': 0.0, 'fin': plan['fin'], 'db': 0})
+    if son.get('musica'):                                                     # (sola en su pista, para poder apagarla)
+        x = SK.leer_audio(str(son['musica']))[:, :len(curva)]
+        SP.escribir_wav24(dir_ / 'Musica.wav', x * curva[:x.shape[1]])
+        out.append({'pista': 'A4', 'archivo': str(dir_ / 'Musica.wav'), 'nombre': 'Musica', 'ini': 0.0, 'fin': plan['fin'], 'db': 0})
     return out

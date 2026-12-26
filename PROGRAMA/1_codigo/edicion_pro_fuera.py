@@ -107,7 +107,7 @@ def preparar(plan, video, ancho, alto, fps, dur, efectos=None, decir=None, neon_
     import edicion_pro as EP
     pro = Pro()
     fps = float(fps)
-    if plan and (not plan.get('ligero') or (plan.get('opciones') or {}).get('pro_motions_completo')):     # («Motions completo» va también sin la PRO)
+    if plan and not plan.get('ligero'):
         with _captions_en_el_cuadro(ancho, alto):
             ok, _m = EP.aplicar(plan, al_estado=decir, info=_info(video, ancho, alto, fps, dur))
         d = plan.pop('_datos', None) if ok else None

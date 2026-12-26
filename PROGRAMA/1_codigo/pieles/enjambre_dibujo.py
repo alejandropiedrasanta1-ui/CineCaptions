@@ -460,10 +460,10 @@ def _p_palabra_luz(p, r, texto, fuente, k):
         p.strokePath(s, QPen(color(NARANJA, a), g, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap, Qt.PenJoinStyle.BevelJoin))
 
 
-def _p_palabra(p, r, texto, fuente, k):
+def _p_palabra(p, r, texto, fuente, k, cabe=None):
     """Bloque de carbón, luz, macizo y grano. Las letras, centradas en `r`; si no caben, se encogen."""
     s, w, h, _, x, y, canto = letras(texto, fuente)
-    k = min(k, (r.width() - 2 * AIRE + 20) / (w + 40))
+    k = min(k, ((cabe or r.width() - 2 * AIRE) + 20) / (w + 40))
     p.save()
     p.translate(r.width() / 2, r.height() / 2 + h * k / 2)
     p.scale(k, k)

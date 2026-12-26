@@ -176,6 +176,8 @@ class PielMetal(Momentos, Piel):
             a += e.t * (.10 + .02 * i)
             _bola(p, QPointF(c.x() + math.cos(a) * r.width() * l, c.y() + math.sin(a) * r.width() * l), g + 1.5 * math.sin(e.t * 1.3 + i * 2), LACA, 1.10, math.degrees(a) + 90)
 
+    AIRE_NOMBRE = (0, 5, 7)                                            # (el canto de metal, debajo)
+
     def hueco_carta(self, r):
         m = max(7.0, min(11.0, r.width() * .075))
         return QRectF(r.x() + m, r.y() + m, r.width() - 2 * m, r.height() - 2 * m - max(24.0, r.height() * .14))

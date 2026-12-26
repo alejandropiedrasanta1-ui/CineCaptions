@@ -1888,7 +1888,6 @@ def segundo_clic_en_su_boton_cierra_el_panel():
     app = _qapp()
     import editor_ui
     import menu_estilo_ui
-    import menu_pro_ui
     import qt_kit as ui
     import un_clic_ui
     from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
@@ -1964,10 +1963,6 @@ def segundo_clic_en_su_boton_cierra_el_panel():
         packs = [{'nombre': f'Tema {i}', 'etiqueta': f'Estilo {i}', 'sirve': True} for i in range(1, 10)]
         return chip(w, 'Estilo', '7', lambda c: d.__setitem__('p', menu_estilo_ui.abrir(w, packs, 'Tema 7', lambda n: None, lambda: None, ancla=c)))
 
-    def pro(w, d):
-        return chip(w, 'Edición PRO', 'No', lambda c: d.__setitem__('p', menu_pro_ui.abrir(w, lambda: ({}, False), lambda *a: None, lambda: None,
-                                                                                           False, ancla=c)))
-
     def menu(w, d):
         b = QPushButton('Menos…', w)
         b.setGeometry(40, 40, 120, 36)
@@ -1997,7 +1992,7 @@ def segundo_clic_en_su_boton_cierra_el_panel():
     espia = Espia()
     app.installEventFilter(espia)
     try:
-        fallos = (probar('chip «Estilo»', estilo) + probar('chip «Edición PRO»', pro) + probar('ui.Menu de un botón', menu, es_menu=True)
+        fallos = (probar('chip «Estilo»', estilo) + probar('ui.Menu de un botón', menu, es_menu=True)
                   + probar('letras de «Colores y letra»', letras))
     finally:
         app.removeEventFilter(espia)
@@ -2478,6 +2473,28 @@ def gemelos_emoji_solo_con_la_caja_de_dos_valores():
 
 
 @caso('Scripts de Resolve y packs')
+def los_scripts_que_ya_no_se_usan_salen_de_resolve():
+    """v6.15: los tres del SFX Lab seguían en el menú de Resolve Free sin que nadie los lanzara. Se borran del programa Y de Resolve (con copia), sin
+    tocar un script propio del usuario; y toda acción del Puente tiene su archivo."""
+    import instalador_scripts as ins
+    origen = pathlib.Path(RAIZ, '2_recursos', 'resolve_scripts')
+    tabla = re.search(r'local SCRIPTS = \{(.*?)\n\}', (origen / 'CineCaptions_Puente.lua').read_text(encoding='utf-8'), re.S).group(1)
+    acciones = dict(re.findall(r'^\s*(\w+) = "([^"]+)"', tabla, re.M))
+    sin_archivo = [v for v in acciones.values() if not (origen / v).is_file()]
+    aun_estan = [n for n in ins.NOMBRES_VIEJOS if (origen / n).exists()]
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_scripts_'))
+    menu = casa / 'Scripts' / 'Utility'
+    menu.mkdir(parents=True)
+    for n in ('CineCaptions_InsertarSFX.lua', 'CineCaptions_SfxMarcadores.lua', 'CineCaptions_SfxReemplazar.lua', 'RCS_Puente.lua', 'CineCaptions_Puente.lua', 'Mi_script.lua'):
+        (menu / n).write_text('-- prueba', encoding='utf-8')
+    with parches((ins, 'raices_scripts_resolve', lambda: [casa / 'Scripts']), (pathlib.Path, 'home', staticmethod(lambda: casa))):
+        ins.retirar_scripts_viejos()
+    quedan, copias = sorted(p.name for p in menu.iterdir()), len(list((casa / 'DaVinciSubtitles' / 'respaldo_scripts_viejos').glob('*')))
+    esperar(not sin_archivo and not aun_estan and set(acciones) >= {'detectar', 'subtitulos', 'efectos', 'edicion_pro'} and quedan == ['CineCaptions_Puente.lua', 'Mi_script.lua'] and copias == 4,
+            f'acciones sin archivo: {sin_archivo} · viejos que aún viajan: {aun_estan} · en el menú: {quedan} · copias: {copias}')
+
+
+@caso('Scripts de Resolve y packs')
 def todo_pack_de_fabrica_tiene_revision_del_bin():
     """Sin revisión, un pack cambiado no se vuelve a importar en los proyectos que ya tienen su bin («Base títulos dinámicos» no la tenía)."""
     import plantillas
@@ -2747,7 +2764,7 @@ def _torch_falso(cuda=False, mps=True, gb=10.7):
 @caso('Datos del usuario')
 def go_sin_video_con_video_sin_editores_no_es_un_error():
     """Informe de un cliente (5.84, Windows, Resolve Studio abierto): con «Video sin editores» elegido y ningún video, GO paraba en rojo
-    («Error · Detuvo la tarea» en el paso timeline). Desde la 5.85 GO no arranca: Inicio dice en ámbar qué hacer y el Registro guarda un
+    («Error · Detuvo la tarea» en el paso timeline). Desde la 5.85 GO no arranca: Inicio dice qué hacer y el Registro guarda un
     AVISO (no un error). Lo mismo con Premiere y sin Resolve; con un video, o con Resolve, GO sigue."""
     import registro as R
     M = principal()
@@ -2759,12 +2776,12 @@ def go_sin_video_con_video_sin_editores_no_es_un_error():
                                         ('ajuste', True, False), (None, False, False)):
             anotado, reposo = [], []
             falso = types.SimpleNamespace(_go_archivo=None, video_var=types.SimpleNamespace(get=lambda v=hay_video: video.name if v else ''),
-                                          _motivo_mp4=lambda m=motivo: m, go_panel=types.SimpleNamespace(reposo=lambda *a, **k: reposo.append(k)))
+                                          _motivo_mp4=lambda m=motivo: m, go_panel=types.SimpleNamespace(reposo=lambda aviso='', **k: reposo.append(aviso)))
             falso._texto_pide_video = lambda m, f=falso: M.SubtitleApp._texto_pide_video(f, m)
             falso._secuencia_premiere = lambda elegido: ''            # (v5.94: sin Premiere conectado, como en este caso)
             with parches((R, 'aviso', lambda *a, **k: anotado.append(('aviso', a))), (R, 'error', lambda *a, **k: anotado.append(('error', a)))):
                 r = M.SubtitleApp._go_pide_video(falso)
-            if r != pide or (pide and ([n for n, _a in anotado] != ['aviso'] or not reposo or reposo[0].get('tono') != 'aviso')) \
+            if r != pide or (pide and ([n for n, _a in anotado] != ['aviso'] or not reposo or not reposo[0])) \
                     or (not pide and anotado):
                 malos.append(f'{motivo} con video={hay_video}: {r} {anotado} {reposo}')
         # v5.87: con Resolve conectado (el caso del informe) la línea de Inicio dice también cómo volver a usar el timeline
@@ -5218,9 +5235,53 @@ def el_asistente_dice_el_paso_que_falta():
         lista = AR.pasos(d)
         mal = [p for p in lista if p.estado == 'mal']
         esperar([p.clave for p in mal] == ([clave] if clave else []), f'{cambios}: falta {[p.clave for p in mal]}')
-        esperar(not mal or (mal[0].accion == accion and mal[0].ayuda), f'{cambios}: {mal}')
+        esperar(not mal or (mal[0].accion == accion and (mal[0].ayuda or mal[0].boton)), f'{cambios}: {mal}')          # v6.15: si el botón ya lo dice, sin frase
         esperar(AR.listo(lista) is (clave is None) and AR.resumen(d, lista), f'{cambios}: resumen')
         esperar(('puente' in [p.clave for p in lista]) is (d['edicion'] != 'studio'), f'{cambios}: a Studio no se le pide el Puente')
+
+
+@caso('Resolve Windows')
+def el_punto_de_resolve_va_en_verde_si_esta_instalado():
+    """v6.15 (el usuario, con el punto en ámbar por tener Resolve cerrado: «debe de estar en verde porque sí está instalado»): cerrado o recién abierto = verde, que GO lo
+    abre y se conecta solo; ámbar, solo si de verdad falta algo; rojo, sin el programa. Lo que dice el punto y lo que hace GO salen de los mismos datos."""
+    import apariencias
+    import colocacion
+    import colorsys
+    import resolve_bridge as B
+    import resolve_mcp
+    import vestido
+    mcp = {'conectado': False, 'mcp': True, 'motivo': 'Resolve está cerrado', 'version': '21.2.2.7', 'producto': 'DaVinci Resolve Studio', 'mudo': False}
+    sin, base = {'conectado': False, 'mcp': False}, dict(modo='manual', proceso=False, instalado=True, programa=True, scripts=(14, 14), edicion='studio')
+    casos = (('Studio 21 cerrado', dict(mcp=mcp), 'ok', True), ('sin saludar aún', dict(mcp=dict(mcp, version=None, producto=None)), 'ok', True),
+             ('se comprobó y no contesta', dict(mcp=dict(mcp, mudo=True)), 'aviso', True), ('recién abierto', dict(mcp=mcp, proceso=True), 'ok', True),
+             ('abierto y mudo', dict(mcp=mcp, proceso=True, tarda=True), 'aviso', True), ('conectado', dict(mcp=dict(mcp, conectado=True), proceso=True, modo='mcp'), 'ok', True),
+             ('Studio 20 cerrado', dict(mcp=sin), 'ok', False), ('Free 20 cerrado', dict(mcp=sin, edicion='free'), 'ok', True),
+             ('Free 20 sin scripts', dict(mcp=sin, edicion='free', scripts=(0, 14)), 'aviso', False), ('Free 20 abierto', dict(mcp=sin, edicion='free', proceso=True), 'ok', True),
+             ('Free 20 con el Puente', dict(mcp=sin, edicion='free', proceso=True, modo='puente'), 'ok', True),
+             ('sin instalar', dict(mcp=sin, edicion='desconocida', instalado=False, programa=False, scripts=(0, 14)), 'error', False),
+             ('desinstalado, con su carpeta de ajustes', dict(mcp=sin, programa=False), 'error', False))
+    for nombre, cambios, tono, listo in casos:
+        d = {**base, **cambios}
+        punto, go = colocacion.punto_de_conexion(d), colocacion.detectar_resolve(d)
+        esperar(punto[0] == tono and punto[1] and punto[2], f'{nombre}: {punto}')
+        esperar(go['listo'] is listo, f'{nombre}: GO dice {go}')
+    # la vigilancia: 90 s de margen al abrirse, un solo aviso al pasarlos y se borra al conectar
+    hay = {'conectado': False}
+    with parches((colocacion, 'resolve_en_proceso', lambda: True), (colocacion, 'pids_resolve', lambda: [1]), (resolve_mcp, 'ruta_exe', lambda: None), (B, 'es_studio', lambda: True),
+                 (B, 'puente_activo', lambda *a, **k: False), (B, '_puente_en_pausa', lambda *a, **k: False), (B, 'disponible', lambda pasivo=False: hay['conectado']),
+                 (B, '_AUTO', dict(B._AUTO, ultimo=None, sin_contestar=0.0))):
+        visto = [(B.asegurar_conexion()['cambio'], B.tarda_en_contestar()) for _ in range(2)]
+        B._AUTO['sin_contestar'] -= B.ESPERA_AL_ABRIR_S + 1
+        visto += [(B.asegurar_conexion()['cambio'], B.tarda_en_contestar()) for _ in range(2)]
+        hay['conectado'] = True
+        visto.append((B.asegurar_conexion()['cambio'], B.tarda_en_contestar()))
+    esperar(visto == [(True, False), (False, False), (True, True), (False, True), (True, False)], f'la vigilancia: {visto}')
+    # verde de verdad y que se vea, en las 13 (AP.bien es turquesa, durazno o ámbar en siete)
+    for a in apariencias.TODAS.values():
+        for fondo in filter(None, (a.panel, '#1A1D2B', '#E9E4DA')):
+            c = vestido.color_de_estado('ok', fondo)
+            tono = colorsys.rgb_to_hsv(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0] * 360
+            esperar(120 <= tono <= 165 and apariencias.contraste(c, fondo) >= 2.9, f'{a.clave}: {c} sobre {fondo} (tono {tono:.0f}°)')
 
 
 @caso('Resolve Windows')
@@ -6604,7 +6665,7 @@ def animacion_rota_pasa_a_su_version_ligera():
         ligera.en_final.connect(lambda: fin.append(1))
         ligera.terminar(True)
         esperar(_hasta(lambda: fin, 12), 'la ligera no llega a su final')
-    panel.reposo('', forzar=True)
+    panel.reposo(forzar=True)
     fondo.hide()
     G.cerrar_todo()
     esperar(not G._VIVOS and not G._LIBRES, 'quedó un proceso de la animación en marcha')
@@ -6725,6 +6786,87 @@ def la_animacion_se_dibuja_en_otro_proceso():
         G.cerrar_todo()
         esperar(ultima.pixelColor(3, 3).alpha() == 255, 'la última imagen de una tarjeta se fue con su taller')
         esperar(hijo.esperar(5) and not G._VIVOS and not G._LIBRES, 'el proceso sigue vivo al salir')
+
+
+@caso('Apariencia')
+def inicio_no_dice_nada_solo_los_botones():
+    """v6.15 (el usuario, con «Abre Resolve con tu proyecto» delante: «que no diga nada en ninguna apariencia, solo los botones deja»): quieto, al cancelar y al acabar bien (también con
+    avisos), Inicio no escribe nada; solo contesta si GO no pudo empezar (20 s, y el refresco de cada poco no lo borra) o si falló. El video elegido es un botón con su nombre y su ✕."""
+    app = _qapp()
+    from PySide6.QtWidgets import QWidget
+    import apariencias
+    import registro
+    import un_clic_ui
+    M = principal()
+    dichos = lambda p: [x for x in ('' if p.titulo.isHidden() else p.titulo._texto, p.linea.text()) if x.strip()]
+    malos = []
+
+    def mirar(cuando, quiere=False):
+        app.processEvents()
+        if bool(dichos(panel)) != quiere:
+            malos.append(f'{clave or "clásica"}, {cuando}: {dichos(panel)}')
+    con_piel = next(a.clave for a in apariencias.TODAS.values() if a.animacion)
+    for clave in ('', con_piel):
+        padre = QWidget()
+        padre.resize(1160, 700)
+        panel = un_clic_ui.PanelGo(padre=padre)
+        panel.setGeometry(0, 0, 1160, 700)
+        if clave:
+            import go_ligero
+            panel.poner_viva(go_ligero.VistaLigera(clave, padre), padre)
+        padre.show()
+        mirar('recién abierto')
+        panel.reposo()
+        mirar('quieto')
+        panel.reposo('Primero arrastra tu video')
+        panel.reposo()                                                      # (el refresco de cada poco)
+        mirar('GO sin video', True)
+        panel.reposo(forzar=True)
+        mirar('tras el aviso')
+        panel.empezar()
+        panel.paso('voz')
+        panel.linea.configure(text='Transcribiendo la voz')
+        mirar('trabajando')
+        panel.linea.configure(text='Bajando la voz: 3,2 de 9,6 GB')
+        esperar(panel.linea.text() == '3,2 de 9,6 GB', f'la medida de una descarga: «{panel.linea.text()}»')
+        panel.cancelado()
+        mirar('cancelado')
+        esperar(panel.boton.estado == 'listo', f'cancelado se queda en {panel.boton.estado}')
+        for avisos in (0, 1):
+            panel.empezar()
+            with parches((registro, 'registro', lambda n=avisos: types.SimpleNamespace(lista=lambda: [types.SimpleNamespace(tiempo=time.time() + 9, nivel='aviso')] * n))):
+                panel.terminar(True, 'esto no se escribe')
+            mirar(f'acabado con {avisos} avisos')
+            panel.reposo(forzar=True)
+        panel.empezar()
+        with parches((registro, 'registro', lambda: types.SimpleNamespace(lista=lambda: []))):
+            panel.terminar(False, 'No pude leer el audio del video')
+        mirar('fallo', True)
+        panel.reposo(forzar=True)
+        mirar('tras Refrescar')
+        padre.hide()
+        padre.deleteLater()
+    esperar(not malos, '; '.join(malos))
+    # el video elegido: un botón más, y su ✕ lo suelta
+    hecho = []
+    var = types.SimpleNamespace(v='x.mp4', set=lambda t: setattr(var, 'v', t))
+    falso = types.SimpleNamespace(_go_archivo='x.mp4', video_var=var, _pintar_go_reposo=lambda **k: hecho.append(k))
+    M.SubtitleApp._quitar_video_go(falso)
+    esperar(falso._go_archivo is None and var.v == '' and hecho == [{'forzar': True}], f'el ✕ del video no lo suelta: {falso} {hecho}')
+
+
+@caso('Apariencia')
+def los_iconos_que_se_piden_existen():
+    """v6.15: la tarjeta «Voz» del Inicio «Proceso» salía con un círculo vacío: pedía «ph.waveform», que esta versión de Phosphor no trae (qtawesome no avisa). Ningún .py pide uno que no esté."""
+    import importlib.util as u
+    fuentes = pathlib.Path(u.find_spec('qtawesome').origin).parent / 'fonts'
+    hay = json.loads(next(fuentes.glob('phosphor*charmap*.json')).read_text(encoding='utf-8'))
+    esperar(len(hay) > 1000, f'la fuente de iconos trae {len(hay)}')
+    faltan = []
+    for f in [*pathlib.Path(CODIGO).glob('*.py'), *pathlib.Path(CODIGO, 'pieles').glob('*.py')]:
+        for n, linea in enumerate(f.read_text(encoding='utf-8').split('\n'), 1):
+            faltan += [f'{f.name}:{n} ph.{i}' for i in re.findall(r"['\"]ph\.([a-z0-9-]+)['\"]", linea) if i not in hay]
+    esperar(not faltan, '; '.join(faltan))
 
 
 @caso('Apariencia')

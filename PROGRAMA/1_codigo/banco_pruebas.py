@@ -16,7 +16,6 @@ Para comprobar que unos subtítulos «se ven como la referencia» sin tocar tu t
 Todo lo que habla con Resolve va por resolve_mcp.script (nunca desde el hilo de la interfaz).
 """
 import json
-import os
 import time
 from pathlib import Path
 

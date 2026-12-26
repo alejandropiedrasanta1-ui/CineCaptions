@@ -10,6 +10,7 @@ temporizadores, sin widgets. `e` (Estado) trae lo que pasa, siempre suavizado de
 
 Una pieza devuelve, si lleva texto encima, Tinta(color, dx, dy): de qué color va el texto y cuánto se mueve con ella (un botón que se hunde baja su letra).
 """
+import math
 from collections import OrderedDict, namedtuple
 from dataclasses import dataclass, replace
 from functools import lru_cache, wraps
@@ -120,6 +121,13 @@ def placa(pinta, w, h, dpr, *datos):
 def poner_placa(p, r, pinta, *datos):
     im = placa(pinta, round(r.width()), round(r.height()), round(p.device().devicePixelRatioF(), 2), *datos)
     p.drawImage(QPointF(r.x() - MARGEN, r.y() - MARGEN), im)
+
+
+def lamina_de_titulo(r, baja):
+    """El hueco de la placa de un título, con `r` en su centro. Crece con la letra: con un margen fijo, en las ventanas grandes se cortaban la cola de la «j», el
+    bloque y el reflejo (v6.15)."""
+    x, y = (math.ceil(max(Piel.ESCENA_AIRE, r.height() * k + 10)) - MARGEN for k in (0.42, baja))
+    return r.adjusted(-x, -y, x, y)
 
 
 class Piel:
@@ -288,6 +296,8 @@ class Piel:
     # ---- el Escenario (v6.14: el usuario eligió la propuesta C, «Escenario»: como Inicio, un protagonista en el centro sobre el objeto del GO y las opciones flotando
     #      alrededor). Aquí SÍ se puede ir a lo grande: son una o dos piezas por página y se cachean con placa().
     ESCENA_AIRE = 60                                       # lo que estas piezas pueden salirse de su hueco (sombras, anillos, rayos)
+    TITULO_BAJA = 0.42                                     # lo que puede salirse un título, en alturas suyas (medido con los nombres de los 13 idiomas)
+    AIRE_NOMBRE = (0, 5, 3)                                # px libres del nombre de una tarjeta flotante: encima (el marco de la foto), a los lados y debajo (su canto)
 
     def pedestal(self, p, r, e):
         """El objeto del GO de esta apariencia, SIN las letras, en el cuadrado `r`: el video se pone de pie delante. Su centro queda tapado: el carácter va en el borde."""

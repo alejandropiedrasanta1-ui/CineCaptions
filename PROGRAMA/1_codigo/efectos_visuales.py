@@ -23,7 +23,6 @@ import math
 import re
 import shutil
 import threading
-import time
 from pathlib import Path
 
 REVISION = 'r5'                    # súbela si cambia la animación de los iconos o de los efectos extra: se rehacen las secuencias en caché
@@ -40,7 +39,6 @@ TRANSICIONES = (('fuga_de_luz', 'Fuga de luz', 'Una fuga de luz que tapa el cort
                 ('glitch', 'Glitch RGB', 'Los colores se separan y el cuadro vibra un instante en el corte.'))
 TRANSICIONES_V1 = ('zoom_blur', 'whip', 'glitch')      # estas MUEVEN el propio video: van en una composición de Fusion sobre el clip de V1 (fusion_v1.py), no en un clip encima
 NIVELES = ('suave', 'normal', 'fuerte')
-INTENSIDADES = (('suave', 'Suave'), ('normal', 'Normal'), ('fuerte', 'Fuerte'))
 PACKS_ICONOS = (('pack1', 'Destellos', 'Estrellas verdes brillantes: ideas, novedades y cosas buenas.'),
                 ('pack2', 'Alertas', 'Señales de aviso amarillas: errores, ojo y cuidado.'),
                 ('pack3', 'Prohibido', 'Botones rojos con X y cinta de precaución: lo que NO hay que hacer.'),
@@ -641,17 +639,6 @@ def elegir_frases(palabras, duracion, cuanto='normal', margen_ini=1.0, margen_fi
     return sorted(elegidas, key=lambda e: e['ini'])
 
 
-def _pack_para(clase, permitidos, usados):
-    """El pack de iconos que pide la clase de frase (entre los que el usuario dejó activos); si no hay, rotando."""
-    mapa = {'alerta': ('pack2', 'pack3'), 'creador': ('pack4',), 'buena': ('pack1',)}
-    for p in mapa.get(clase, ()):
-        if p in permitidos and usados.get(p, 0) <= min(usados.get(q, 0) for q in permitidos):
-            return p
-    for p in sorted(permitidos, key=lambda q: usados.get(q, 0)):
-        return p
-    return None
-
-
 # ----------------------------------------------------------------------------------------------------------------------- sonido de la intro
 def fuente_sonido_intro(op=None):
     """El archivo de sonido de la intro según las preferencias: el Riser 1 que trae el programa, el que eligió el usuario, o None si está silenciado."""
@@ -765,35 +752,6 @@ def preparar_riser(ruta, antes_s=SONIDO_INTRO_S, db=SONIDO_INTRO_DB, rate=48000,
         w.setframerate(rate)
         w.writeframes(pcm.tobytes())
     return str(destino), n / float(rate), (pico_i - ini) / float(rate)
-
-
-def preparar_sonido_intro(ruta, maximo_s=SONIDO_INTRO_S, db=SONIDO_INTRO_DB, rate=48000):
-    """(ruta_wav, duración_s) del riser de la intro: los últimos `maximo_s` segundos hasta su pico (ver preparar_riser)."""
-    wav, dur, _pico = preparar_riser(ruta, maximo_s, db, rate)
-    return wav, dur
-
-
-def oir_sonido_intro(op=None):
-    """Reproduce (sin bloquear) el sonido de la intro tal como va a sonar. Devuelve True si pudo."""
-    import subprocess
-    import sys
-    f = fuente_sonido_intro(op)
-    if f is None:
-        return False
-    wav, _dur = preparar_sonido_intro(f)
-    if not wav:
-        return False
-    try:
-        if sys.platform.startswith('win'):
-            import winsound
-            winsound.PlaySound(wav, winsound.SND_FILENAME | winsound.SND_ASYNC)
-        elif sys.platform == 'darwin':
-            subprocess.Popen(['afplay', wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        else:
-            return False
-        return True
-    except Exception:
-        return False
 
 
 # ----------------------------------------------------------------------------------------------------------------------- palabras que activan los iconos

@@ -18,11 +18,10 @@ import time
 import weakref
 from functools import lru_cache
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QBitmap, QColor, QFontMetricsF, QImage, QPainter, QPen, QPicture, QPixmap, QRegion
-from PySide6.QtWidgets import QAbstractButton, QAbstractScrollArea, QComboBox, QLineEdit, QPushButton, QStyle, QStyleOptionSlider, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLineEdit, QPushButton, QVBoxLayout
 
-import apariencias as ap
 import movimiento as mov
 import vestido
 from pieles.base import MARGEN, Estado, Tinta, guarda_imagenes
@@ -466,24 +465,6 @@ def _fila_menu(p, r, e, texto, fuente_, accion=None):
     p.drawText(r.adjusted(14 + dibujo + tinta.dx, tinta.dy, -8, tinta.dy), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), texto)
 
 
-def menu_en(p, r, textos, elegida, u):
-    """Un menú pintado en `r` a medio abrir (para las pruebas y las láminas)."""
-    from qt_kit import fuente
-    p.save()
-    if u < 1.0:
-        PIEL.abre(p, r, u)
-    PIEL.dialogo(p, r, Estado(nivel=1))
-    al = (r.height() - 16) / len(textos)
-    for i, t in enumerate(textos):
-        g = QRectF(r.x(), r.y() + 8 + i * al, r.width(), al)
-        p.save()
-        if u < 1.0:
-            _entra(p, g, i, len(textos), u)
-        _fila_menu(p, g.adjusted(8, 2, -8, -2), Estado(elegido=float(i == elegida), semilla=i, nivel=2), t, fuente(13))
-        p.restore()
-    p.restore()
-
-
 def barra(w, r, v, indeterminada=False):
     p = _pintor(w)
     if indeterminada:
@@ -643,6 +624,8 @@ def escenario_de(d):
     crece += round((grande.pixelSize() - t.font().pixelSize()) * 1.25)
     t.setFont(grande)
     t.setMinimumHeight(round(grande.pixelSize() * 1.24))
+    import titulo_vivo
+    titulo_vivo.vivir(t)                                                     # (v6.15: con la letra gigante de la apariencia, y cae letra a letra)
     abajo = _dentro(l.itemAt(cosas[-1])) if len(cosas) > 2 else []
     if not any(isinstance(x, QPushButton) for w in abajo for x in [w] + w.findChildren(QPushButton)) or any(w.height() > 110 and w.isVisible() for w in abajo):
         abajo = []

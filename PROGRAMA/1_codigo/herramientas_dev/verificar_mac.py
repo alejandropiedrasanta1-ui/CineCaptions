@@ -286,7 +286,7 @@ def parte_go(R, salida, env, video, modo, estilos):
 def parte_oido(R, salida, env, video):
     """v5.93 (el usuario: «verifica que en Mac ya lo traiga con todo lo nuevo»): el «Oído» del sonido en esta máquina: las medidas (sonoridad K,
     auditoría, la música que respira), un diseño de verdad con la biblioteca que viaja en el programa (cada sonido exacto en su cuadro), la
-    mezcla escuchada (veredicto) y la página Sonido con el inspector nuevo, fotografiada en <salida>/oido_pagina.png."""
+    mezcla escuchada (veredicto)."""
     codigo, seg, txt = correr([sys.executable, str(Path(__file__)), '--oido', str(video), str(salida)], salida / 'oido.txt', env, 900)
     res = [l for l in txt.splitlines() if l.startswith('RESULTADO_OIDO ')]
     if not res:
@@ -635,24 +635,6 @@ def dentro_oido(video, salida):
         ok(bool(d) and all(x.get('onda') for x in d.get('sonidos') or []), 'cuadro a cuadro: cada sonido trae su onda')
     except Exception:
         ok(False, 'diseño: ' + traceback.format_exc()[-600:].replace('\n', ' ⏎ '))
-    try:                                                      # 3) la página Sonido con el inspector nuevo
-        import sonido_skill_ui as SU
-        pag = SU.PaginaSonido(None, video=lambda: str(video))
-        pag.resize(2293, 960)
-        pag.show()
-        _bombear(app, 1.0)
-        pag.refrescar()
-        t0 = time.time()
-        while time.time() - t0 < 90 and getattr(pag, '_oido', None) is None:
-            _bombear(app, 0.2)
-        pag._elegir(0)
-        _bombear(app, 1.5)
-        png = Path(salida) / 'oido_pagina.png'
-        pag.grab().save(str(png))
-        ok(pag._oido is not None and pag._sello.isVisible() and pag._cuadro_oido.isVisible(),
-           f"página Sonido: sello «{(pag._oido or {}).get('veredicto')}», cuadro a cuadro y «Para revisar» (foto: {png.name})")
-    except Exception:
-        ok(False, 'página: ' + traceback.format_exc()[-600:].replace('\n', ' ⏎ '))
     print('RESULTADO_OIDO ' + json.dumps({'comprobaciones': comp, 'excepciones': excepciones, 'registro_errores': _errores_registro()},
                                           ensure_ascii=False, default=str), flush=True)
     os._exit(0)

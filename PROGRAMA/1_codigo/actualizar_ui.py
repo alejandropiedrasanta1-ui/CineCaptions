@@ -56,6 +56,11 @@ def _suave(x):
     return 1.0 - (1.0 - x) ** 3
 
 
+def medidas(W, H):
+    """(lado del icono, su centro): con piel, más arriba: debajo de las cifras va la miniescena."""
+    return min(138.0, W * 0.27, H * 0.46), H * (0.40 if vestido.PIEL is None else 0.31)
+
+
 class _Lienzo(QWidget):
     """El viejo, el nuevo que se arma y lo que pasa entre los dos."""
 
@@ -116,8 +121,7 @@ class _Lienzo(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         W, H = float(self.width()), float(self.height())
-        s = min(138.0, W * 0.27, H * 0.46)
-        cy = H * 0.40
+        s, cy = medidas(W, H)
         xa, xb, xc = W / 2 - s * 1.12, W / 2 + s * 1.12, W / 2
         px, nuevo, viejo = self._iconos(s)
         ti = None if P._t_inst is None else t - P._t_inst                      # segundos desde que empieza a instalar
@@ -240,7 +244,7 @@ class _Lienzo(QWidget):
                 dato = f'{_mb(P._ver_hechos)} / {_mb(P._total)} MB' + (f'  ·  {_tiempo(P._quedan)}' if P._quedan is not None else '')
                 p.setFont(self._f_chico)
                 p.setPen(_c(ui.TEXT_MUTED, a))
-                p.drawText(QRectF(0, yb + 46, W, 20), int(Qt.AlignmentFlag.AlignCenter), dato)
+                p.drawText(QRectF(0, yb + (46 if vestido.PIEL is None else 58), W, 20), int(Qt.AlignmentFlag.AlignCenter), dato)
         p.end()
 
     def _version(self, p, cx, cy, texto, color):
@@ -429,8 +433,9 @@ class PanelActualizacion(QWidget):
             self.cerrar.move(self.width() - self.cerrar.width() - 12, 12)
         super().resizeEvent(e)
         if self._escena is not None:
-            arriba, abajo = int(self.height() * 0.5 + 82), self.height() - 74           # (entre las cifras y el botón; si no cabe, no está)
-            lado = max(96, min(168, abajo - arriba + 12))
+            s, cy = medidas(self.width(), self.height() - 16 - self.boton.height())
+            arriba, abajo = int(cy + s / 2 + 134), self.height() - 66                   # (entre las cifras y el botón; si no cabe, no está)
+            lado = max(84, min(168, abajo - arriba))
             a = self._escena.AIRE = 44
             self._escena.setFixedSize(lado + 2 * a, lado + 2 * a)
             self._escena.setVisible(abajo - arriba >= 84)

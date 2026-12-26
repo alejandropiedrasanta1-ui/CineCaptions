@@ -12,7 +12,6 @@ entre VARIOS candidatos, ajustar y mezclar es de la fase 4.)
 `en_la_fuente(diag)`: la música ya MEZCLADA con la voz se reconoce por el fondo entre palabras: cerca de la voz (> −20 dB), tonal (planitud baja,
 el ruido es liso) y con más graves que la propia voz; un pulso regular la confirma.
 """
-import os
 
 import numpy as np
 

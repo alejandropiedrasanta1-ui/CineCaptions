@@ -11,10 +11,10 @@ import { azar, golpe, lim, mez, sale, suave, tramo } from './curvas';
 import { enPantalla } from './letras';
 import { como } from './pro23';
 import { FUENTES7, Kit, Plano7, Texto7, TIPOS7 } from './estilo7';
-import { BLANCO, Caption7, HUESO, NEGRO, ROJO, Rotulo7, lin, muelleSeco, silueta7 } from './mundo7';
+import { BLANCO, Caption7, HUESO, NEGRO, ROJO, Rotulo7, lin, muelleSeco } from './mundo7';
 import { aCapa } from './capas67';
 import { Ttf, leerTtf } from './fuente67';
-import { aMotions, colorDe, con67, congela, D, enSerie, hay, Hacer, delante, lineasDe, rostro, sinElla, uno, vista } from './pro67';
+import { FILO, aMotions, capaDibujo, colorDe, con67, conDibujo, dibujo67, congela, D, enSerie, hay, Hacer, delante, lineasDe, rostro, sinElla, uno, vista } from './pro67';
 
 const Y = (f: number) => f * VH, RD = (t: number, c: Contexto) => Math.round(t * c.fps) / c.fps;
 const VACIO = { mapa: new Map(), letra: () => ({ formas: [], avance: 0 }) } as unknown as Ttf;
@@ -78,14 +78,16 @@ const cifra7: Hacer = async (c, _e, d) => { const pap = pared(c, d) === 'papel';
   const ps = Array.from({ length: N }, (_, i) => { const r = new Rotulo7(may(pone(d.valor * (0.10 + 0.86 * sale(i / (N - 1), 2.2)))), { ancho: 944, alto: al, color: ROJO, luz: 1.2, gasta: 0.2, tope: 1.35, orden: -2 }); plano.escena.add(aCapa(3, r.grupo)); return r; });
   return trozo(d, { ...plano, act: t => { act?.(t); const f = Math.round(t * c.fps) / c.fps, u = lim((f - T0) / Math.max(0.1, g - T0)), i = f < g - 1e-4 && f >= T0 ? Math.min(N - 1, Math.floor(u * N)) : -1; ps.forEach((p, j) => { p.grupo.visible = j === i; if (j === i) p.en(ref, 540, y, -0.605); }); } }); };
 
+/** Un dibujo recortado como en un cartel: su sombra dura (`canto`) y, si hace falta separarlo del fondo, un `filo`. */
+const LISO = 'uniform vec3 col; void main(){ float a=texture2D(map,u).a*k; if(a<.004) discard; gl_FragColor=vec4(col,a); }';
+const recorte7 = (c: Contexto, o: D, orden: number, canto: string, filo?: string, adelanta = 0) => { const D7 = dibujo67(c, o, orden, adelanta), G = new THREE.Group(); for (let j = 1; j <= 9; j++) { const s = capaDibujo(D7.map, orden - 0.2, LISO, { col: { value: lin(canto) } }); s.malla.position.set(0.0042 * j, -0.0046 * j, -0.0002); G.add(s.malla); } if (filo) G.add(capaDibujo(D7.map, orden - 0.1, FILO, { col: { value: lin(filo) }, g: { value: 0.011 } }).malla); G.add(D7.malla); return { G, previo: D7.previo, pon: (ve: boolean, x: number, y: number, z: number, s: number, giro: number) => { G.visible = ve && !!D7.map.value; G.position.set(x, y, z); G.scale.set(s, s / D7.pr, s); G.rotation.z = giro; } }; };
+
 /** Lo que se nombra, recortado como en un cartel: cae de golpe con su sombra dura detrás de ella (o a su lado) y, si hay palabra, va delante. */
 const objeto7: Hacer = async (c, _e, d) => { const o = d.objeto, g = RD(d.golpe, c), sin = sinElla(c, d), cl = hay(d.clave) ? d.clave : null, k = await kit(c, d, d.bloques), campo = pared(c, d) === 'papel' ? 'hueso' : 'rojo', lado = !cl && d.sitio === 'lado' && !sin, r0 = cara(d, 0.43, 0.92), yC = sin ? 0.72 : delante(r0, 0.70, 0.125);
   const plano = await usa(k, { tipo: 'cartel', ini: d.ini, fin: d.fin, sin_persona: sin, campo, luz: LUZ(d.ini), captionY: Y(cl ? yC + 0.075 : 0.70), textos: cl ? [{ t: may(cl.texto), ancho: 900, alto: Y(0.125), x: 540, y: Y(yC), color: BLANCO, sombra: [16, 20], delante: true, golpe: RD(cl.t, c), tope: 1.4 }] : [], camf: cabeza(c, d, sin ? 0.4 : lado ? 0.40 : 0.43, lado ? 0.95 : 0.92, 0.05, lado ? 0.40 : 0.5) });
-  const tx = { value: null as THREE.Texture | null }, G = new THREE.Group(), mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { map: tx }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D map; void main(){ vec4 c=texture2D(map,u); if(c.a<.004) discard; gl_FragColor=vec4(mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(.04045,c.rgb)),c.a); }' });
-  for (let j = 1; j <= 9; j++) { const s = silueta7(tx, NEGRO, lado ? 118 : -1.5); s.malla.position.set(0.0042 * j, -0.0046 * j, -0.0002); s.malla.scale.set(1 / 1.08, 1 / 1.92, 1); G.add(s.malla); } const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.renderOrder = lado ? 119 : -1.4; m.frustumCulled = false; G.add(m); plano.escena.add(aCapa(lado ? 5 : 3, G));
-  const act = plano.act, ref = plano.cam((d.ini + d.fin) / 2), an = lado ? 520 : cl ? 760 : 820, pr = o.prop || 1, px = lado ? 806 : 540, py = Y(lado ? 0.40 : sin ? 0.42 : 0.285); let puesto = -1;
-  return trozo(d, { ...plano, previo: async (t: number) => { const n = Math.max(0, Math.min(o.total - 1, Math.round((t - o.desde) * o.fps))); if (n !== puesto) { const v = await c.textura(`${o.carpeta}/${String(n).padStart(4, '0')}.webp`); tx.value?.dispose(); tx.value = v; puesto = n; } },
-    act: t => { act?.(t); const q = t - (g - 0.06), z = lado ? 0.06 : -0.55, p = enPantalla(ref, px, py, z), e = muelleSeco(q, 0.14); G.visible = q >= 0 && !!tx.value; G.position.set(p.x, p.y, z); const s = (an / 1000) * p.k * mez(1.4, 1, e) * (1 + 0.03 * golpe(t - g - 0.1, 0.02, 0.1)); G.scale.set(s, s / pr, s); G.rotation.z = mez(-0.16, lado ? 0.05 : -0.03, e) + 0.012 * Math.sin(t * 1.3); } } as Plano); };
+  const P = recorte7(c, o, lado ? 119 : -1.4, NEGRO); plano.escena.add(aCapa(lado ? 5 : 3, P.G));
+  const act = plano.act, ref = plano.cam((d.ini + d.fin) / 2), an = lado ? 520 : cl ? 760 : 820, px = lado ? 806 : 540, py = Y(lado ? 0.40 : sin ? 0.42 : 0.285);
+  return trozo(d, { ...plano, previo: P.previo, act: t => { act?.(t); const q = t - (g - 0.06), z = lado ? 0.06 : -0.55, p = enPantalla(ref, px, py, z), e = muelleSeco(q, 0.14); P.pon(q >= 0, p.x, p.y, z, (an / 1000) * p.k * mez(1.4, 1, e) * (1 + 0.03 * golpe(t - g - 0.1, 0.02, 0.1)), mez(-0.16, lado ? 0.05 : -0.03, e) + 0.012 * Math.sin(t * 1.3)); } }); };
 
 /** Un brote que nace (de un engranaje si se habla de industria o técnica; si no, de su maceta) sobre papel; la letra está pintada en el suelo. */
 const brote7: Hacer = async (c, _e, d) => { const [a, b] = d.arco as { texto: string; t: number }[], dos = hay(b), k = await kit(c, d, [{ filas: uno(d.previo), fin: a.t }]), dicho = [a.texto, dos ? b.texto : '', ...uno(d.previo).map(x => x.texto)].join(' ');
@@ -111,9 +113,11 @@ const red7: Hacer = async (c, _e, d) => { const g = RD(Math.max(d.ini + 0.12, d.
 /** Mucha información: un muro de teclas de todas las lenguas que escribe la palabra; si da tiempo, saltan y forman un tomo enorme con ella en la tapa. */
 const muro7: Hacer = async (c, _e, d) => { const g = RD(d.clave.t, c), t = may(d.clave.texto), tomo = d.fin - g > 1.55, gW = RD(Math.min(d.fin - 0.5, Math.max(g + 1.05, d.fin - 0.95)), c), k = await kit(c, d, [{ filas: uno(d.previo), fin: g }]); return trozo(d, await usa(k, { tipo: 'data', ini: d.ini, fin: d.fin, solo_muro: !tomo, camf: () => ({ cx: 540, cy: 960, s: 1 }), captionY: Y(0.2), textos: [{ t, golpe: g }, { t, golpe: tomo ? gW : d.fin + 9 }] as Texto7[] })); };
 
-/** El cierre: humo rojo, el título pequeño y una línea que lo subraya; en claro, tinta sobre papel. */
-const cierre7: Hacer = async (c, _e, d) => { const L = uno(d.lineas), k = await kit(c, d), an = Math.max(...L.map(x => [...x.texto].length), 1), alto = Math.min(118, 1500 / an + 26), y0 = 960 - ((L.length - 1) * alto * 1.45) / 2 + alto * 0.3, yl = y0 + (L.length - 1) * alto * 1.45 + alto * 0.42;
-  const tx: Texto7[] = L.map((x, i) => ({ t: may(x.texto), ancho: 780, alto, tope: 1.0, x: 540, y: y0 + i * alto * 1.45, golpe: RD(x.t, c) })); if (hay(d.pie)) tx.push({ t: may(d.pie.texto), ancho: 620, alto: 44, tope: 1.05, x: 540, y: yl + 92, golpe: RD(d.pie.t, c), color: '#D9D2C8' }); return trozo(d, await usa(k, { tipo: 'titulo', ini: d.ini, fin: d.fin, clara: d.luz === 'clara', linea: yl, textos: tx })); };
+/** El cierre: humo rojo, el título pequeño y una línea que lo subraya; en claro, tinta sobre papel. Si el vídeo tiene su dibujo, cae encima como un recorte. */
+const cierre7: Hacer = async (c, _e, d) => { const L = uno(d.lineas), k = await kit(c, d), cla = d.luz === 'clara', dib = conDibujo(d), pie = hay(d.pie), n = L.length - 1, lar = Math.max(...L.map(x => [...x.texto].length), 1), alto = Math.min(118, 1500 / lar + 26), hT = alto * (1.42 + n * 1.45) + (pie ? 92 : 0), an = dib ? Math.min(640, 1100 - hT) : 0, arriba = 920 - (an + 100 + hT) / 2, y0 = dib ? arriba + an + 100 + alto : 960 - (n * alto * 1.45) / 2 + alto * 0.3, yl = y0 + n * alto * 1.45 + alto * 0.42;
+  const tx: Texto7[] = L.map((x, i) => ({ t: may(x.texto), ancho: 780, alto, tope: 1.0, x: 540, y: y0 + i * alto * 1.45, golpe: RD(x.t, c) })); if (pie) tx.push({ t: may(d.pie.texto), ancho: 620, alto: 44, tope: 1.05, x: 540, y: yl + 92, golpe: RD(d.pie.t, c), color: '#D9D2C8' });
+  const plano = await usa(k, { tipo: 'titulo', ini: d.ini, fin: d.fin, clara: cla, linea: yl, textos: tx }); if (!dib) return trozo(d, plano);
+  const g = RD(d.golpe ?? d.ini + 0.12, c), P = recorte7(c, d.objeto, 9, cla ? NEGRO : ROJO, cla ? undefined : HUESO, 0.5), act = plano.act, p = enPantalla(plano.cam(d.ini), 540, arriba + an / 2, 0.004); plano.escena.add(aCapa(5, P.G)); return trozo(d, { ...plano, previo: P.previo, act: t => { act?.(t); const e = muelleSeco(t - g + 0.05, 0.14); P.pon(t >= g - 0.05, p.x, p.y, 0.004, (an / 1000) * p.k * mez(1.45, 1, e) * (1 + 0.03 * golpe(t - g - 0.1, 0.02, 0.1)), mez(-0.16, -0.02, e) + 0.010 * Math.sin(t * 1.3)); } }); };
 
 const F = FUENTES7, sin = (t: string) => ({ sin: t });
 export const PLANOS7: Record<string, Hacer> = {

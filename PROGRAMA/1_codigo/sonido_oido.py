@@ -56,13 +56,10 @@ CAIDA_DB, CAIDA_S, CAIDA_BAJA_S, CAIDA_SUBE_S, CAIDA_SEPARACION = 8.0, 0.4, 0.08
 
 # --------------------------------------------------------------------------------------------- auditoría («sfx check»)
 GRAVES = ('silencio', 'saturado', 'doble')                 # fuera de GO si su pool conserva otro
-ARREGLABLES = ('dc', 'borde', 'cortado')                   # se arreglan al hornear (DC fuera, fundidos)
 AVISOS = ('clic', 'resonancia', 'cola_sube')               # solo se cuentan
 TONALES = ('ding', 'notif', 'dinero', 'positivo', 'error', 'boton_on', 'boton_off', 'acento', 'shine', 'kinetic')
 GOLPES = ('impacto',)
 AUDIT_VERSION = 1
-NOMBRE_FALLO = {'silencio': 'casi mudo', 'saturado': 'saturado', 'doble': 'golpe doble', 'dc': 'desplazado (DC)', 'borde': 'empieza o acaba con clic',
-                'cortado': 'cola cortada', 'clic': 'clic suelto', 'resonancia': 'resonancia metálica', 'cola_sube': 'la cola vuelve a subir'}
 
 # --------------------------------------------------------------------------------------------- veredicto
 VERDE_MS = 100.0                   # ámbar hasta aquí (verde = 1 cuadro)
@@ -476,18 +473,6 @@ def filtrar_pools(pools, lib, cat=None, por_pool=4):
         return nuevos
     except Exception:
         return pools
-
-
-def auditar_biblioteca(lib, pools):
-    """Todo lo de los pools (herramienta / prueba): {archivo: fallos} solo los que tienen alguno."""
-    out = {}
-    for pool, lista in pools.items():
-        for r in lista:
-            f = fallos_de(lib, r, pool)
-            if f:
-                out[r] = f
-    _guardar_aud()
-    return out
 
 
 def reparar(x, fallos):

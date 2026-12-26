@@ -19,6 +19,7 @@ vacía = ninguno); la PRO solo hace lo encendido aquí (edicion_pro.encendidas /
 Los ejemplos: 2_recursos/edicion_pro/ejemplos_pro/<clave>.mp4 (+ .jpg), hechos con herramientas_dev/hacer_ejemplos_pro.py.
 """
 import math
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QRectF, QSize, Qt, QTimer, Signal
@@ -64,6 +65,9 @@ _POR_CLAVE = {o['clave']: o for o in OPCIONES}
 # las que ya no se enseñan (ni en el menú ni en Efectos) y GO no pone aunque sigan guardadas (el usuario: «elimina esto»):
 # v5.20 «Plantillas por frase» · v5.78 «B-roll con fotos», «Escenas completas» y «Gráficos»
 QUITADAS = ('plantillas', 'broll', 'escenas', 'graficos')
+# v6.15 (el usuario, con la tecla «Kit» del muelle de Efectos: «elimina eso… y esto… para todas las apariencias»): sin botón en ningún sitio, así que a mano no va aunque siga
+# guardado. Sus motions los sigue poniendo «Todo por ti», porque los elige la IA
+SOLO_IA = ('kit',)
 # v5.5.20: la intensidad de una opción, en la píldora del nombre (v5.25: la de «Emojis animados»; la de «Captions detrás de ti» se quitó en la
 # v5.58: el usuario: «si se activa, ya sabrá en qué momento aplicarlo»)
 NIVELES = (('suave', 'Suave'), ('media', 'Media'), ('fuerte', 'Fuerte'))
@@ -77,11 +81,22 @@ def _con_resolve():
         return False
 
 
+def fuera_de_go():
+    """Lo que ESTE GO no pone aunque siga guardado: lo quitado y, si no lo monta «Todo por ti», lo que solo elige la IA."""
+    ia = sys.modules.get('todo_por_ti')
+    return QUITADAS if ia is not None and ia.manda() else QUITADAS + SOLO_IA
+
+
+def opciones_de_go():
+    """Lo que puede poner GO: lo que se enseña y, con «Todo por ti», también lo que solo elige la IA."""
+    cr, fuera = _con_resolve(), fuera_de_go()
+    return [o for o in OPCIONES if (cr or not o.get('con_resolve')) and o['clave'] not in fuera]
+
+
 def opciones_visibles():
     """Las que se enseñan: «Captions detrás de ti» con cualquier Resolve, Free o Studio (v5.58; de la 5.5.20 a la 5.57, solo Studio); en el
     video MP4 sin Resolve no se enseña (la persona recortada va en el timeline de Resolve)."""
-    cr = _con_resolve()
-    return [o for o in OPCIONES if (cr or not o.get('con_resolve')) and o['clave'] not in QUITADAS]
+    return [o for o in opciones_de_go() if o['clave'] not in SOLO_IA]
 
 
 def _pref_niveles(clave):
@@ -118,10 +133,6 @@ def poner_intensidad(nivel, clave='emoji'):
         edicion_pro.guardar_opciones({pref: nivel})
 
 
-def icono_de(o, relleno=True):
-    """El icono de Phosphor de una opción: relleno (encendido / señalado) o de trazo (apagado). v5.5.10: iconos más claros (bocadillo, imagen,
-    persona enfocada, película, rayo, pantalla con play, cuadrícula, gráfica que sube, comillas)."""
-    return o['icono'] + ('-fill' if relleno else '-bold')
 _IDS = {}
 
 
@@ -1076,8 +1087,6 @@ class FilaPro(QWidget):
     cambiado = Signal()
     ESPACIO = 14
     TEXTO_MOVIL = 74          # lo que ocupa, debajo del móvil, el nombre de la función (y los márgenes del panel)
-    MOVIL_MIN = 300           # más bajo que esto el móvil no se lee: se esconde
-    CENTRO_MIN = 420          # sitio mínimo para el slider
     ANCHO_LISTA = 860
 
     def __init__(self, centro, ir_efectos=None, padre=None):

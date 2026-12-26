@@ -20,10 +20,8 @@ Todo se anima aquí (Pillow + PyAV, sin ffmpeg) y se guarda en la caché de efec
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import random
-import re
 import shutil
 import unicodedata
 from pathlib import Path
@@ -44,8 +42,6 @@ ALTURAS = {'arriba': 0.30, 'centro': 0.52, 'abajo': 0.70}
 OUTROS = (('cta', 'Sígueme', 'Un botón animado «Sígueme para más» en los últimos segundos.'),
           ('logo', 'Tu logo', 'Tu logo que entra con un destello al final.'),
           ('final', 'Pantalla final', 'El video se oscurece y sale tu logo con la invitación a seguirte.'))
-USO_PROPIOS = (('intro', 'Intro'), ('cortes', 'Cortes'), ('continuo', 'Todo el video'), ('palabras', 'Palabras'))
-MODOS_PROPIOS = (('screen', 'Screen'), ('multiply', 'Multiply'), ('normal', 'Normal'))
 DUR_NUMERO_S = 2.1
 DUR_PEGATINA_S = 2.4
 DUR_ENFASIS_S = 1.9

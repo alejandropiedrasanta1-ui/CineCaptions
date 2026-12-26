@@ -194,8 +194,18 @@ wait "$COPIA" || { rm -rf "$NUEVO"; fallo "$(t 'No se pudo copiar CineCaptions e
     'CineCaptions could not be copied to Applications. Try again; if it happens again, send us the log.')"; }
 COPIA=""
 [ -x "$NUEVO/Contents/MacOS/CineCaptions" ] || { rm -rf "$NUEVO"; fallo "$(t 'La copia de CineCaptions quedó incompleta.' 'The CineCaptions copy is incomplete.')"; }
-# cambiar de nombre es al momento: nunca queda una app a medias. La de antes (de este usuario) se aparta y se borra
-VIEJO=""
+# cambiar de nombre es al momento: nunca queda una app a medias. La de antes (de este usuario) se aparta y se borra.
+# v6.15 (el usuario: «en Mac, después de actualizar, sale un segundo icono abajo»): si ya había una, su carpeta CineCaptions.app se queda y solo
+# se cambia lo de dentro («Contents»): el Dock sigue a la carpeta, y con otra nueva ponía otro icono junto al fijado. Si no se puede, se cambia entera
+VIEJO=""; DENTRO=""
+if [ -d "$APP/Contents" ] && [ "$(ls -A "$NUEVO")" = Contents ]; then
+    VIEJO="$DESTINO/.CineCaptions anterior $$"
+    if mkdir "$VIEJO" && mv "$APP/Contents" "$VIEJO/Contents"; then
+        if mv "$NUEVO/Contents" "$APP/Contents"; then DENTRO=1; else mv "$VIEJO/Contents" "$APP/Contents"; fi
+    fi
+    if [ -n "$DENTRO" ]; then rm -rf "$NUEVO"; echo "cambiada por dentro: el Dock la sigue reconociendo"; else rmdir "$VIEJO" 2>/dev/null; VIEJO=""; fi
+fi
+if [ -z "$DENTRO" ]; then
 if [ -e "$APP" ]; then
     VIEJO="$DESTINO/.CineCaptions anterior $$.app"
     mv "$APP" "$VIEJO" || { rm -rf "$NUEVO"; fallo "$(t 'No se pudo cambiar la versión anterior de CineCaptions. Vuelve a intentarlo; si se repite, envíanos el registro.' \
@@ -205,6 +215,7 @@ if ! mv "$NUEVO" "$APP"; then
     [ -n "$VIEJO" ] && mv "$VIEJO" "$APP"
     rm -rf "$NUEVO"
     fallo "$(t 'No se pudo poner CineCaptions en Aplicaciones.' 'CineCaptions could not be put in Applications.')"
+fi
 fi
 NUEVO=""
 [ -n "$VIEJO" ] && { rm -rf "$VIEJO" 2>/dev/null || echo "no pude borrar $VIEJO"; }

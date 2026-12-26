@@ -16,8 +16,6 @@ Dos ventanas:
     looks = ['t2:6', 't3:select', 't5'], base = 'b_t2' | None, ajustes = {'fuente_principal': 'Familia|Estilo' | '', 'fuente_secundaria': '' (la
     pone el texto base), 'color_principal': '#RRGGBB' | '', 'color_secundario'} (vacío = lo del tema). terminado(ok) cierra la ventana si salió
     bien. Lo último de letra y color se recuerda en ~/DaVinciSubtitles/crea_tu_estilo.json (archivos_seguros; NO en las prefs globales de fuente).
-  * AyudaEstilo       : el popup del «!»: por qué los clips se llaman principal / arriba / abajo / simple, qué son principal 2 y principal 3,
-    qué pasa si falta una pieza y cómo se exporta. Con dibujos, porque «sin esa estructura el estilo no funciona».
 """
 import sys
 import threading
@@ -27,12 +25,12 @@ from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, QSortFilterProxyModel
 from PySide6.QtGui import QColor as QColorReal
 from PySide6.QtGui import (QBrush, QConicalGradient, QFont, QFontDatabase, QFontMetricsF, QImage, QLinearGradient, QPainter, QPainterPath, QPen,
                            QStandardItem, QStandardItemModel, QTransform)
-from PySide6.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QListView, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate,
+from PySide6.QtWidgets import (QAbstractItemView, QFrame, QListView, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate,
                                QVBoxLayout, QWidget)
 
 import fuente_usuario
 import qt_kit as ui
-from qt_kit import BooleanVar, Boton, Desplazable, Dialogo, Enlace, Entrada, Etiqueta, FlujoCapa, Interruptor, caja_h, caja_v
+from qt_kit import BooleanVar, Boton, Dialogo, Enlace, Entrada, Etiqueta, FlujoCapa, Interruptor, caja_h, caja_v
 from qt_kit import QColor
 import vestido
 if vestido.AP is not None:
@@ -40,9 +38,7 @@ if vestido.AP is not None:
 PIEL = vestido.PIEL                    # v6.14: quien dibuja las piezas de la apariencia (None con las tres de siempre)
 from i18n import tr
 
-AMARILLO = '#FDE047'
 VERDE = '#34D399' if vestido.AP is None else '#4589FF'       # (v6.14: con una apariencia que viste, su acento)
-ROJO = '#FB7185'
 AMBAR = ui.AMBAR
 TEXT_MUTED = ui.TEXT_MUTED
 
@@ -1560,233 +1556,3 @@ class CreaEstiloDialogo(Dialogo):
         self._parar_previas()
         self._cerrado = True
         super().closeEvent(e)
-
-
-# ====================================================================================== el popup que explica la estructura
-def _pildora(p, x, y, texto, bien=None, ancho=None, color=None):
-    """Una «etiqueta de clip» dibujada: verde con ✔ si vale, roja con ✘ si no. Devuelve el ancho."""
-    p.setFont(ui.fuente(12, True))
-    ancho = ancho or (p.fontMetrics().horizontalAdvance(texto) + (46 if bien is not None else 26))
-    c = QColor(color or (VERDE if bien else ROJO if bien is False else '#9FB0CC'))
-    p.setPen(QPen(c, 1.4))
-    fondo = QColor(c)
-    fondo.setAlpha(36)
-    p.setBrush(fondo)
-    p.drawRoundedRect(QRectF(x, y, ancho, 28), 14, 14)
-    p.setPen(QColor('#F1F5FB'))
-    p.drawText(QRectF(x + (30 if bien is not None else 0), y, ancho - (30 if bien is not None else 0) - (8 if bien is not None else 0), 28),
-               int((Qt.AlignmentFlag.AlignVCenter | (Qt.AlignmentFlag.AlignLeft if bien is not None else Qt.AlignmentFlag.AlignHCenter))), texto)
-    if bien is not None:
-        p.setPen(QPen(c, 2.0))
-        cx, cy = x + 15, y + 14
-        if bien:
-            p.drawLine(int(cx - 4), int(cy), int(cx - 1), int(cy + 3))
-            p.drawLine(int(cx - 1), int(cy + 3), int(cx + 5), int(cy - 4))
-        else:
-            p.drawLine(int(cx - 4), int(cy - 4), int(cx + 4), int(cy + 4))
-            p.drawLine(int(cx + 4), int(cy - 4), int(cx - 4), int(cy + 4))
-    return ancho
-
-
-class _Dibujo(QWidget):
-    def __init__(self, alto, pintar):
-        super().__init__()
-        self._pintar = pintar
-        self.setMinimumHeight(alto)
-        self.setFixedHeight(alto)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        self._pintar(p, self.width(), self.height())
-        p.end()
-
-
-def _dibujo_bloques(p, w, h):
-    """El teléfono con las tres líneas apiladas y, a la derecha, el nombre y el efecto de cada bloque."""
-    tel = QRectF(14, 8, 118, 210)
-    p.setPen(QPen(QColor('#2C4068'), 2))
-    p.setBrush(QColor('#0B1426'))
-    p.drawRoundedRect(tel, 16, 16)
-    import ejemplos_estilo as E                   # (solo este dibujo del popup lo usa)
-    E.dibujar(p, tel.adjusted(5, 5, -5, -5), E.por_id(15), escala_texto=1.0)
-    nombres = (('arriba', 'Luxe Slide', 'la línea de contexto, encima'), ('principal', 'Luxe Shine', 'la palabra clave, grande y con brillo'),
-               ('abajo', 'Luxe Slide', 'la línea que va debajo'))
-    y0 = 52
-    for k, (nombre, efecto, nota) in enumerate(nombres):
-        y = y0 + k * 44
-        p.setPen(QPen(QColor(AMARILLO), 1.2, Qt.PenStyle.DashLine))
-        p.drawLine(int(tel.right() - 6), int(tel.top() + 70 + k * 30), 150, int(y + 14))
-        _pildora(p, 150, y, nombre, None, ancho=118, color=AMARILLO)
-        p.setPen(QColor('#E0EBFB'))
-        p.setFont(ui.fuente(13, True))
-        p.drawText(QRectF(280, y - 2, w - 290, 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), efecto)
-        p.setPen(QColor(TEXT_MUTED))
-        p.setFont(ui.fuente(12))
-        p.drawText(QRectF(280, y + 14, w - 290, 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), tr(nota))
-    y = y0 + 3 * 44 + 6
-    _pildora(p, 150, y, 'imagen', None, ancho=118, color='#9FB0CC')
-    p.setPen(QColor(TEXT_MUTED))
-    p.setFont(ui.fuente(12))
-    p.drawText(QRectF(280, y, w - 290, 28), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), tr('(opcional) el hueco del emoji, sin texto'))
-    _pildora(p, 150, y + 36, 'simple', None, ancho=118, color='#9FB0CC')
-    p.setPen(QColor(TEXT_MUTED))
-    p.setFont(ui.fuente(12))
-    p.drawText(QRectF(280, y + 36, w - 290, 28), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), tr('(opcional) una sola línea para palabras sueltas'))
-
-
-def _dibujo_guion(p, w, h):
-    """El estilo «palabra a palabra» (pack Referencia): un bloque de ejemplo y qué hace cada nombre (arriba = fina, abajo = negrita, principal = grande)."""
-    tel = QRectF(14, 8, 118, 218)
-    p.setPen(QPen(QColor('#2C4068'), 2))
-    p.setBrush(QColor('#0B1426'))
-    p.drawRoundedRect(tel, 16, 16)
-    cx = tel.center().x()
-
-    def linea(y, tramos):
-        """[(texto, tam, negrita, color)] centrado en el teléfono, a la altura y."""
-        anchos = []
-        for t, tam, neg, _c in tramos:
-            p.setFont(ui.fuente(tam, neg))
-            anchos.append(p.fontMetrics().horizontalAdvance(t + ' '))
-        x = cx - sum(anchos) / 2.0
-        for (t, tam, neg, c), a in zip(tramos, anchos):
-            p.setFont(ui.fuente(tam, neg))
-            p.setPen(QColor(c))
-            p.drawText(QRectF(x, y, a + 4, tam + 10), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), t)
-            x += a
-    linea(78, [('Seamos', 10, False, '#DCE6F7'), ('sinceros', 10, True, '#FFFFFF'), ('tú', 10, False, '#DCE6F7')])
-    linea(100, [('LLEVARÍAS', 17, True, '#FFD98A')])
-    linea(130, [('niños a tu', 10, False, '#DCE6F7'), ('boda', 10, True, '#FFFFFF')])
-    filas = (('arriba', 'Luxe Slide FINO', 'las palabras en letra regular', 80, 38), ('abajo', 'Luxe Slide en NEGRITA', 'las palabras que se resaltan (no significa «debajo»)', 84, 94),
-             ('principal', 'Luxe Shine o un preset de Amro', 'la palabra grande: la que manda en la frase', 100, 150))
-    for nombre, efecto, nota, y_tel, y in filas:
-        p.setPen(QPen(QColor(AMARILLO), 1.2, Qt.PenStyle.DashLine))
-        p.drawLine(int(tel.right() - 8), int(y_tel + 6), 150, int(y + 14))
-        _pildora(p, 150, y, nombre, None, ancho=118, color=AMARILLO)
-        p.setPen(QColor('#E0EBFB'))
-        p.setFont(ui.fuente(13, True))
-        p.drawText(QRectF(280, y - 2, w - 290, 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), efecto)
-        p.setPen(QColor(TEXT_MUTED))
-        p.setFont(ui.fuente(12))
-        p.drawText(QRectF(280, y + 14, w - 290, 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), tr(nota))
-
-
-def _dibujo_nombres(p, w, h):
-    p.setFont(ui.fuente(11, True))
-    p.setPen(QColor(VERDE))
-    p.drawText(QRectF(8, 0, 300, 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), tr('SE RECONOCEN').upper())
-    x, y = 8, 24
-    for t in ('principal', 'arriba', 'abajo', 'imagen', 'simple', 'Principal 2', 'arriba 3'):
-        a = p.fontMetrics().horizontalAdvance(t) + 46
-        if x + a > w - 8:
-            x, y = 8, y + 34
-        x += _pildora(p, x, y, t, True) + 8
-    y += 48
-    p.setFont(ui.fuente(11, True))
-    p.setPen(QColor(ROJO))
-    p.drawText(QRectF(8, y, 400, 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), tr('NO SE RECONOCEN: EL PROGRAMA LOS IGNORA').upper())
-    x, y = 8, y + 24
-    for t in ('Luxe Shine', 'Luxe Slide', 'Texto 1', 'título', 'principal grande', 'principal 4'):
-        a = p.fontMetrics().horizontalAdvance(t) + 46
-        if x + a > w - 8:
-            x, y = 8, y + 34
-        x += _pildora(p, x, y, t, False) + 8
-
-
-def _dibujo_variantes(p, w, h):
-    ancho_col = (w - 30) / 4.0
-    titulos = (tr('Variante 1'), tr('Variante 2'), tr('Variante 3'), tr('Variante 4'))
-    for k in range(4):
-        x = 8 + k * (ancho_col + 4)
-        ok = k < 3
-        suf = '' if k == 0 else f' {k + 1}'
-        c = QColor(AMARILLO if ok else ROJO)
-        p.setPen(QPen(c, 1.2, Qt.PenStyle.SolidLine if ok else Qt.PenStyle.DashLine))
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.drawRoundedRect(QRectF(x, 2, ancho_col - 4, h - 6), 12, 12)
-        p.setFont(ui.fuente(12, True))
-        p.setPen(c)
-        p.drawText(QRectF(x, 8, ancho_col - 4, 20), int(Qt.AlignmentFlag.AlignCenter), titulos[k])
-        for j, nombre in enumerate(('arriba', 'principal', 'abajo')):
-            _pildora(p, x + 8, 36 + j * 34, nombre + suf, ok if k else True, ancho=ancho_col - 20, color=None if ok else ROJO)
-        if not ok:
-            p.setPen(QColor(ROJO))
-            p.setFont(ui.fuente(11))
-            p.drawText(QRectF(x + 6, 36 + 3 * 34, ancho_col - 16, 34), int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap), tr('Más de 3: se ignora'))
-
-
-class AyudaEstilo(Dialogo):
-    """El popup del «!»: la estructura de nombres, las variantes y el paso a paso, con dibujos."""
-
-    def __init__(self, padre):
-        super().__init__(padre, tr('Cómo funciona «Crea tu estilo»'), 700, 780, minimo=(620, 480))
-        capa = QVBoxLayout(self)
-        capa.setContentsMargins(20, 18, 20, 16)
-        capa.setSpacing(10)
-        cab, cc = caja_h(espacio=10)
-        cc.addWidget(Etiqueta(tr('Cómo funciona «Crea tu estilo»'), 20, peso='extra', color='#FFFFFF'), 1)
-        capa.addWidget(cab)
-        desp = Desplazable(margenes=(0, 0, 10, 4), espacio=12, estirar_final=False)
-        capa.addWidget(desp, 1)
-        desp.agregar(Etiqueta(tr('Un estilo es un grupo de bloques de texto. CineCaptions los reconoce SOLO por su nombre: no mira el diseño, ni los colores, ni la tipografía.'),
-                              14, color='#E0EBFB', envolver=True))
-        aviso = QFrame()
-        aviso.setObjectName('avisoEstructura')
-        aviso.setStyleSheet(_hoja('QFrame#avisoEstructura { background-color: #2A2108; border: 1px solid %s; border-radius: 12px; }' % AMBAR))
-        av = QVBoxLayout(aviso)
-        av.setContentsMargins(14, 10, 14, 10)
-        av.addWidget(Etiqueta(tr('Si un clip no se llama exactamente como pide la estructura, el programa no sabe qué hace y lo ignora. Sin esa estructura, el estilo no funciona.'),
-                              13, peso='medio', color='#FFD98A', envolver=True))
-        desp.agregar(aviso)
-        # 1
-        desp.agregar(self._titulo(tr('1 · Los bloques y el efecto de cada uno')))
-        desp.agregar(_Dibujo(272, _dibujo_bloques))
-        desp.agregar(Etiqueta(tr('Los textos tienen que ser SOLO del Luxe Title Pack (Efectos > Títulos > Luxe Title Pack): Luxe Shine para el principal y Luxe Slide para arriba y abajo. Un estilo necesita como mínimo arriba + principal + abajo.'),
-                              13, color='#B4C0D6', envolver=True))
-        desp.agregar(Etiqueta(tr('Los presets de Amro.Films Captions (Highlight, Underline, Fire, Strike…) valen SOLO para el texto principal, como alternativa a Luxe Shine; arriba y abajo siguen siendo siempre Luxe Slide.'),
-                              13, color='#B4C0D6', envolver=True))
-        # 1 bis: el estilo palabra a palabra (pack Referencia)
-        desp.agregar(self._titulo(tr('Estilo «palabra a palabra» (como el pack Referencia)')))
-        desp.agregar(Etiqueta(tr('Los captions virales no son una pila fija de 3 líneas: cada PALABRA es su propio clip y entra justo cuando se dice; al acabar la frase se va toda la pila a la vez. Se arma con los mismos nombres, pero con otro papel:'),
-                              13, color='#B4C0D6', envolver=True))
-        desp.agregar(_Dibujo(238, _dibujo_guion))
-        desp.agregar(Etiqueta(tr('«arriba» = las palabras en letra FINA (regular), «abajo» = las palabras en NEGRITA (aquí no quiere decir «debajo») y «principal» = la palabra grande. Dónde cae cada palabra y qué peso lleva lo decide GO al leer tu voz (una palabra en negrita por línea, una o dos grandes por frase); el pack solo pone el aspecto de cada papel.'),
-                              13, color='#B4C0D6', envolver=True))
-        desp.agregar(Etiqueta(tr('Un pack funciona así cuando su pack.json lleva «guion» (el pack «Referencia» ya viene así, con 8 estilos de palabra grande: 4 de Luxe Shine y 4 de Amro). Los packs que armas aquí usan el diseño de 3 líneas de arriba. En Inicio, el chip «Estilo» de GO elige uno u otro.'),
-                              13, color='#B4C0D6', envolver=True))
-        # 2
-        desp.agregar(self._titulo(tr('2 · El nombre tiene que ser exacto')))
-        desp.agregar(Etiqueta(tr('Da igual si escribes mayúsculas o minúsculas. Lo que no vale es cualquier otro nombre: Resolve llama a los clips «Luxe Shine» y «Luxe Slide» y esos nombres NO se reconocen; hay que cambiárselos por principal, arriba, abajo…'),
-                              13, color='#B4C0D6', envolver=True))
-        desp.agregar(_Dibujo(214, _dibujo_nombres))
-        # 3
-        desp.agregar(self._titulo(tr('3 · Las variantes: principal, principal 2 y principal 3')))
-        desp.agregar(Etiqueta(tr('Para que todo el video no se vea igual puedes crear hasta 3 variantes del mismo estilo (otro color, otra posición, otra letra). La primera lleva solo el nombre; la segunda y la tercera llevan el número al final. El programa las agrupa por ese número: todo lo que termina en 2 forma la variante 2.'),
-                              13, color='#B4C0D6', envolver=True))
-        desp.agregar(_Dibujo(150, _dibujo_variantes))
-        desp.agregar(Etiqueta(tr('Por eso cada variante necesita sus tres bloques con el mismo número: si falta uno, esa variante no se usa. Un número mayor que 3 (por ejemplo «principal 4») se ignora y el programa te avisa. Los bloques del video van alternando las variantes, o usan una fija si la eliges en «Estilo fijo».'),
-                              13, color='#B4C0D6', envolver=True))
-        # 4
-        desp.agregar(self._titulo(tr('4 · Paso a paso')))
-        pasos = (tr('Pulsa «Crea tu estilo», toca hasta 3 de los 48 ejemplos y pulsa «Crear mi pack». Ya viene con los nombres bien puestos.'),
-                 tr('¿Quieres retocarlos? Pulsa «Abrir los 48 en Resolve»: se arma un timeline con los ejemplos hechos con Luxe Shine, Luxe Slide y los presets de Amro. Cambia fuente, color, tamaño y posición en el Inspector.'),
-                 tr('Quédate con los que quieras (máximo 3 variantes), borra el resto y ponles el nombre exacto: clic derecho sobre el clip > cambiar nombre (principal, arriba, abajo, y «2» o «3» para las variantes).'),
-                 tr('Exporta: Archivo > Exportar > Timeline (.drt), o clic derecho sobre un bin > Exportar bin (.drb).'),
-                 tr('En CineCaptions, en «Pack de estilos», pulsa la tarjeta «Añadir plantilla (.drb)» y elige tu archivo. Si falta algo, el programa te dice qué.'))
-        for k, texto in enumerate(pasos, 1):
-            fila, cf = caja_h(espacio=10)
-            n = Etiqueta(str(k), 13, peso='extra', color='#101626', alineacion=Qt.AlignmentFlag.AlignCenter)
-            n.setFixedSize(26, 26)
-            n.setStyleSheet(_hoja('background-color: %s; border-radius: 13px;' % AMARILLO))
-            cf.addWidget(n, 0, Qt.AlignmentFlag.AlignTop)
-            cf.addWidget(Etiqueta(texto, 13, color='#E0EBFB', envolver=True), 1)
-            desp.agregar(fila)
-        cerrar = Boton(tr('Entendido'), self.cerrar, tipo='primario', alto=38, tam=14, negrita=True)
-        capa.addWidget(cerrar)
-
-    @staticmethod
-    def _titulo(texto):
-        return Etiqueta(texto, 16, peso='extra', color=AMARILLO)

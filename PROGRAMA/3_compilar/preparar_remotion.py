@@ -198,7 +198,7 @@ def main(forzar=False):
             else:
                 version = _version_chrome(org)
                 shutil.rmtree(RT / 'chrome', ignore_errors=True)
-                shutil.copytree(org, RT / 'chrome' / org.name, ignore=shutil.ignore_patterns('chrome_debug.log'))
+                shutil.copytree(org, RT / 'chrome' / org.name, ignore=shutil.ignore_patterns('chrome_debug.log', 'debug.log'))
                 quiero['chrome'] = version
                 print('  chrome-headless-shell', version or '?', 'copiado de', org)
     # la descarga de ensureBrowser ya está copiada en runtime/chrome: sin esto el instalador llevaría Chrome dos veces

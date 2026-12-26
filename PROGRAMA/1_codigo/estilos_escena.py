@@ -4,11 +4,12 @@
 estilos_escena.py  (v6.14)
 --------------------------
 El usuario eligió la propuesta C, «Escenario» (2026-12-24). Con piel, el slider de Estilo es este; con las tres apariencias de siempre, estilos_slider.CarruselPacks. Hacia fuera
-es lo mismo (poner_cartas, poner_elegida, poner_vista_pro, carta_central, ir_a_valor, las señales elegida · centrada · anadir · vista_pro): PlantillasWindow no nota el cambio.
+es lo mismo (poner_cartas, poner_elegida, poner_ejemplos, carta_central, ir_a_valor, las señales elegida · centrada · anadir): PlantillasWindow no nota el cambio.
 
     pedestal    el estilo que miras, con su vídeo y su nombre gigante; la chapa, si es el que usa GO. Tocarlo (o la cúpula) lo pone en uso
     a los lados los vecinos: se pasa con la rueda, arrastrando, con ← → o tocando uno; el del centro se hace carta y la carta, el del centro
-    muelle      «Solo captions / Con PRO» (qué ejemplo se ve) · Modo PRO · Crea tu estilo · lo propio de un estilo tuyo (importar, borrar, su menú)
+    muelle      Modo PRO · Crea tu estilo · lo propio de un estilo tuyo (importar, borrar, su menú). v6.15: sin «Solo captions / Con PRO»: cada
+                estilo enseña lo que hará GO con él, y eso lo dice su «Modo PRO»
 
     pintar_info(pv, carta)      lo que hacía el panel de debajo del slider: enseña en el muelle lo de la carta que llegó al centro
 """
@@ -21,7 +22,7 @@ import movimiento as mov
 import piel_ui
 import qt_kit as ui
 import vestido
-from escena_lienzo import PIEL, Ficha, Pieza, PiezaCarta, PiezaChapa, PiezaCupula, PiezaInterruptor, PiezaTecla, PiezaTexto, Pose, entre, lim, que_quepa, sale
+from escena_lienzo import PIEL, Ficha, Pieza, PiezaCarta, PiezaChapa, PiezaCupula, PiezaInterruptor, PiezaTecla, Pose, entre, lim, que_quepa, sale
 from escenario_ui import Escenario
 from i18n import tr
 from qt_kit import QColorReal as QColor
@@ -110,8 +111,8 @@ class PiezaPase(PiezaCarta):
             p.drawPixmap(QRectF(caja.x() * sx, caja.y() * sy, caja.width() * sx, caja.height() * sy), pm, QRectF(pm.rect()))
             p.setOpacity(o)
 
-    def _letra(self, pie):
-        return que_quepa(self.op.nombre, max(12, round(min(pie.height() * 0.56, 24 * self.escena.k))), pie.width() - 8)
+    def _nombre(self, pie):
+        return que_quepa(self.op.nombre, max(12, round(min(pie.height() * 0.56, 24 * self.escena.k))), pie.width() - 8), (self.op.nombre,)
 
 
 class _Pulsa(Pieza):
@@ -125,27 +126,25 @@ class _Pulsa(Pieza):
 class EscenarioEstilos(Escenario):
     centrada = Signal(object)
     anadir = Signal()
-    vista_pro = Signal(bool)
     GESTO_PX, GESTO_ANGULO, GESTO_PAUSA_S = ES.CarruselPacks.GESTO_PX, ES.CarruselPacks.GESTO_ANGULO, ES.CarruselPacks.GESTO_PAUSA_S
     desplazar_con_rueda = ES.CarruselPacks.desplazar_con_rueda                                       # (la misma cuenta: una carta por muesca o por gesto)
 
     def __init__(self, padre=None):
         super().__init__(padre)
-        self._cartas, self._elegido, self._obj, self.modo_pro, self.al_mostrar = [], None, 0, True, None
+        self._cartas, self._elegido, self._obj, self._con_pro, self.al_mostrar = [], None, 0, frozenset(), None
         self._ult_rueda, self._gesto = 0.0, {'ult': 0.0, 'acum': 0.0, 'hecho': False}
         self._eje, self._ultima, self._pintor, self.pie, self._pro_al = _Eje(self), None, None, None, None
         self.pie_dice = lambda: False
         self.letrero.visible = False
         self.chapa = PiezaChapa(self)
         self.hueco = _Pulsa(self, tr('Usar'), self._usar)
-        self.t_sin, self.t_pro = PiezaTexto(self, tr('Solo captions'), lambda: self._ver(False)), PiezaTexto(self, tr('Con PRO'), lambda: self._ver(True))
         self.s_pro = PiezaInterruptor(self, tr('Modo PRO'), lambda: self._pro_al and self._pro_al())
         self.t_crear = PiezaTecla(self, 'crea_estilo', tr('Crea tu estilo'), self.anadir.emit)
         self.t_importar = PiezaTecla(self, 'importar', tr('Importar un estilo'), lambda: self._al_importar())
         self.t_borrar = PiezaTecla(self, 'borrar', tr('Quitar'), lambda: self._al_borrar())
         self.t_menu = PiezaTecla(self, 'mas_herramientas', tr('Opciones'), lambda: self._al_menu())
         self._al_importar = self._al_borrar = self._al_menu = lambda: None
-        self.muelle.teclas = [self.t_sin, self.t_pro, self.s_pro, self.t_crear, self.t_importar, self.t_borrar, self.t_menu]
+        self.muelle.teclas = [self.s_pro, self.t_crear, self.t_importar, self.t_borrar, self.t_menu]
         for z in (self.t_importar, self.t_borrar, self.t_menu):
             z.visible = False
         self.cupula = PiezaCupula(self, tr('Usar'), self._usar)
@@ -192,23 +191,20 @@ class EscenarioEstilos(Escenario):
                 self.pedestal.fiesta(1.6)
                 self.al_llegar()
 
-    def poner_vista_pro(self, pro, animar=True):
-        """Qué ejemplo se ve: con la Edición PRO o solo con los captions (si la carta trae los dos)."""
-        if bool(pro) == self.modo_pro:
-            return
-        self.modo_pro = bool(pro)
-        for z, c in zip(self.cartas, self._cartas):
-            if c.video_sin or c.poster_sin:
-                z.op = self._ficha(c)
-                z._pm.clear()
-                z._foto = None
-        self.muelle.marcar(self.t_pro if self.modo_pro else self.t_sin)
-        c = self.carta_central()
-        if c is not None and self.cartas and not self._eje in self._moviendo:
-            if animar and self.isVisible() and not mov.quieto() and (c.video_sin or c.poster_sin):
-                self._relevo(self.cartas[self._obj].op)
+    def poner_ejemplos(self, con_pro, animar=True):
+        """De cada estilo, el ejemplo de lo que hará GO con él: con la PRO (`con_pro`: los que la tienen encendida) o solo sus captions."""
+        antes, self._con_pro = self._con_pro, frozenset(con_pro)
+        otros = [(z, c) for z, c in zip(self.cartas, self._cartas) if (c.valor in antes) != (c.valor in self._con_pro) and (c.video_sin or c.poster_sin)]
+        for z, c in otros:
+            z.op = self._ficha(c)
+            z._pm.clear()
+            z._foto = None
+        z = self.cartas[self._obj] if self.cartas else None
+        if any(o is z for o, _c in otros) and self._eje not in self._moviendo:
+            if animar and self.isVisible() and not mov.quieto():
+                self._relevo(z.op)
             else:
-                self.video.poner(self.cartas[self._obj].op)
+                self.video.poner(z.op)
         self.update()
 
     def carta_central(self):
@@ -232,7 +228,7 @@ class EscenarioEstilos(Escenario):
         return '' if c is None else tr('Crea tu estilo') if c.tipo == 'anadir' else c.titulo
 
     def _ficha(self, c):
-        sin = not self.modo_pro
+        sin = c.valor not in self._con_pro
         if c.tipo == 'anadir':
             return Ficha(c.valor, self._nombre(c), pinta=self._pinta_crear)
         img = c.imagen_poster(sin=sin)
@@ -268,7 +264,7 @@ class EscenarioEstilos(Escenario):
     def lugar(self, d):
         """(rectángulo, giro, opacidad)"""
         v, k, ad, s = self.video.r, self.k, abs(d), 1 if d >= 0 else -1
-        medio = self.width() / 2 / k
+        medio = self.width() / 2 / max(0.01, k)             # (escondida antes de tener su sitio, k es 0)
         x2 = max(526.0, min(664.0, medio - 154.0))
         o, y0 = v.center().x(), self.y(404.0)
         p = ((0.0, v.center().y(), v.width(), v.height(), 0.0), ((329.0 + (x2 - 526.0) * 0.62) * k, y0 - 15 * k, 214 * k, 410 * k, 4.0),
@@ -416,7 +412,7 @@ class EscenarioEstilos(Escenario):
         else:
             super().keyPressEvent(e)
 
-    # -- usar, y qué ejemplo se ve
+    # -- usar
     def _usar(self):
         c = self.carta_central()
         if c is None:
@@ -428,11 +424,6 @@ class EscenarioEstilos(Escenario):
         else:
             self.elegida.emit(c.valor)
 
-    def _ver(self, pro):
-        if pro != self.modo_pro:
-            self.poner_vista_pro(pro)
-            self.vista_pro.emit(pro)
-
     def _pintar_uso(self, animar=True):
         c = self.carta_central()
         en, crea = c is not None and c.valor == self._elegido, c is not None and c.tipo == 'anadir'
@@ -443,11 +434,11 @@ class EscenarioEstilos(Escenario):
         self.cupula.ensucia()
 
     # -- el muelle
-    def poner_acciones(self, dos=True, pro=None, al_pro=None, importar=None, borrar=None, menu=None):
+    def poner_acciones(self, pro=None, al_pro=None, importar=None, borrar=None, menu=None):
         """Lo que se puede hacer con la carta del centro. pro: True/False con su interruptor, o None si no lo lleva."""
         self._pro_al = al_pro
         self._al_importar, self._al_borrar, self._al_menu = importar or (lambda: None), borrar or (lambda: None), menu or (lambda: None)
-        ver = {self.t_sin: dos, self.t_pro: dos, self.s_pro: pro is not None, self.t_crear: importar is None, self.t_importar: importar is not None, self.t_borrar: borrar is not None,
+        ver = {self.s_pro: pro is not None, self.t_crear: importar is None, self.t_importar: importar is not None, self.t_borrar: borrar is not None,
                self.t_menu: menu is not None}
         cambia = any(z.visible != bool(v) for z, v in ver.items())
 
@@ -492,7 +483,6 @@ class EscenarioEstilos(Escenario):
         self.muelle.colocada()
         if a0 > 1 and abs(a0 - self.muelle.r.width()) > 2:
             self.muelle.bota(0.35 if self.muelle.r.width() > a0 else -0.35)
-        self.muelle._pastilla(True)
 
     def _tabular(self):
         self.orden_tab([self.hueco], [z for z in self.cartas], self.muelle.teclas, [self.cupula])
@@ -505,7 +495,6 @@ class EscenarioEstilos(Escenario):
             except Exception:
                 pass
         self._asentar()
-        self.muelle.marcar(self.t_pro if self.modo_pro else self.t_sin)
         super().showEvent(e)
         self.calentar()
 
@@ -575,6 +564,6 @@ def pintar_info(pv, carta):
         for texto, fn, *dibujo in menu:
             opciones_ui.agregar(m, dibujo[0] if dibujo else None, texto, fn)
         m.mostrar(t.mapToGlobal(QPoint(0, 0)), ancla=t)
-    c.poner_acciones(dos=bool(getattr(carta, 'video_sin', None) and getattr(carta, 'video', None)), pro=pro, al_pro=pv._alternar_pro, importar=pv._importar_estilo if crea else None,
+    c.poner_acciones(pro=pro, al_pro=pv._alternar_pro, importar=pv._importar_estilo if crea else None,
                      borrar=borrar, menu=abrir_menu if menu else None)
     c.colocar_pie()

@@ -6,7 +6,7 @@ colocacion.py  (v5.5)
 Antes GO decía «¡Listo!» aunque Resolve no hubiera colocado NADA: el script de Resolve termina «bien» cuando no encuentra dónde poner las líneas (lo dejaba en su resultado como
 ok=False o «0 líneas colocadas», pero la app sólo miraba que el script hubiera corrido). Este módulo es el que dice la verdad:
 
-    detectar_resolve()      DaVinci Resolve Studio o Free, por qué camino se le habla (MCP, API, Puente) y si GO puede trabajar ahora → el texto de la línea de Inicio
+    detectar_resolve()      DaVinci Resolve Studio o Free, por qué camino se le habla (MCP, API, Puente) y si GO puede trabajar ahora → el texto del Registro y del enchufe de la barra
     veredicto(...)          lo que de verdad pasó al colocar: líneas colocadas, avisos, causa en lenguaje claro y el primer remedio
     reparar(...)            lo que se puede arreglar solo (bin del pack a medias, sin timeline, Resolve ocupado) antes de decir que falló
     registrar(...)          UNA entrada clara en el Registro (resultado, edición, camino, cuántas líneas, avisos)
@@ -40,6 +40,50 @@ def vista_nombre():
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- 1) la edición
+def _abre_solo(d):
+    """Cerrado, ¿lo abre GO? Con ResolveMCP (21.1+), siempre. Sin él, la versión gratuita, si tiene los scripts de su menú (abrir_resolve_windows / lanzar_puente_mac);
+    un Studio anterior a la 21.1, no: ese lo abre el usuario (resolve_bridge.lanzar_puente_auto no lo toca)."""
+    hechos, total = d.get('scripts') or (0, 0)
+    return bool((d.get('mcp') or {}).get('mcp')) or (d.get('edicion') != 'studio' and (not total or hechos > 0))
+
+
+def esta_instalado(d):
+    """¿Está el PROGRAMA? (lo mismo que mira GO: SubtitleApp._motivo_mp4). La carpeta de ajustes que queda al desinstalar solo vale si no se pudo mirar."""
+    if (d.get('mcp') or {}).get('mcp') or d.get('proceso'):
+        return True
+    return d['programa'] if d.get('programa') is not None else d.get('instalado') is not False
+
+
+def punto_de_conexion(d):
+    """(tono, título, detalle) del punto de la isla y su globo; tono: 'ok' (verde) | 'aviso' (ámbar) | 'error' (rojo).
+    v6.15 (el usuario, con el punto en ámbar y «Resolve cerrado · ábrelo»: «debe de estar en verde porque sí está instalado»): VERDE = instalado y sin nada que arreglar,
+    también CERRADO, porque GO lo abre solo, y RECIÉN ABIERTO, mientras carga (la regla de Premiere desde la 5.95: premiere.textos_estado). El ámbar queda para lo que de
+    verdad falla o pide algo (abierto y 90 s sin contestar, la versión gratuita sin sus scripts, ResolveMCP mudo) y el rojo, para cuando no está el programa.
+    `d`: lo que recoge SubtitleApp._recoger_estado. Puro: ni procesos ni red ni Qt."""
+    d = d or {}
+    mcp, modo = d.get('mcp') or {}, d.get('modo')
+    producto, version = str(mcp.get('producto') or ''), str(mcp.get('version') or '')
+    studio = 'Studio' in producto if producto else d.get('edicion') == 'studio'
+    if modo == 'mcp' and mcp.get('conectado'):
+        return 'ok', tr('Resolve conectado'), f"{producto or 'DaVinci Resolve'} {version}".strip()
+    if modo == 'studio':
+        return 'ok', tr('Resolve Studio conectado'), tr('API externa, sin Puente')
+    if modo == 'puente':
+        return 'ok', tr('Resolve · Puente activo'), tr('Todo se ejecuta solo')
+    if d.get('proceso'):                 # v5.5.7: ABIERTO y todavía sin conexión: la vigilancia de 15 s lo conecta sola (MCP en Studio, el Puente por el menú en Free)
+        texto = tr('Resolve abierto: se conecta solo') if studio or mcp.get('mcp') else tr('Abre un proyecto: el Puente se lanza solo')
+        return 'aviso' if d.get('tarda') else 'ok', tr('Resolve · conectando…'), texto
+    if not esta_instalado(d):
+        return 'error', tr('Resolve no encontrado'), tr('¿Está instalado?')
+    nombre = ' '.join(x for x in ('Studio' if studio else 'Free' if producto or d.get('edicion') == 'free' else '', '.'.join(version.split('.')[:3])) if x)
+    if mcp.get('mudo'):
+        return 'aviso', tr('Resolve no contestó'), nombre
+    solo = _abre_solo(d)
+    if not solo and not studio:
+        return 'aviso', tr('Resolve sin conectar'), tr('Scripts instalados: {a} de {b}', a=0, b=(d.get('scripts') or (0, 0))[1])
+    return 'ok', tr('Resolve listo'), ' · '.join(x for x in (nombre, tr('GO lo abre solo') if solo else tr('Ábrelo con tu proyecto')) if x)
+
+
 def detectar_resolve(estado=None, refrescar=False):
     """Qué Resolve hay y cómo se le habla. `estado` = lo que ya recogió la ventana (_estado_sistema: 'mcp', 'modo', 'edicion', 'instalado'); sin él se pregunta (con `refrescar` se arranca
     ResolveMCP si hace falta: sólo desde un hilo). Devuelve {'edicion': 'Studio'|'Free'|None, 'camino': 'mcp'|'api'|'puente'|'sin_puente'|'cerrado'|'no_instalado', 'version', 'texto', 'tono':
@@ -67,8 +111,7 @@ def detectar_resolve(estado=None, refrescar=False):
             edicion_guardada = ins.edicion_de_resolve()
         except Exception:
             edicion_guardada = 'desconocida'
-    instalado = estado.get('instalado')
-    version = '.'.join(str(mcp.get('version') or '').strip().split('.')[:3])          # «21.1.1.10» → «21.1.1»: la línea de Inicio es corta
+    version = '.'.join(str(mcp.get('version') or '').strip().split('.')[:3])          # «21.1.1.10» → «21.1.1»: en el panel del enchufe cabe poco
     ver = (' ' + version) if version else ''
     if mcp.get('conectado'):
         studio = 'Studio' in str(mcp.get('producto') or '')
@@ -77,37 +120,36 @@ def detectar_resolve(estado=None, refrescar=False):
         ayuda = '' if studio else tr('Free: GO trabaja por el MCP de Resolve 21. Si no aparece nada en el timeline, el Registro dice el motivo.')
         return dict(edicion=ed, camino='mcp', version=version, texto=texto, tono='ok', listo=True, ayuda=ayuda)
     if modo == 'studio':
-        return dict(edicion='Studio', camino='api', version=version, texto=tr('DaVinci Resolve Studio detectado · API directa'), tono='ok', listo=True, ayuda='')
+        return dict(edicion='Studio', camino='api', version=version, texto=tr('Resolve Studio conectado'), tono='ok', listo=True, ayuda='')
     if modo == 'puente':
-        return dict(edicion='Free', camino='puente', version=version, texto=tr('DaVinci Resolve Free detectado · Puente activo'), tono='ok', listo=True, ayuda='')
+        return dict(edicion='Free', camino='puente', version=version, texto=tr('Resolve · Puente activo'), tono='ok', listo=True, ayuda='')
     if mcp.get('mcp') and not mcp.get('conectado') and estado.get('proceso') is True and modo != 'puente':
         # v5.5.7: Resolve ESTÁ abierto pero su MCP no contestó (arrancando, ocupado reproduciendo, o el MCP se reinició): antes salía «cerrado» con
         # Resolve delante. La vigilancia de conexión (resolve_bridge.asegurar_conexion) lo vuelve a conectar sola en unos segundos.
         ed = {'studio': 'Studio', 'free': 'Free'}.get(edicion_guardada)
-        cual = f' {ed}' if ed else ''
-        return dict(edicion=ed, camino='conectando', version=version, texto=tr('DaVinci Resolve{c} abierto · conectando…', c=cual), tono='aviso', listo=True,
+        return dict(edicion=ed, camino='conectando', version=version, texto=tr('Conectando con Resolve…'), tono='aviso', listo=True,
                     ayuda=tr('CineCaptions se conecta solo; si tarda, Resolve está ocupado (reproduciendo o con un cuadro de diálogo abierto).'))
-    if mcp.get('mcp') and not mcp.get('conectado') and (edicion_guardada in ('studio', 'free', 'desconocida', None)):
+    # v6.15: instalado y cerrado = listo (GO lo abre solo), también la versión gratuita sin ResolveMCP: decía «Abre Resolve con tu proyecto» y GO ya lo abría
+    sabido = dict(estado, mcp=mcp, edicion=edicion_guardada)
+    if (mcp.get('mcp') and not mcp.get('conectado')) or (estado.get('proceso') is False and esta_instalado(sabido) and _abre_solo(sabido)):
         ed = {'studio': 'Studio', 'free': 'Free'}.get(edicion_guardada)
-        cual = f' {ed}' if ed else ''
-        return dict(edicion=ed, camino='cerrado', version=version, texto=tr('DaVinci Resolve{c} cerrado · se abre solo al pulsar GO', c=cual), tono='aviso', listo=True,
+        return dict(edicion=ed, camino='cerrado', version=version, texto=tr('Resolve se abre solo con GO'), tono='ok', listo=True,
                     ayuda=tr('Ábrelo con tu proyecto o deja que GO lo abra.'))
-    if edicion_guardada == 'studio':
-        return dict(edicion='Studio', camino='cerrado', version=version, texto=tr('DaVinci Resolve Studio cerrado · ábrelo con tu proyecto'), tono='aviso', listo=False, ayuda=tr('Abre Resolve con tu proyecto.'))
-    if instalado is False:
-        return dict(edicion=None, camino='no_instalado', version='', texto=tr('No encuentro DaVinci Resolve · ¿está instalado?'), tono='error', listo=False,
+    if not esta_instalado(sabido):                                     # (antes de «studio»: la edición guardada sobrevive a desinstalarlo)
+        return dict(edicion=None, camino='no_instalado', version='', texto=tr('¿Está instalado DaVinci Resolve?'), tono='error', listo=False,
                     ayuda=tr('Instala DaVinci Resolve (Studio o la versión gratuita) y vuelve a abrir CineCaptions.'))
+    if edicion_guardada == 'studio':
+        return dict(edicion='Studio', camino='cerrado', version=version, texto=tr('Abre Resolve con tu proyecto'), tono='aviso', listo=False, ayuda=tr('Abre Resolve con tu proyecto.'))
     if estado.get('proceso') is False:
         ed = {'free': 'Free'}.get(edicion_guardada)
-        cual = f' {ed}' if ed else ''
-        return dict(edicion=ed, camino='cerrado', version=version, texto=tr('DaVinci Resolve{c} cerrado · ábrelo con tu proyecto', c=cual), tono='aviso', listo=False,
+        return dict(edicion=ed, camino='cerrado', version=version, texto=tr('Abre Resolve con tu proyecto'), tono='aviso', listo=False,
                     ayuda=tr('Abre Resolve con tu proyecto y pulsa GO.'))
     # Resolve abierto sin MCP ni API externa: es Free (o Studio con «External scripting» en None): se habla por el Puente
     paso = tr('Área de trabajo > Scripts («Secuencias de comandos» si tu Resolve está en español) > CineCaptions_Puente')
     if sys.platform == 'darwin' or sys.platform.startswith('win'):           # Mac: pulsa el menú; Windows: abre la consola F6 de Resolve y lanza el Puente (lanzar_puente_windows)
-        return dict(edicion='Free', camino='sin_puente', version=version, texto=tr('DaVinci Resolve Free detectado · lanzo el Puente al pulsar GO'), tono='aviso', listo=True,
+        return dict(edicion='Free', camino='sin_puente', version=version, texto=tr('Resolve Free · GO lo conecta'), tono='aviso', listo=True,
                     ayuda=tr('Si macOS lo pide, da permiso de Accesibilidad a CineCaptions.') if sys.platform == 'darwin' else tr('Resolve tiene que estar al frente y con un proyecto abierto; el Puente se lanza desde su consola (F6).'))
-    return dict(edicion='Free', camino='sin_puente', version=version, texto=tr('DaVinci Resolve Free detectado · falta lanzar el Puente'), tono='aviso', listo=False,
+    return dict(edicion='Free', camino='sin_puente', version=version, texto=tr('Lanza CineCaptions_Puente en Resolve'), tono='aviso', listo=False,
                 ayuda=tr('En Resolve Free CineCaptions trabaja por un script que se lanza UNA vez por sesión: {p}', p=paso))
 
 
@@ -239,7 +281,7 @@ def texto_para_usuario(v):
 
 
 def frase_de_fallo(v):
-    """Una frase clara para la línea de Inicio cuando no se colocó nada: causa + primer remedio."""
+    """Una frase clara para Inicio cuando no se colocó nada: causa + primer remedio."""
     c = v.get('causa')
     if c:
         _clave, titulo, _que, pasos, _rep = c
@@ -369,9 +411,6 @@ else:
     ok = bool(resolve.SaveLayoutPreset(nombre))
 result = {'ok': ok, 'ya_existia': nombre in lista, 'lista': list(resolve.GetLayoutPresetList() or [])}
 '''
-_VISTA_LISTA = r'''
-result = {'lista': list(resolve.GetLayoutPresetList() or [])}
-'''
 
 
 def vista_por_puente(accion='guardar', timeout=60):
@@ -403,18 +442,6 @@ def guardar_vista_actual():
         return False, tr('Resolve no guardó la disposición ({e}).', e=str(err or r)[:120])
     except Exception as e:
         return False, tr('No pude guardar la disposición ({e}).', e=type(e).__name__)
-
-
-def vista_guardada():
-    """True si Resolve tiene guardada la disposición de CineCaptions; None si no se puede saber (sin conexión)."""
-    try:
-        import resolve_mcp
-        if not resolve_mcp.disponible():
-            return None
-        ok, r, _e = resolve_mcp.script(_VISTA_LISTA, timeout=20)
-        return (vista_nombre() in ((r or {}).get('lista') or [])) if ok else None
-    except Exception:
-        return None
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- 6) reproducir

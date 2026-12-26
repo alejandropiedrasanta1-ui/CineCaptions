@@ -13,7 +13,7 @@ import numpy as np
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainterPath, QPen
 
-from pieles.base import Piel, Tinta, color, ruta
+from pieles.base import Piel, Tinta, color, lamina_de_titulo, ruta
 from pieles.enjambre_dibujo import (CARBON, CARBON2, CENIZA, CREMA, DENSO, FUEGO, GRIS, GRISES, HOYO, NARANJA, SANGRE, TINTA, _p_anillo, _p_campo, _p_carbon, _p_carta,
                                     _p_cuadro, _p_cupula, _p_elegida, _p_estela, _p_isla, _p_marco, _p_masa, _p_muelle, _p_palabra, _p_tarjeta, _p_tecla, ancha,
                                     bola, corro, corta, grad, granos, halo, letras, perimetro, poner, rebote, sale, tirada, tramo)
@@ -23,6 +23,7 @@ from pieles.enjambre_momentos import Momentos
 class PielEnjambre(Momentos, Piel):
     PANEL, PANEL2, TEXTO, TEXTO2 = CARBON, CARBON2, '#FFEBD2', '#D2B69A'
     RADIO, RADIO_BOTON = 18.0, 20.0
+    TITULO_BAJA = 0.56
     DUR_TRANSICION, DUR_GOLPE, DUR_LOGRADO = 0.90, 0.70, 2.1
 
     @staticmethod
@@ -254,6 +255,8 @@ class PielEnjambre(Momentos, Piel):
             self._acuden(p, r, 18.0, e, n=2.8)
         return Tinta(self.texto)
 
+    AIRE_NOMBRE = (0, 5, 6)                                            # (las partículas, debajo)
+
     def hueco_carta(self, r):
         m = max(7.0, r.width() * 0.06)
         return QRectF(r.x() + m, r.y() + m, r.width() - 2 * m, r.height() - 2 * m - max(24.0, r.height() * 0.14))
@@ -291,7 +294,7 @@ class PielEnjambre(Momentos, Piel):
 
     def titulo(self, p, r, texto, fuente, e):
         """La palabra, escrita con el grano del GO sobre un bloque de carbón: se lee igual sobre el video, sobre el anillo o sobre la página."""
-        poner(p, ancha(r), _p_palabra, texto, fuente.toString(), round(fuente.pixelSize() / 200, 3))
+        poner(p, lamina_de_titulo(r, self.TITULO_BAJA), _p_palabra, texto, fuente.toString(), round(fuente.pixelSize() / 200, 3), round(r.width()))
         lw = letras(texto, fuente.toString())[1] * fuente.pixelSize() / 200
         a, b, z, _, g, g2, _ = tirada(260, 4)              # unos pocos no se quedan quietos: suben desde las letras y se apagan
         f = (a + e.t * (0.10 + 0.08 * b)) % 1.0

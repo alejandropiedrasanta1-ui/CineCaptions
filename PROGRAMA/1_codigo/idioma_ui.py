@@ -10,7 +10,7 @@ import time
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy,
-                               QVBoxLayout, QWidget)
+                               QVBoxLayout)
 
 import qt_kit as ui
 from qt_kit import Boton, Etiqueta, QColor, QColorReal, fuente

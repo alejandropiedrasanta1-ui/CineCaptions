@@ -26,6 +26,7 @@ from pathlib import Path
 
 CORTO = 360                              # el lado corto de la muestra
 FPS_MUESTRA = 30.0
+NOTA_MUSICA = 'La música (pista A4) está hecha para este video, con código: no usa grabaciones de nadie y no hay que citarla. Para quitarla, apaga ese clip.'
 
 
 class Cortado(Exception):
@@ -167,16 +168,14 @@ def _sonidos(video, palabras, d, cues, plan, idioma, vertical):
         return cues
     try:
         import director_sonido
+        import render_sin_resolve as RSR
         import sonido_skill
         if not sonido_skill.activo() or not sonido_skill.disponible():
             return cues
         ctx = director_sonido.contexto(str(video), palabras, d['estilo'], formato='v' if vertical else 'h', bloques=cues, plan_pro=plan, idioma=idioma)
         ctx['cortes'], res = [], {}
         sonido_skill.preparar(ctx, res=res)
-        eventos = [{'t': float(e['ini']), 'sfx_archivo': e['archivo']} for e in (res.get('sfx') or {}).get('eventos') or [] if e.get('archivo') and Path(e['archivo']).is_file()]
-        if eventos:
-            cues = [dict(c, sfx_eventos=[]) for c in cues]
-            cues[0]['sfx_eventos'] = eventos
+        cues = RSR.con_sonido(cues, res)
     except Exception:
         _registrar('el sonido')
     return cues
@@ -526,7 +525,13 @@ def capas(video, obra, dur, trabajo, avisar=None, cancelado=None):
         if voz is not None:
             voz = voz[:, :int(dur * RSR.SR)]                                  # (el audio suele acabar unas centésimas antes que la imagen: se pide lo que hay)
             audio.append({'pista': 'A1', 'archivo': str(_wav(voz, trabajo / 'Voz.wav')), 'nombre': 'Voz', 'ini': 0.0, 'fin': round(voz.shape[1] / RSR.SR, 3), 'db': 0})
-        sueltos = [(t, r, None) for t, r in RSR.eventos_sfx(obra['cues'])] + list(obra['pro'].sonidos if obra['pro'] else [])
+        musica = RSR.musica_de(obra['cues'])
+        for t, ruta in musica[:1]:                                            # v6.15: la música, entera y sola en A4: se apaga con un clic
+            x = RSR._leer_audio(ruta) if Path(ruta).is_file() else None
+            if x is not None:
+                x = x[:, :max(1, int((dur - t) * RSR.SR))]
+                audio.append({'pista': 'A4', 'archivo': str(_wav(x, trabajo / 'Musica.wav')), 'nombre': 'Musica', 'ini': round(t, 3), 'fin': round(t + x.shape[1] / RSR.SR, 3), 'db': 0})
+        sueltos = [(t, r, None) for t, r in RSR.eventos_sfx(obra['cues']) if (t, r) not in musica] + list(obra['pro'].sonidos if obra['pro'] else [])
         for k, (t, ruta, dura) in enumerate(sorted((x for x in sueltos if x[1] and Path(x[1]).is_file()), key=lambda x: x[0])):
             x = RSR._leer_audio(ruta)
             if x is not None:
@@ -536,7 +541,8 @@ def capas(video, obra, dur, trabajo, avisar=None, cancelado=None):
     paso(0.9, 'La voz y los efectos, sueltos', sonido)
     return {'fps': round(fps, 3), 'ancho': W, 'alto': H, 'dur': round(dur, 3), 'video': sorted(imagenes, key=lambda x: (x['pista'], x['ini'])), 'audio': audio,
             'marcas': [{'t': round(float(p.get('golpe') or p['ini']), 3), 'nombre': str(p.get('motivo') or '')[:60]} for p in obra['plan'].get('piezas') or [] if p.get('pieza') == 'tema'],
-            'textos': [{'ini': round(c['start'], 3), 'fin': round(min(dur, c['end']), 3), 'texto': _texto(c)} for c in obra['cues'] or [] if _texto(c)]}, faltan
+            'textos': [{'ini': round(c['start'], 3), 'fin': round(min(dur, c['end']), 3), 'texto': _texto(c)} for c in obra['cues'] or [] if _texto(c)],
+            'notas': [NOTA_MUSICA] if any(a['pista'] == 'A4' for a in audio) else []}, faltan
 
 
 def _con_decision(d, app):

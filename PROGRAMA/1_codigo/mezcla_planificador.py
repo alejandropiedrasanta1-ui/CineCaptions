@@ -81,7 +81,6 @@ TEMAS_ENTEROS = (
 )
 # v5.80: los temas enteros que tienen su PROPIO planificador de elementos (mismo contrato que viral_planificador.planificar, sin ancla)
 PLANIFICADOR_PROPIO = {'t4': 'pila_planificador', 't5': 'tipo_planificador', 't8': 'ambar_planificador', 't9': 'editorial_planificador'}   # v5.82: el 4 nuevo
-MAX_TEMAS = len(TEMAS_ENTEROS)       # un estilo lleva de 1 a 6 temas, sin repetir
 PACK_DE_MOTOR = {'kinetic': 'Kinetic', 'viral': 'VIRAL', 'guion': 'Referencia'}          # el pack de los looks sueltos de antes
 MOTOR_DE_PACK = {l['pack']: l['motor'] for l in TEMAS_ENTEROS}
 
@@ -164,11 +163,6 @@ def nombre_crea(item):
     if 'efecto' in item:
         return tr('Estilo {n} · {e}', n=item['tema'], e=tr(item['efecto']))
     return tr('Estilo {n} · {k}', n=item['tema'], k=item['n']) if item.get('n') else tr('Estilo {n}', n=item['tema'])
-
-
-def temas_enteros():
-    """Los seis temas enteros (copias: se pueden tocar sin miedo)."""
-    return [dict(l) for l in TEMAS_ENTEROS]
 
 
 def es_tema_entero(id_):

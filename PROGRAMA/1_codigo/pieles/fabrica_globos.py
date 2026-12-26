@@ -208,10 +208,10 @@ def luces(p, s, gordo, x, y, q):
 
 
 # ---------------------------------------------------------------- las letras globo
-def _gorda(s, t):
+def _gorda(s, grueso):
     """La letra, engordada y redondeada hasta parecer un globo."""
     g = QPainterPathStroker()
-    g.setWidth(t * .062)
+    g.setWidth(grueso)
     g.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     g.setCapStyle(Qt.PenCapStyle.RoundCap)
     o = g.createStroke(s)
@@ -223,11 +223,12 @@ def _gorda(s, t):
 def letras(texto, f, baila=True, aire=.045, gordas=True):
     """[(silueta centrada en su sitio, centro x)] de cada letra; en los alfabetos que se escriben unidos o con marcas, la palabra entera de una pieza."""
     fm, t = QFontMetricsF(f), f.pixelSize()
+    grueso = t * (.012 if any(0x3400 <= ord(c) < 0xA000 for c in texto) else .062)      # (los signos chinos, de muchos trazos, casi nada: sus huecos se cerraban)
     if not all(ord(c) < 0x250 or 0x370 <= ord(c) < 0x530 or 0x3040 <= ord(c) < 0xD7B0 for c in texto):
         s = QPainterPath()
         s.setFillRule(Qt.FillRule.WindingFill)
         s.addText(QPointF(-fm.horizontalAdvance(texto) / 2, fm.capHeight() / 2), f, texto)
-        return [(_gorda(s, t) if gordas else s, 0.0)]
+        return [(_gorda(s, grueso) if gordas else s, 0.0)]
     aire = t * aire
     total = fm.horizontalAdvance(texto) + aire * (len(texto) - 1)
     x, sal = -total / 2, []
@@ -240,7 +241,7 @@ def letras(texto, f, baila=True, aire=.045, gordas=True):
             m = QTransform()
             m.translate(x + ancho / 2, (math.sin(i * 2.3 + 1) * t * .028) if baila else 0.0)
             m.rotate(math.sin(i * 1.9 + .6) * 4.2 if baila else 0.0)
-            sal.append((m.map(_gorda(s, t) if gordas else s), x + ancho / 2))
+            sal.append((m.map(_gorda(s, grueso) if gordas else s), x + ancho / 2))
         x += ancho + aire
     return sal
 

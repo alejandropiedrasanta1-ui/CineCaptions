@@ -1,7 +1,7 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 9982
+/***/ 6400
 (__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) {
 
 "use strict";
@@ -96107,7 +96107,7 @@ function N() {
 //# sourceMappingURL=index.js.map
 
 // EXTERNAL MODULE: ./node_modules/scheduler/index.js
-var scheduler = __webpack_require__(7601);
+var scheduler = __webpack_require__(9982);
 ;// ./node_modules/@react-three/fiber/dist/events-e51d7528.esm.js
 /* unused harmony import specifier */ var events_e51d7528_esm_React;
 /* unused harmony import specifier */ var THREE;
@@ -111261,6 +111261,7 @@ void main(){
   c += (h(p+semilla)-.5)/255.;
   gl_FragColor = vec4(c, 1.); }`;
 class motor_Motor {
+  // dónde queda el cuadro acabado: el lienzo de la página o, al grabar seguido, una textura (entrega.ts)
   constructor(lienzo, ancho, alto) {
     this.lienzo = lienzo;
     this.ancho = ancho;
@@ -111268,6 +111269,7 @@ class motor_Motor {
     this.cam = new PerspectiveCamera(28, VW / VH, 0.02, 60);
     this.br = [];
     this.br2 = [];
+    this.destino = null;
     this.r = new WebGLRenderer({ canvas: lienzo, antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
     this.r.setPixelRatio(1);
     this.r.setSize(ancho, alto, false);
@@ -111434,7 +111436,7 @@ class motor_Motor {
     f.fugaA.value.set(po.fugaCol[0]);
     f.fugaB.value.set(po.fugaCol[1]);
     f.tinte.value.set(po.tinte);
-    this.fin.a(r, null);
+    this.fin.a(r, this.destino);
     return suma;
   }
 }
@@ -111563,7 +111565,7 @@ class MotorCapas {
     this.corta.constant = delante ? -z : z;
     this.m.r.clippingPlanes = [this.corta];
   }
-  pintar(t, fps, planos, tomas, semilla, lienzos) {
+  pintar(t, fps, planos, tomas, semilla, lienzos, da) {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const m = this.m, r = m.r, n = tomas, K = this.suma.length, [oT, oL, oC, oB, oK, oP] = capas_PHI.map((g) => capas_orden(n, g)), total = planos.reduce((a, x) => a + x.peso, 0), iMot = this.lista.indexOf("motions");
     for (const { plano } of planos) (_a = plano.cuadro) == null ? void 0 : _a.call(plano, t);
@@ -111677,6 +111679,10 @@ class MotorCapas {
       s.conTapa.value = i > 0 && i < K ? 1 : 0;
       s.tapa.value = i > 0 && i < K ? this.tapa[i].texture : null;
       this.solo.a(r, this.sal);
+      if (da) {
+        da(this.sal, j);
+        return;
+      }
       r.readRenderTargetPixels(this.sal, 0, 0, m.ancho, m.alto, this.buf);
       lienzos[j].putImageData(new ImageData(new Uint8ClampedArray(this.buf), m.ancho, m.alto), 0, 0);
     });
@@ -111716,6 +111722,160 @@ class MotorCapas {
     f.fugaB.value.set(po.fugaCol[1]);
     f.tinte.value.set(po.tinte);
     m.fin.a(r, rt);
+  }
+}
+
+;// ./src/montaje/ayudantes.ts
+const CODIGO = `onmessage = async e => { const { id, url, opc, cuerpo } = e.data; try {
+  const p = fetch(url, cuerpo ? { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: cuerpo } : undefined), r = await p;
+  if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
+  if (cuerpo) { await r.arrayBuffer(); postMessage({ id, da: cuerpo }, [cuerpo.buffer]); } else { const b = await createImageBitmap(await r.blob(), opc); postMessage({ id, da: b }, [b]); }
+} catch (x) { postMessage({ id, mal: String((x && x.message) || x) }); } };`;
+class Ayudantes {
+  constructor(cuantos) {
+    this.hilos = [];
+    this.esperan = /* @__PURE__ */ new Map();
+    this.n = 0;
+    const u = URL.createObjectURL(new Blob([CODIGO], { type: "text/javascript" }));
+    for (let i = 0; i < cuantos; i++) {
+      const w = new Worker(u);
+      w.onmessage = (e) => {
+        const x = this.esperan.get(e.data.id);
+        this.esperan.delete(e.data.id);
+        if (e.data.mal !== void 0) x == null ? void 0 : x.mal(new Error(e.data.mal));
+        else x == null ? void 0 : x.ok(e.data.da);
+      };
+      w.onerror = (e) => {
+        const m = new Error("un hilo de la p\xE1gina: " + (e.message || "no arranc\xF3"));
+        this.esperan.forEach((x) => x.mal(m));
+        this.esperan.clear();
+      };
+      this.hilos.push(w);
+    }
+  }
+  pide(url, resto, pasa = []) {
+    const id = ++this.n;
+    return new Promise((ok, mal) => {
+      this.esperan.set(id, { ok, mal });
+      this.hilos[id % this.hilos.length].postMessage({ id, url: new URL(url, location.href).href, ...resto }, pasa);
+    });
+  }
+  imagen(url, opc) {
+    return this.pide(url, { opc });
+  }
+  /** Manda esos bytes y los devuelve para volver a usarlos (mientras viajan no se pueden tocar). */
+  manda(url, b) {
+    return this.pide(url, { cuerpo: b }, [b.buffer]);
+  }
+}
+
+;// ./src/montaje/entrega.ts
+
+
+const entrega_VP = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }";
+const I420 = `uniform sampler2D tx; uniform ivec2 tam;
+vec3 px(int x, int y){ return texelFetch(tx, ivec2(clamp(x, 0, tam.x-1), tam.y-1-clamp(y, 0, tam.y-1)), 0).rgb; }
+float luz(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+float byte_(int x, int y){
+  if (y < tam.y) return (16. + 219.*luz(px(x, y)))/255.;
+  int i = (y-tam.y)*tam.x + x, w = tam.x/2, n = w*(tam.y/2); bool v = i >= n; if (v) i -= n; int cx = 2*(i % w), cy = 2*(i / w);
+  vec3 c = (px(cx-1, cy) + 2.*px(cx, cy) + px(cx+1, cy) + px(cx-1, cy+1) + 2.*px(cx, cy+1) + px(cx+1, cy+1))/8.; float l = luz(c);
+  return (128. + 224.*(v ? (c.r-l)/1.5748 : (c.b-l)/1.8556))/255.; }
+void main(){ ivec2 p = ivec2(gl_FragCoord.xy); int x = p.x*4; gl_FragColor = vec4(byte_(x, p.y), byte_(x+1, p.y), byte_(x+2, p.y), byte_(x+3, p.y)); }`;
+let canal = null;
+const esperan = [];
+const cede = () => new Promise((ok) => {
+  if (typeof MessageChannel === "undefined") {
+    setTimeout(ok, 0);
+    return;
+  }
+  if (!canal) {
+    canal = new MessageChannel();
+    canal.port1.onmessage = () => {
+      var _a;
+      return (_a = esperan.shift()) == null ? void 0 : _a();
+    };
+  }
+  esperan.push(ok);
+  canal.port2.postMessage(0);
+});
+class Entrega {
+  constructor(r, W, H, url, tope = 4) {
+    this.r = r;
+    this.W = W;
+    this.H = H;
+    this.url = url;
+    this.tope = tope;
+    this.error = null;
+    this.esc = new Scene();
+    this.cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.libres = [];
+    this.viajan = /* @__PURE__ */ new Set();
+    this.hilo = new Ayudantes(1);
+    this.gl = r.getContext();
+    this.yuv = W % 4 === 0 && H % 2 === 0;
+    const rt = (w, h) => new WebGLRenderTarget(w, h, { type: (/* inlined export .UnsignedByteType */1009), depthBuffer: false, minFilter: (/* inlined export .NearestFilter */1003), magFilter: (/* inlined export .NearestFilter */1003) });
+    this.salida = rt(W, H);
+    if (this.yuv) this.pq = rt(W / 4, H * 3 / 2);
+    this.mat = new ShaderMaterial({ vertexShader: entrega_VP, fragmentShader: I420, uniforms: { tx: { value: this.salida.texture }, tam: { value: new Vector2(W, H) } }, depthTest: false, depthWrite: false, toneMapped: false, blending: (/* inlined export .NoBlending */0) });
+    const m = new Mesh(new PlaneGeometry(2, 2), this.mat);
+    m.frustumCulled = false;
+    this.esc.add(m);
+  }
+  /** El cuadro n, ya pintado en `salida`. */
+  async video(n) {
+    if (!this.yuv) return this.lee(this.salida, this.W, this.H, `n=${n}&c=0&v=1`);
+    this.r.setRenderTarget(this.pq);
+    this.r.render(this.esc, this.cam);
+    return this.lee(this.pq, this.W / 4, this.H * 3 / 2, `n=${n}&c=0&f=yuv`);
+  }
+  /** Una capa (columna c) del cuadro n. */
+  capa(rt, n, c) {
+    return this.lee(rt, this.W, this.H, `n=${n}&c=${c}&v=0`);
+  }
+  async lee(rt, w, h, q) {
+    const gl = this.gl;
+    let hu = this.libres.pop();
+    if (!hu) {
+      hu = { pbo: gl.createBuffer(), b: new Uint8Array(w * h * 4) };
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, hu.pbo);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, hu.b.length, gl.STREAM_READ);
+    } else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, hu.pbo);
+    this.r.setRenderTarget(rt);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    this.r.setRenderTarget(null);
+    const viaje = this.lleva(hu, s, q).catch((e) => {
+      this.error = this.error || e;
+    }).finally(() => {
+      this.viajan.delete(viaje);
+    });
+    this.viajan.add(viaje);
+    while (this.viajan.size >= this.tope && !this.error) await Promise.race(this.viajan);
+    if (this.error) throw this.error;
+  }
+  async lleva(hu, s, q) {
+    const gl = this.gl;
+    for (let i = 0; ; i++) {
+      const e = gl.clientWaitSync(s, 0, 0);
+      if (e === gl.ALREADY_SIGNALED || e === gl.CONDITION_SATISFIED) break;
+      if (e === gl.WAIT_FAILED || gl.isContextLost()) throw new Error("la tarjeta dej\xF3 de contestar (GL)");
+      await new Promise((ok) => setTimeout(ok, i < 200 ? 1 : 15));
+    }
+    gl.deleteSync(s);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, hu.pbo);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, hu.b);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    hu.b = await this.hilo.manda(`${this.url}?${q}`, hu.b).catch((e) => {
+      throw new Error("entrega directa: " + ((e == null ? void 0 : e.message) || e));
+    });
+    this.libres.push(hu);
+  }
+  async acaba() {
+    while (this.viajan.size) await Promise.all(this.viajan);
+    if (this.error) throw this.error;
   }
 }
 
@@ -111833,6 +111993,8 @@ class RecorteGPU {
 
 
 
+
+
 const cuadroDe = (m, s) => {
   const t = m.tiempos;
   if (!t || !t.length) return Math.max(0, Math.min(m.total - 1, Math.round(s * m.fps)));
@@ -111855,13 +112017,35 @@ const Montaje_cargarFuentes = (f) => Promise.all(f.map(([n, r, d]) => {
     const ff = new FontFace(n, `url("${(0,esm/* staticFile */.dQ)(r)}")`, d || {});
     await ff.load();
     document.fonts.add(ff);
-  })());
+  })().catch((x) => console.error(`falta la letra ${n} (${r}): se usa otra`, String(x))));
   return listas.get(k);
 }));
-const imagen = async (url) => {
+const COMO = { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" };
+let ayudan;
+const trae = async (url) => {
+  if (ayudan) return ayudan.imagen(url, COMO);
   const r = await fetch(url);
   if (!r.ok) throw new Error(url + " " + r.status);
-  return createImageBitmap(await r.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  return createImageBitmap(await r.blob(), COMO);
+};
+const pedidas = /* @__PURE__ */ new Map(), adelanta = (url) => {
+  if (pedidas.has(url)) return;
+  const p = trae(url);
+  p.catch(() => {
+  });
+  pedidas.set(url, p);
+  if (pedidas.size > 40) {
+    const [k, v] = pedidas.entries().next().value;
+    pedidas.delete(k);
+    v.then((b) => b.close(), () => {
+    });
+  }
+};
+const imagen = (url) => {
+  const p = pedidas.get(url);
+  if (!p) return trae(url);
+  pedidas.delete(url);
+  return p.catch(() => trae(url));
 };
 const textura = (b, espejo = false) => {
   const t = new Texture(b);
@@ -111879,17 +112063,18 @@ const textura = (b, espejo = false) => {
 const crearMontaje = (armar) => {
   let vivo = null;
   let turno = Promise.resolve();
-  return ({ plan, medios, tomas = 24, muestras, fuentes = [], capas, desde = 0, camaras, crono, directo }) => {
-    const f = (0,esm/* useCurrentFrame */.UC)(), { fps, width: anchoT, height } = (0,esm/* useVideoConfig */.Bk)(), width = capas ? Math.round(anchoT / capas.length) : anchoT, ref = (0,react_namespaceFn().useRef)(null), t = muestras ? muestras[f] ?? 0 : desde + f / fps;
+  return ({ plan, medios, tomas = 24, muestras, fuentes = [], capas, desde = 0, camaras, crono, directo, seguidos }) => {
+    const f = (0,esm/* useCurrentFrame */.UC)(), { fps, width: anchoT, height } = (0,esm/* useVideoConfig */.Bk)(), width = capas ? Math.round(anchoT / capas.length) : anchoT, ref = (0,react_namespaceFn().useRef)(null), segundo = (f2) => muestras ? muestras[f2] ?? 0 : desde + f2 / fps;
     (0,react_namespaceFn().useLayoutEffect)(() => {
-      const h = (0,esm/* delayRender */.IH)(`montaje ${t.toFixed(2)}`, { timeoutInMilliseconds: 11e4 });
-      const T = [performance.now()], marca = () => {
-        T.push(performance.now());
-      };
-      const pintar = async () => {
+      const h = (0,esm/* delayRender */.IH)(`montaje ${segundo(f).toFixed(2)}`, { timeoutInMilliseconds: seguidos ? 108e5 : 11e4 }), pedido = performance.now();
+      const pintar = async (f2) => {
         var _a, _b, _c, _d, _e, _f, _g;
+        const t = segundo(f2), T = [seguidos ? performance.now() : pedido], marca = () => {
+          T.push(performance.now());
+        };
         marca();
         vivo = vivo || (async () => {
+          if (seguidos) ayudan = ayudan || new Ayudantes(4);
           await Montaje_cargarFuentes(fuentes);
           const cv = document.createElement("canvas");
           cv.width = width;
@@ -111901,7 +112086,11 @@ const crearMontaje = (armar) => {
           }
           const motor = new motor_Motor(cv, width, height), cab = medios.cabeza || [];
           const ctx = {
-            textura: async (ruta) => textura(await imagen(medios.base ? `${medios.base}/${ruta}` : (0,esm/* staticFile */.dQ)(ruta))),
+            textura: async (ruta) => {
+              const url = medios.base ? `${medios.base}/${ruta}` : (0,esm/* staticFile */.dQ)(ruta), s = seguidos && /^(.*\/)(\d{4})(\.webp)$/.exec(url);
+              if (s) for (let k2 = 1; k2 <= 4; k2++) adelanta(s[1] + String(Number(s[2]) + k2).padStart(4, "0") + s[3]);
+              return textura(await imagen(url));
+            },
             r: motor.r,
             tex: { persona: { value: null }, fondo: { value: null }, prof: { value: null } },
             fps,
@@ -111930,7 +112119,9 @@ const crearMontaje = (armar) => {
             x.style.cssText = `position:absolute;left:${width * i2}px;top:0`;
             return x.getContext("2d");
           });
-          return { motor, ctx, trozos: await armar(ctx), n: -1, sep, col };
+          const ent = directo && seguidos ? new Entrega(motor.r, width, height, directo, capas ? capas.length * 2 : 4) : void 0;
+          if (ent && !capas) motor.destino = ent.salida;
+          return { motor, ctx, trozos: await armar(ctx), n: -1, sep, col, ent };
         })();
         const v = await vivo;
         marca();
@@ -111938,6 +112129,13 @@ const crearMontaje = (armar) => {
           if (ref.current && v.col[0].canvas.parentElement !== ref.current) v.col.forEach((x) => ref.current.appendChild(x.canvas));
         } else if (ref.current && v.motor.lienzo.parentElement !== ref.current) ref.current.appendChild(v.motor.lienzo);
         const n = cuadroDe(medios, segundoDe(medios, t) + (medios.desfase || 0)), de = (r) => medios.base ? `${medios.base}/${r}` : (0,esm/* staticFile */.dQ)(r);
+        if (seguidos) for (let g = f2 + 1, van = 0; g <= seguidos[1] && van < 6; g++, van++) {
+          const m = cuadroDe(medios, segundoDe(medios, segundo(g)) + (medios.desfase || 0));
+          if (m === v.n || m === n) continue;
+          const k2 = String(m).padStart(4, "0");
+          adelanta(de(`${medios.persona}/${k2}.${medios.crudo ? "png" : "webp"}`));
+          adelanta(de(`${medios.fondo}/${k2}.jpg`));
+        }
         if (n !== v.n) {
           if (medios.prof) {
             const pr = v.ctx.tex.prof;
@@ -111955,6 +112153,8 @@ const crearMontaje = (armar) => {
             v.ctx.tex.persona.value = z.persona;
             v.ctx.tex.fondo.value = z.fondo;
             v.n = n;
+            p.close();
+            q.close();
           } else {
             (_d = v.ctx.tex.persona.value) == null ? void 0 : _d.dispose();
             (_e = v.ctx.tex.fondo.value) == null ? void 0 : _e.dispose();
@@ -111971,13 +112171,19 @@ const crearMontaje = (armar) => {
         const nt = a.plano.tomas ? Math.round(tomas * (typeof a.plano.tomas === "function" ? a.plano.tomas(t) : a.plano.tomas) / 24) : tomas, sem = Math.round(t * fps) % 997;
         for (const x of planos) await ((_g = (_f = x.plano).previo) == null ? void 0 : _g.call(_f, t));
         if (camaras) console.log("CAM " + JSON.stringify({ t, plano: a.n ?? v.trozos.indexOf(a), ...a.plano.cam(t) }));
-        if (v.sep) v.sep.pintar(t, fps, planos, nt, sem, v.col);
+        const da = [];
+        if (v.sep) v.sep.pintar(t, fps, planos, nt, sem, v.col, v.ent && ((rt, c) => {
+          da.push(v.ent.capa(rt, f2, c));
+        }));
         else v.motor.pintar(t, fps, planos, nt, sem);
-        v.motor.r.getContext().finish();
+        if (!v.ent) v.motor.r.getContext().finish();
         marca();
-        if (directo) {
+        if (v.ent) {
+          if (v.sep) await Promise.all(da);
+          else await v.ent.video(f2);
+        } else if (directo) {
           const gl = v.motor.r.getContext(), manda = async (c, b, al) => {
-            const r = await fetch(`${directo}?n=${f}&c=${c}&v=${al}`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: b });
+            const r = await fetch(`${directo}?n=${f2}&c=${c}&v=${al}`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: b });
             if (!r.ok) throw new Error("entrega directa: " + r.status + " " + await r.text());
           };
           if (v.col) {
@@ -111993,8 +112199,23 @@ const crearMontaje = (armar) => {
         marca();
         if (crono) console.log("CRONO " + JSON.stringify({ t, tomas: nt, turno: T[1] - T[0], armar: T[2] - T[1], cuadro: T[3] - T[2], pintar: T[4] - T[3], entrega: T[5] - T[4], a: Date.now() }));
       };
-      turno = turno.then(pintar).then(() => (0,esm/* continueRender */._8)(h)).catch((e) => (0,esm/* cancelRender */.zo)(e));
-    }, [t]);
+      const todos = async () => {
+        var _a;
+        if (!seguidos) return pintar(f);
+        let dicho = 0;
+        for (let g = seguidos[0]; g <= seguidos[1]; g++) {
+          await pintar(g);
+          await cede();
+          if (performance.now() - dicho > 400) {
+            dicho = performance.now();
+            console.log(`HECHO ${g - seguidos[0] + 1}`);
+          }
+        }
+        const v = await vivo;
+        await ((_a = v.ent) == null ? void 0 : _a.acaba());
+      };
+      turno = turno.then(todos).then(() => (0,esm/* continueRender */._8)(h)).catch((e) => (0,esm/* cancelRender */.zo)(e));
+    }, [f]);
     return /* @__PURE__ */ (0,jsx_runtime.jsx)(esm/* AbsoluteFill */.H1, { style: { background: capas ? "transparent" : "#000" }, children: /* @__PURE__ */ (0,jsx_runtime.jsx)("div", { ref, style: { position: "absolute", inset: 0 } }) });
   };
 };
@@ -112028,6 +112249,7 @@ const crear = (b) => ({
   rellenos: b.n === 1 ? { lima: [[0, "#FBFFD0"], [0.34, "#E4FF5E"], [0.72, "#C2F52A"], [1, "#8FD90F"]], magenta: [[0, "#FFE3F8"], [0.36, "#FF86E4"], [0.72, "#FF2DCB"], [1, "#B01CC9"]], blanco: [[0, "#FFFFFF"], [0.6, "#F4F0FF"], [1, "#CFC5EE"]], morado: [[0, "#D9C8FF"], [0.45, "#8E5BFF"], [1, "#4A17B8"]] } : { lima: relleno(b.mundo.acento), magenta: relleno(b.mundo.segundo), blanco: b.blanco || [[0, "#FFFFFF"], [0.6, tono(b.mundo, "#F4F0FF")], [1, tono(b.mundo, "#CFC5EE")]], morado: relleno(b.mundo.base) }
 });
 const K = "fuentes/kit/", estilos_F = "fuentes/";
+const FUENTES_DE = { 4: [["InterX", "fuentes/estilos/Inter-ExtraBold.ttf"]], 5: [["Mont", "fuentes/estilos/Montserrat-Black.ttf"], ["SerifI", "fuentes/dmserif-i.ttf"]] };
 const FUENTES_MONTAJE = [
   ["Cond", K + "cond.ttf"],
   ["Inter", K + "inter.ttf", { weight: "100 900" }],
@@ -112044,8 +112266,8 @@ const estilos_ESTILOS = Object.fromEntries([
   { n: 1, fuentes: { fuerte: "Cond", sans: "Inter", fina: "Serif", mano: "Script", pesoSans: "800" }, mundo: { base: "#5B2AB0", acento: "#D6FF3B", segundo: "#FF2DCB", blanco: "#ECE8F6" }, tinta: "#14101E", claro: "#ECE8F6", noche: "#0B0716" },
   { n: 2, fuentes: { fuerte: "Serif", sans: "Inter", fina: "CCInstrI", mano: "CCCaveat", pesoSans: "700" }, mundo: { base: "#24508C", acento: "#E2558A", segundo: "#C9386F", blanco: "#F3E7CF", viveza: 0.85 }, tinta: "#231F2E", claro: "#F3E7CF", noche: "#11182A" },
   { n: 3, fuentes: { fuerte: "Inter", sans: "Inter", fina: "Serif", mano: "CCCaveat", pesoSans: "900" }, mundo: { base: "#243049", acento: "#5AA0FF", segundo: "#F0322F", blanco: "#F2F5FA", viveza: 0.75 }, tinta: "#10141C", claro: "#F2F5FA", noche: "#0A0D13" },
-  { n: 4, fuentes: { fuerte: "CCOutfit", sans: "Inter", fina: "Serif", mano: "CCCaveat", pesoSans: "800" }, mundo: { base: "#3B3D41", acento: "#C8F21C", segundo: "#8E96A8", blanco: "#F1F3EE", viveza: 0.2 }, tinta: "#141518", claro: "#F1F3EE", noche: "#101113" },
-  { n: 5, fuentes: { fuerte: "CCOutfit", sans: "Inter", fina: "Serif", mano: "CCCaveat", pesoSans: "700" }, mundo: { base: "#17354F", acento: "#F8E3BE", segundo: "#F0553B", blanco: "#F7EEDD", viveza: 0.8 }, tinta: "#14202C", claro: "#F7EEDD", noche: "#08121C" },
+  { n: 4, fuentes: { fuerte: "InterX", sans: "Inter", fina: "Serif", mano: "CCCaveat", pesoSans: "800" }, mundo: { base: "#3B3D41", acento: "#C8F21C", segundo: "#8E96A8", blanco: "#F1F3EE", viveza: 0.2 }, tinta: "#141518", claro: "#F1F3EE", noche: "#101113" },
+  { n: 5, fuentes: { fuerte: "Mont", sans: "Inter", fina: "SerifI", mano: "CCCaveat", pesoSans: "700" }, mundo: { base: "#17354F", acento: "#F8E3BE", segundo: "#F0553B", blanco: "#F7EEDD", viveza: 0.8 }, tinta: "#14202C", claro: "#F7EEDD", noche: "#08121C" },
   { n: 6, fuentes: { fuerte: "CCInstr", sans: "Inter", fina: "CCInstrI", mano: "CCInstrI", pesoSans: "600" }, mundo: { base: "#174534", acento: "#D3DF5A", segundo: "#B5472F", blanco: "#EDE5D2", viveza: 0.8 }, tinta: "#17211B", claro: "#EDE5D2", noche: "#08170F" },
   { n: 7, fuentes: { fuerte: "CCAnton", sans: "Inter", fina: "Serif", mano: "CCEsp", pesoSans: "900" }, mundo: { base: "#2C2C2E", acento: "#F4F2EC", segundo: "#DB121E", blanco: "#EFEDE8", viveza: 0.08 }, tinta: "#0C0C0D", claro: "#EFEDE8", noche: "#070707" },
   { n: 8, fuentes: { fuerte: "CCOutfit", sans: "Inter", fina: "Serif", mano: "CCCaveat", pesoSans: "700" }, mundo: { base: "#5A3A1E", acento: "#FFB53D", segundo: "#E8742A", blanco: "#FFF3DD", viveza: 0.95 }, tinta: "#24160A", claro: "#FFF3DD", noche: "#130B04" },
@@ -122318,7 +122540,7 @@ const PASO = (/* unused pure expression or super */ null && (ANCHO));
 
 
 const pro45_E = "fuentes/estilos/";
-const pro45_LETRAS = { 4: [["InterX", pro45_E + "Inter-ExtraBold.ttf"], ["InterB", pro45_E + "Inter-Bold.ttf"]], 5: [["Mont", pro45_E + "Montserrat-Black.ttf"], ["SerifI", pro45_E + "DMSerifText-Italic.ttf"]] };
+const pro45_LETRAS = { 4: [["InterX", pro45_E + "Inter-ExtraBold.ttf"], ["InterB", "fuentes/inter-700.ttf"]], 5: [["Mont", pro45_E + "Montserrat-Black.ttf"], ["SerifI", "fuentes/dmserif-i.ttf"]] };
 const pro45_GENERICOS = { ...TIPOS, limpio: limpio, objeto: objeto, cifra: cifra, estampa: estampa };
 const propio = (n, necesita, hacer, otro) => Object.assign(async (c, e, d) => {
   var _a;
@@ -128154,15 +128376,24 @@ const globo = (k, p) => {
   }, post: estilo6_POST({ vineta: 0.28, grano: 0.036 }) };
 };
 const estilo6_final = (k, p) => {
-  const sc = new Scene();
+  const sc = new Scene(), au = auto(p).clara !== void 0, osc = auto(p).clara === false;
   capas67_entero(sc);
-  sc.background = lin(CREMA);
-  const a = k.m(p.ini), b = k.m(p.fin), cam = lenta(k, p, [540, 960, 1], [540, 960, 1.03]), est = estilo6_luz(sc);
-  sc.add(papel6(CREMA, 0));
-  const li = lineas(k, p, sc, cam, 2e-3, 8, { pintado: true }), W = 660, arc = trazo6(Array.from({ length: 41 }, (_, i) => {
+  if (au) {
+    sc.userData.capa = "fondo";
+    sc.userData.entero = false;
+  }
+  sc.background = lin(osc ? NOCHE : CREMA);
+  const a = k.m(p.ini), b = k.m(p.fin), cam = lenta(k, p, [540, 960, 1], [540, 960, 1.03]), est = estilo6_luz(sc), pa = papel6(osc ? "#24503D" : CREMA, 0);
+  if (osc) pa.material.map = foco7(0.5, 0.5, 0.4, 0.26, 0.015);
+  sc.add(pa);
+  const li = lineas(k, p, sc, cam, 2e-3, 8, { pintado: true }), W = 660;
+  if (au) li.L.forEach((x) => {
+    x.r.grupo.userData.capa = "textos";
+  });
+  const arc = trazo6(Array.from({ length: 41 }, (_, i) => {
     const x = -1 + i / 20;
     return [x * W / 2 / (/* inlined export .U */1000), (960 - (p.linea || 995)) / (/* inlined export .U */1000), 2e-3];
-  }), 13e-4, tinta6());
+  }), 13e-4, tinta6(osc ? "#A9B49C" : mundo6_TINTA));
   sc.add(arc.malla);
   return { escena: sc, cam, luces: est, act: (t) => {
     li.act(t);
@@ -128347,6 +128578,33 @@ const deUna = (p, capa) => {
 const aFondo = (p) => deUna(p, "fondo");
 const aMotions = (p) => deUna(p, "motions");
 const vista = () => VISTA.luz;
+const VD = "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }";
+const capaDibujo = (map, orden, fs, otros = {}) => {
+  const mat = new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { map, k: { value: 1 }, ...otros }, vertexShader: VD, fragmentShader: `varying vec2 u; uniform sampler2D map; uniform float k; ${fs}` }), malla = new Mesh(new PlaneGeometry(1, 1), mat);
+  malla.renderOrder = orden;
+  malla.frustumCulled = false;
+  return { malla, k: mat.uniforms.k };
+};
+const SOMBRA_BLANDA = "void main(){ float a=0.; for(int i=0;i<12;i++){ float g=float(i)*2.399963, r=sqrt((float(i)+.5)/12.)*.05; a+=texture2D(map,u+vec2(cos(g),sin(g))*r).a; } a*=.34*k/12.; if(a<.003) discard; gl_FragColor=vec4(.07,.09,.07,a); }";
+const FILO = "uniform vec3 col; uniform float g; void main(){ float a=0.; for(int i=0;i<16;i++){ float q=float(i)*.392699; a=max(a,texture2D(map,u+vec2(cos(q),sin(q))*g).a); a=max(a,texture2D(map,u+vec2(cos(q),sin(q))*g*.5).a); } a*=k; if(a<.004) discard; gl_FragColor=vec4(col,a); }";
+const dibujo67 = (c, o, orden, adelanta = 0) => {
+  const map = { value: null }, pinta = capaDibujo(map, orden, "void main(){ vec4 c=texture2D(map,u); if(c.a*k<.004) discard; gl_FragColor=vec4(mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(.04045,c.rgb)),c.a*k); }");
+  let puesto = -1;
+  return { map, malla: pinta.malla, k: pinta.k, pr: o.prop || 1, previo: async (t) => {
+    var _a;
+    const n = Math.max(0, Math.min(o.total - 1, Math.round((t - o.desde + adelanta) * o.fps)));
+    if (n !== puesto) {
+      const v = await c.textura(`${o.carpeta}/${String(n).padStart(4, "0")}.webp`);
+      (_a = map.value) == null ? void 0 : _a.dispose();
+      map.value = v;
+      puesto = n;
+    }
+  } };
+};
+const conDibujo = (d) => {
+  var _a;
+  return !!((_a = d.objeto) == null ? void 0 : _a.carpeta) && d.objeto.total > 0;
+};
 
 ;// ./src/montaje/pro6.ts
 
@@ -128431,7 +128689,7 @@ const nombre6 = async (c, _e, d) => {
   return trozo(d, await usa(k, { tipo: "pagina", ini: d.ini, fin: d.fin, sin_persona: sin, foto: { M, K, x: 664, y: 590 }, textos, camf: (t) => ({ cx: 540 + 8 * lim((t - d.ini) / (d.fin - d.ini)), cy: 960 - 10 * lim((t - d.ini) / (d.fin - d.ini)), s: 1 + 0.045 * lim((t - d.ini) / (d.fin - d.ini)) }) }));
 };
 const cifra6 = async (c, _e, d) => {
-  const g = RD(d.golpe, c), sin = sinElla(c, d), k = await kit(c, d, [...d.bloques || [], ...hay(d.pie) ? [{ filas: [d.pie], fin: d.fin }] : []]), r = sin ? { cor: 0.42 } : cara(d, 0.385, 1), pie = Math.max(0.27, r.cor + 0.05), alto = pro6_Y(Math.min(0.165, pie - 0.12)), cl = Math.round(d.ini * 10) % 2 === 0;
+  const g = RD(d.golpe, c), sin = sinElla(c, d), k = await kit(c, d, [...d.bloques || [], ...hay(d.pie) ? [{ filas: [d.pie], fin: d.fin }] : []]), r = sin ? { cor: 0.42 } : cara(d, 0.385, 1), pie = Math.max(0.27, r.cor + 0.05), alto = pro6_Y(Math.min(0.165, pie - 0.12)), cl = pro6_papel(c, d) === "crema";
   const pone = (v) => {
     const f = v.toFixed(d.decimales || 0).split("."), m = f[0].replace(/\B(?=(\d{3})+(?!\d))/g, d.miles ?? ".");
     return `${d.antes || ""}${m}${f[1] ? (d.coma ?? ",") + f[1] : ""}${d.despues || ""}`.trim();
@@ -128454,48 +128712,38 @@ const cifra6 = async (c, _e, d) => {
     });
   } });
 };
+const FIJOS6 = { gancho: "noche", limpio: "noche", impacto: "noche", puente: "salvia", vertigo: "noche", estudio: "noche", muro: "noche", nombre: "crema", brote: "crema", red: "crema", balanza: "salvia" };
+const pro6_papel = (c, d) => colorDe(c, d, (p) => FIJOS6[p.tipo] || (p.tipo === "estampa" || p.tipo === "cierre" ? p.luz === "oscura" ? "noche" : "crema" : void 0), ["crema", "noche"]);
+const posado = (c, o, z, orden, adelanta = 0) => {
+  const D6 = dibujo67(c, o, orden, adelanta), so = capaDibujo(D6.map, orden - 1, SOMBRA_BLANDA), G = new Group();
+  G.add(so.malla, D6.malla);
+  return { G, previo: D6.previo, pon: (t, e, q2, an) => {
+    const s = an / 1e3 * q2.k;
+    G.visible = e > 0.01 && !!D6.map.value;
+    G.position.set(q2.x, q2.y + (1 - e) * 0.1 * q2.k, z);
+    G.scale.set(s, s / D6.pr, s);
+    G.rotation.z = curvas_mez(0.12, 0, e) + 8e-3 * Math.sin(t * 0.9);
+    D6.k.value = lim(e * 1.6);
+    so.malla.position.set(0.035 + 0.1 * (1 - e), -0.045 - 0.16 * (1 - e), -1e-3);
+    so.k.value = e;
+  } };
+};
 const objeto6 = async (c, _e, d) => {
-  const o = d.objeto, g = RD(d.golpe, c), sin = sinElla(c, d), cl = hay(d.clave) ? d.clave : null, k = await kit(c, d, d.bloques), lado = !cl && d.sitio === "lado" && !sin, r = cara(d, lado ? 0.42 : 0.45, 0.9);
-  const plano = await usa(k, { tipo: "portada", ini: d.ini, fin: d.fin, clara: true, sin_persona: sin, cab: { t: " ", golpe: d.fin + 9, y: 400, alto: 100 }, camf: cabeza(c, d, sin ? 0.4 : lado ? 0.42 : 0.45, 0.9, 0.05), caption: { y: pro6_Y(cl ? delante(r, 0.7, 0.1) + 0.085 : 0.755), color: mundo6_TINTA }, textos: cl ? [{ t: pro6_tit(c, cl), em: 300, x: 540, y: pro6_Y(sin ? 0.74 : delante(r, 0.7, 0.1)), golpe: RD(cl.t, c), color: CREMA, alta: 1, tope: 900 }] : [] });
-  const tx = { value: null }, G = new Group(), mk = (fs) => new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { map: tx, k: { value: 1 } }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: `varying vec2 u; uniform sampler2D map; uniform float k; void main(){ ${fs} }` });
-  const so = new Mesh(new PlaneGeometry(1, 1), mk("float a=0.; for(int i=0;i<12;i++){ float g=float(i)*2.399963, r=sqrt((float(i)+.5)/12.)*.05; a+=texture2D(map,u+vec2(cos(g),sin(g))*r).a; } a*=.34*k/12.; if(a<.003) discard; gl_FragColor=vec4(.07,.09,.07,a);")), m = new Mesh(new PlaneGeometry(1, 1), mk("vec4 c=texture2D(map,u); if(c.a<.004) discard; gl_FragColor=vec4(mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(.04045,c.rgb)),c.a*k);"));
-  so.renderOrder = 8;
-  m.renderOrder = 9;
-  so.frustumCulled = m.frustumCulled = false;
-  G.add(so, m);
-  plano.escena.add(aCapa(3, G));
-  const act = plano.act, ref = plano.cam((d.ini + d.fin) / 2), an = lado ? 420 : 700, pr = o.prop || 1, px = lado ? 800 : 540, py = pro6_Y(lado ? 0.29 : sin ? 0.42 : Math.max(0.24, r.cor - 0.1)), z = -0.7, q0 = enPantalla(ref, px, py, z), ra = an / 2 * 1.12 * q0.k / 1e3, mt = tinta6("#4A584E"), aro = trazo6(Array.from({ length: 61 }, (_, i) => {
+  const o = d.objeto, g = RD(d.golpe, c), sin = sinElla(c, d), cl = hay(d.clave) ? d.clave : null, k = await kit(c, d, d.bloques), lado = !cl && d.sitio === "lado" && !sin, r = cara(d, lado ? 0.42 : 0.45, 0.9), crema = pro6_papel(c, d) === "crema";
+  const plano = await usa(k, { tipo: "portada", ini: d.ini, fin: d.fin, clara: crema, sin_persona: sin, cab: { t: " ", golpe: d.fin + 9, y: 400, alto: 100 }, camf: cabeza(c, d, sin ? 0.4 : lado ? 0.42 : 0.45, 0.9, 0.05), caption: { y: pro6_Y(cl ? delante(r, 0.7, 0.1) + 0.085 : 0.755), color: mundo6_TINTA }, textos: cl ? [{ t: pro6_tit(c, cl), em: 300, x: 540, y: pro6_Y(sin ? 0.74 : delante(r, 0.7, 0.1)), golpe: RD(cl.t, c), color: CREMA, alta: 1, tope: 900 }] : [] });
+  const P = posado(c, o, -0.7, 9);
+  plano.escena.add(aCapa(3, P.G));
+  const act = plano.act, ref = plano.cam((d.ini + d.fin) / 2), an = lado ? 420 : 700, px = lado ? 800 : 540, py = pro6_Y(lado ? 0.29 : sin ? 0.42 : Math.max(0.24, r.cor - 0.1)), z = -0.7, q0 = enPantalla(ref, px, py, z), ra = an / 2 * 1.12 * q0.k / 1e3, mt = tinta6(crema ? "#4A584E" : "#A9B49C"), aro = trazo6(Array.from({ length: 61 }, (_, i) => {
     const b = Math.PI * (0.5 + i / 30);
     return [q0.x + Math.cos(b) * ra, q0.y + Math.sin(b) * ra, z - 4e-3];
   }), 13e-4, mt), eje = trazo6([[q0.x - ra * 1.3, q0.y, z - 4e-3], [q0.x + ra * 1.3, q0.y, z - 4e-3]], 11e-4, mt);
   plano.escena.add(aCapa(3, aro.malla), aCapa(3, eje.malla));
-  let puesto = -1;
-  return trozo(d, {
-    ...plano,
-    previo: async (t) => {
-      var _a;
-      const n = Math.max(0, Math.min(o.total - 1, Math.round((t - o.desde) * o.fps)));
-      if (n !== puesto) {
-        const v = await c.textura(`${o.carpeta}/${String(n).padStart(4, "0")}.webp`);
-        (_a = tx.value) == null ? void 0 : _a.dispose();
-        tx.value = v;
-        puesto = n;
-      }
-    },
-    act: (t) => {
-      act == null ? void 0 : act(t);
-      const e = curvas_sale(tramo(t, g - 0.45, g + 0.12), 3), s = an / 1e3 * q0.k;
-      G.visible = e > 0.01 && !!tx.value;
-      G.position.set(q0.x, q0.y + (1 - e) * 0.1 * q0.k, z);
-      G.scale.set(s, s / pr, s);
-      G.rotation.z = curvas_mez(0.12, 0, e) + 8e-3 * Math.sin(t * 0.9);
-      m.material.uniforms.k.value = lim(e * 1.6);
-      so.position.set(0.035 + 0.1 * (1 - e), -0.045 - 0.16 * (1 - e), -1e-3);
-      so.material.uniforms.k.value = e;
-      aro.k(curvas_suave(tramo(t, g - 0.05, g + 0.75)));
-      eje.k(curvas_suave(tramo(t, g + 0.15, g + 0.8)));
-    }
-  });
+  return trozo(d, { ...plano, previo: P.previo, act: (t) => {
+    act == null ? void 0 : act(t);
+    P.pon(t, curvas_sale(tramo(t, g - 0.45, g + 0.12), 3), q0, an);
+    aro.k(curvas_suave(tramo(t, g - 0.05, g + 0.75)));
+    eje.k(curvas_suave(tramo(t, g + 0.15, g + 0.8)));
+  } });
 };
 const brote6 = async (c, _e, d) => {
   const [a, b] = d.arco, pre = pro67_uno(d.previo), k = await kit(c, d), textos = [];
@@ -128533,9 +128781,17 @@ const muro6 = async (c, _e, d) => {
   return trozo(d, await usa(k, { tipo: "globo", ini: d.ini, fin: d.fin, golpe: gW, bloques: M.slice(0, 16).join(""), textos }));
 };
 const cierre6 = async (c, _e, d) => {
-  const L = pro67_uno(d.lineas), k = await kit(c, d), y0 = 946 - (L.length - 1) * 62, textos = L.map((x, i) => ({ t: x.texto.trim(), em: 120, x: 540, y: y0 + i * 124, golpe: RD(x.t, c), cursiva: true, tope: 820, ...d.luz === "oscura" ? {} : {} }));
-  if (hay(d.pie)) textos.push({ t: d.pie.texto.trim(), em: 62, x: 540, y: y0 + (L.length - 1) * 124 + 150, golpe: RD(d.pie.t, c), color: ARCILLA, tope: 760 });
-  return trozo(d, aFondo(await usa(k, { tipo: "fin", ini: d.ini, fin: d.fin, linea: y0 + (L.length - 1) * 124 + 52, textos })));
+  const L = pro67_uno(d.lineas), k = await kit(c, d), osc = d.luz === "oscura", dib = conDibujo(d), pie = hay(d.pie), n = L.length - 1, hT = 90 + n * 124 + (pie ? 150 : 52), an = dib ? Math.min(620, 1100 - hT) : 0, arriba = 920 - (an + 100 + hT) / 2, y0 = dib ? arriba + an + 190 : 946 - n * 62;
+  const textos = L.map((x, i) => ({ t: x.texto.trim(), em: 120, x: 540, y: y0 + i * 124, golpe: RD(x.t, c), cursiva: true, tope: 820, ...osc ? { color: CREMA } : {} }));
+  if (pie) textos.push({ t: d.pie.texto.trim(), em: 62, x: 540, y: y0 + n * 124 + 150, golpe: RD(d.pie.t, c), color: osc ? mundo6_LIMA : ARCILLA, tope: 760 });
+  const plano = await usa(k, { tipo: "fin", ini: d.ini, fin: d.fin, clara: !osc, linea: y0 + n * 124 + 52, textos });
+  if (!dib) return trozo(d, plano);
+  const g = RD(d.golpe ?? d.ini + 0.12, c), P = posado(c, d.objeto, 4e-3, 9, 0.5), act = plano.act, q2 = enPantalla(plano.cam(d.ini), 540, arriba + an / 2, 4e-3);
+  plano.escena.add(aCapa(5, P.G));
+  return trozo(d, { ...plano, previo: P.previo, act: (t) => {
+    act == null ? void 0 : act(t);
+    P.pon(t, curvas_sale(tramo(t, g - 0.12, g + 0.34), 3), q2, an);
+  } });
 };
 const pro6_F = FUENTES6, q = (t) => ({ sin: t });
 const PLANOS6 = {
@@ -128667,45 +128923,34 @@ const cifra7 = async (c, _e, d) => {
     });
   } });
 };
+const LISO = "uniform vec3 col; void main(){ float a=texture2D(map,u).a*k; if(a<.004) discard; gl_FragColor=vec4(col,a); }";
+const recorte7 = (c, o, orden, canto, filo, adelanta = 0) => {
+  const D7 = dibujo67(c, o, orden, adelanta), G = new Group();
+  for (let j = 1; j <= 9; j++) {
+    const s = capaDibujo(D7.map, orden - 0.2, LISO, { col: { value: lin(canto) } });
+    s.malla.position.set(42e-4 * j, -46e-4 * j, -2e-4);
+    G.add(s.malla);
+  }
+  if (filo) G.add(capaDibujo(D7.map, orden - 0.1, FILO, { col: { value: lin(filo) }, g: { value: 0.011 } }).malla);
+  G.add(D7.malla);
+  return { G, previo: D7.previo, pon: (ve, x, y, z, s, giro) => {
+    G.visible = ve && !!D7.map.value;
+    G.position.set(x, y, z);
+    G.scale.set(s, s / D7.pr, s);
+    G.rotation.z = giro;
+  } };
+};
 const objeto7 = async (c, _e, d) => {
   const o = d.objeto, g = pro7_RD(d.golpe, c), sin2 = sinElla(c, d), cl = hay(d.clave) ? d.clave : null, k = await pro7_kit(c, d, d.bloques), campo = pro7_pared(c, d) === "papel" ? "hueso" : "rojo", lado = !cl && d.sitio === "lado" && !sin2, r0 = pro7_cara(d, 0.43, 0.92), yC = sin2 ? 0.72 : delante(r0, 0.7, 0.125);
   const plano = await pro7_usa(k, { tipo: "cartel", ini: d.ini, fin: d.fin, sin_persona: sin2, campo, luz: pro7_LUZ(d.ini), captionY: pro7_Y(cl ? yC + 0.075 : 0.7), textos: cl ? [{ t: pro7_may(cl.texto), ancho: 900, alto: pro7_Y(0.125), x: 540, y: pro7_Y(yC), color: mundo7_BLANCO, sombra: [16, 20], delante: true, golpe: pro7_RD(cl.t, c), tope: 1.4 }] : [], camf: pro7_cabeza(c, d, sin2 ? 0.4 : lado ? 0.4 : 0.43, lado ? 0.95 : 0.92, 0.05, lado ? 0.4 : 0.5) });
-  const tx = { value: null }, G = new Group(), mat = new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { map: tx }, vertexShader: "varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 u; uniform sampler2D map; void main(){ vec4 c=texture2D(map,u); if(c.a<.004) discard; gl_FragColor=vec4(mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(.04045,c.rgb)),c.a); }" });
-  for (let j = 1; j <= 9; j++) {
-    const s = silueta7(tx, NEGRO, lado ? 118 : -1.5);
-    s.malla.position.set(42e-4 * j, -46e-4 * j, -2e-4);
-    s.malla.scale.set(1 / 1.08, 1 / 1.92, 1);
-    G.add(s.malla);
-  }
-  const m = new Mesh(new PlaneGeometry(1, 1), mat);
-  m.renderOrder = lado ? 119 : -1.4;
-  m.frustumCulled = false;
-  G.add(m);
-  plano.escena.add(aCapa(lado ? 5 : 3, G));
-  const act = plano.act, ref = plano.cam((d.ini + d.fin) / 2), an = lado ? 520 : cl ? 760 : 820, pr = o.prop || 1, px = lado ? 806 : 540, py = pro7_Y(lado ? 0.4 : sin2 ? 0.42 : 0.285);
-  let puesto = -1;
-  return pro7_trozo(d, {
-    ...plano,
-    previo: async (t) => {
-      var _a;
-      const n = Math.max(0, Math.min(o.total - 1, Math.round((t - o.desde) * o.fps)));
-      if (n !== puesto) {
-        const v = await c.textura(`${o.carpeta}/${String(n).padStart(4, "0")}.webp`);
-        (_a = tx.value) == null ? void 0 : _a.dispose();
-        tx.value = v;
-        puesto = n;
-      }
-    },
-    act: (t) => {
-      act == null ? void 0 : act(t);
-      const q = t - (g - 0.06), z = lado ? 0.06 : -0.55, p = enPantalla(ref, px, py, z), e = muelleSeco(q, 0.14);
-      G.visible = q >= 0 && !!tx.value;
-      G.position.set(p.x, p.y, z);
-      const s = an / 1e3 * p.k * curvas_mez(1.4, 1, e) * (1 + 0.03 * golpe(t - g - 0.1, 0.02, 0.1));
-      G.scale.set(s, s / pr, s);
-      G.rotation.z = curvas_mez(-0.16, lado ? 0.05 : -0.03, e) + 0.012 * Math.sin(t * 1.3);
-    }
-  });
+  const P = recorte7(c, o, lado ? 119 : -1.4, NEGRO);
+  plano.escena.add(aCapa(lado ? 5 : 3, P.G));
+  const act = plano.act, ref = plano.cam((d.ini + d.fin) / 2), an = lado ? 520 : cl ? 760 : 820, px = lado ? 806 : 540, py = pro7_Y(lado ? 0.4 : sin2 ? 0.42 : 0.285);
+  return pro7_trozo(d, { ...plano, previo: P.previo, act: (t) => {
+    act == null ? void 0 : act(t);
+    const q = t - (g - 0.06), z = lado ? 0.06 : -0.55, p = enPantalla(ref, px, py, z), e = muelleSeco(q, 0.14);
+    P.pon(q >= 0, p.x, p.y, z, an / 1e3 * p.k * curvas_mez(1.4, 1, e) * (1 + 0.03 * golpe(t - g - 0.1, 0.02, 0.1)), curvas_mez(-0.16, lado ? 0.05 : -0.03, e) + 0.012 * Math.sin(t * 1.3));
+  } });
 };
 const brote7 = async (c, _e, d) => {
   const [a, b] = d.arco, dos = hay(b), k = await pro7_kit(c, d, [{ filas: pro67_uno(d.previo), fin: a.t }]), dicho = [a.texto, dos ? b.texto : "", ...pro67_uno(d.previo).map((x) => x.texto)].join(" ");
@@ -128742,10 +128987,18 @@ const muro7 = async (c, _e, d) => {
   return pro7_trozo(d, await pro7_usa(k, { tipo: "data", ini: d.ini, fin: d.fin, solo_muro: !tomo, camf: () => ({ cx: 540, cy: 960, s: 1 }), captionY: pro7_Y(0.2), textos: [{ t, golpe: g }, { t, golpe: tomo ? gW : d.fin + 9 }] }));
 };
 const cierre7 = async (c, _e, d) => {
-  const L = pro67_uno(d.lineas), k = await pro7_kit(c, d), an = Math.max(...L.map((x) => [...x.texto].length), 1), alto = Math.min(118, 1500 / an + 26), y0 = 960 - (L.length - 1) * alto * 1.45 / 2 + alto * 0.3, yl = y0 + (L.length - 1) * alto * 1.45 + alto * 0.42;
+  const L = pro67_uno(d.lineas), k = await pro7_kit(c, d), cla = d.luz === "clara", dib = conDibujo(d), pie = hay(d.pie), n = L.length - 1, lar = Math.max(...L.map((x) => [...x.texto].length), 1), alto = Math.min(118, 1500 / lar + 26), hT = alto * (1.42 + n * 1.45) + (pie ? 92 : 0), an = dib ? Math.min(640, 1100 - hT) : 0, arriba = 920 - (an + 100 + hT) / 2, y0 = dib ? arriba + an + 100 + alto : 960 - n * alto * 1.45 / 2 + alto * 0.3, yl = y0 + n * alto * 1.45 + alto * 0.42;
   const tx = L.map((x, i) => ({ t: pro7_may(x.texto), ancho: 780, alto, tope: 1, x: 540, y: y0 + i * alto * 1.45, golpe: pro7_RD(x.t, c) }));
-  if (hay(d.pie)) tx.push({ t: pro7_may(d.pie.texto), ancho: 620, alto: 44, tope: 1.05, x: 540, y: yl + 92, golpe: pro7_RD(d.pie.t, c), color: "#D9D2C8" });
-  return pro7_trozo(d, await pro7_usa(k, { tipo: "titulo", ini: d.ini, fin: d.fin, clara: d.luz === "clara", linea: yl, textos: tx }));
+  if (pie) tx.push({ t: pro7_may(d.pie.texto), ancho: 620, alto: 44, tope: 1.05, x: 540, y: yl + 92, golpe: pro7_RD(d.pie.t, c), color: "#D9D2C8" });
+  const plano = await pro7_usa(k, { tipo: "titulo", ini: d.ini, fin: d.fin, clara: cla, linea: yl, textos: tx });
+  if (!dib) return pro7_trozo(d, plano);
+  const g = pro7_RD(d.golpe ?? d.ini + 0.12, c), P = recorte7(c, d.objeto, 9, cla ? NEGRO : mundo7_ROJO, cla ? void 0 : HUESO, 0.5), act = plano.act, p = enPantalla(plano.cam(d.ini), 540, arriba + an / 2, 4e-3);
+  plano.escena.add(aCapa(5, P.G));
+  return pro7_trozo(d, { ...plano, previo: P.previo, act: (t) => {
+    act == null ? void 0 : act(t);
+    const e = muelleSeco(t - g + 0.05, 0.14);
+    P.pon(t >= g - 0.05, p.x, p.y, 4e-3, an / 1e3 * p.k * curvas_mez(1.45, 1, e) * (1 + 0.03 * golpe(t - g - 0.1, 0.02, 0.1)), curvas_mez(-0.16, -0.02, e) + 0.01 * Math.sin(t * 1.3));
+  } });
 };
 const pro7_F = FUENTES7, sin = (t) => ({ sin: t });
 const PLANOS7 = {
@@ -132150,6 +132403,7 @@ const conVista = (p, tr) => {
 const armarPro = async (c) => {
   var _a, _b;
   const e = estilos_ESTILOS[Number(c.plan.estilo) || 1] || estilos_ESTILOS[1], solo = c.plan.solo, out = [];
+  if (typeof FontFace !== "undefined" && FUENTES_DE[e.n || 1]) await Montaje_cargarFuentes(FUENTES_DE[e.n || 1]);
   TALLA.cab = Number(c.plan.cabeza) || 0.1104;
   TALLA.base = horizontal() ? 0.205 : 0.1104;
   if ((e.n || 1) !== 1 && e.mundo) {
@@ -149865,7 +150119,7 @@ if (typeof globalThis === 'undefined') {
  Modernizr 3.0.0pre (Custom Build) | MIT
 */
 
-var Scheduler = __webpack_require__(7601),
+var Scheduler = __webpack_require__(9982),
   React = __webpack_require__(6540),
   ReactDOM = __webpack_require__(961);
 function formatProdErrorMessage(code) {
@@ -169853,7 +170107,7 @@ exports.unstable_wrapCallback = function (callback) {
 
 /***/ },
 
-/***/ 7601
+/***/ 9982
 (module, __unused_webpack_exports, __webpack_require__) {
 
 "use strict";
@@ -192937,7 +193191,7 @@ addSequenceStackTraces(Folder);
 /******/ 	__webpack_require__.u = (chunkId) => (chunkId + ".bundle.js");
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
-/******/ 	__webpack_require__.h = () => ("e1935a9095a47837");
+/******/ 	__webpack_require__.h = () => ("838b688ddf23c302");
 /******/ 	
 /******/ 	/* webpack/runtime/global */
 /******/ 	__webpack_require__.g = (function() {
@@ -193119,7 +193373,7 @@ addSequenceStackTraces(Folder);
 /******/ 	// This entry module is referenced by other modules so it can't be inlined
 /******/ 	__webpack_require__(6507);
 /******/ 	__webpack_require__(3999);
-/******/ 	__webpack_require__(9982);
+/******/ 	__webpack_require__(6400);
 /******/ 	__webpack_require__(3610);
 /******/ 	let __webpack_exports__ = __webpack_require__(3482);
 /******/ 	

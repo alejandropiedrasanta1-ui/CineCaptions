@@ -22,8 +22,8 @@ QUE HACE
 Se queda vigilando ~/DaVinciSubtitles/jobs/ en un bucle (ya verificamos que
 el bucle NO congela la interfaz de Resolve). Cuando la app deja un trabajo,
 ejecuta el script .lua correspondiente y responde. El trabajo dice solo la
-accion ('detectar', 'subtitulos' o 'sfx'); el input real ya lo dejo la app
-en sus propios archivos (subtitles_manifest.json, sfx_pendiente.json).
+accion ('detectar', 'subtitulos', 'efectos'...); el input real ya lo dejo la app
+en sus propios archivos (subtitles_manifest.json, efectos_plan.json).
 ]]
 
 -- OJO: este texto lo lee la app para saber si el Puente que esta corriendo
@@ -43,6 +43,8 @@ en sus propios archivos (subtitles_manifest.json, sfx_pendiente.json).
 -- conoce; el aviso de relanzar es el camino — la MINIMA no se toca).
 -- v1.0.32: la accion nueva sfx_reemplazar (el modo Reemplazar del SFX
 -- Lab). Mismo criterio: la MINIMA no se toca.
+-- (Programa 6.15: fuera sfx, sfx_marcadores y sfx_reemplazar, que ya no
+-- pide nadie. Quitar una accion no sube la version del Puente.)
 -- v1.0.34: la huella de arranque (puente.arranque.txt) y los dos
 -- fallos mudos de latir()/crear_dir(). La MINIMA no se toca.
 -- v1.0.35: es_windows() sin package (Resolve 21.1), guardas de _G y la
@@ -88,9 +90,6 @@ local INACTIVIDAD_MAX = 8 * 60 * 60
 local SCRIPTS = {
     detectar = "CineCaptions_DetectarVideo.lua",
     subtitulos = "CineCaptions_Subtitulos.lua",
-    sfx = "CineCaptions_InsertarSFX.lua",
-    sfx_marcadores = "CineCaptions_SfxMarcadores.lua",
-    sfx_reemplazar = "CineCaptions_SfxReemplazar.lua",
     importar_estilos = "CineCaptions_ImportarEstilos.lua",
     efectos = "CineCaptions_Efectos.lua",
     armar_video = "CineCaptions_ArmarVideo.lua",

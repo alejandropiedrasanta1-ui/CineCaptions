@@ -109,13 +109,17 @@ def paleta(widget=None):
     return _vestida(bool(widget is not None and vestido.en_fondo(widget)))
 
 
-def segun_tinta(tinta):
-    """Los colores de un dibujo encima de una pieza de la piel, por la tinta que ella devuelve: si esa tinta también se lee sobre el panel, la pieza es del color del
-    panel y van todos; si no, es una pieza de color liso (o un fotograma negro) y el dibujo va entero en su tinta."""
+def segun_tinta(tinta, cara=None, elegida=False):
+    """Los colores de un dibujo encima de una pieza de la piel. `cara`: de qué color es esa pieza (vestido.cara_de): si en ella se ven el acento y lo neutro, van todos;
+    si no (magenta sobre la tecla magenta de Autopista), el dibujo va entero en la tinta de la pieza y con sus huecos del color de ella. A la `elegida` se le pide
+    más: es la que hay que ver primero. Sin `cara` se adivina por la tinta: si también se lee sobre el panel, la pieza es del color del panel."""
     q = paleta()
     if tinta is None:
         return q
     t = _hex(tinta)
+    if cara is not None:
+        cara = _hex(cara)
+        return q if min(ap.contraste(q.a, cara), ap.contraste(q.c, cara)) >= (3.0 if elegida else 2.35) else de_un_color(t, cara)
     return q if ap.contraste(t, q.p) >= 2.2 else de_un_color(t, '#101010' if ap.luz(t) > 0.4 else '#FFFFFF')
 
 
@@ -406,6 +410,14 @@ def _txt(p, texto, x, y, alto, c, a=1.0, tipo='negrita', ky=1.0, giro=0.0):
             _pinta(p, _letra(texto, tipo), c, a)
 
 
+def insignia(p, x, y, r, q=None):
+    """La palomita redonda de «esta es la elegida» (Mosaico, tarjetas): color de acento liso y su borde, para que se vea encima de cualquier piel."""
+    q = q or paleta_cartel(False)
+    _o(p, x, y, r + 1.8, q.p)
+    _o(p, x, y, r, q.a)
+    _palomita(p, x, y + 0.02 * r, r / 9.6, q.o, 1, 1, max(1.0, 0.27 * r))
+
+
 def _ondulada(p, x, y, w, c, a=1.0, recta=0.0, g=2.4, amp=2.3):
     """La raya roja de la falta: recta = 1, enderezada."""
     n = max(4, int(w / 3.4))
@@ -587,46 +599,6 @@ def _gen_bts(p, u, q):
         for ang in (-20, 10, 40):
             r = math.radians(ang)
             _l(p, [(15 + 7 * math.cos(r) * (0.4 + s), -12 - 9 * math.sin(r) * (0.4 + s) - 4), (15 + 11 * math.cos(r) * (0.6 + s) * 0.9, -12 - 14 * math.sin(r) * (0.6 + s) - 4)], q.b, 1 - s, 2.4)
-
-
-@_m('persona_auto', 3.2, 2.3)
-def _persona_auto(p, u, q):
-    """La IA recorre tu silueta, te recorta y la palabra pasa por DETRÁS."""
-    fin = 1 - _t(u, 2.85, 3.2)
-    e = sale(_t(u, 1.25, 1.85))
-    if e > 0:
-        x = -24 - 46 * (1 - e)
-        for j in range(4):
-            _b(p, x + j * 12.2, -9, 11, 17, q.a, fin, 2.4)
-    _persona(p, 0, 9, 1.42, q.g)
-    _contorno(p, 0, 9, 1.42, q.b, fin, 2.6, suave(_t(u, 0.10, 1.20)))
-
-
-@_m('persona_magic', 2.8, 1.0)
-def _persona_magic(p, u, q):
-    """El pincel de Resolve te pinta entera."""
-    fin = 1 - _t(u, 2.4, 2.8)
-    v = suave(_t(u, 0.15, 1.75))
-    x = -20 + 40 * v
-    _persona(p, 0, 9, 1.42, q.g)
-    p.save()
-    p.setClipRect(QRectF(-24, -24, 24 + x, 48))
-    _persona(p, 0, 9, 1.42, q.a, fin)
-    p.restore()
-    if u < 2.0:
-        y = 1 + 11 * math.sin(u * 7.5)
-        _aro(p, x, y, 6.6, q.c, _t(u, 0.0, 0.15) * (1 - _t(u, 1.75, 2.0)), 2.4)
-
-
-@_m('persona_no', 2.8, 1.6)
-def _persona_no(p, u, q):
-    """Sin recortar: la palabra pasa por DELANTE de ti."""
-    fin = 1 - _t(u, 2.5, 2.8)
-    _persona(p, 0, 9, 1.42, q.g)
-    e = sale(_t(u, 0.20, 0.85))
-    x = -24 + 50 * (1 - e)
-    for j in range(4):
-        _b(p, x + j * 12.2, -9, 11, 17, q.a, fin, 2.4)
 
 
 @_m('anim_sobria', 2.6, 1.5)
@@ -1859,21 +1831,6 @@ def _web(p, u, q):
         p.drawPath(c)
 
 
-@_m('abrir_ventana', 2.4, 1.2)
-def _abrir_ventana(p, u, q):
-    """La ventana del editor se abre desde su icono."""
-    e = bota(_t(u, 0.20, 0.75)) * (1 - suave(_t(u, 1.95, 2.35)))
-    _bc(p, 0, 19, 26, 7, q.c, 0.30)
-    _bc(p, 0, 19, 7, 5 + 2 * _pulso(u, 0.0, 0.3), q.a, 1, 2)
-    if e > 0.02:
-        with _en(p, 0, 14 - 17 * e, e):
-            _bc(p, 0, 0, 44, 29, q.a, 1, 5)
-            _b(p, -18, -10.5, 23, 13, q.o, 0.85, 2)
-            _b(p, 8, -10.5, 10, 13, q.o, 0.45, 2)
-            _b(p, -18, 5.4, 15, 5, q.b, 1, 1.6)
-            _b(p, -1.5, 5.4, 19.5, 5, q.o, 0.55, 1.6)
-
-
 @_m('atajos', 2.0, 0.0)
 def _atajos(p, u, q):
     """Una tecla que se pulsa."""
@@ -1987,8 +1944,6 @@ def _nav_registro(p, u, q):
 CLAVES = tuple(_TODOS)
 GENERO = {'auto': 'gen_auto', 'general': 'gen_general', 'inmobiliaria': 'gen_inmobiliaria', 'boda': 'gen_boda', 'xv': 'gen_xv', 'restaurante': 'gen_restaurante',
           'bts': 'gen_bts'}
-PERSONA = {'auto': 'persona_auto', 'ia': 'persona_auto', 'fino': 'persona_auto', 'magic': 'persona_magic', 'no': 'persona_no'}
-DENSIDAD = {'sobria': 'anim_sobria', 'media': 'anim_media', 'espectaculo': 'anim_espectaculo'}
 SECCION = {'gancho': 'gancho', 'detras': 'detras', 'emoji': 'emojis', 'pildora': 'pildora', 'motions_completo': 'motions_completo', 'kit': 'kit', 'ritmo': 'ritmo'}
 HUECO = {('gancho', 'acento'): 'color_luz', ('gancho', 'acento2'): 'segundo_color', ('detras', 'acento'): 'color_efecto', ('emoji', 'acento'): 'brillo_chispas',
          'fondo': 'color_fondo', 'texto': 'color_texto', 'acento': 'color_acento', 'acento2': 'segundo_color', 'sonido': 'sonido_intro', 'zoom': 'zoom'}
@@ -2071,3 +2026,4 @@ def dibujar(p, clave, rect, t, q=None, a=1.0, entero=False):
 
 
 import motions_mas  # noqa: E402,F401  (v6.15: los del Registro, el asistente, Ayuda y Tutoriales se apuntan aquí)
+import motions_sonidos  # noqa: E402,F401  (v6.15: uno por sonido, 'snd_…')

@@ -10,6 +10,7 @@ import json
 import math
 import queue
 import threading
+from concurrent.futures.thread import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -94,6 +95,26 @@ def caben(medios, tramos, hueco=0.05):
     return bool(np.minimum(np.abs(ts[k] - pide), np.abs(ts[k - 1] - pide)).max() <= hueco)
 
 
+def _mascaras(video, tramos, ts, fps, varios, dice, recorte):
+    """Encarga el recorte de cada tramo (dos a la vez: la IA solo ocupaba la mitad del tiempo) → [(a, b, su máscara en camino)…]. Uno largo va en dos mitades,
+    cortado justo en un cuadro; cada mitad arranca unos cuadros antes (PRERROLLO), así que en el corte no se nota."""
+    import edicion_pro_persona as EP
+    pasos = []
+    for a, b in segundos_usados(tramos):
+        a, b = round(a, 3), round(min(b, float(ts[-1]) + 1.0 / fps), 3)
+        q = int(np.searchsorted(ts, (a + b) / 2))
+        m = math.floor(float(ts[q]) * 1000) / 1000 if 0 < q < len(ts) else a
+        pasos += [(a, m), (m, b)] if b - a >= 3.0 and a < m < b else [(a, b)]
+    todo, va = sum(b - a for a, b in pasos) or 1.0, {}
+
+    def uno(n, a, b):
+        def avanza(x):
+            va[n] = x * (b - a) / todo
+            dice(sum(va.values()))
+        return EP.mascara_guardada(video, a, b, al_progreso=avanza, **recorte)
+    return [(a, b, varios.submit(uno, n, a, b)) for n, (a, b) in enumerate(pasos)]
+
+
 def preparar(video, tramos, dur, fps=30, carpeta=None, avance=None, cancelado=None, con_persona=True, **recorte):
     """→ medios (dict). `tramos` y `dur`: los del plan. `recorte`: opciones de edicion_pro_persona.mascara_guardada."""
     import av
@@ -118,8 +139,12 @@ def preparar(video, tramos, dur, fps=30, carpeta=None, avance=None, cancelado=No
         pass
     for x in ('cuadros', 'alfa'):
         (dir_ / x).mkdir(parents=True, exist_ok=True)
-    sube = avance or (lambda f: None)
-    para = cancelado or (lambda: False)
+    para, va = cancelado or (lambda: False), [0.0, 0.0]
+
+    def sube(i, x):
+        va[i] = x
+        if avance:
+            avance(0.2 * va[0] + 0.75 * va[1] if con_persona else 0.95 * va[0])
     cola, fallo = queue.Queue(maxsize=16), []
 
     def escribe():
@@ -134,8 +159,9 @@ def preparar(video, tramos, dur, fps=30, carpeta=None, avance=None, cancelado=No
                 fallo.append(e)
     hilos = [threading.Thread(target=escribe, daemon=True, name=f'montaje-cuadros-{i}') for i in range(4)]
     [h.start() for h in hilos]
+    varios = ThreadPoolExecutor(2, 'montaje-recorte')
     try:
-        medida = None
+        medida, mascaras = None, _mascaras(video, tramos, ts, fps, varios, lambda x: sube(1, x), recorte) if con_persona else []
         with av.open(str(video)) as c:
             s = c.streams.video[0]
             derecho = RSR.LectorRGB(s)                                        # (derecho y, si es HDR de iPhone, en color normal)
@@ -158,22 +184,19 @@ def preparar(video, tramos, dur, fps=30, carpeta=None, avance=None, cancelado=No
                             medida = (int(im.width * e) // 2 * 2, int(im.height * e) // 2 * 2)
                         cola.put((im if im.size == medida else im.resize(medida, Image.LANCZOS), dir_ / 'cuadros' / f'{lugar[j]:04d}.jpg', {'quality': CALIDAD_JPG}))
                         quedan.discard(j)
-                        sube(0.35 * (1 - len(quedan) / len(lugar)))
+                        sube(0, 1 - len(quedan) / len(lugar))
                     if t > b or j >= ultimo or para():
                         break
                 if para():
                     return None
         cab, vistos = [None] * len(usa), 0
         if con_persona:
-            import edicion_pro_persona as EP
-            pasos = segundos_usados(tramos)
-            for n, (a, b) in enumerate(pasos):
-                b = min(b, float(ts[-1]) + 1.0 / fps)
-                mov = EP.mascara_guardada(video, round(a, 3), round(b, 3), al_progreso=lambda x, n=n: sube(0.35 + 0.6 * (n + x) / len(pasos)), **recorte)
+            ritmo = float(np.median(np.diff(ts))) if len(ts) > 2 else 1 / fps
+            for a, b, camino in mascaras:
+                mov = camino.result()
                 if mov is None or para():
                     break
-                ritmo = float(np.median(np.diff(ts))) if len(ts) > 2 else 1 / fps
-                van = [j for j in range(len(ts)) if ts[j] >= round(a, 3) - 0.5 * ritmo and ts[j] < round(b, 3)]
+                van = [j for j in range(len(ts)) if ts[j] >= a - 0.5 * ritmo and ts[j] < b]
                 with av.open(str(mov)) as c:
                     s = c.streams.video[0]
                     s.codec_context.thread_type = 'AUTO'
@@ -188,6 +211,7 @@ def preparar(video, tramos, dur, fps=30, carpeta=None, avance=None, cancelado=No
                         vistos += cab[i] is not None
                         cola.put((im, dir_ / 'alfa' / f'{i:04d}.png', {'compress_level': 1}))
     finally:
+        varios.shutdown(cancel_futures=True)
         [cola.put(None) for _ in hilos]
         [h.join() for h in hilos]
     if fallo:
@@ -201,5 +225,6 @@ def preparar(video, tramos, dur, fps=30, carpeta=None, avance=None, cancelado=No
     medios = {'persona': 'alfa', 'fondo': 'cuadros', 'crudo': True, 'fps': fps, 'total': len(usa), 'tiempos': [round(float(ts[j]), 4) for j in usa], 'tramos': tramos,
               'cabeza': _alisa(cab, None), 'ancho': W, 'alto': H, 'persona_vista': bool(ve)}
     archivos_seguros.escribir_json(hecho, {'huella': huella, 'medios': medios})
-    sube(1.0)
+    if avance:
+        avance(1.0)
     return medios

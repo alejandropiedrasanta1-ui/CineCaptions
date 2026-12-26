@@ -6,14 +6,14 @@ efectos_escena.py  (v6.14)
 El usuario eligió la propuesta C, «Escenario» (2026-12-24). Con una apariencia que tenga piel, la página Efectos es esta; con las tres de siempre, la de efectos_pagina. Lo
 que se elige y se guarda no cambia (estilos_pro, pro_lateral_ui, intros_gancho, efectos_visuales): SeccionEscena hereda de SeccionEstilo y solo cambia cómo se toca.
 
-    muelle      una tecla por sección (con un punto si GO la pone; al señalarla, la palabra gigante dice cuál es) · el carácter del sonido · la cúpula «Todo por ti»
+    muelle      una tecla por sección (con un punto si GO la pone; al señalarla, la palabra gigante dice cuál es) · la cúpula «Todo por ti»
     cartas      las opciones: tocarla la elige y vuela al pedestal (la intro, además, suena)
     izquierda   Activado en GO · Posición (la tira de tu vídeo y las marcas) · Ver otra vez (su aro es el avance del ejemplo)
     derecha     lo que se personaliza: colores, sonido, zoom, dónde, intensidad. Cada tecla abre su globo
 Ritmo es una sección más: las pausas en las cartas y, sin la Edición PRO, el zoom alterno en su tecla.
 """
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QPainter, QPainterPath
+from PySide6.QtGui import QPainterPath
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 import efectos_visuales as F
@@ -24,15 +24,15 @@ import opciones_ui
 import piel_ui
 import qt_kit as ui
 from efectos_pro_ui import SIN_POSICION, SeccionEstilo, SeccionEstilosPro, armar_paso
-from escena_lienzo import PIEL, Escena, Ficha, Pieza, PiezaPalanca, PiezaTecla, PiezaTodo, Pose, cae, lim
+from escena_lienzo import PIEL, Ficha, Pieza, PiezaPalanca, PiezaTecla, PiezaTodo, Pose, lim
 from escenario_ui import Escenario, Globo
 from i18n import tr
-from pieles.base import Estado, ruta
+from pieles.base import ruta
 from qt_kit import Boton, Etiqueta, StringVar
 
 # la palabra gigante de cada sección (el título entero lo dice el lector de pantalla)
-CORTO = {'gancho': 'Gancho', 'detras': 'Detrás', 'emoji': 'Emojis', 'pildora': 'Píldora', 'motions_completo': 'Motions', 'kit': 'Kit', 'escenas': 'Escenas', 'graficos': 'Gráficos',
-         'broll': 'B-roll', 'ritmo': 'Ritmo', 'sonido': 'Sonido', 'mejoras': 'Mejoras', 'propuestas': 'A · B · C'}
+CORTO = {'gancho': 'Gancho', 'detras': 'Detrás', 'emoji': 'Emojis', 'pildora': 'Píldora', 'motions_completo': 'Motions', 'ritmo': 'Ritmo',
+         'propuestas': 'A · B · C'}
 SU_VISOR = ('detras',)              # su vista de posiciones trae el vídeo en grande: el panel, a todo el ancho
 PAUSAS = (('no', 'No quitar'), ('suave', 'Pocas pausas'), ('normal', 'Normal'), ('fuerte', 'Todas'))
 
@@ -438,20 +438,9 @@ class PaginaEscena(QWidget):
             self._tecla_seccion(sec.clave, tr(sec.s['titulo']))
             sec.al_lugar, sec.al_posicion = self._lugar, self._posiciones
         self._tecla_seccion('ritmo', tr('Ritmo: quitar pausas'))
-        import sonido_caracter_ui as SC                     # el carácter del sonido: vale para todo el vídeo, así que va aparte de las secciones y siempre a la vista
-        self._t_sonido = PiezaTecla(e, SC.DIBUJO[SC.actual()], tr('Carácter del sonido'), self._abrir_sonido)
-        self._t_sonido.aparte = True
-        self._anuncia(self._t_sonido, 'sonido')
-        e.palabras.append(tr(CORTO['sonido']))
-        e.muelle.teclas.append(self._t_sonido)
-        import mejoras_ui as MJ                             # la voz sin ruido y la cámara lenta: también para todo el vídeo, y también con «Todo por ti»
-        self._t_mejoras = PiezaTecla(e, 'mejoras', tr('Mejoras'), self._abrir_mejoras)
-        self._anuncia(self._t_mejoras, 'mejoras')
-        e.palabras.append(tr(CORTO['mejoras']))
-        e.muelle.teclas.append(self._t_mejoras)
         import propuestas_motion                            # noqa: F401  (trae su dibujo)
         self._t_prop = PiezaTecla(e, 'tres_propuestas', tr('Tus tres propuestas'), self._ver_propuestas)      # las que ya hay guardadas de este vídeo
-        self._t_prop.visible, self._t_prop.insignia, self._sesion = False, '3', None
+        self._t_prop.visible, self._t_prop.aparte, self._t_prop.insignia, self._sesion = False, True, '3', None
         self._anuncia(self._t_prop, 'propuestas')
         e.palabras.append(tr(CORTO['propuestas']))
         e.muelle.teclas.append(self._t_prop)
@@ -464,8 +453,6 @@ class PaginaEscena(QWidget):
         self._espera.setInterval(150)
         self._espera.timeout.connect(self._asoma)
         self._pintar_muelle()
-        self._pintar_mejoras()
-        MJ.mirar(self, self._pintar_mejoras)
         primera = next(iter(self._teclas), None)
         if primera:
             self._seleccionar(primera, False)
@@ -516,33 +503,7 @@ class PaginaEscena(QWidget):
         if self._pasos is None:
             self._buscar_propuestas()
 
-    def _abrir_sonido(self):
-        if self._g_sonido is None:
-            import sonido_caracter_ui as SC
-            self._sonido = SC.SelectorCaracter(lambda k: self._t_sonido.latido.poner(SC.DIBUJO[k]))
-            self._g_sonido = Globo(self.escena, [Etiqueta(tr('Carácter del sonido'), 16, peso='negrita', color='#FFFFFF'), self._sonido], 320, self._sonido.callar)
-        self._sonido.refrescar()
-        self._g_sonido.alternar(self._t_sonido)
-        if self._g_sonido.abierto():
-            self._sonido.preparar()
-
-    def _abrir_mejoras(self):
-        if self._g_mejoras is None:
-            import mejoras_ui as MJ
-            self._g_mejoras = MJ.Cuatro(self.escena, self._pintar_mejoras)
-        for sel in self._g_mejoras.selectores:
-            sel.refrescar()
-        self._g_mejoras.alternar(self._t_mejoras)
-
-    def _pintar_mejoras(self):
-        """En su tecla, cuántas de las cuatro va a usar GO."""
-        import mejoras_ui as MJ
-        t, n = self._t_mejoras, MJ.puestas()
-        t.insignia, t.apagada = str(n) if n else '', not n
-        t.toque.setAccessibleDescription(MJ.resumen())
-        t.ensucia()
-
-    _bajo = _g_zoom = _g_sonido = _g_mejoras = None
+    _bajo = _g_zoom = None
 
     def _asoma(self):
         c = self._bajo or self._actual
@@ -757,7 +718,6 @@ class PaginaEscena(QWidget):
     # -- «Todo por ti»
     def _cambio_todo(self, _si):
         self._pintar_todo()
-        self._pintar_mejoras()                             # (con «Todo por ti», la voz pasa a Automático si nadie la eligió)
         if self._al_cambiar:
             self._al_cambiar()
 
@@ -828,13 +788,8 @@ class PaginaEscena(QWidget):
         """Al volver a la página: las opciones pueden haber cambiado desde Inicio, desde Estilo o al elegir un estilo."""
         self.completar()
         self._ritmo = None
-        import sonido_caracter_ui as SC
-        if self._t_sonido.latido.clave != SC.DIBUJO[SC.actual()]:
-            self._t_sonido.latido.clave = SC.DIBUJO[SC.actual()]
-            self._t_sonido.latido.quieta()
         self._estilos_pro.refrescar()
         self._pintar_muelle()
-        self._pintar_mejoras()
         if self.escena.cupula is not None:
             self.escena.cupula.refrescar()
         self._pintar_todo(False)
@@ -850,9 +805,8 @@ class PaginaEscena(QWidget):
         super().hideEvent(e)
         if self._actual and self.seccion() is not None:
             self.seccion().cerrar_globos()
-        for g in (self._g_zoom, self._g_sonido, self._g_mejoras):
-            if g is not None:
-                g.cerrar()
+        if self._g_zoom is not None:
+            self._g_zoom.cerrar()
 
     def keyPressEvent(self, e):
         if e.key() == Qt.Key.Key_Escape and self.escena.con_panel:

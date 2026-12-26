@@ -16,7 +16,7 @@ import math
 import re
 
 from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
-from PySide6.QtGui import (QConicalGradient, QFont, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen,
+from PySide6.QtGui import (QFont, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen,
                            QPixmap, QRadialGradient, QTextLayout)
 from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QSizePolicy,
                                QVBoxLayout, QWidget)
@@ -25,16 +25,8 @@ import movimiento as mov
 import qt_kit as ui
 import vestido
 import resultado_ui
-from qt_kit import Boton, Enlace, Etiqueta, MarcoVista, QColor, QColorReal, caja_h, caja_v, fuente
+from qt_kit import Boton, Enlace, Etiqueta, MarcoVista, QColor, QColorReal, caja_h, fuente
 from i18n import tr
-
-
-def _primera_frase(texto):
-    """«Ya está en tu timeline. Pulsa GO para otro.» → «Ya está en tu timeline» (sin partir el nombre de archivo que vaya entre «»)."""
-    texto = str(texto or '')
-    ini = max(0, texto.rfind('»'))
-    m = re.search(r'[.。](?=\s|$)', texto[ini:])
-    return texto[:ini + m.start()] if m else texto
 
 
 def _anim(padre, duracion, al_cambiar, bucle=False, curva=QEasingCurve.Type.Linear):
@@ -356,7 +348,7 @@ class BotonGo(QAbstractButton):
 
 
 class TituloGo(QWidget):
-    """v5.4: el titulo de Inicio («Un clic y listo»): texto vectorial con degradado blanco->celeste, un halo suave
+    """v5.4: el titulo de Inicio (v6.15: solo «No se pudo»; quieto no hay): texto vectorial con degradado blanco->celeste, un halo suave
     detras y una linea de luz bajo el. Misma interfaz que Etiqueta para lo que usa la app (configure(text=...)).
     v5.5.8: entra como el SplitText de React Bits (@react-bits/SplitText): letra a letra, cada una sube y aparece (power3.out,
     escalonadas) al mostrarse Inicio y cada vez que cambia el texto («Trabajando…», «¡Listo!»); la linea de luz se abre desde el centro.
@@ -608,106 +600,6 @@ class TituloGo(QWidget):
             p.setOpacity(min(1.0, (k - 0.75) / 0.25))
             p.drawEllipse(QPointF(cx, raya.center().y()), 22, 7)
             p.setOpacity(1.0)
-
-
-class CintaViral(QWidget):
-    """Inicio en reposo: una demo de lo que hace GO, en bucle — subtitulos
-    virales de 3 lineas que entran palabra a palabra con rebote, en los
-    colores de los roles, con su emoji (Explicacion: muestra el resultado
-    antes de pulsar)."""
-    def __init__(self, padre=None):
-        super().__init__(padre)
-        self.FRASES = ((tr('ESTO'), tr('CAMBIA'), tr('todo'), '🔥'), (tr('Hazlo en'), tr('1 CLIC'), tr('y listo'), '🚀'),
-                       (tr('Sin'), tr('EDITAR'), tr('nada'), '💸'), (tr('La IA'), tr('ELIGE'), tr('las palabras'), '🧠'))
-        self.setFixedHeight(132)
-        self.setMinimumWidth(320)
-        self._t = 0.0
-        self._k = 0
-        import time as _time
-        self._time = _time
-        self._ultimo = _time.perf_counter()
-        self._reloj = QTimer(self)
-        self._reloj.timeout.connect(self._tic)
-        self._reloj.start(33)
-        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-
-    def _tic(self):
-        ahora = self._time.perf_counter()
-        self._t += min(0.05, ahora - self._ultimo)
-        self._ultimo = ahora
-        if self._t > 3.2:
-            self._t = 0.0
-            self._k = (self._k + 1) % len(self.FRASES)
-        if self.isVisible():
-            self.update()
-
-    def showEvent(self, e):
-        self._ultimo = self._time.perf_counter()
-        self._reloj.start(33)
-        super().showEvent(e)
-
-    def hideEvent(self, e):
-        self._reloj.stop()
-        super().hideEvent(e)
-
-    @staticmethod
-    def _rebote(x):
-        """0..1 con rebote de salida (OutBack)."""
-        x = max(0.0, min(1.0, x))
-        s = 1.70158
-        x -= 1
-        return x * x * ((s + 1) * x + s) + 1
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        ctx, main, cmp_, emoji = self.FRASES[self._k]
-        w = self.width()
-        cx = w / 2
-        t = self._t
-        salida = max(0.0, (t - 2.7) / 0.5)
-        lineas = [(ctx, 'Montserrat', 'ExtraBold', 17, QColorReal('#FFFFFF'), 0.00, 28),
-                  (main, 'Montserrat', 'Black', 36, QColorReal(ui.ROL_PRINCIPAL), 0.22, 74),
-                  (cmp_, 'Montserrat', 'SemiBold', 18, QColorReal(ui.ROL_COMPLEMENTO), 0.44, 114)]
-        for texto, fam, est, tam, color, retardo, y in lineas:
-            f = self._rebote((t - retardo) / 0.42)
-            if f <= 0:
-                continue
-            alfa = max(0.0, min(1.0, (t - retardo) / 0.2)) * (1 - salida)
-            fuente_l = QFont(fam)
-            fuente_l.setPixelSize(tam)
-            fuente_l.setStyleName(est)
-            p.save()
-            p.setOpacity(alfa)
-            p.translate(cx, y + (1 - f) * 16)
-            esc = 0.75 + 0.25 * f
-            p.scale(esc, esc)
-            p.setFont(fuente_l)
-            fm = QFontMetricsF(fuente_l)
-            ancho = fm.horizontalAdvance(texto)
-            if texto == main:
-                # la principal en su caja, como en los virales
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColorReal(color.red(), color.green(), color.blue(), 235))
-                p.drawRoundedRect(QRectF(-ancho / 2 - 12, -fm.ascent() * 0.82, ancho + 24, fm.ascent() * 1.12), 8, 8)
-                p.setPen(QColorReal('#0B0F18'))
-            else:
-                p.setPen(QColorReal(0, 0, 0, 160))
-                p.drawText(QPointF(-ancho / 2, 2), texto)
-                p.setPen(color)
-            p.drawText(QPointF(-ancho / 2, 0), texto)
-            if texto == main:
-                fe = self._rebote((t - 0.7) / 0.35)
-                if fe > 0:
-                    fuente_e = QFont('Segoe UI Emoji')
-                    fuente_e.setPixelSize(int(26 * fe))
-                    p.setFont(fuente_e)
-                    p.translate(ancho / 2 + 18, -6)
-                    p.rotate(-12 + 12 * fe)
-                    p.drawText(QPointF(0, 0), emoji)
-            p.restore()
-        p.end()
 
 
 class PasosAnimados(QWidget):
@@ -1150,10 +1042,6 @@ class EstimadorGo:
             return tr('{s} s', s=r)
         return tr('{m} min {s} s', m=r // 60, s=f'{r % 60:02d}')
 
-    def numero_de_paso(self, clave):
-        pend = [k for k in self.ORDEN if k not in self.saltados]
-        return (pend.index(clave) + 1, len(pend)) if clave in pend else (0, len(pend))
-
     def tramos(self):
         """v5.22: [(clave, inicio, fin, estado)] en fracciones 0..1 del total, cada paso con el peso de lo que se espera que tarde (las
         mismas cuentas que fraccion(): la barra de abajo y el anillo del centro parten los pasos en el mismo sitio que el %).
@@ -1202,15 +1090,15 @@ class EstimadorGo:
 
 
 class ChipGo(QAbstractButton):
-    """v5.62 (el usuario eligió la propuesta A para la zona de debajo de «Un clic y listo»): un chip de las opciones de GO. Antes, ui.Chip con
+    """v5.62 (el usuario eligió la propuesta A para la zona de debajo del botón): un chip de las opciones de GO. Antes, ui.Chip con
     solo borde: el anillo del astrolabio pasaba por DETRÁS de las letras («Edición PRO: sí» con el VII encima) y «sí» y «no» se veían igual.
     Ahora, cristal OSCURO (el anillo no se ve a través), icono, el nombre en gris y el valor en negrita. tono: 'verde', 'pro' (dorado, como
     «Edición PRO activada» de Proyecto), 'apagado' (gris: GO no lo hará) o 'aviso' (ámbar). menu=True: la flecha de «elegir»; cerrar=True:
     una ✕ dibujada (la de texto no está en Inter Bold: salía un cuadro)."""
     ALTO = 38
     # v6.14: en vez del icono, el dibujo de lo que hace (motions_opciones): se mueve al señalar el chip y da una vuelta cuando su valor cambia
-    DIBUJO = {'ph.palette': 'estilo', 'ph.crown': 'pro', 'ph.film-strip': 'motions_completo', 'ph.arrow-circle-up': 'actualizar',
-              'ph.arrows-out-cardinal': 'mover', 'ph.closed-captioning': 'solo_captions', 'ph.magic-wand': 'asistencia'}
+    DIBUJO = {'ph.palette': 'estilo', 'ph.arrow-circle-up': 'actualizar',
+              'ph.arrows-out-cardinal': 'mover', 'ph.closed-captioning': 'solo_captions', 'ph.magic-wand': 'asistencia', 'ph.monitor-play': 'elegir_video'}
     _VALOR = {}                                        # (el último valor de cada chip: se rehacen enteros con cada cambio)
 
     def __init__(self, icono, nombre, valor=None, tono='verde', comando=None, menu=False, cerrar=False, padre=None):
@@ -1323,10 +1211,13 @@ class ChipGo(QAbstractButton):
         b.setAlphaF(min(1.0, (0.30 if self._tono == 'apagado' else 0.45) + 0.35 * h))
         p.setPen(QPen(b, 1.0))
         p.setBrush(g)
-        nombre, flecha = QColor(ui.TEXT_MUTED), QColor(ui.TEXT_MUTED)
-        if vestido.PIEL is not None:                                # (v6.14: la ficha de la piel, con su letra)
+        nombre, flecha, tono = QColor(ui.TEXT_MUTED), QColor(ui.TEXT_MUTED), None
+        if vestido.PIEL is not None:                                # (v6.14: la ficha de la piel, con su letra; v6.15: y su dibujo, en colores que se ven encima)
+            import motions_opciones
             import piel_ui
-            t = piel_ui.superficie(p, self.rect(), self, encima=h, elegido=self._tono not in ('apagado', '', None, 'normal'), pieza='chip')
+            encendido = self._tono not in ('apagado', '', None, 'normal')
+            t = piel_ui.superficie(p, self.rect(), self, encima=h, elegido=encendido, pieza='chip')
+            tono = motions_opciones.segun_tinta(t.color, vestido.cara_de(vestido.PIEL, 'chip', encendido), encendido)
             c_val = QColorReal(t.color)
             nombre = flecha = piel_ui.vestido.col(t.color, 205)
             p.translate(t.dx, t.dy)
@@ -1337,7 +1228,7 @@ class ChipGo(QAbstractButton):
         x = 10.0 if self._latido else 13.0
         if self._latido:
             import opciones_ui
-            opciones_ui.pintar_latido(p, self._latido, QRectF(x, (self.height() - self._lado) / 2.0, self._lado, self._lado), None,
+            opciones_ui.pintar_latido(p, self._latido, QRectF(x, (self.height() - self._lado) / 2.0, self._lado, self._lado), tono,
                                       0.55 + 0.45 * h if self._tono == 'apagado' else 1.0)
         else:
             pm = self._icono_pm(c_ico)
@@ -1373,9 +1264,9 @@ class ChipGo(QAbstractButton):
 
 
 class LineaGo(ui.Elidida):
-    """La línea de debajo de «Un clic y listo». v5.62 (propuesta A): en reposo con un tono (poner_estado), un punto de ese color con halo
-    delante y, si hay `resalto` («detectado»), el nombre de Resolve en claro y desde el resalto en el color del estado. Cualquier otro texto
-    (progreso, consejos) la deja como una Elidida de siempre."""
+    """La línea que GO usa cuando tiene algo que decir (no puede empezar, falló, la medida de una descarga); en reposo está vacía (PanelGo.reposo).
+    Con un tono (poner_estado), un punto de ese color con halo delante y, si hay `resalto`, lo de antes en claro y desde el resalto en el color
+    del estado. Cualquier otro texto (progreso, consejos) la deja como una Elidida de siempre."""
 
     def __init__(self, *a, **kw):
         self._estado = None                            # (color, resalto) o None
@@ -1467,8 +1358,8 @@ class LineaGo(ui.Elidida):
 
 
 class PanelGo(QWidget):
-    """Inicio: el boton, una demo viva en reposo, una linea de estado, las
-    opciones rapidas (las pone SubtitleApp), los pasos y «Detalles».
+    """Inicio: el botón y sus opciones rápidas (las pone SubtitleApp). v6.15: en reposo no hay ni una palabra más, en ninguna apariencia
+    (el usuario: «que no diga nada en ninguna apariencia, solo los botones deja»).
 
     v5.2: se adapta al alto disponible (el boton crece o encoge, la demo se
     retira en pantallas bajas) y avisa con 'celebrar' / 'pulso' (punto
@@ -1493,7 +1384,8 @@ class PanelGo(QWidget):
         self.boton.clicked.connect(self._pulsado)
         c.addWidget(self.boton, 0, Qt.AlignmentFlag.AlignHCenter)
         c.addSpacing(4)
-        self.titulo = TituloGo(tr('Un clic y listo'))
+        self.titulo = TituloGo('')              # solo en un final con avisos o con un fallo (terminar)
+        self.titulo.hide()
         c.addWidget(self.titulo)
         self._aire = QWidget()                  # v6.13: sin título (el final), la línea no se pega al botón
         self._aire.setFixedHeight(0)
@@ -1522,7 +1414,6 @@ class PanelGo(QWidget):
         self.salida.hide()
         self.viva = None                        # go_vivo_ui.VistaViva cuando la apariencia trae su animación (poner_viva)
         self._zona = None
-        self._con_avisos = False
         self.video_actual = None                # () -> la ruta del video de este GO (para sacarle una foto a la animación)
         self._entrar_final = None
         self.al_ver_resolve = None              # las pone la app: «Ver en Resolve» y «Editar palabras»
@@ -1533,7 +1424,7 @@ class PanelGo(QWidget):
         self._b_pausa = None
         self._inicio_t = 0.0
         self._ficha = 0                         # para cancelar los temporizadores del final si empieza otro GO
-        self._texto_reposo = ''
+        self._aviso_hasta = 0.0                 # hasta cuándo se lee la respuesta a un GO que no pudo empezar (reposo)
         self._esperando_final = False           # v6.13: entre el final de GO y su resultado: el hueco ya está hecho (_poner_reserva)
         self._reserva_final = 0                 # alto que ocupan los contadores y botones del final (el orbe cede ese sitio)
         self.estimador = EstimadorGo()
@@ -1563,11 +1454,11 @@ class PanelGo(QWidget):
             c.addWidget(self.detalles, 0, Qt.AlignmentFlag.AlignHCenter)
         self.setMinimumHeight(420)
 
-    VELO = (820, 190)                           # el velo de detrás de la línea y los chips (px lógicos)
+    VELO = (820, 190)                           # el velo de detrás de los chips (px lógicos)
 
     def paintEvent(self, _e):
-        """v5.62 (propuesta A): un velo oscuro y suave (elipse que se apaga hacia fuera) detrás de la línea de Resolve y los chips: el anillo
-        del astrolabio pasa por ahí. Solo en reposo (con los chips); una imagen por dpr, porque se pinta en cada cuadro de la escena de debajo."""
+        """v5.62 (propuesta A): un velo oscuro y suave (elipse que se apaga hacia fuera) detrás de los chips (y de la línea, si dice algo): el
+        anillo del astrolabio pasa por ahí. Solo en reposo (con los chips); una imagen por dpr, porque se pinta en cada cuadro de la escena de debajo."""
         if self.viva is not None:
             self._pintar_pastilla()
             return
@@ -1594,8 +1485,10 @@ class PanelGo(QWidget):
             q.end()
             self._velo = (round(dpr, 2), pm)
         p = QPainter(self)
-        arriba = self.opciones.mapTo(self, QPoint(0, 0)).y()
-        p.drawPixmap(QPointF(self.width() / 2.0 - w / 2.0, arriba - h / 2.0), self._velo[1])
+        centro = self.opciones.mapTo(self, QPoint(0, 0)).y()
+        if not self.linea.text():                                          # (sin línea, justo detrás de los chips)
+            centro += self.opciones.height() / 2.0
+        p.drawPixmap(QPointF(self.width() / 2.0 - w / 2.0, centro - h / 2.0), self._velo[1])
         p.end()
 
     # -- v6.14: una animación grande (go_vivo_ui) en lugar de la escena y del botón ------------------------------------------------------
@@ -1623,7 +1516,7 @@ class PanelGo(QWidget):
                 self._foto_del_video()
             self.resumen.hide()
         self.titulo.callado = hay
-        self.titulo.setVisible(not hay and not trabajando and not (self.boton.estado == 'hecho' and not self._con_avisos))
+        self.titulo.setVisible(not hay and self.boton.estado == 'error')
         self.boton.setVisible(not hay)
         self._capa.setStretch(0, 1 if hay else 2)                      # con ella, lo de abajo se pega abajo
         self._capa.setStretch(self._hueco_abajo, 0 if hay else 3)
@@ -1813,6 +1706,7 @@ class PanelGo(QWidget):
         self._inicio_t = _t.time()
         self._ficha += 1
         self._reserva_final = 0
+        self._aviso_hasta = 0.0
         self._esperando_final = False
         self.resumen.hide()
         self.salida.ocultar()
@@ -1878,30 +1772,13 @@ class PanelGo(QWidget):
         if self.boton.estado == 'trabajando':
             self.titulo.configure(text=tr('En pausa') if en_pausa else tr('Trabajando…'))
 
-    def cancelado(self, texto):
-        """El usuario canceló GO: sin alarma (no es un error), con «Reanudar»: lo ya hecho (la voz, en la caché) se conserva."""
+    def cancelado(self):
+        """El usuario canceló GO: sin alarma ni textos, Inicio queda YA como recién abierto (cerrar Resolve sigue detrás, en un hilo)."""
         import time as _t
-        self._reloj_eta.stop()
-        self._ficha += 1
         self._t_fin = _t.time()
         self.paso_fallido = None
-        if self.escena is not None:
-            self.escena.reposo()
         self.boton.poner_estado('listo')
-        self.linea.callar(False)
-        self.titulo.show()
-        self.titulo.configure(text=tr('GO cancelado'))
-        self.linea.poner_color(ui.TEXT_MUTED)
-        self.linea.configure(text=texto)
-        self.opciones.show()
-        self.resumen.hide()
-        self.salida.configurar([(tr('Reanudar'), self._pulsado, 'primario')], compacto=self.viva is not None)
-        self.salida.mostrar()
-        self.eta.hide()
-        if self.viva is not None:
-            self.viva.reposo()
-        self._reserva_final = 52
-        self._relayout()
+        self.reposo(forzar=True)
 
     def paso(self, clave, estado='activo', detalle=None):
         # (v5.5.8: «Cancelar» sigue a la vista también mientras coloca en Resolve: cancelar cierra Resolve y vuelve a empezar de cero)
@@ -1949,9 +1826,10 @@ class PanelGo(QWidget):
             if falta != self.eta.text():
                 self.eta.setText(falta)
 
-    def terminar(self, ok, texto, stats=None):
+    def terminar(self, ok, texto='', stats=None, ver=None):
         """El final. stats: [(valor, etiqueta, 'n'|'t')] para los contadores. Con avisos el orbe se pone ámbar; con error se apaga y se
-        propone un primer paso concreto."""
+        propone un primer paso concreto (texto: qué falló). ver: (texto, fn) del botón principal si no es «Ver en Resolve» (False: ninguno).
+        v6.15: si salió bien no se escribe nada, en ninguna apariencia: lo dicen la palomita (ámbar si hubo avisos) y ese botón."""
         import registro
         import time as _t
         self._reloj_eta.stop()
@@ -1973,15 +1851,9 @@ class PanelGo(QWidget):
         if ok:
             self.boton.poner_progreso(1.0)
             QTimer.singleShot(120 + int(self.boton.CARGA * 1000), lambda: self.celebrar.emit(self.boton.centro_global()) if ui.vivo(self) else None)
-        self._con_avisos = bool(n_av)
-        self.titulo.setVisible(not ok or bool(n_av))              # v6.13 («menos texto»): la palomita del botón ya dice «listo»; debajo se ve lo hecho
+        self.titulo.setVisible(not ok)                            # v6.13 («menos texto»): la palomita del botón ya dice «listo»; debajo se ve lo hecho
         if ok:
-            self.titulo.configure(text=tr('¡Listo, con avisos!') if n_av else tr('¡Listo!'))
-            if not n_av:
-                texto = _primera_frase(texto)
-            if self.viva is not None and not n_av and '»' not in texto:
-                texto = ''                                         # («Ver en Resolve» ya lo dice; solo se escribe dónde quedó un archivo o que hubo avisos)
-            self.linea.configure(text=(texto + '  ·  ' + (tr('1 aviso en el Registro') if n_av == 1 else tr('{n} avisos en el Registro', n=n_av))) if n_av else texto)
+            self.linea.configure(text='')
         else:
             self.titulo.configure(text=tr('No se pudo'))
             consejo = ''
@@ -1999,8 +1871,9 @@ class PanelGo(QWidget):
         ficha = self._ficha
         botones = []
         if ok:
-            if self.al_ver_resolve:
-                botones.append((tr('Ver en Resolve'), self.al_ver_resolve, 'primario'))
+            ver = (tr('Ver en Resolve'), self.al_ver_resolve) if ver is None else ver
+            if ver and ver[1]:
+                botones.append((*ver, 'primario'))
             if self.al_editar:
                 botones.append((tr('Editar palabras'), self.al_editar, 'neutro'))
             if n_av:
@@ -2041,13 +1914,6 @@ class PanelGo(QWidget):
         if ok:
             QTimer.singleShot(14000 if self.viva is None else 21000, lambda: self._volver_a_reposo(ficha))
 
-    def _abrir_registro(self):
-        try:
-            import registro_ui
-            registro_ui.abrir_registro(self.window())
-        except Exception:
-            pass
-
     def _refrescar(self):
         """v5.5.4: Inicio vuelve a su estado limpio (el orbe en reposo, sin el final de GO) y sin procesos: las IA locales sueltan la GPU (en un hilo:
         cerrarlas puede tardar unos segundos). El Registro sigue en su sitio de la barra."""
@@ -2058,24 +1924,28 @@ class PanelGo(QWidget):
             except Exception:
                 pass
         ui.lanzar_hilo(soltar, name='refrescar-soltar-gpu')              # v6.05: sin esperar a que el hilo arranque
-        self.reposo(self._texto_reposo or tr('Pulsa GO para otro.'), forzar=True, tono=getattr(self, '_tono_reposo', None))
+        self.reposo(forzar=True)
 
     def _volver_a_reposo(self, ficha):
         """Pasado un rato del final: el orbe vuelve solo al reposo (la palomita se desvanece mientras reaparece la gema)."""
         if ficha != self._ficha or not ui.vivo(self) or self.boton.estado != 'hecho':
             return
-        self.reposo(self._texto_reposo or tr('Pulsa GO para otro.'), forzar=True, tono=getattr(self, '_tono_reposo', None))
+        self.reposo(forzar=True)
 
-    def reposo(self, texto, listo=True, forzar=False, tono=None):
-        """tono: None (gris), 'ok' (verde), 'aviso' (ámbar) o 'error' (rojo): el color de la línea (v5.5: dice qué Resolve hay y si puede trabajar)."""
-        if self.boton.estado in ('trabajando',):
+    AVISO_S = 20.0
+
+    def reposo(self, aviso='', forzar=False):
+        """Inicio quieto: el botón y sus opciones, sin una palabra. v6.15 (el usuario: «que no diga nada en ninguna apariencia, solo los botones deja»):
+        antes aquí se leía «Un clic y listo» y qué Resolve hay; eso lo dice el enchufe de la barra. `aviso`: la respuesta a un GO que no pudo empezar
+        (falta un video, aún está cancelando): se lee en ámbar AVISO_S segundos y se va."""
+        if self.boton.estado == 'trabajando':
             return
         self._reloj_eta.stop()
-        self._texto_reposo = texto
-        self._tono_reposo = tono
         import time as _t
-        # el refresco periódico de la app no debe borrar el final (contadores, botones) nada más aparecer
-        if not forzar and self.boton.estado in ('hecho', 'error') and _t.time() - getattr(self, '_t_fin', 0.0) < (14.0 if self.boton.estado == 'hecho' else 45.0):
+        ahora = _t.time()
+        # el refresco periódico de la app no debe borrar el final (contadores, botones) ni un aviso nada más aparecer
+        if not forzar and not aviso and (ahora < self._aviso_hasta or (self.boton.estado in ('hecho', 'error') and
+                                                                       ahora - getattr(self, '_t_fin', 0.0) < (14.0 if self.boton.estado == 'hecho' else 45.0))):
             return
         self._ficha += 1
         self._reserva_final = 0
@@ -2090,16 +1960,16 @@ class PanelGo(QWidget):
             self.viva.reposo()
         if self.escena is not None:
             self.escena.reposo()
-        self.boton.poner_estado('listo' if listo else 'apagado')
+        self.boton.poner_estado('listo')
+        self.titulo.hide()
         self.linea.callar(False)
-        self.titulo.show()
-        texto = ' · '.join(str(texto).split(' · ')[:2])         # v6.13 («menos texto»): qué Resolve hay y con qué timeline; lo demás sobra
-        color = {'ok': ui.VERDE, 'aviso': ui.AMBAR, 'error': ui.ROJO}.get(tono, ui.TEXT_MUTED)
-        self.linea.poner_color(color)
-        self.titulo.configure(text=tr('Un clic y listo'))
-        self.linea.configure(text=texto)
-        if tono in ('ok', 'aviso', 'error'):            # v5.62 (propuesta A): el punto del estado; con Resolve listo, su nombre en claro
-            self.linea.poner_estado(color, tr('detectado') if tono == 'ok' else None)
+        self.linea.configure(text=aviso)
+        self._aviso_hasta = ahora + self.AVISO_S if aviso else 0.0
+        if aviso:
+            self.linea.poner_color(ui.AMBAR)
+            self.linea.poner_estado(ui.AMBAR)
+            ficha = self._ficha
+            ui.despues(int(self.AVISO_S * 1000), lambda: ficha == self._ficha and self.reposo(forzar=True), self)
         self.opciones.show()
         self._relayout()
 

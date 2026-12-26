@@ -325,10 +325,10 @@ def _p_rotulo(p, r, s, h, base, k):
     p.restore()
 
 
-def _p_palabra(p, r, texto, fuente, k):
+def _p_palabra(p, r, texto, fuente, k, cabe=None):
     """La palabra de la página, centrada en `r` (si no cabe, se encoge), con el bloque oscuro macizo: sin huecos por donde se cuele el video."""
     s, w, h = letras(texto, fuente)
-    k = min(k, (r.width() - 2 * AIRE + 20) / (w + 40))
+    k = min(k, ((cabe or r.width() - 2 * AIRE) + 20) / (w + 40))
     base = r.height() / 2 + h * k / 2
     p.save()
     p.translate(r.width() / 2, base)

@@ -101,6 +101,10 @@ def _sin_icono_en_el_dock():
         return
     try:
         import ctypes
+        try:                                                        # (v6.15: llamada antes que Qt, AppKit aún no está y «NSApplication» no existía)
+            ctypes.cdll.LoadLibrary('/System/Library/Frameworks/AppKit.framework/AppKit')
+        except OSError:
+            pass
         objc = ctypes.cdll.LoadLibrary('/usr/lib/libobjc.A.dylib')
         objc.objc_getClass.restype = ctypes.c_void_p
         objc.objc_getClass.argtypes = [ctypes.c_char_p]

@@ -969,10 +969,6 @@ def base_de(nombre_del_pack):
     return nombre if nombre in BASES.values() else None
 
 
-def es_personalizado(nombre_del_pack):
-    return bool(_RE_DERIVADO.fullmatch(str(nombre_del_pack or ''))) and base_de(nombre_del_pack) is not None
-
-
 def _completa(carpeta, h):
     """¿Está en la carpeta el derivado de esa huella, entero y sano? La marca (se escribe la última) guarda el tamaño ('archivos') y el sha1 ('sha1')
     de cada archivo: uno que falta, cambió de tamaño o se estropeó aunque mida lo mismo (el disco, un programa que lo tocó) -> False y se rehace.

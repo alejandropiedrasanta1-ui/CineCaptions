@@ -6,6 +6,7 @@ python verificar_apariencias.py <carpeta de salida> [--claves plano,metal] [--co
 Por cada una de las trece (las diez nuevas y las tres clásicas), en su propio proceso y con una carpeta de usuario de mentira:
   - abre la ventana, pasa por las cuatro páginas y por las pestañas de Ajustes, y corre un GO de mentira en Inicio: ninguna excepción ni error en el Registro
   - guarda una foto de Inicio y otra de Ajustes (solo la interfaz: no hay nada del usuario) → <salida>/apariencias.jpg, una lámina con todas
+  - en Estilo y en Efectos mira lo pintado (v6.15): que cada dibujo resalte de su tecla, que cada nombre quepa en su tarjeta y que ningún título salga cortado
   - dice si Inicio salió con la animación grande o con su versión ligera (sin OpenGL 3.3, como en las máquinas de GitHub sin pantalla, toca la ligera)
 La primera se repite sin Clash (la letra que no se puede tener en el repositorio): tiene que abrir igual, en Poppins.
 Con --con-tarjeta dibuja además las diez grandes con el OpenGL de verdad del equipo: su primer cuadro y uno a mitad del GO (→ go_grandes.jpg). Cada una en su
@@ -24,6 +25,125 @@ sys.path.insert(0, str(CODIGO))
 sys.path.insert(0, str(AQUI.parent))
 
 
+class Mirada:
+    """Lo que solo se ve en lo pintado, en las apariencias con escenario. `mal`: lo que no llega."""
+    ELEGIDA, SIN_ELEGIR = 2.3, 1.8                             # contraste con su tecla de la cuarta parte del dibujo que más resalta (medido el 2026-12-25: 2,4 y 1,9 las peores)
+
+    def __init__(self):
+        self.mal = []
+
+    @staticmethod
+    def _puntos(im):
+        import numpy as np
+        from PySide6.QtGui import QImage
+        im = im.convertToFormat(QImage.Format.Format_RGBA8888)
+        return np.frombuffer(im.constBits(), np.uint8).reshape(im.height(), im.bytesPerLine() // 4, 4)[:, :im.width()].astype(float)
+
+    def _contraste(self, t, elegida):
+        import motions_opciones as mo
+        import numpy as np
+        import opciones_ui
+        import vestido
+        from escena_lienzo import Pose
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QImage, QPainter
+        from qt_kit import QColorReal
+
+        def foto():
+            im = QImage(256, 256, QImage.Format.Format_ARGB32_Premultiplied)
+            im.fill(QColorReal(vestido.AP.fondo[0]))
+            p = QPainter(im)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            t.dibuja(p, QRectF(48, 48, 160, 160), Pose(128, 128))
+            p.end()
+            return self._puntos(im)[..., :3]
+
+        def luz(c):
+            c = c / 255
+            return np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) @ (0.2126, 0.7152, 0.0722)
+        antes, pinta, dibuja = t.v['elegido'].x, opciones_ui.pintar_latido, mo.dibujar
+        try:
+            t.v['elegido'].x = 1.0 if elegida else 0.0
+            con = foto()
+            opciones_ui.pintar_latido = mo.dibujar = lambda *a, **k: None
+            sin = foto()
+        finally:
+            t.v['elegido'].x, opciones_ui.pintar_latido, mo.dibujar = antes, pinta, dibuja
+        suyos = np.abs(con - sin).max(axis=2) > 10
+        if suyos.sum() < 200:
+            return 0.0
+        a, b = luz(con)[suyos], luz(sin)[suyos]
+        return float(np.percentile((np.maximum(a, b) + 0.05) / (np.minimum(a, b) + 0.05), 75))
+
+    def teclas(self, donde, teclas):
+        for t in teclas:
+            if t.latido is None:
+                continue
+            for elegida, pide in ((True, self.ELEGIDA), (False, self.SIN_ELEGIR)):
+                c = self._contraste(t, elegida)
+                if c < pide:
+                    self.mal.append(f"{donde}: el dibujo «{t.dibujo}» {'elegido' if elegida else 'sin elegir'} casi no se ve en su tecla ({c:.1f})")
+
+    def nombres(self, donde, cartas):
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QFontMetricsF
+        for c in cartas:
+            if not c.visible or c.r.width() < 30:              # (las que esperan fuera de la vista)
+                continue
+            pie = c.pie(QRectF(c.r))
+            f, lineas = c._nombre(pie)
+            ancho, alto = max(QFontMetricsF(f).horizontalAdvance(x) for x in lineas), f.pixelSize() * (0.74 + 1.07 * (len(lineas) - 1))
+            if ancho > pie.width() + 1 or alto > pie.height() + 1:
+                self.mal.append(f'{donde}: el nombre «{c.op.nombre}» no cabe en su tarjeta ({ancho:.0f}×{alto:.0f} en {pie.width():.0f}×{pie.height():.0f})')
+
+    def titulo(self, donde, placas):
+        for texto, pm in placas:
+            a = self._puntos(pm.toImage())[..., 3]
+            borde = max(a[0].max(), a[-1].max(), a[:, 0].max(), a[:, -1].max())
+            if borde > 24:
+                self.mal.append(f'{donde}: el título «{texto}» llega cortado al borde de su placa ({borde:.0f} de 255)')
+
+    def pagina(self, donde, escena):
+        self.nombres(donde, escena.cartas)
+        self.titulo(donde, [(k[0], pm) for k, pm in escena.titulo._pm.items()])
+
+
+def mirar(w, app, bombear):
+    """Recorre Estilo, todas las secciones de Efectos y el Corrector mirando lo pintado: [lo que no llega]."""
+    import efectos_escena
+    import escenario_ui
+    import estilos_escena
+    m = Mirada()
+    w.ir_a('nuevo', animar=False)
+    bombear(app, 1.0)
+    for e in w.findChildren(estilos_escena.EscenarioEstilos):
+        m.pagina('Estilo', e)
+        m.teclas('Estilo', [t for t in e.piezas if hasattr(t, 'latido')])
+    w.ir_a('efectos', animar=False)
+    bombear(app, 1.0)
+    paginas = w.findChildren(efectos_escena.PaginaEscena)
+    if not paginas:
+        m.mal.append('Efectos no se abre')
+    for pag in paginas:
+        m.teclas('Efectos', [t for t in pag.escena.piezas if hasattr(t, 'latido')])
+        for sec in list(pag._teclas):
+            pag._elegir_seccion(sec)
+            bombear(app, 0.9)
+            m.pagina(f'Efectos › {sec}', pag.escena)
+    palabras = [{'word': t, 'start': i * 0.4, 'end': i * 0.4 + 0.3} for i, t in enumerate('hoy vamos a ver cómo crear subtítulos con ritmo'.split())]
+    ed = w._editor = sys.modules[type(w).__module__].WordTagWindow(w, palabras, [None] * len(palabras), 'zz_vigilante', idioma='es')      # el Corrector, con palabras
+    w._editor_vacio.hide()
+    w._cielo_corrector.hide()
+    w._editor_capa.addWidget(ed, 1)
+    w.ir_a('editor', animar=False)
+    bombear(app, 0.9)
+    titulos = [t for t in w.findChildren(escenario_ui.Titulo) if t.isVisible() and t._pm is not None]
+    if not titulos:
+        m.mal.append('Corrector: no enseña su título')
+    m.titulo('Corrector', [(t._texto, t._pm) for t in titulos])
+    return m.mal
+
+
 def dentro(clave, salida, sin_clash):
     import faulthandler
     faulthandler.dump_traceback_later(300, exit=True)          # (en Windows ARM de GitHub se cuelga una de cada siete, cada vez con una apariencia distinta)
@@ -35,10 +155,10 @@ def dentro(clave, salida, sin_clash):
         go_vivo.recurso = lambda n: ruta('poppins-semibold.ttf') if n == 'clash.ttf' else ruta(n)
         vestido._LETRAS['clash'] = ('no-esta.ttf', 'Clash Display Variable')
     import verificar_mac as V
-    M, app, excepciones = V._cargar_app({'go_estilo': clave, 'precargar_al_abrir': False})
+    M, app, excepciones = V._cargar_app({'go_estilo': clave, 'precargar_al_abrir': False, 'go_edicion_pro': True, 'go_pack': 'Kinetic', 'plantilla': 'Kinetic'})
     import ajustes_ui
     import qt_kit  # noqa: F401
-    fallos = []
+    fallos, vistas = [], []                                    # (con el Modo PRO puesto: sin él, Efectos no está)
 
     def intenta(que, f):
         print('PASO ' + que, flush=True)
@@ -76,6 +196,10 @@ def dentro(clave, salida, sin_clash):
     for p in [c for c, _n in M.SubtitleApp.PAGINAS]:
         intenta(f'página {p}', lambda p=p: w.ir_a(p, animar=False))
         V._bombear(app, 0.5)
+        if w._pagina_actual not in (p, {'nuevo': 'estilos'}.get(p)):
+            fallos.append(f'página {p}: no se abre')
+    if vestido.PIEL is not None:
+        vistas = intenta('lo pintado en Estilo y Efectos', lambda: mirar(w, app, V._bombear)) or []
     v = None
     for pest in ajustes_ui.VentanaAjustes.PESTANAS:
         def abrir(pest=pest):
@@ -89,7 +213,7 @@ def dentro(clave, salida, sin_clash):
             V._bombear(app, 0.2)
         intenta(f'Ajustes › {pest}', abrir)
     registro = [e for e in V._errores_registro() if e.startswith('ERROR')]
-    print('RESULTADO ' + json.dumps({'abre': round(abre, 1), 'inicio': type(getattr(w.go_panel, 'viva', None)).__name__, 'fallos': fallos, 'excepciones': excepciones,
+    print('RESULTADO ' + json.dumps({'abre': round(abre, 1), 'inicio': type(getattr(w.go_panel, 'viva', None)).__name__, 'fallos': fallos, 'vistas': vistas, 'excepciones': excepciones,
                                      'registro': registro}, ensure_ascii=False), flush=True)
     import arranque_seguro
     arranque_seguro.salir_ya(0)                                # (como sale el programa)
@@ -243,6 +367,8 @@ def main():
         males = r.get('fallos', []) + r.get('excepciones', []) + r.get('registro', [])
         if r.get('salida'):
             anota(None, f"{clave}: {r['salida']}")
+        if r.get('vistas'):                                    # (en GitHub faltan letras y las medidas son otras: allí solo avisa)
+            anota(None if os.environ.get('GITHUB_ACTIONS') or sin else False, f"{clave}{' sin Clash' if sin else ''} · " + ' | '.join(r['vistas'][:6])[:900])
         anota(not males, f"{clave}{' sin Clash' if sin else ''} · abre en {r.get('abre', '?')} s · Inicio: {r.get('inicio', '?')} · {len(males)} fallos"
               + (' · ' + ' | '.join(males[:4])[:900] if males else '') + f' · {time.time() - t0:.0f} s')
     env = entorno(salida / 'casa' / 'tutoriales', 'plano')

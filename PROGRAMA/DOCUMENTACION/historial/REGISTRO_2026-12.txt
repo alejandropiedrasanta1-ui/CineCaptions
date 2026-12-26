@@ -1,5 +1,173 @@
 REGISTRO DE CAMBIOS ARCHIVADO · 2026-12 (la entrada más nueva arriba)
 
+2026-12-21 16:53  ·  v6.10  ·  cambio explicado
+    6.10 (pedido 2026-12-21: «sigue mejorando todo»): (1) cobertura de simular_equipos revisada: los datos del usuario ya resisten archivos rotos (archivos_seguros: escritura atómica, lectura con reintentos, copia .roto antes de reescribir); (2) tarjetas del Registro: de 87 mensajes de error/aviso del código, 3 ERRORES conocidos salían como «un problema que no reconoce»: reglas propias para «No pude guardar tus ajustes» y para el panel de Premiere Pro (preparar/instalar/poner al día), traducidas a los 12 idiomas y en simular_equipos.TARJETAS. 173/0.
+    modificados (15):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/nl.json
+      ~ 2_recursos/locales/pl.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      … y 3 más
+
+2026-12-21 16:34  ·  v6.10  ·  cambio explicado
+    6.10 (pedido 2026-12-21: «sigue mejorando todo»): (1) gemelos de Resolve: CineCaptions.py y CineCaptions_Subtitulos.lua leen exactamente los mismos campos de los bloques de los 9 estilos y tienen el mismo mínimo (0,45 s) y los mismos límites de emojis; esos límites son los de zona_segura.py copiados a mano: comprobar_antes_de_commit.zona_en_gemelos para el commit si dejan de coincidir; (2) Actualizar_Windows.ps1 avisa (sin parar) si hay textos sin traducir; (3) corrección del arreglo de habla rápida: juntaba toda línea de menos de 0,6 s y a ritmo normal el Estilo 7 (pensado para 1-3 palabras) sacaba bloques de 4-6; ahora linea_planificador.juntar_si_se_atrasa (también para tipo_planificador: Estilos 4, 5, 8 y 9) solo junta cuando el bloque fuera a entrar más de 0,3 s tarde: a ritmo normal, los mismos bloques de siempre; rápido: Estilo 7 0,41 s (antes del arreglo 4,15), 5/8/9 0,24 s. simular_equipos 173/0.
+    modificados (5):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/linea_planificador.py
+      ~ 1_codigo/tipo_planificador.py
+      ~ 1_codigo/zona_segura.py
+      ~ 3_compilar/comprobar_antes_de_commit.py
+
+2026-12-21 16:23  ·  v6.10  ·  cambio explicado
+    6.10 (pedido 2026-12-21: «sigue mejorando todo»): (1) videos largos: los 9 estilos crecen lineal (45 min = 8.000 palabras en ≤ 3,5 s) y la Edición PRO y los efectos también (< 5 s), sin excepciones ni tiempos fuera del video con los casos difíciles del banco; (2) «Video sin editores» con los 9 estilos en MP4 (videos sintéticos vertical y horizontal): todos salen y duran lo que el video; en horizontal los Estilos 7 y 8 acababan a ~15 px del borde inferior (bajo la barra del reproductor) porque _encajar los metía con un 3 % de margen: render_sin_resolve.HORIZONTAL_MARGEN_Y = 7 % arriba y abajo en horizontal (vertical igual); simular_equipos 173/0 con el caso mp4_horizontal_deja_margen_abajo.
+    modificados (2):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/render_sin_resolve.py
+
+2026-12-21 16:08  ·  v6.10  ·  cambio explicado
+    6.10 (pedido 2026-12-21: «sigue mejorando todos los temas»): banco de casos difíciles pasado a los 9 estilos sin Resolve (planificador + tinta medida con render_temas). (1) Estilos 3 y 7: con habla rápida o palabras largas los bloques se retrasaban acumulando (Estilo 7: 4,2 s tarde a ~5 palabras/s y bloques después del final del video) porque cada línea dura ≥ 0,6 s y se retrasaba la siguiente: linea_planificador._juntar_rapidas junta la línea con la siguiente si la voz pasa antes de 0,6 s (cabiendo a lo ancho); (2) Estilos 4, 5, 8 y 9, el mismo encadenado (0,54 s tarde a ~5 palabras/s): tipo_planificador.juntar_rapidos, sin pasar del máximo de palabras de cada estilo (la maqueta no cambia): 0,24 s; (3) Estilos 2 y 6: una URL o un hashtag en la línea pequeña se salía del cuadro (zoom mínimo 0,4) y una palabra de 40 letras de la zona segura (0,3): guion_captions achica lo necesario solo cuando no cabe (0,15 / 0,18). A ritmo normal y con texto normal, los mismos bloques. simular_equipos: grupo «Estilos» con 2 casos que fallaban con el código viejo (172/0); mezcla de los 9 estilos en la app sin bloques que se pisen; humo sin fallos.
+    modificados (7):
+      ~ 1_codigo/ambar_planificador.py
+      ~ 1_codigo/editorial_planificador.py
+      ~ 1_codigo/guion_captions.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/linea_planificador.py
+      ~ 1_codigo/pila_planificador.py
+      ~ 1_codigo/tipo_planificador.py
+
+2026-12-21 15:46  ·  v6.10  ·  cambio explicado
+    6.10 (pedido 2026-12-21: «sigue mejorando todo», segundo lote): (1) «Novedades» y la ventana de actualización («Qué trae la …») enseñaban en español las notas de la 6.02 a la 6.10 (y ~210 notas viejas) en todos los idiomas: ajustes_ui.NOTAS_VERSION entra en auditar_traducciones.TABLAS; (2) el auditor lee también otras tablas que la interfaz traduce con tr(variable) (comprobado en el código): ajustes rápidos y secciones del SFX Lab, versiones de AI Sound Director, zooms de la intro, motivos de la PRO, tipos de sonido, plantillas.TEMAS_INFO, opciones de la PRO lateral, reglas de sonido; acepta dicts y listas de dicts y solo mira las filas de primer nivel; (3) estilos_inicio.PALABRAS_REPOSO (las píldoras que flotan en Inicio) no pasaban por tr(): ahora sí; (4) 3.628 traducciones nuevas, 0 sin traducir en los 12 idiomas; (5) PLAN_MEJORAS.md revisado contra el código (estaba sin marcar desde octubre: C1, C2, C3, C6, C7, C26, P8, P15, K1, K7 y S7 ya existían). simular_equipos 170/0, humo en inglés sin fallos.
+    modificados (15):
+      ~ 1_codigo/estilos_inicio.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/nl.json
+      ~ 2_recursos/locales/pl.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/tr.json
+      … y 3 más
+
+2026-12-21 15:30  ·  v6.10  ·  cambio explicado
+    6.10 (pedido 2026-12-21: «sí, tradúcelos»): catálogos nuevos 2_recursos/locales/nl.json, tr.json y pl.json (5.182 textos + 100 nombres de idiomas cada uno, en el orden de en.json). El selector ofrecía Nederlands, Türkçe y Polski desde la 5.71 pero esos catálogos nunca existieron (salían en inglés desde el arreglo de hoy, y antes en español). Traducidos desde el español con el inglés y el alemán de referencia, por lotes y con un glosario común (rutas y botones de Resolve en inglés porque Resolve no tiene esos idiomas, «Estilo N» = Stijl/Stil/Styl N, «Archivo no encontrado» = «Media Offline»); los 8 textos con notas solo para un Resolve en español se rehicieron con la estructura de líneas del inglés. Comprobado: mismos {marcadores} y %s en orden, espacios de los bordes, auditar_traducciones 0 sin traducir en los 12 idiomas, humo de todas las ventanas en nl/tr/pl sin fallos y capturas de Inicio, Estilos y Creativo en pl y tr (los textos caben); simular_equipos 170 casos, 0 fallos.
+    nuevos (3):
+      + 2_recursos/locales/nl.json
+      + 2_recursos/locales/pl.json
+      + 2_recursos/locales/tr.json
+
+2026-12-21 15:12  ·  v6.10  ·  cambio explicado
+    6.10, tercer lote (pedido 2026-12-21: «sigue mejorando todo»): (1) 219 textos de la interfaz salían en español en otros idiomas (83 de Premiere, la página Sonido y la actualización en los 9; 34 más en ja/ko/ru/zh; 102 de las tarjetas del Registro y de colocacion.CAUSAS que el auditor no veía): 1.691 traducciones en traducciones_extra.json + aplicar_traducciones.py, 0 sin traducir; (2) auditar_traducciones.py lee también las TABLAS que se traducen con tr(variable) (registro_ayuda._REGLAS, colocacion.CAUSAS), con --todos y --comprobar, y comprobar_antes_de_commit.py AVISA si falta alguno; (3) registro_ayuda: «Resolve no pudo con un script: ConnectionError: ResolveMCP se cerró» (errores.log real del 2026-11-30) salía como «Sin conexión a internet»: regla propia «Se cortó el enlace con DaVinci Resolve» antes de la de la red; (4) i18n._cargar: Nederlands, Türkçe y Polski se ofrecen desde la 5.71 pero sus catálogos nunca existieron y salía todo en español: sin catálogo, el inglés. simular_equipos: 4 casos nuevos (170, 0 fallos); humo de ventanas sin fallos.
+    modificados (15):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/i18n.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/pt.json
+      ~ 2_recursos/locales/ru.json
+      ~ 2_recursos/locales/zh.json
+      … y 3 más
+
+2026-12-18 15:25  ·  v6.10  ·  cambio explicado
+    Nueva PROGRAMA/8_respaldo_pc (fuera de Git): Respaldar_PC.ps1 copia a E: lo que el programa usa del disco C: (modelos huggingface/earshot/torch, ~/DaVinciSubtitles con licencia y preferencias, memoria de Claude; token HF a RESPALDO_CLAVES) y Restaurar_tras_formatear.ps1 lo devuelve tras formatear Windows. Pedido del usuario.
+
+2026-12-17 21:36  ·  v6.10  ·  cambio explicado
+    6.10, segundo lote de mejoras (pedido 2026-12-17: «sigue»): (29) sincronizar_version.comprobar_revisiones para si un pack cambia sin subir REVISION_BIN (3_compilar/revisiones_packs.json); (63) gancho .githooks/pre-commit -> 3_compilar/comprobar_antes_de_commit.py (versión/salud/packs, CRLF mezclado, sintaxis), con core.hooksPath y .gitattributes (LF para el gancho); 4 archivos con CRLF/LF mezclados normalizados; (71) Python 3.15.3 en 6_compilacion (venv315 apunta a él; simular_equipos 169 casos iguales, 230 módulos importan). Descartadas por existir ya: (6) cache_voz desde la v5.4.8 y (69) mantenimiento.py + rotación del registro; se añadió cache_personas a mantenimiento.CACHES.
+    nuevos (2):
+      + 3_compilar/comprobar_antes_de_commit.py
+      + 3_compilar/revisiones_packs.json
+    modificados (13):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/mantenimiento.py
+      ~ 1_codigo/motor_compat.py
+      ~ 1_codigo/qt_kit.py
+      ~ 2_recursos/edicion_pro/modelos/LICENCIA_yunet.txt
+      ~ 2_recursos/resolve_scripts/sfx_rules.json
+      ~ 3_compilar/Construir_Instalador.ps1
+      ~ 3_compilar/Instalador.cs
+      ~ 3_compilar/documentar.py
+      ~ 3_compilar/requirements.txt
+      ~ 3_compilar/sincronizar_version.py
+      … y 1 más
+
+2026-12-17 20:52  ·  v6.10  ·  cambio explicado
+    6.10, primer lote de las 100 mejoras (pedido 2026-12-17: «aplica todo»): (1) caché en disco de las personas de la Edición PRO (edicion_pro.guardar_detecciones, ~/DaVinciSubtitles/cache_personas); (2) construir_pack._al_inspector corre inspector_luxe.comprobar (pendiente desde la v5.58); (3) sincronizar_version.py pone salud.LIBRERIAS desde requirements.txt; (4) la huella de Actualizar_Windows.ps1 cuenta CRLF y LF igual. Revisado y descartado: Whisper en CUDA sí funciona (las DLL de cuBLAS 12 están en ~/DaVinciSubtitles/cuda_libs y se registran en el PATH antes de arrancar el motor); se corrigió el comentario de cuda_libs.
+    modificados (5):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/cuda_libs.py
+      ~ 1_codigo/edicion_pro.py
+      ~ 2_recursos/generador_packs/construir_pack.py
+      ~ 3_compilar/sincronizar_version.py
+
+2026-12-17 19:54  ·  v6.10  ·  cambio explicado
+    v6.10 (pedido 2026-12-17: «busca actualizaciones y librerías más modernas»): motor auxiliar al día (ctranslate2 4.9.3, av 19.1.0, huggingface_hub 2.8.0, httpx2 2.18.1 y menores) y Python de los motores 3.14.11 (Mac: python-build-standalone 20261215). tokenizers se queda en 0.23.3 (faster-whisper pide <1) y onnxruntime-directml en 1.24.4 (la última con DirectML). Arreglo: salud.LIBRERIAS tenía av 19.0.2 y PySide6 6.12.0 desde la 6.09 (avisaba «PyAV con problemas»). Probado con el Python del motor en carpeta aparte: Whisper da el mismo texto, más rápido.
+    modificados (29):
+      ~ 1_codigo/CineCaptions (script principal).py
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/motor_compat.py
+      ~ 1_codigo/motor_voz.py
+      ~ 1_codigo/qt_kit.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/motor_compat/requirements.txt
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      … y 17 más
+
+2026-12-15 08:07  ·  v6.09  ·  (automático)
+    modificados (21):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      … y 9 más
+
+
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
+odificados (21):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/version.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Detectar Video.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Importar Estilos.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Insertar SFX.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Marcadores.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - SFX Reemplazar.py
+      ~ 2_recursos/resolve_scripts/CineCaptions - Vista Real.py
+      ~ 2_recursos/resolve_scripts/CineCaptions.py
+      ~ 2_recursos/resolve_scripts/CineCaptions_ArmarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_DetectarVideo.lua
+      ~ 2_recursos/resolve_scripts/CineCaptions_EdicionPro.lua
+      … y 9 más
+
+
+(Lo anterior está archivado por mes en DOCUMENTACION/historial/REGISTRO_<aaaa-mm>.txt)
 2026-12-15 08:02  ·  v6.08  ·  cambio explicado
     Librerias del programa al dia (pedido del usuario 2026-12-15): PySide6-Essentials/shiboken6 6.12.0->6.12.1, av 19.0.2->19.1.0, pyinstaller-hooks-contrib 2026.10->2026.11 (y pip 26.3.1 en venv315). Todo parche/menor; probado sin pantalla: Qt pinta, av decodifica h264, la ventana abre en Inicio. Driver NVIDIA 621.47, VC++ 14.52 y Windows Update ya estaban al dia; motores auxiliares fijados, no se tocan.
     modificados (1):

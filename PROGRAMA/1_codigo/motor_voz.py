@@ -37,7 +37,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 import urllib.request
@@ -414,13 +413,6 @@ def ia_texto_para_esta_gpu():
     return ['gemma4', '1.7B'] if total >= 15 else ['4B'] if total >= 9.5 else ['1.7B']
 
 
-def estado_ia_texto(preferida=None):
-    """v5.47, para Ajustes (llama a nvidia-smi: NUNCA desde el hilo de la interfaz): {'descargadas', 'faltan', 'elegida', 'en_uso', 'libre_gb'}."""
-    hay = modelos_texto_descargados()
-    return {'descargadas': hay, 'faltan': [c for c in ia_texto_para_esta_gpu() if c not in hay], 'elegida': preferida or ia_texto_preferida(),
-            'en_uso': modelo_texto(preferida=preferida) if hay else None, 'libre_gb': round(vram_para_ia_gb(), 1) if vram_total_gb() else None}
-
-
 def modelo_texto(info=None, preferida=None):
     """v5.5.3: la IA de texto mejor que haya descargada; v5.5.4: solo si CABE en lo que de verdad queda libre (`vram_para_ia_gb`: con Resolve
     abierto en una GPU de 16 GB la grande no cabe y se va a la ligera; antes se desbordaba a la RAM y tardaba más de 100 s).
@@ -621,15 +613,6 @@ def en_espera_de_qwen(codigo_idioma):
     provisional: cache_voz no lo sirve cuando Qwen3-ASR vuelva."""
     return bool(SOPORTADO and _leer_preferencia() == 'qwen3'
                 and (codigo_idioma in (None, '', 'auto') or soporta(codigo_idioma)))
-
-
-def nombre_motor(codigo_idioma=None):
-    """Para mostrar en Inicio / Ajustes."""
-    info = info_instalado()
-    if info and _leer_preferencia() == 'qwen3' and not falta_de_voz():
-        modelo = (info.get('modelo') or '1.7B')
-        return 'Qwen3-ASR ' + modelo
-    return 'Whisper large-v3-turbo'
 
 
 # ---------------------------------------------------------------------------

@@ -7,7 +7,6 @@ Crea una carpeta y un timeline temporales «zz_FUSION» en el proyecto abierto (
 `~/DaVinciSubtitles/banco/hoja_fusion.png` (cuadros alrededor de cada golpe y de cada corte) y las dos primeras comps en la carpeta del banco. Al final limpia.
 Los instantes de golpes y cortes se dan en SEGUNDOS.
 """
-import json
 import sys
 import time
 from pathlib import Path

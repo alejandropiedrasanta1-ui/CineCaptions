@@ -39,9 +39,9 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
             v6.14: dibuja las animaciones grandes del GO (Ajustes › Apariencia) con la tarjeta gráfica, fuera de la ventana.
         plano.py
             v6.14: «Plano». El botón rojo se vuelve una máquina con ojos que se come el vídeo y lo devuelve subtitulado.
-    herramientas_dev\   (74 archivos)
+    herramientas_dev\   (72 archivos)
     pieles\   (51 archivos)
-    remotion\   (17484 archivos)
+    remotion\   (17488 archivos)
     actualizaciones.py
         actualizaciones automáticas: lee un version.json publicado, descarga el instalador, comprueba su huella SHA-256 y lo lanza.
     actualizar_fondo.py
@@ -91,10 +91,12 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v6.15: un camino de pasos dibujados (hecho · ahora · luego) y una puerta grande con su dibujo: menos texto en el asistente y en Ayuda.
     carteles.py
         los dibujos animados GRANDES: cada opción contada como un cartel, con letra enorme, capas de profundidad y un golpe en cada vuelta.
+    carteles_guia.py
+        v6.15: los carteles de la guía (uno por página) y los de las ventanas que antes se explicaban con frases.
     catalogo_ia.py
         v5.5.2: EL CATÁLOGO ÚNICO de todo lo que la edición puede poner en un video — motion graphics (antiguos y nuevos),
     CineCaptions (script principal).py
-        el programa: ventana principal (Inicio/GO, Proyecto, Editor, SFX Lab), editor de palabras, licencia, generar y colocar en Resolve, main().
+        el programa: ventana principal (Inicio/GO, Estilos, Creativo, Efectos), editor de palabras, licencia, generar y colocar en Resolve, main().
     cola_trabajos.py
         cola de trabajos de FONDO: máximo 2 a la vez y se apartan mientras GO trabaja.
     colocacion.py
@@ -103,8 +105,6 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         puente para usar PyAV 19 con faster-whisper 1.2.1 (que aun llama a av.open(metadata_errors=...)).
     composicion.py
         Composición de los bloques dinámicos: layouts (alineación de contexto/complemento) y desplazamientos.
-    copias.py
-        copias de seguridad de ~/DaVinciSubtitles (crear y restaurar un .zip).
     corrector_escena.py
         v6.14: el Corrector con la composición «Escenario»: la hoja de palabras, el móvil en su pedestal, el muelle y la cúpula de Generar.
     cortes_cache.py
@@ -145,23 +145,16 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     director_sonido_nr.py
         «AI Sound Director»: reducción de ruido de la voz (numpy, sin dependencias nuevas), natural antes que cero ruido.
     director_sonido_recursos_libres.py
-    director_sonido_sesion.py
-        «AI Sound Director», FASE 6: lo que la página necesita (leer el diseño de un video, controles, retocar, oír, aplicar).
     director_sonido_sfx.py
         «AI Sound Director», FASE 3: cada sonido del diseño hecho a la medida, en su WAV y listo para su pista AI.
     director_sonido_sintesis.py
         «AI Sound Director»: sonido PROCEDURAL diseñado alrededor de cada movimiento (no un WAV genérico).
-    director_sonido_ui.py
-        la página SONIDO = «AI Sound Director» (fase 6): la IA hace el 95 % del sonido; el usuario lo dirige (5 %).
-    director_sonido_vista.py
     director_sonido_voz.py
         «AI Sound Director»: diagnóstico de la voz y su restauración (una COPIA), con guardas para que nunca suene robótica.
     ducking.py
         baja la música sola mientras hay voz (ducking), calculado desde las palabras de la transcripción.
     dynamic_subtitles.py
         el «cerebro» de los subtítulos dinámicos: frases, roles (contexto/PRINCIPAL/complemento) y bloques.
-    edicion_pack.py
-        «Editar en Resolve»: abre un pack de «Pack de estilos» como timeline para modificarlo y exportarlo de nuevo.
     edicion_pro.py
         «Edición PRO»: con un interruptor, GO edita el video en la línea de tiempo de Resolve (motion graphics, la persona
     edicion_pro_catalogo.py
@@ -212,10 +205,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v6.14: la página Efectos con la composición «Escenario»: el efecto en su pedestal, sus opciones flotando y las secciones en el muelle.
     efectos_extra.py
         más efectos para la página «Efectos» (v5.4.8): números 1-2-3, pegatinas, subrayados, overlays continuos, efectos propios y cierre (outro).
-    efectos_extra_ui.py
-        la sección «Más efectos» de la página Efectos: números, pegatinas, énfasis, ambiente, mis efectos y el cierre (outro).
     efectos_pagina.py
-        la página «Efectos»: elegir la intro (con su sonido), las transiciones de los cortes y los iconos flotantes (y en qué palabras salen).
+        la página «Efectos» de las tres apariencias clásicas: las secciones de la Edición PRO y Ritmo.
     efectos_panel_ui.py
         v5.93: las piezas de la página Efectos «Escenario» (propuesta A, elegida por el usuario entre tres reales):
     efectos_pro_ui.py
@@ -238,8 +229,6 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         SETS de emojis (estilos de imagen) que se bajan al pedirlos: Fluent 3D completo (Microsoft, MIT) y Noto de Google (Apache 2.0).
     emojis_sfx.py
         el sonido de cada emoji (fuego → fuego, beso → beso…): qué familia le toca, el que el usuario eligió y los eventos que se mandan a Resolve.
-    emojis_sfx_ui.py
-        pestaña «Emojis» del SFX Lab: todos los emojis en una rejilla y el sonido de cada uno, para cambiarlo.
     energia.py
         la «curva de energía» del habla: cuánta intensidad tiene cada tramo del video, calculada desde las palabras.
     ensure_lang_pack.py
@@ -252,8 +241,6 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v6.14: el lienzo del «Escenario»: un solo widget con piezas que vuelan, giran, crecen y flotan; cada una la dibuja la piel.
     escenario_ui.py
         v6.14: el «Escenario» (propuesta C): la composición de página entera y las piezas sueltas (título, cúpula, teclas, muelle, globo, cartas grandes).
-    estilo_desde_imagen.py
-        «Estilo desde una imagen»: lee un fotograma de un video viral y arma un pack con sus colores, su peso y su posición.
     estilos_bloque.py
         qué estilo (variante del pack) lleva CADA bloque: lo decide la app y lo enseña Creativo, ya no el azar de Resolve.
     estilos_escena.py
@@ -266,6 +253,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         el carrusel horizontal de «Pack de estilos»: tarjetas verticales sobre fotos de video con los captions de Resolve encima.
     ficha_equipo.py
         la ficha técnica del equipo (sistema, CPU, RAM, GPU con su driver, pantallas, discos, Resolve, motores).
+    fichas_ui.py
+        v6.15: las palabras como fichas que saltan (en vez de un cuadro de texto «separadas por comas» con sus instrucciones).
     firma_ed25519.py
         firma Ed25519 (RFC 8032) en Python puro: el programa comprueba que el version.json lo publicó Cinema Productions.
     fluidez_resolve.py
@@ -321,6 +310,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         IA de texto local (Qwen3): corrige, elige palabras clave y emojis virales, quita signos.
     idioma_ui.py
         el idioma de la interfaz en Ajustes: panel de tarjetas con banderas dibujadas que ondean (13 idiomas).
+    idiomas_ui.py
+        v6.15: los idiomas de traducción, en tarjetas: un globo con sus letras y su nombre (antes, cien renglones «Albanés → Inglés»).
     importar_subtitulos.py
         subtítulos que ya tienes (.srt / .vtt) en lugar de transcribir: el texto y los tiempos de cada línea, palabra a palabra.
     instalador_scripts.py
@@ -369,12 +360,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         mide, sobre un render de probar_barrido.py, si el barrido de luz recorre TODA la palabra y cuánto dura.
     medir_texto.py
         mide cuánto ocupa cada palabra en pantalla (look «pintado»).
-    mejoras_ui.py
-        v6.14: «Mejoras» en Efectos: voz sin ruido, canción del video, cámara lenta y color por persona. Sus dibujos, lo que vale cada una y sus selectores.
     menu_estilo_ui.py
         el panel del chip «Estilo» de Inicio: los estilos en una tira de pósters.
-    menu_pro_ui.py
-        el panel del chip «Edición PRO» de Inicio: interruptor y una fila por ajuste.
     mezcla_planificador.py
         «Crea tu estilo»: los Temas 1 a 6 ENTEROS mezclados por frases (y los looks sueltos de los packs de antes) y el estilo del usuario en el disco (pack.json).
     mezcla_vista.py
@@ -412,13 +399,13 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v6.15: más dibujos animados en el sitio de los textos: el Registro, el asistente de Resolve, Ayuda, las descargas y Tutoriales.
     motions_opciones.py
         la biblioteca: un dibujo animado por opción del programa, que enseña lo que esa opción HACE en el video.
+    motions_sonidos.py
+        v6.15: un dibujo animado por sonido (pop, moneda, campana, flash…) para elegirlos mirando y no leyendo una lista.
     motions_tema.py
         v6.14 «Motions del tema»: si se habla de casas, se ve una casa construyéndose; si de justicia, una balanza que se inclina.
     motions_tema_grabados.py
     motions_tema_lexico.py
         v6.14 «Motions del tema»: la biblioteca (los objetos de remotion/src/tema) y las palabras que los llaman en seis idiomas.
-    motions_ui.py
-        la sección «Motions de la Edición PRO» de la página Efectos: un carrusel con TODOS los motions (v5.5.7)
     motor_compat.py
         servicio Python 3.14 para Whisper, Argos y ONNX Runtime.
     motor_voz.py
@@ -427,6 +414,14 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         el mismo movimiento en todo el programa: cuánto dura cada cosa y con qué curva.
     musica_go.py
         música de fondo automática para GO (v5.4.8): elige, alinea al pulso, nivela y baja sola cuando se habla.
+    musica_instrumentos.py
+        Los instrumentos de la música propia (musica_propia): cada nota se calcula con numpy. No hay grabaciones de nadie ni
+    musica_partituras.py
+        Qué toca la música propia en cada estilo (musica_propia la coloca en el tiempo y la mezcla).
+    musica_propia.py
+        La música de «Todo por ti»: se compone y se toca con código para CADA video, en el carácter de su estilo. No hay grabaciones de
+    notas_ui.py
+        v6.15: las novedades se VEN: cada una es su dibujo animado y un titular; el resto de la frase sale al tocarla. Lo usan las dos
     novedades_visuales.py
     numeros_hablados.py
         las cifras que se DICEN: «doscientos cincuenta», «7,5 por ciento», «200 mil», «twenty five».
@@ -447,6 +442,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v5.55 «Crea tu estilo»: el pack DERIVADO de un tema de fábrica (Kinetic, Referencia, VIRAL, Tema4/5/6) con la letra y
     packs_drt.py
         lee los packs .drt/.drb SIN abrir Resolve (sets, formatos, tipografías).
+    palabra_viva.py
+        v6.15: una palabra gigante cruza la ventana entre dos franjas de color cuando algo sale bien.
     palabras_escena.py
         v6.14: el párrafo del Corrector con una apariencia: una sola hoja, palabras grandes y las principales en su tecla.
     paquete_editable.py
@@ -575,20 +572,14 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         si una frase suena positiva o negativa (listas de palabras, sin modelos), para el sonido de los emojis (v5.4.8).
     sfx_audio.py
         audio del SFX Lab: cargar, cambiar tono y velocidad, reproducir.
-    sfx_editor.py
-        la ventana «Editar» de un sonido: elegir de forma visual qué parte suena (onda con asas) y su volumen.
     sfx_mis_reglas.py
         v6.13 (plan S9): las reglas de sonido DEL USUARIO, por palabra: listas por idioma, frases, comodín, patrón y prioridad.
     sfx_mis_reglas_ui.py
         v6.13 (plan S9): «Mis palabras…» de la página Sonido: qué sonido suena con qué palabras (sfx_mis_reglas.py).
     sfx_rules.py
         decide el efecto de sonido de cada bloque leyendo resolve_scripts/sfx_rules.json.
-    sfx_studio.py
-        la pantalla SFX Lab (biblioteca, pad XY, marcadores por color, reemplazar).
     sidecar_lua.py
         escribe <archivo>.lua junto a cada .json (canal de lectura para Resolve Free 21.1).
-    sonido_caracter_ui.py
-        v6.14: el carácter del sonido (Suave · Normal · Cine): sus tres dibujos y el selector que lo guarda y lo deja oír.
     sonido_fino.py
         el acabado de cada sonido de GO (v6.14): variación, tono de la música, sitio para la voz y techo de pico.
     sonido_frases.py
@@ -603,8 +594,6 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         cómo suena un MONTAJE de planos (montaje_pro) en cada estilo: sus planos, sus transiciones con dirección y su ambiente (v6.14).
     sonido_skill.py
         SONIDO con la biblioteca del autor y las reglas de MAPA_SFX.md (reemplaza el diseño de SFX del «AI Sound Director»).
-    sonido_skill_ui.py
-        la página SONIDO (v5.43, diseño A+B elegido por el usuario): editor visual de lo que decidió sonido_skill.
     sonidos_duplicados.py
         v6.13 (plan S13): al agregar una carpeta de sonidos, cuáles ya están en la biblioteca (el mismo audio, aunque tenga otro nombre).
     sonidos_extra.py
@@ -635,6 +624,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         el Tema 5 (v5.76): bloques tipográficos con la palabra clave GRANDE y lo demás en serif cursiva que la muerde, palabra a palabra.
     tipo_vista.py
         el bloque del Tema 5 («v tipo») dibujado con Pillow: vistas, GO sin Resolve y la vista de Creativo.
+    titulo_vivo.py
+        v6.15: los títulos de las ventanas y de Ajustes con la letra gigante de la apariencia, y sus letras entran de una en una.
     todo_por_ti.py
         v6.14: «Todo por ti»: el director. Mira y escucha el video, lee lo que se dice y elige él solo toda la edición de ESE GO.
     todo_ui.py

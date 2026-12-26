@@ -133,6 +133,8 @@ class Puerta(QAbstractButton):
             t = ui._piel.superficie(p, r, self, n=2, encima=1.0 if h else 0.0)
             tinta = ui.QColorReal(t.color)
             color = mo.segun_tinta(tinta)
+            if not color.uno:
+                color = mo.paleta_cartel(False)                              # (vivos, como los de un mosaico)
         else:
             p.setPen(QPen(ui.QColor('#2E5BCC' if h else '#1E2A42'), 1.2))
             p.setBrush(ui.QColor('#14223E' if h else '#0E1728'))

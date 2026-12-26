@@ -16,7 +16,6 @@ en texto principal en Crea tu estilo» (solo los captions: sus escenas PRO, paso
   4. UN clip «v tipo» por bloque (viral_elementos.comp_tipo): todo va codificado en su texto (codificar) y cada palabra se escribe cuando se dice
      (Write On por letras, tabla de tiempos dentro del texto). Mismo contrato que viral_planificador.planificar ({'cues', 'plan'}) y mismo colocador.
 """
-import math
 
 import guion_planificador as G
 import letra_al_video as LV

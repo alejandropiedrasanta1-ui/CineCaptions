@@ -5,7 +5,7 @@ import math
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QImage, QImageReader, QPainter, QPainterPath, QPen, QTransform
 
-from pieles.base import MARGEN, Piel, Tinta, color, mezcla, poner_placa
+from pieles.base import MARGEN, Piel, Tinta, color, lamina_de_titulo, mezcla, poner_placa
 from pieles.garganta_momentos import CREMA, FILO, FUEGO, GRANA, HUESO, MELO, NADA, ROJO, VINO, Momentos, avion, capa, corte, lim, papel, sombra, visto
 from pieles.nueve import alargada
 from pieles.silueta import gorda, sombra_de, tenida
@@ -127,15 +127,15 @@ def _barra(p, r, semilla, radio):
     papel(p, s, GRANA, 1.5, FILO, 1.2)
 
 
-def _titulo(p, r, texto, letra):
+def _titulo(p, r, texto, letra, cabe=None):
     """La palabra recortada en papel, sobre dos hojas más que siguen su silueta: se lee encima de cualquier video."""
-    r = dentro(r)
+    cabe = cabe or dentro(r).width()
     f = QFont()
     f.fromString(letra)
     s, fm = QPainterPath(), QFontMetricsF(f)
     s.setFillRule(Qt.FillRule.WindingFill)                 # (las letras variables se pisan a sí mismas)
     s.addText(QPointF(-fm.horizontalAdvance(texto) / 2, fm.capHeight() / 2), f, texto)
-    z = min(1.0, (r.width() + 40) / max(1.0, s.boundingRect().width()))
+    z = min(1.0, (cabe + 40) / max(1.0, s.boundingRect().width()))
     s = (QTransform.fromScale(z, z) * QTransform.fromTranslate(r.center().x(), r.center().y())).map(s)
     t = f.pixelSize() * z
     b = s.boundingRect().adjusted(-t * .3, -t * .3, t * .3, t * .3)
@@ -154,6 +154,8 @@ def _titulo(p, r, texto, letra):
 
 
 class Escena(Momentos):
+    TITULO_BAJA = 0.72                                     # (las hojas de papel de debajo, con su sombra)
+
     def pedestal(self, p, r, e):
         """El cañón del GO, sin letras, con la luz al fondo; un avión de papel da la vuelta por el borde muy despacio."""
         poner_placa(p, r.adjusted(-AIRE, -AIRE, AIRE, AIRE), _pedestal)
@@ -176,6 +178,8 @@ class Escena(Momentos):
             p.drawPath(capa(2, c.x(), c.y() + dy, q * k, q * k))
         p.setBrush(QColor(HUESO))
         p.drawPath(QTransform(q * .72, 0, 0, q * .72, c.x(), c.y()).map(visto()))
+
+    AIRE_NOMBRE = (5, 5, 2)                                            # (el marco de la foto, encima)
 
     def hueco_carta(self, r):
         m = max(7.0, r.width() * .07)
@@ -212,4 +216,4 @@ class Escena(Momentos):
         return Tinta(HUESO)
 
     def titulo(self, p, r, texto, fuente, e):
-        poner_placa(p, r.adjusted(-AIRE, -AIRE, AIRE, AIRE), _titulo, texto, fuente.toString())
+        poner_placa(p, lamina_de_titulo(r, self.TITULO_BAJA), _titulo, texto, fuente.toString(), round(r.width()))

@@ -76,7 +76,7 @@ def sobra(nombre):
     partes = nombre.split('/')
     if '.antes.' in partes[-1] or partes[-1].endswith(('.antes', '.bak', '.orig')):      # v6.15: copias de vuelta atrás (un node.antes.exe de 100 MB llegó a empaquetarse)
         return True
-    return any(r in nombre for r in RETIRADOS) or '__pycache__' in partes or '.cf' in partes or partes[-1] in ('desktop.ini', 'chrome_debug.log', '.ds_store', 'thumbs.db')
+    return any(r in nombre for r in RETIRADOS) or '__pycache__' in partes or '.cf' in partes or partes[-1] in ('desktop.ini', 'chrome_debug.log', 'debug.log', '.ds_store', 'thumbs.db')
 
 
 def imports_de(carpeta):

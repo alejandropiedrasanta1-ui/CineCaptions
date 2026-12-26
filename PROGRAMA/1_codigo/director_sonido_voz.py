@@ -15,7 +15,6 @@ adeclip)  ·  2 RNNoise (`arnndn`) solo con un modelo validado en RNNOISE_MODELO
 externo (DeepFilterNet u otro) registrado con `registrar_backend` (hoy ninguno; nada se instala).
 Audio ya MEZCLADO (voz + música en la misma pista): estrategia conservadora (sin reducción de ruido de voz aislada).
 """
-import math
 import time
 from pathlib import Path
 

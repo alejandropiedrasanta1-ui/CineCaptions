@@ -91,12 +91,6 @@ def _es_error_de_memoria(exc) -> bool:
 # ---------------------------------------------------------------------------
 # Whisper corre en el proceso auxiliar Python 3.14 para aislar sus extensiones nativas.
 # ---------------------------------------------------------------------------
-def _asegurar_modelo_descargado(tamano, aviso=None):
-    """Descarga los pesos de Whisper en el motor auxiliar Python 3.14."""
-    import motor_compat
-    return motor_compat.descargar_modelo(tamano, aviso=aviso)
-
-
 def liberar_whisper():
     """Libera los modelos que mantiene cargados el proceso auxiliar."""
     import motor_compat

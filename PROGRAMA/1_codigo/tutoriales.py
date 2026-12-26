@@ -1,14 +1,15 @@
 # CineCaptions · By Cinema Productions
 # 1_codigo/tutoriales.py — los videos de los tutoriales (uno por página, grabados con la interfaz real) y la guía que sale sola UNA vez por versión nueva.
 """
-tutoriales.py  (v5.82)
+tutoriales.py  (v6.15)
 ----------------------
 Cada página tiene un video corto que enseña cómo se usa, grabado con la interfaz REAL sin pantalla (cursor, clics y cámara) por
 herramientas_dev/hacer_videos_tutorial.py: 2_recursos/tutoriales/<id>.mp4 (960×600, H.264, sin audio) + <id>.jpg (su miniatura).
 Los usan la guía (recorrido_ui: la tira con el video bajo la zona iluminada, propuesta C1 que eligió el usuario) y Ajustes › Tutoriales
 (el reproductor con la lista, propuesta B2). v5.82 (el usuario: «agrégale voz… y tutoriales de cambiar de DaVinci Resolve por Premiere o sin
 editores… más de la interfaz, probando estilos»): cada video lleva su LOCUCIÓN aparte, una por idioma (voz/<idioma>/<id>.m4a, hecha con
-herramientas_dev/voz_tutoriales.py: voz natural local, sin servicios de fuera), y hay cinco tutoriales «paso a paso» además de las páginas.
+herramientas_dev/voz_tutoriales.py), y hay cinco tutoriales «paso a paso» además de las páginas. v6.15: los once, grabados otra vez con la
+interfaz «Escenario»; quitado el de la página Sonido, que ya no existe.
 v5.83 (el usuario: «si el usuario coloca inglés los videos tutoriales siguen en español»): un idioma puede tener SU grabación, con la
 interfaz en ese idioma, su voz y sus tiempos, en 2_recursos/tutoriales/<idioma>/ (hoy: en). Sin ella, la de español con los subtítulos
 traducidos.
@@ -38,7 +39,7 @@ TUTORIALES = [
      '¿Ya tienes tu timeline abierto en DaVinci Resolve? Solo pulsa GO.'),
     ('estilo', 'Elige tu estilo',
      'Toca una tarjeta de los lados (o arrastra) para pasarlas y haz clic en la del centro para usarla. Cada tarjeta enseña cómo '
-     'quedan tus subtítulos; «Con PRO» suma la edición de video.'),
+     'quedan tus subtítulos; «Modo PRO» suma la edición de video.'),
     ('crea', 'Crea tu estilo',
      'La última tarjeta de Estilo. Elige un texto base y los textos principales que quieras (se turnan frase a frase), '
      'cambia la letra y el color debajo de la previa y guárdalo con su nombre.'),
@@ -53,16 +54,16 @@ TUTORIALES = [
      'o la vuelves a ver cuando quieras.'),
     # v5.82: paso a paso (solo en Ajustes › Tutoriales; la guía sigue con una página por paso)
     ('probar', 'Prueba los estilos',
-     'Pasa los estilos arrastrando o con la rueda del ratón. «Solo captions» enseña solo los subtítulos y «Con PRO» suma la edición '
-     'de video; cuando te guste uno, haz clic en él para usarlo.'),
+     'Pasa los estilos arrastrando o con la rueda del ratón y haz clic en el que te guste para usarlo. «Modo PRO» le suma '
+     'la edición de video.'),
     ('premiere', 'Usar con Premiere Pro',
-     'En Ajustes › General enciende «Usar con Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. '
-     'Para volver, enciende «Usar con DaVinci Resolve».'),
+     'En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. '
+     'Para volver, elige «DaVinci Resolve».'),
     ('sin_editores', 'Video sin editores',
-     'En Ajustes › General enciende «Video sin editores (DaVinci y Premiere)»: GO graba los subtítulos y los sonidos en una copia MP4 '
+     'En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 '
      'de tu video, junto al original.'),
     ('interfaz', 'Cambia la interfaz',
-     'En Ajustes › Interfaz eliges la escena de Inicio, el fondo, el color de resaltado, el idioma y el tamaño. Pasa el ratón por una '
+     'En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una '
      'tarjeta para verla en movimiento.'),
     ('ayuda', '¿Necesitas ayuda?',
      'En Ajustes › Ayuda nos escribes por WhatsApp con el informe de tu equipo ya listo y ves tu versión y tu licencia.'),

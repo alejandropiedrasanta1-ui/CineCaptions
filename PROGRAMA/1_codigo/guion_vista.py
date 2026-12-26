@@ -14,7 +14,6 @@ MarcoVistaGuion pinta un bloque del estilo «guion» (un `cue` del .json de plac
 Se enseña la franja del cuadro donde cae la pila a todo el ANCHO del cuadro (para que márgenes y proporciones sean los reales). Lo que no se puede
 reproducir en Qt es el brillo de los macros de Luxe: eso lo enseña el «Render real · Resolve» (MarcoVista.poner_fondo con real=True).
 """
-import time
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QPainter, QPainterPath, QPen
@@ -87,9 +86,6 @@ class MarcoVistaGuion(qt_kit.MarcoVista):
         """El fotograma que renderizó Resolve de ESTE bloque (QImage 9:16): se enseña en vez del dibujo, con el mismo encuadre."""
         self._real_img = imagen if imagen is not None and not imagen.isNull() else None
         self.update()
-
-    def hay_cue(self):
-        return self._cue is not None
 
     # -- geometría ---------------------------------------------------------------------------------------------------
     def _caja(self):

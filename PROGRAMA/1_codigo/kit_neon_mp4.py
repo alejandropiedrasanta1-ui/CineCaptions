@@ -9,7 +9,6 @@ escena = los captions neón de GO (kit_neon.escena_captions); plan = el plan de 
 un plan «ligero» = solo captions (exactamente los mismos clips de caption que con la PRO, sin los motions). Solo vertical: con un video apaisado
 lanza NoVertical y GO usa el render de siempre (render_sin_resolve).
 """
-import hashlib
 import random
 import threading
 import time
@@ -214,7 +213,7 @@ def renderizar(video, escena, plan=None, cues=None, salida=None, progreso=None, 
     # 3) el audio: el del video + los sonidos de los captions (los de GO) + los de los motions (los de la PRO)
     avisar(0.66, 'Preparando el sonido…')
     mezcla = RSR.mezclar_audio(str(video), cues, total, extra=pro.sonidos if pro else ())
-    if con_pro and mezcla is not None and not any(c.get('sfx_eventos') for c in cues or []):     # (v6.14: con el sonido de la biblioteca el kit ya suena; aqui sonaba dos veces)
+    if con_pro and mezcla is not None and not any(not e.get('musica') for c in cues or [] for e in c.get('sfx_eventos') or []):     # (v6.14: con el sonido de la biblioteca el kit ya suena; aqui sonaba dos veces)
         try:
             import edicion_pro_sonido as PS
             for e in PS.disenar({'piezas': [p for p in piezas if p['pieza'] == 'neon_motion']}, fps_f, random.Random(0),

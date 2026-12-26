@@ -15,7 +15,7 @@ import threading
 
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QImage, QLinearGradient, QPainter, QRadialGradient, QVector2D, QVector4D
+from PySide6.QtGui import QImage, QLinearGradient, QPainter, QRadialGradient, QVector4D
 from PySide6.QtOpenGL import QOpenGLFramebufferObject, QOpenGLFramebufferObjectFormat
 
 from go_vivo.plano import C, contorno, en, lapiz, letra, lim, mez, muelle, renglon, rr, sua, temb, tr, triangulo

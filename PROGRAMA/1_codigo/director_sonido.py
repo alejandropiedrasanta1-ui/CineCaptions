@@ -119,7 +119,16 @@ def contexto(video, palabras, pack, formato='v', recorte=None, timeline_de_go=Fa
             'pack': str(pack or ''), 'formato': formato or 'v', 'idioma': idioma,
             'recorte': copy.deepcopy(recorte) if recorte else None, 'timeline_de_go': bool(timeline_de_go),
             'cortes': [float(t) for t in (cortes or [])], 'bloques': copy.deepcopy(bloques) if bloques else [],
-            'plan_efectos': copy.deepcopy(plan_efectos) if plan_efectos else None, 'plan_pro': _foto_pro(plan_pro)}
+            'plan_efectos': copy.deepcopy(plan_efectos) if plan_efectos else None, 'plan_pro': _foto_pro(plan_pro), '_direccion': _de_todo_por_ti(recorte)}
+
+
+def _de_todo_por_ti(recorte):
+    """v6.15: lo que decidió «Todo por ti» para este GO (estilo, fuerza, dónde callar), o None: la música propia solo se compone con ella, lleve PRO o no."""
+    try:
+        import todo_por_ti
+        return copy.deepcopy((todo_por_ti.opciones({}, recorte) or {}).get('_direccion'))
+    except Exception:
+        return None
 
 
 def _foto_pro(plan_pro):

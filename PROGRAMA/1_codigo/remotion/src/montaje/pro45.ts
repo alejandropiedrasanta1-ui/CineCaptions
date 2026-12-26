@@ -13,7 +13,7 @@ import { mez } from './curvas';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const E = 'fuentes/estilos/';
-const LETRAS: Record<number, [string, string, FontFaceDescriptors?][]> = { 4: [['InterX', E + 'Inter-ExtraBold.ttf'], ['InterB', E + 'Inter-Bold.ttf']], 5: [['Mont', E + 'Montserrat-Black.ttf'], ['SerifI', E + 'DMSerifText-Italic.ttf']] };
+const LETRAS: Record<number, [string, string, FontFaceDescriptors?][]> = { 4: [['InterX', E + 'Inter-ExtraBold.ttf'], ['InterB', 'fuentes/inter-700.ttf']], 5: [['Mont', E + 'Montserrat-Black.ttf'], ['SerifI', 'fuentes/dmserif-i.ttf']] };
 const GENERICOS: Record<string, Hacer> = { ...(TIPOS as Record<string, Hacer>), limpio, objeto, cifra, estampa };
 // un plano propio: con su letra ya cargada, y con lo que hace si le falta la persona o el dibujo. Medidos en vertical: en cuadrado y horizontal, el genérico.
 export const propio = (n: 4 | 5, necesita: Necesita, hacer: Hacer, otro?: Hacer): Declarado => Object.assign(async (c: Contexto, e: Estilo, d: any) => {

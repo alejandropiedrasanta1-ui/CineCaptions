@@ -10,7 +10,7 @@ que su audio suena en A1 y reserva la pista FX-BROLL si hace falta. Sin esto, en
 
 local VERSION = "6.15 (armar video)"
 
--- La ENTREGA del Puente: ver CineCaptions_InsertarSFX.lua.
+-- La ENTREGA del Puente: ver CineCaptions_DetectarVideo.lua.
 local ENTREGA_PUENTE = ({...})[1]
 if type(ENTREGA_PUENTE) ~= "table" then ENTREGA_PUENTE = nil end
 
@@ -19,7 +19,7 @@ if type(ENTREGA_PUENTE) ~= "table" then ENTREGA_PUENTE = nil end
 -- el arranque se avisa con SetData("CineCaptions_inicio") y el final con SetData("CineCaptions_fin") (lo que se devuelva se pierde).
 -- Los sidecars se leen con CC_FREE.leer: loadfile -> dofile -> bmd.readfile(<x>.free.lua) -> RunScript(<x>.free.lua) -> consola
 -- (ver FREE en CineCaptions_Puente.lua y sidecar_lua.py). Todo cuelga de UNA tabla: hay scripts al limite de 200 locales.
--- Copia identica en los 11 scripts de accion: si cambias una, cambialas todas.
+-- Copia identica en los 8 scripts de accion: si cambias una, cambialas todas.
 local CC_FREE = { por_datos = false, K_SIDECAR = "CineCaptions_sidecar" }
 function CC_FREE.dato(k)
     local ok, v = pcall(function() return fusion:GetData(k) end)
@@ -250,7 +250,7 @@ local function lista_api(t)
     return salida
 end
 
--- Conseguir 'resolve' validado (copia de CineCaptions_InsertarSFX.lua; ver alli la
+-- Conseguir 'resolve' validado (como en CineCaptions_DetectarVideo.lua; ver alli la
 -- explicacion de cada candidato y del orden).
 local function obtener_resolve()
     local candidatos = {}
@@ -327,7 +327,7 @@ local function leer_archivo(ruta)
     return contenido
 end
 
--- Parser JSON minimo en Lua puro (copia verificada de CineCaptions_InsertarSFX).
+-- Parser JSON minimo en Lua puro (verificado).
 local function parsear_json(texto)
     local pos = 1
     local parsear_valor
@@ -731,7 +731,7 @@ end
 -- No dejar el wrapper de print puesto (el Puente comparte estado de Lua).
 print = _print_original
 
--- Free 21.1, sin io: el resultado viaja por el registro de Resolve (ver el epilogo de CineCaptions_SfxMarcadores.lua). Bajo el Puente se DEVUELVE (el Puente lo relata); a mano, un error() sin capturar lo deja en ResolveDebug.txt.
+-- Free 21.1, sin io: el resultado viaja por el registro de Resolve (ver el epilogo de CineCaptions_Subtitulos.lua). Bajo el Puente se DEVUELVE (el Puente lo relata); a mano, un error() sin capturar lo deja en ResolveDebug.txt.
 -- OJO: el texto del reporte lleva SOLO lo ultimo del registro (1300 caracteres): la linea «ARMADO {json}» tiene que caber ahi; por eso el JSON va tambien en un campo propio.
 if SIN_IO then
     local reporte = "CINECAPTIONS_REPORTE|" .. reporte_con_armado(ok, ok and "Timeline armado" or tostring(err), texto_para_reporte(), RESULTADO)

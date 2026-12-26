@@ -2,6 +2,7 @@
 # 1_codigo/montaje_directo.py — los cuadros del montaje, de la tarjeta al vídeo sin pasar por fotos del navegador.
 """La página de «Montaje» entrega los píxeles de cada cuadro (o de cada capa) por la conexión local y aquí se codifican según llegan, cada vídeo en su hilo y en orden.
 Antes: captura del navegador → JPEG o PNG → Node → disco o tubería → volver a abrir. Con las capas, un PNG de 6480 px de ancho por cuadro.
+El vídeo final llega ya en YUV 4:2:0 (entrega.ts): una matriz de alto × 3/2 filas, lista para el H.264. Las capas, en RGBA.
 Solo escucha en 127.0.0.1, con una clave de un solo uso en la dirección, y no guarda nada en disco que no sea el vídeo."""
 import secrets
 import threading
@@ -107,7 +108,8 @@ class Recibe:
                 try:
                     _, k, trozo = u.path.split('/')
                     cinta = yo.cintas[(int(trozo), int(q.get('c', 0)))]
-                    if not secrets.compare_digest(k, clave) or largo != yo.W * yo.H * 4:
+                    yuv = q.get('f') == 'yuv'
+                    if not secrets.compare_digest(k, clave) or largo != (yo.W * yo.H * 3 // 2 if yuv else yo.W * yo.H * 4):
                         raise KeyError
                 except (KeyError, ValueError):
                     self.close_connection = True
@@ -120,7 +122,7 @@ class Recibe:
                         self.close_connection = True
                         return None
                     i += n
-                x = np.frombuffer(b, np.uint8).reshape(yo.H, yo.W, 4)
+                x = np.frombuffer(b, np.uint8).reshape((yo.H * 3 // 2, yo.W) if yuv else (yo.H, yo.W, 4))
                 try:
                     cinta.da(int(q['n']), x[::-1] if q.get('v') == '1' else x)      # (v=1: leído de la tarjeta, que empieza por abajo)
                 except Exception as e:

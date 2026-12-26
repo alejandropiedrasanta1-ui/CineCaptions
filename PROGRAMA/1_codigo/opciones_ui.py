@@ -69,9 +69,6 @@ class _Reloj(QObject):
             otro._soltar()
         self._manda = weakref.ref(latido)
 
-    def moviendose(self):
-        return len(self._vivos) if self._reloj.isActive() else 0
-
     def _tic(self):
         ahora = time.perf_counter()
         dt = min(0.10, ahora - self._ultimo)
@@ -338,7 +335,7 @@ class MotionOpcion(QWidget):
             if s is not None:                                                 # (el cuadrito de la piel, y el dibujo en la tinta que pida)
                 r = r.adjusted(2, 2, -2, -2)
                 t = s.cuadro_icono(p, r, _estado(encima=1.0 if self.latido._senalado else 0.0, elegido=1.0 if self._meta >= 1.0 else 0.0, semilla=sum(map(ord, self.clave)), nivel=2))
-                q = mo.con_color(mo.segun_tinta(t.color if t is not None else None), self._color)
+                q = mo.con_color(mo.segun_tinta(t.color if t is not None else None, vestido.cara_de(s, 'cuadro_icono', self._meta >= 1.0, 2), self._meta >= 1.0), self._color)
             else:
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(mo._k(q.c, 0.07))
@@ -420,8 +417,10 @@ def golpe_en(widget, punto=None, tam=90, semilla=0):
 class Cartel(QWidget):
     """Un dibujo de carteles.py en su hueco. `viva`: se mueve sin que lo señalen (una pantalla vacía). `poner(**datos)`: lo que cambia se ve al momento."""
 
-    def __init__(self, clave, ancho=0, alto=150, padre=None, viva=False, radio=14, **datos):
+    def __init__(self, clave, ancho=0, alto=150, padre=None, viva=False, radio=14, vacia=True, **datos):
+        """`vacia`: con `viva`, la apariencia puede poner ahí SU pantalla vacía; False = siempre este dibujo (la guía, las ventanas)."""
         super().__init__(padre)
+        self._vacia = bool(vacia)
         self._datos, self._viva, self._radio, self._a = dict(datos), bool(viva), radio, 1.0
         self.latido = Latido(clave, self.update, lambda: _a_la_vista(self), carteles, 1.0)
         self.setFixedHeight(int(alto))
@@ -437,6 +436,18 @@ class Cartel(QWidget):
         if e.type() in (QEvent.Type.Enter, QEvent.Type.Leave, QEvent.Type.Hide) and not self._viva:
             self.latido.senalar(e.type() == QEvent.Type.Enter and self._a >= 1.0)
         return False
+
+    def cambiar(self, clave, **datos):
+        """Otra escena en el mismo hueco, desde su principio."""
+        if clave == self.latido.clave and not datos:
+            return
+        self._datos = dict(datos)
+        self.latido.clave = clave
+        self.latido.quieta()
+        if _a_la_vista(self):
+            self.latido.desde(0.0)
+            self.latido.senalar(self._viva)
+        self.update()
 
     def poner(self, animar=True, desde=0.12, encendido=True, **datos):
         cambia = any(self._datos.get(k) != v for k, v in datos.items()) or (encendido and self._a < 1.0)
@@ -463,7 +474,7 @@ class Cartel(QWidget):
         p = QPainter(self)
         p.setRenderHints(borde_suave.SUAVE)                                  # (v6.15: sin esto, las ilustraciones salían con los bordes en escalera)
         r, s = QRectF(self.rect()), mo.piel()
-        if self._viva and s is not None and type(s).vacio is not pieles_base().vacio:                        # (la pantalla vacía que dibuja esa apariencia)
+        if self._viva and self._vacia and s is not None and type(s).vacio is not pieles_base().vacio:                        # (la pantalla vacía que dibuja esa apariencia)
             m = 0.07 * r.height()                                            # (encogida ese poco, nada de lo que salta llega al borde)
             borde_suave.pintar(p, r, m, lambda q: s.vacio(q, r.adjusted(m * 1.6, m, -m * 1.6, -m), _estado(t=self.latido.t if not self.latido.reposa() else 1.0)))
         else:
@@ -646,7 +657,8 @@ def _paleta_boton(boton):
     if tipo == 'fantasma':
         return mo.paleta(boton)
     if vestido.PIEL is not None:                                              # (v6.15: Hélice pone botones oscuros sobre papel crema: el dibujo, en la tinta del botón y no en la del panel)
-        return mo.segun_tinta(vestido._pinta_de(tipo or 'secundario', vestido.en_fondo(boton))[1])
+        cara, letra = vestido._pinta_de(tipo or 'secundario', vestido.en_fondo(boton))
+        return mo.segun_tinta(letra, cara)
     return mo.paleta()
 
 
@@ -806,9 +818,11 @@ class ChipVivo(ui.Chip):
 class Mosaico(QWidget):
     """Unas pocas opciones, cada una con su dibujo encima de su nombre. La pastilla de la elegida viaja estirándose y encaja; la señalada se mueve."""
     elegida = Signal(str)
+    repetida = Signal(str)                                                    # (se toca la que ya estaba: volver a oírla)
 
-    def __init__(self, opciones, actual=None, lado=44, tam=12, padre=None, columnas=0):
-        """`opciones`: [(valor, nombre, clave del dibujo)]. `columnas`: 0 = todas en una fila."""
+    def __init__(self, opciones, actual=None, lado=44, tam=12, padre=None, columnas=0, vivos=False):
+        """`opciones`: [(valor, nombre, clave del dibujo)]. `columnas`: 0 = todas en una fila. `vivos`: los dibujos, con los colores de los carteles
+        (formas llenas que no necesitan contraste de línea fina)."""
         super().__init__(padre)
         self._ops = [(str(v), str(n), c) for v, n, c in opciones]
         self._lado, self._f = int(lado), ui.fuente(tam, peso='medio')
@@ -816,7 +830,7 @@ class Mosaico(QWidget):
         self._encima, self._hunde = -1, -1
         self._cols = min(int(columnas) or len(self._ops), len(self._ops))
         self._filas, self._alto = -(-len(self._ops) // self._cols), int(lado) + 36
-        self._era = -1
+        self._era, self._vivos = -1, bool(vivos)
         self._de, self._res = None, ui.Resorte(1.0, 380.0, 34.0)              # (de dónde sale la pastilla, y cuánto lleva del viaje)
         self._latidos = [Latido(c, self.update, lambda: _a_la_vista(self)) for _v, _n, c in self._ops]
         self.setFixedHeight(self._filas * self._alto + 6 * (self._filas - 1))
@@ -899,6 +913,8 @@ class Mosaico(QWidget):
         if i != self._sel:
             self.poner(self._ops[i][0])
             self.elegida.emit(self._ops[i][0])
+        elif i >= 0:
+            self.repetida.emit(self._ops[i][0])
 
     def keyPressEvent(self, e):
         paso = {Qt.Key.Key_Left: -1, Qt.Key.Key_Right: 1, Qt.Key.Key_Up: -self._cols, Qt.Key.Key_Down: self._cols}.get(e.key())
@@ -933,11 +949,19 @@ class Mosaico(QWidget):
             p.save()
             p.setClipRect(r)
             lado, sube = (self._lado, 0.0) if s is None else (self._lado - 5.0, 6.0)      # (las tarjetas de una piel tienen canto o borde: el dibujo y el nombre, más arriba)
-            pintar_latido(p, lat, QRectF(r.center().x() - lado / 2.0, r.top() + 8, lado, lado), q if s is None else mo.segun_tinta(tintas[i]), 1.0 if sel or i == self._encima else APAGADO)
+            tono = q if s is None else mo.segun_tinta(tintas[i], vestido.cara_de(s, 'tarjeta', sel, 2), sel)
+            if self._vivos and not tono.uno:
+                tono = mo.paleta_cartel(False)
+            pintar_latido(p, lat, QRectF(r.center().x() - lado / 2.0, r.top() + 8, lado, lado), tono, 1.0 if sel or self._vivos or i == self._encima else APAGADO)
             p.restore()
             p.setPen(mo._k(str(ui.QColorReal(tintas[i]).name()), 1.0 if sel else 0.82) if s is not None else ui.QColor('#FFFFFF' if sel else '#B8C4D8'))
             p.drawText(QRectF(r.x() + 4, r.bottom() - 26 - sube, r.width() - 8, 20), int(Qt.AlignmentFlag.AlignCenter),
                        fm.elidedText(nombre, Qt.TextElideMode.ElideRight, r.width() - 8))
+        if s is not None:                                                     # la palomita de la elegida: salta a su esquina y la otra se recoge
+            for i, k in ((self._era, 1.0 - viaje if self._de is not None else 0.0), (self._sel, min(1.15, max(0.0, self._res.x)))):
+                if i >= 0 and k > 0.03:
+                    r = self._rect(i)
+                    mo.insignia(p, r.right() - 14.0, r.top() + 14.0, 8.5 * k)
         if self.hasFocus() and self._sel >= 0:
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.setPen(QPen(mo._k(q.c, 0.6), 1.0, Qt.PenStyle.DotLine))

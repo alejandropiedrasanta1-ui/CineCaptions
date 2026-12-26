@@ -38,7 +38,7 @@ QUE HACE POR DENTRO
       jobs/<id>.json        <- trabajo pendiente que dejo la app
       jobs/<id>.done.json   <- respuesta del puente
 
-Cada trabajo dice que accion correr ('detectar', 'subtitulos' o 'sfx'). El
+Cada trabajo dice que accion correr ('detectar' o 'subtitulos'). El
 puente importa el script correspondiente y llama a su main() pasandole el
 'resolve' que Resolve inyecta en este archivo.
 """
@@ -70,7 +70,6 @@ INACTIVIDAD_MAXIMA_S = 8 * 60 * 60
 SCRIPTS = {
     "detectar": "CineCaptions - Detectar Video.py",
     "subtitulos": "CineCaptions.py",
-    "sfx": "CineCaptions - Insertar SFX.py",
 }
 
 

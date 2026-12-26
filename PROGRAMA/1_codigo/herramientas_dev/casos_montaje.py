@@ -339,17 +339,24 @@ def las_tres_propuestas_comparten_los_cuadros_y_la_mascara():
 
 @caso('Montaje')
 def el_video_se_graba_en_trozos_que_no_dejan_huecos():
+    """v6.15: y de largo parecido, para que los dos navegadores acaben a la vez: se corta donde cambia el plano solo si cambia por ahí cerca."""
+    import math
+
     import montaje_obra as MO
     mas = 0
     for _n, _l, _c, pl in _planes(caras=(0.085,)):
         n = round(pl['fin'] * 30)
-        t = MO.partir(pl, n)
-        esperar(t[0][0] == 0 and t[-1][1] == n and all(a[1] == b[0] for a, b in zip(t, t[1:])), f'huecos o repetidos: {t}')
-        cortes = {int(__import__('math').ceil(p['ini'] * 30 - 1e-3)) for p in pl['planos']}
-        esperar(all(a in cortes for a, _b in t), f'un trozo empieza a mitad de un plano: {t}')
-        esperar(max(b - a for a, b in t) <= MO.TROZO * 1.3, f'un trozo enorme: {t}')
-        mas = max(mas, len(t))
-    esperar(MO.partir({'planos': [{'ini': 0}]}, 1800)[-1][1] == 1800 and len(MO.partir({'planos': [{'ini': 0}]}, 1800)) >= 6, 'un plano larguísimo no se parte')
+        cortes = {int(math.ceil(p['ini'] * 30 - 1e-3)) for p in pl['planos']} | {n}
+        for ala_vez, tope in ((1, MO.TROZO), (2, MO.TROZO), (1, MO.TROZO // 2)):  # (con tarjeta, dos navegadores; sin ella, uno y trozos más cortos)
+            t = MO.partir(pl, n, ala_vez=ala_vez, trozo=tope)
+            esperar(t[0][0] == 0 and t[-1][1] == n and all(a[1] == b[0] and a[0] < a[1] for a, b in zip(t, t[1:])), f'huecos o repetidos: {t}')
+            esperar(all(a in cortes or min(abs(a - c) for c in cortes) >= 0.14 * n / len(t) - 1 for a, _b in t), f'corta a mitad de un plano con un cambio al lado: {t} {sorted(cortes)}')
+            largos = [b - a for a, b in t]
+            esperar(max(largos) <= tope * 1.3 and max(largos) <= 1.8 * min(largos) + 2, f'un trozo enorme o descompensados: {t}')
+            esperar(len(t) >= min(ala_vez, n // 60), f'un navegador se queda sin trozo: {t}')
+            mas = max(mas, len(t))
+    largo = MO.partir({'planos': [{'ini': 0}]}, 1800)
+    esperar(largo[-1][1] == 1800 and len(largo) >= 1800 / MO.TROZO, f'un plano larguísimo no se parte: {largo}')
     return f'{mas} trozos como mucho en 25 s'
 
 
@@ -414,6 +421,102 @@ def los_cuadros_entregados_directos_llegan_en_orden_y_con_su_color():
             except RuntimeError:
                 pass
     return f'{n} cuadros desordenados, en vídeo y en capa'
+
+
+@caso('Montaje')
+def los_cuadros_que_llegan_ya_en_yuv_salen_con_su_color_y_del_derecho():
+    """v6.15: la página manda el vídeo final en YUV 4:2:0 (entrega.ts), una matriz de alto × 3/2 filas que se codifica tal cual: ni otro tamaño, ni del revés, ni con otro color."""
+    import urllib.error
+    import urllib.request
+
+    import av
+    import montaje_directo as MD
+    import montaje_obra as MO
+    import numpy as np
+    from av.video.reformatter import ColorRange, Colorspace
+    W, H, n = 160, 288, 12
+    tono = lambda i: (200 - 12 * i, 40 + 14 * i, 90 + 6 * i)
+
+    def yuv(i):
+        x = np.full((H, W, 3), tono(i), np.uint8)
+        x[:H // 4] = 250                                                     # (arriba, blanco)
+        return av.VideoFrame.from_ndarray(x, format='rgb24').reformat(format='yuv420p', dst_colorspace=Colorspace.ITU709, dst_color_range=ColorRange.MPEG).to_ndarray()
+
+    def pide(url, b):
+        return urllib.request.urlopen(urllib.request.Request(url, data=b, method='POST', headers={'Content-Type': 'text/plain'}), timeout=20).status
+    with tempfile.TemporaryDirectory(prefix='cc_yuv_') as d:
+        sal = pathlib.Path(d) / 'v.mp4'
+        cinta = MD.Cinta(40, n, lambda: MO._h264(sal, W, H, 30, {'crf': 12, 'preset': 'veryfast'}), MO._mete)
+        with MD.Recibe(W, H, {(0, 0): cinta}) as r:
+            for cola, b in (('&f=yuv', bytes(W * H * 4)), ('', yuv(0).tobytes())):      # (de un tamaño que no es el que dice)
+                try:
+                    pide(f'{r.url}/0?n=40&c=0{cola}', b)
+                    esperar(False, f'acepta un cuadro de otro tamaño «{cola}»')
+                except urllib.error.HTTPError as e:
+                    esperar(e.code == 404, f'contesta {e.code}')
+                except (ConnectionError, urllib.error.URLError):
+                    pass
+            esperar(yuv(0).shape == (H * 3 // 2, W), f'{yuv(0).shape}')
+            for i in range(n):
+                pide(f'{r.url}/0?n={40 + i}&c=0&f=yuv', yuv(i).tobytes())
+            cinta.espera(30)
+        with av.open(str(sal)) as c:
+            s = c.streams.video[0].codec_context
+            esperar((int(s.colorspace), int(s.color_range), int(s.color_primaries), int(s.color_trc)) == (1, 1, 1, 1), 'el archivo no dice que es BT.709 de rango limitado')
+            fs = [x.to_ndarray(format='rgb24') for x in c.decode(video=0)]
+    esperar(len(fs) == n, f'{len(fs)} cuadros de {n}')
+    peor = max(float(np.abs(x[H // 2:, W // 4:-W // 4].reshape(-1, 3).mean(0) - tono(i)).max()) for i, x in enumerate(fs))
+    esperar(peor <= 4, f'el color se va {peor:.1f} de 255 (o el orden)')
+    esperar(fs[3][10].mean() > 240 and fs[3][-10].mean() < 200, 'llega del revés')
+    return f'{n} cuadros, el color se va {peor:.1f} de 255 como mucho'
+
+
+@caso('Montaje')
+def la_musica_del_montaje_va_sola_en_su_pista_y_sumada_da_la_mezcla():
+    """v6.15: con la decisión de «Todo por ti» suena la música del estilo, sola en la A4; con «sin sonido» no hay música ni efectos. Y las pistas sumadas son el MP4."""
+    import wave
+
+    import montaje_obra as MO
+    import montaje_pro as MP
+    import musica_propia
+    import numpy as np
+    import sonido_musica
+    import sonido_skill as SK
+    ps, dur = _voz(TEXTOS['corto'][1] + ' ' + TEXTOS['puentes'][1])
+    plan = MP.planear(ps, dur, 'Tema8', 'es', propuesta='B', mirada={'momentos': [{'ini': 0, 'fin': 99, 'plano': 'medio', 'caras': [[0.3, 0.1, 0.7, 0.35]]}]})
+    n = int(dur * SK.SR)
+    t, voz, azar = np.arange(n) / SK.SR, np.zeros(n, np.float32), np.random.default_rng(5)
+    for p in ps:                                                              # (una «voz»: un tono con armónicos y algo de aire en cada palabra)
+        a, b = int(p['start'] * SK.SR), int(p['end'] * SK.SR)
+        voz[a:b] += (sum(np.sin(2 * np.pi * 140 * k * t[a:b]) / k for k in range(1, 9)) * 0.10 + 0.02 * azar.standard_normal(b - a)) * np.hanning(b - a)
+    leer = lambda f: SK.leer_audio(str(f))
+    with tempfile.TemporaryDirectory(prefix='cc_musica_') as d, parches((musica_propia, 'trae_musica', lambda *_a: False), (sonido_musica, 'activa', lambda *_a: True)):
+        d = pathlib.Path(d)
+        SK._escribir_wav(d / 'voz.wav', np.stack([voz, voz]))
+        van = {}
+        for sonido in ('normal', 'nada'):                                     # (por donde pasa de verdad: montar_propuesta decide qué se le da a montar)
+            pide = {}
+            with parches((MO, 'montar', lambda *_a, **k: pide.update(k) or {'medios': {}, 'sonido': {}, 'calidad': 'alta'}), (MP, 'conviene', lambda *_a: ''), (MP, 'planear', lambda *_a, **_k: plan), (MO, 'disponible', lambda: True),
+                         (__import__('render_sin_resolve'), 'medir_video', lambda *_a: {'ancho': 1080, 'alto': 1920, 'duracion': dur})):
+                MO.montar_propuesta(d / 'voz.wav', ps, dur, {'estilo': 'Tema8', 'sonido': sonido, 'energia': 0.6, 'seriedad': 0.2}, None, 'es', d / 'x.mp4', d / sonido)
+            son = MO.sonido(d / 'voz.wav', plan, d / sonido, 8, 30, pide['con_sfx'], pide['musica'])
+            van[sonido] = son, MO.pistas(plan, son, d / sonido)
+        son, pistas = van['normal']
+        suya = [p for p in pistas if p['pista'] == 'A4']
+        esperar(len(suya) == 1 and suya[0]['nombre'] == 'Musica', f'{[(p["pista"], p["nombre"]) for p in pistas]}')
+        with wave.open(suya[0]['archivo']) as f:
+            esperar((f.getsampwidth(), f.getframerate(), f.getnchannels()) == (3, 48000, 2) and abs(f.getnframes() / 48000 - plan['fin']) < 0.05, f'{f.getparams()} para {plan["fin"]} s')
+        banda = leer(suya[0]['archivo'])
+        esperar(np.sqrt((banda ** 2).mean()) > 1e-3, 'la pista de la música está en silencio')
+        mezcla = leer(son['mezcla'])
+        suma = np.zeros_like(mezcla)
+        for p in pistas:
+            x, k = leer(p['archivo']), round(round(p['ini'] * 30) * SK.SR / 30)   # (como la pone un editor: en su cuadro)
+            q = min(x.shape[1], suma.shape[1] - k)
+            suma[:, k:k + q] += x[:, :q]
+        esperar(np.abs(suma - mezcla).max() < 2e-3, f'las pistas sumadas no son la mezcla: {np.abs(suma - mezcla).max():.4f}')
+        esperar([p['pista'] for p in van['nada'][1]] == ['A1'], f'«sin sonido» lleva {[(p["pista"], p["nombre"]) for p in van["nada"][1]]}')
+    return f'{len(pistas)} pistas; la música, {20 * np.log10(np.sqrt((banda ** 2).mean())):.0f} dB de media'
 
 
 @caso('Montaje')

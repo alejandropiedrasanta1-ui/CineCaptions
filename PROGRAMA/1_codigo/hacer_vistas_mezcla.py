@@ -17,7 +17,6 @@ Luxe (hacer_vistas_guia_video.py). Aquí se fabrican con el flujo REAL de la app
 --solo-plan solo muestra el plan (sin Resolve). --render corta un render que ya existe (sin GO ni Resolve). Resolve no puede estar con un proyecto tuyo abierto: GO crea «CineCaptions N».
 Se repite si cambian los planificadores, los packs o la frase de muestra.
 """
-import json
 import os
 import shutil
 import subprocess

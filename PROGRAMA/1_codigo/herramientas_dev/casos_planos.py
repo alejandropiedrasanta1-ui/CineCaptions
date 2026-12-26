@@ -55,7 +55,7 @@ def plan(cual='largo', estilo=2, sin=False, cabeza=0.11, objeto=None, vista=''):
     pon('puente', 4.6, previo=[T(pre, 0.1)], clave=T(media, 0.9), pie=T(pie, 1.6), vuelo=round(x + 2.2, 3), tramos=[round(x + q, 3) for q in (0.9, 1.3, 2.4, 2.8, 3.2)], remate=round(x + 3.6, 3))
     pon('balanza', 2.9, previo=[], clave=T(larga, 0.3), izq=T(media, 1.0), der=T(otra, 1.6))
     pon('muro', 2.4, previo=[T(pre, 0.1)], clave=T(larga.capitalize(), 0.8), ordena=0.85, fichas=[{'titulo': q, 'dibujo': 'red'} for q in (larga, corta, media, otra, nom, lugar)])
-    pon('cierre', 1.6, luz='clara' if vista == 'noche' else 'oscura', lineas=[T(nom, 0.05), T(ape, 0.13)], pie=T(pie, 0.25))
+    pon('cierre', 1.6, luz='clara' if vista == 'noche' else 'oscura', lineas=[T(nom, 0.05), T(ape, 0.13)], pie=T(pie, 0.25), **({'objeto': objeto(x)} if objeto else {}))
     dicho = ' '.join((larga, corta, media, otra)).lower().split() + (pre + ' ' + pie).split() + [nom, *ape.split(), lugar.capitalize()]
     return {'version': 2, 'estilo': estilo, 'fin': x, 'fps': 30, 'idioma': 'es', 'cabeza': cabeza, 'tramos': [{'t0': 0.0, 't1': x, 'src': 0.4}], 'planos': out,
             'palabras': [{'word': w, 'start': round(i * 0.3, 3), 'end': round(i * 0.3 + 0.25, 3)} for i, w in enumerate(dicho)]}
@@ -79,7 +79,7 @@ def casos():
 _P = next((m for m in (sys.modules.get('__main__'), sys.modules.get('simular_equipos')) if hasattr(m, 'CASOS')), None)
 if _P:
     @_P.caso('Montaje')
-    def los_quince_planos_de_los_estilos_2_3_6_7_8_y_9_aguantan_cualquier_texto():
+    def los_quince_planos_propios_de_los_ocho_estilos_aguantan_cualquier_texto():
         import edicion_pro_remotion as RM
         aqui = pathlib.Path(__file__).resolve().parent
         if not (aqui.parent / 'remotion' / 'node_modules' / 'esbuild').exists():
@@ -87,7 +87,7 @@ if _P:
         with tempfile.TemporaryDirectory(prefix='cc_seco_') as d:
             f = pathlib.Path(d) / 'planes.json'
             f.write_text(json.dumps(casos()), encoding='utf-8')
-            r = subprocess.run([RM._node(), str(aqui / 'montaje_seco.mjs'), str(f), '2,3,6,7,8,9'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600,
+            r = subprocess.run([RM._node(), str(aqui / 'montaje_seco.mjs'), str(f), '2,3,4,5,6,7,8,9'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600,
                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0) if sys.platform == 'win32' else 0)
         try:
             j = json.loads(r.stdout.strip().splitlines()[-1])
@@ -97,4 +97,4 @@ if _P:
         # (en estos planos no sale nadie: ahí no hay cara que tapar)
         malos = {k: v for k, v in j['texto'].items() if v[0] > 0.004 * j['letras'] and k not in {f'{x} sobre la cara' for x in ('cierre', 'muro', 'puente', 'balanza', 'brote')}}
         _P.esperar(not malos, f'texto fuera de sitio: {malos}')
-        return f"{len(TEXTOS)} textos × 15 planos × 6 estilos · {j['momentos']} momentos"
+        return f"{len(TEXTOS)} textos × 15 planos × 8 estilos · {j['momentos']} momentos"

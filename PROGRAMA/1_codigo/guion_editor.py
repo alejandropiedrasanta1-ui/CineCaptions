@@ -16,7 +16,6 @@ Qué significa cada pincel con un pack de estilo «guion» (como «Referencia»)
 Una línea pequeña con alguna palabra «Abajo» lleva en negrita SOLO esas; sin marcas, la negrita se elige sola. El estilo de un bloque que se cambia a mano
 (chips «Estilo» de la vista) se guarda en la primera palabra del bloque (w['estilo']) y manda en todas sus palabras grandes.
 """
-import guion_captions as G
 import guion_planificador as P
 
 ROL_GRANDE, ROL_FINA, ROL_NEGRITA = 'main', 'context', 'complement'

@@ -15,6 +15,7 @@ from pieles.agujero_momentos import Momentos
 class PielAgujero(Momentos, Piel):
     PANEL, PANEL2, TEXTO, TEXTO2 = NEGRO, HUMO, CREMA, '#CBB391'
     RADIO, RADIO_BOTON = 20.0, 20.0
+    TITULO_BAJA = 0.48
     DUR_TRANSICION, DUR_GOLPE, DUR_LOGRADO = 0.92, 0.62, 2.1
 
     # ---- superficies: negro que se traga la luz, con el disco asomando por el borde

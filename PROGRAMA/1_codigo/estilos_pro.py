@@ -618,11 +618,6 @@ def props_motions_completo(v, c):
     return out
 
 
-def elegido_algo(clave, op=None):
-    v, c = resolver(clave, op)
-    return bool(v or c)
-
-
 # ----------------------------------------------------------------------------------------------------------------------- ejemplos
 def carpeta_previas() -> Path:
     try:

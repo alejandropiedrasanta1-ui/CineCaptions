@@ -575,7 +575,7 @@ def estado():
 
 
 def textos_estado(est):
-    """(línea de Inicio, tono, (título, detalle) de la barra y la tarjeta lateral) para el estado de `estado()`. tono: 'ok' | 'aviso' | 'error'.
+    """(frase del Registro, tono, (título, detalle) de la barra y la tarjeta lateral) para el estado de `estado()`. tono: 'ok' | 'aviso' | 'error'.
     La línea lleva «detectado» como la de Resolve: el nombre en claro y desde ahí en el color del estado (un_clic_ui.LineaGo)."""
     from i18n import tr
     est = est or {}

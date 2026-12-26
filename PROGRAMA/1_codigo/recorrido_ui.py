@@ -12,8 +12,10 @@ late) sobre la zona del paso y pone al lado una tarjeta con el título, la expli
   * Teclado: → / Intro / Espacio = siguiente, ← = atrás, Esc = salir.
   * La capa se pinta ella misma (no usa QGraphicsOpacityEffect sobre páginas) y solo repinta el halo mientras late.
   * Quién lo lanza y los pasos concretos viven en el script principal (SubtitleApp.iniciar_recorrido / _pasos_recorrido); aquí solo el motor.
-  * v5.76 («la guía», propuesta C1 que eligió el usuario): cada paso puede llevar `video` (un id de tutoriales.py). La tarjeta es entonces una
-    tira ancha y baja: el video a la izquierda (tutoriales_ui.VideoTutorial, en bucle; un clic lo pausa) y el texto y los botones a la derecha.
+  * v5.76 («la guía», propuesta C1 que eligió el usuario): la tarjeta es una tira baja, lo que se ve a la izquierda y los botones a la derecha.
+  * v6.15 («menos texto y más motions»): cada paso lleva `cartel` (una clave de carteles_guia.py): una escena que se dibuja en el momento con los
+    colores de la apariencia, en vez de un video grabado con la interfaz de antes; al lado, un titular de tres palabras. La explicación larga
+    (`texto`) ya no se escribe: la lee el lector de pantalla y sigue en Ajustes › Tutoriales.
 """
 import math
 import time
@@ -29,19 +31,18 @@ import vestido
 if vestido.AP is not None:              # v6.14: con una apariencia que viste, los colores de este módulo también pasan por el traductor de la casa
     QColor = ui.QColor
 
-ANCHO_TARJETA = 410
-ANCHO_CON_VIDEO = 880                       # v5.76: la tira con el video (C1)
-ANCHO_SIN_VIDEO = 540
-VIDEO = (344, 215)                          # el video de la tira (16:10, como la ventana)
+ANCHO_TARJETA = 664                         # v6.15: la tira con la escena
+ANCHO_SIN_CARTEL = 380
+CARTEL = (316, 200)                         # la escena del paso
 MARGEN_VENTANA = 18
 
 
 class Paso:
     """Un paso del recorrido. `objetivo` = función sin argumentos que devuelve un QWidget, un QRect/QRectF (coordenadas de la ventana) o None.
-    `video` (v5.76): el id del tutorial que se reproduce en la tarjeta (tutoriales.TUTORIALES) o None."""
-    __slots__ = ('titulo', 'texto', 'objetivo', 'pagina', 'lado', 'margen', 'antes', 'redondeo', 'video', 'dentro')
+    `cartel` (v6.15): la escena de carteles_guia.py que se mueve en la tarjeta, o None."""
+    __slots__ = ('titulo', 'texto', 'objetivo', 'pagina', 'lado', 'margen', 'antes', 'redondeo', 'cartel', 'dentro')
 
-    def __init__(self, titulo, texto, objetivo=None, pagina=None, lado='auto', margen=10, antes=None, redondeo=16, video=None, dentro='abajo'):
+    def __init__(self, titulo, texto, objetivo=None, pagina=None, lado='auto', margen=10, antes=None, redondeo=16, cartel=None, dentro='abajo'):
         self.titulo = titulo
         self.texto = texto
         self.objetivo = objetivo
@@ -50,7 +51,7 @@ class Paso:
         self.margen = margen
         self.antes = antes
         self.redondeo = redondeo            # radio de las esquinas del foco (muy grande = círculo)
-        self.video = video
+        self.cartel = cartel
         self.dentro = dentro                # si no cabe fuera del foco: 'abajo' o 'arriba' de la ventana
 
 
@@ -121,40 +122,34 @@ class Recorrido(QWidget):
 
     # ---------------------------------------------------------------- la tarjeta
     def _construir_tarjeta(self):
-        """v5.76 (C1): una tira ancha: el video del paso a la izquierda; a la derecha «Paso i de n», «No volver a mostrar esta guía» y
-        «Saltar guía», el título, el texto y abajo los puntos, Atrás y Siguiente. Sin video el video se oculta y la tira se estrecha."""
-        import tutoriales_ui
+        """v6.15: una tira baja: la escena del paso, viva, a la izquierda; a la derecha el titular, los puntos, Atrás y Siguiente, y arriba «No mostrar
+        más» y «Saltar» en pequeño."""
+        import opciones_ui
         c = QFrame(self)
         c.setObjectName('recTarjeta')
-        c.setStyleSheet(ui.traducir_hoja(f'QFrame#recTarjeta {{ background-color: #0C1526; border: 1px solid {ui.ACCENT_CLARO}; border-radius: 18px; }}'))
-        c.setFixedWidth(ANCHO_CON_VIDEO)
+        c.setStyleSheet(ui.traducir_hoja(f'QFrame#recTarjeta {{ background-color: #0C1526; border: 1px solid {ui.ACCENT_CLARO}; border-radius: 22px; }}'))
+        c.setFixedWidth(ANCHO_TARJETA)
         capa = QHBoxLayout(c)
-        capa.setContentsMargins(16, 16, 22, 16)
-        capa.setSpacing(20)
-        self.video = tutoriales_ui.VideoTutorial(*VIDEO, radio=12)
-        capa.addWidget(self.video, 0, Qt.AlignmentFlag.AlignVCenter)
-        col, cc = ui.caja_v(espacio=9)
-        fila, cf = ui.caja_h(espacio=8)
-        self.paso_lbl = ui.Etiqueta('', 12, peso='negrita', color=ui.ACCENT_CLARO)
-        cf.addWidget(self.paso_lbl)
+        capa.setContentsMargins(12, 12, 22, 12)
+        capa.setSpacing(22)
+        self.cartel = opciones_ui.Cartel('guia_inicio', *CARTEL, viva=True, vacia=False, radio=14)
+        capa.addWidget(self.cartel, 0, Qt.AlignmentFlag.AlignVCenter)
+        col, cc = ui.caja_v(espacio=0)
+        cc.setContentsMargins(0, 4, 0, 6)
+        fila, cf = ui.caja_h(espacio=16)
         cf.addStretch(1)
-        self.nomas = ui.Enlace(tr('No volver a mostrar esta guía'), self._pedir_no_mostrar, 12, color='#6B7B97', color_hover='#FFFFFF', subrayada=False)
+        self.nomas = ui.Enlace(tr('No mostrar más'), self._pedir_no_mostrar, 12, color='#6B7B97', color_hover='#FFFFFF', subrayada=False)
         cf.addWidget(self.nomas)
-        cf.addSpacing(14)
-        self.saltar = ui.Enlace(tr('Saltar guía'), lambda: self.cerrar(False), 12, color=ui.TEXT_MUTED, color_hover='#FFFFFF', subrayada=False)
+        self.saltar = ui.Enlace(tr('Saltar'), lambda: self.cerrar(False), 12, color=ui.TEXT_MUTED, color_hover='#FFFFFF', subrayada=False)
         cf.addWidget(self.saltar)
         cc.addWidget(fila)
-        self.titulo_lbl = ui.Etiqueta('', 19, peso='extra', color='#FFFFFF', envolver=True)
-        cc.addWidget(self.titulo_lbl)
-        self.texto_lbl = ui.Etiqueta('', 14, color='#C9D6EC', envolver=True)
-        cc.addWidget(self.texto_lbl)
         cc.addStretch(1)
-        cc.addSpacing(6)
-        fb, cb = ui.caja_h(espacio=10)
+        self.titulo_lbl = ui.Etiqueta('', 38, peso='extra', color='#FFFFFF', envolver=True)
+        cc.addWidget(self.titulo_lbl)
+        cc.addStretch(1)
+        fb, cb = ui.caja_h(espacio=8)
         self.puntos = _Puntos()
-        self.puntos.setFixedWidth(130)
-        cb.addWidget(self.puntos, 0, Qt.AlignmentFlag.AlignVCenter)
-        cb.addStretch(1)
+        cb.addWidget(self.puntos, 1, Qt.AlignmentFlag.AlignVCenter)
         self.atras_btn = ui.Boton(tr('Atrás'), self.anterior, alto=38, tam=14)
         self.sig_btn = ui.Boton(tr('Siguiente'), self.siguiente, tipo='primario', alto=38, tam=14, negrita=True)
         cb.addWidget(self.atras_btn)
@@ -167,28 +162,33 @@ class Recorrido(QWidget):
 
     def _pintar_tarjeta(self, paso):
         n = len(self.pasos)
-        self.paso_lbl.configure(text=tr('Paso {i} de {n}', i=self._i + 1, n=n))
         self.titulo_lbl.configure(text=paso.titulo)
-        self.texto_lbl.configure(text=paso.texto)
+        self.card.setAccessibleName(paso.titulo)
+        self.card.setAccessibleDescription(paso.texto or '')
         self.puntos.poner(n, self._i)
         ultimo = self._i >= n - 1
         self.atras_btn.setVisible(self._i > 0)
         self.sig_btn.setText(tr('¡Listo!') if ultimo else tr('Siguiente'))
         self.saltar.setVisible(not ultimo)
-        self.nomas.setVisible(True)
-        con_video = bool(getattr(paso, 'video', None))
-        if con_video:
-            self.video.poner(paso.video)
-        self.video.setVisible(con_video)
-        ancho = ANCHO_CON_VIDEO if con_video else ANCHO_SIN_VIDEO
-        self.card.setFixedWidth(ancho)
+        con = bool(paso.cartel)
+        if con:
+            self.cartel.cambiar(paso.cartel)
+        self.cartel.setVisible(con)
+        self._talla(con, False)
+
+    def _talla(self, con, de_pie):
+        """Tumbada (la escena a la izquierda) o de pie (la escena arriba): de pie cabe al lado de un foco que llena la ventana de alto."""
+        self._de_pie = de_pie
+        ancho = (CARTEL[0] + 24 if de_pie else ANCHO_TARJETA) if con else ANCHO_SIN_CARTEL
         lay = self.card.layout()
+        lay.setDirection(QHBoxLayout.Direction.TopToBottom if de_pie else QHBoxLayout.Direction.LeftToRight)
+        lay.setContentsMargins(*((12, 12, 12, 12) if de_pie else (12, 12, 22, 12)))
+        lay.setSpacing(8 if de_pie else 22)
+        self.card.setFixedWidth(ancho)
         lay.activate()
         alto = lay.totalHeightForWidth(ancho)
-        alto = alto if alto > 0 else self.card.sizeHint().height()
-        if con_video:
-            alto = max(alto, VIDEO[1] + 32)
-        self.card.setFixedHeight(alto)
+        minimo = 0 if not con else CARTEL[1] + (196 if de_pie else 24)
+        self.card.setFixedHeight(max(alto if alto > 0 else self.card.sizeHint().height(), minimo))
 
     # ---------------------------------------------------------------- navegación
     def siguiente(self):
@@ -347,6 +347,23 @@ class Recorrido(QWidget):
 
     # ---------------------------------------------------------------- la tarjeta junto al foco
     def _posicion_tarjeta(self, foco):
+        """Fuera del foco, tumbada; si no cabe, de pie a un lado; y si tampoco, dentro."""
+        con = bool(self.pasos[self._i].cartel)
+        self._talla(con, False)
+        pt = self._fuera(foco)
+        if pt is None and con:
+            self._talla(con, True)
+            pt = self._fuera(foco)
+            if pt is None:
+                self._talla(con, False)
+        if pt is not None:
+            return pt
+        # el foco ocupa casi toda la ventana: la tarjeta va dentro y centrada, abajo o donde no tape lo que se explica (v6.15: el nombre del estilo está abajo)
+        W, H, cw, ch, m = self.width(), self.height(), self.card.width(), self.card.height(), MARGEN_VENTANA
+        y = foco.top() + 10 if self.pasos[self._i].dentro == 'arriba' else H - ch - m
+        return QPoint(int(max(m, min(W - cw - m, foco.center().x() - cw / 2))), int(max(m, min(H - ch - m, y))))
+
+    def _fuera(self, foco):
         W, H = self.width(), self.height()
         cw, ch = self.card.width(), self.card.height()
         m = MARGEN_VENTANA
@@ -376,8 +393,7 @@ class Recorrido(QWidget):
                 pt = QPoint(int(foco.left() - 18 - cw), en_y(foco.center().y() - ch / 2))
             if cabe(pt):
                 return pt
-        # el foco ocupa casi toda la ventana: la tarjeta va dentro y centrada, abajo o donde no tape lo que se explica (v6.15: el nombre del estilo está abajo)
-        return QPoint(en_x(foco.center().x() - cw / 2), en_y(foco.top() + 10 if self.pasos[self._i].dentro == 'arriba' else H - ch - m))
+        return None
 
     def _mover_tarjeta(self, foco):
         destino = self._posicion_tarjeta(foco)

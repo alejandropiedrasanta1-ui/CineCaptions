@@ -831,8 +831,8 @@ def generar(escribir=True):
                 continue
             archivos_reales.add(p.name)
             archivos_reales.add(p.relative_to(RAIZ).as_posix())
-            if p.suffix.lower() in ('.py', '.lua', '.cs', '.ps1', '.sh', '.spec') and p.stat().st_size < 3_000_000:
-                nombres.update(re.findall(r'[A-Za-z_]\w{3,}', p.read_text(encoding='utf-8', errors='replace')))
+            if (p.suffix.lower() in ('.py', '.lua', '.cs', '.ps1', '.sh', '.spec') or (p.suffix.lower() in ('.ts', '.tsx', '.mjs') and 'remotion' in p.parts and 'node_modules' not in p.parts)) and p.stat().st_size < 3_000_000:
+                nombres.update(re.findall(r'[A-Za-z_]\w{2,}', p.read_text(encoding='utf-8', errors='replace')))
     for p in RAIZ.glob('*'):
         archivos_reales.add(p.name)
     suf = tuple('/' + a for a in archivos_reales if '/' in a)

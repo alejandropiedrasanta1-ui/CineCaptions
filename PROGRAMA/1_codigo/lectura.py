@@ -38,7 +38,6 @@ MARGEN = 1.25                            # se busca algo más de lo que se pide:
 INSTANTES = (0.35, 0.65, 0.92)
 INSTANTES_CLIP = (0.5, 0.7, 0.88)        # (un clip animado entra más despacio: a un tercio aún se está descubriendo)
 FUERZA_MAX = 0.88                        # más negra que esto, la sombra ya es una mancha: antes se corre el bloque
-FUERZA_SUAVE = 0.62
 TINTE = (9, 11, 15)
 LADO = 1056
 MAX_BLOQUES = 160

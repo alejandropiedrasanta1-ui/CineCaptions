@@ -28,12 +28,8 @@ TABLAS = [
     ('colocacion.py', 'CAUSAS', (2, 3, 4)),               # (patrón, clave, título, qué pasó, [pasos], reparar)
     # v6.10: «Novedades» y la ventana de actualización («Qué trae la …») enseñaban en español las notas de la 6.02 a la 6.10
     ('ajustes_ui.py', 'NOTAS_VERSION', (1,)),             # (versión, [notas])
-    ('sfx_studio.py', 'AJUSTES_RAPIDOS', (0,)),           # (nombre, (tono, vel, vol), color)
-    ('sfx_studio.py', 'SECCIONES_UI', (1, 2)),            # (clave, título, nota, color)
-    ('director_sonido_ui.py', 'VERSIONES', (1, 2)),       # (clave, nombre, descripción, preset)
     ('intros_gancho.py', 'NOMBRES_ZOOM', 'valores'),
     ('edicion_pro.py', 'MOTIVOS_DETRAS', 'valores'),
-    ('sonido_skill_ui.py', 'NOMBRE_TIPO', 'valores'),
     ('plantillas.py', 'TEMAS_INFO', 'valores'),           # {tema: (frase corta, qué hace)}
     ('pro_lateral_ui.py', 'OPCIONES', ('nombre', 'detalle')),
     ('sfx_rules.py', 'REGLAS_PREDEFINIDAS', ('nombre',)),

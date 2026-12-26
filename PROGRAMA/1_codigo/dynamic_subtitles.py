@@ -245,8 +245,6 @@ def repartir_con_recorte(textos, scores=None, alternativa=0):
             k = max(0, int(alternativa))
             elegido = distintos[min(k, len(distintos) - 1)]
             return (elegido[1], elegido[2], elegido[3])
-PESOS_CONECTOR = (0.0, 0.5, 1.0)
-PESO_CONECTOR_DEFECTO = 1.0
 def normalizar_peso_conector(valor):
     """v5.7 (pedido: «elimina "2 = 1 palabra", cuentan como palabra»): un conector («de», «la», «que»…) cuenta SIEMPRE como una palabra;
     las palabras por línea son palabra por palabra. El ajuste «Peso de conectores» se quitó: cualquier valor guardado se ignora."""
@@ -318,35 +316,6 @@ def grupo_alrededor(palabras, centro, desde, hasta, n_contexto=MAX_CONTEXTO, n_p
     for k in range(fin + 1, tope + 1):
         roles[k] = 'complement'
     return roles
-def _elegir_principal(textos, scores=None):
-    """Elige que palabra del tramo va como \'principal\'. SIEMPRE devuelve una.\n\n    Solo se consideran posiciones que, si ganan, dejan contexto <= 2 y\n    complemento <= 2 (o sea, j <= MAX_CONTEXTO y (m-1-j) <= MAX_COMPLEMENTO).\n\n    Se intenta en tres pasadas, de mejor a peor, porque un bloque SIN linea\n    principal se ve mal: queda el hueco del medio vacio y el contexto y el\n    complemento separados por un espacio raro. Antes se devolvia None y el\n    bloque caia a contexto+complemento; ahora eso no pasa nunca.\n\n      1. una palabra con contenido (no conector) que ademas puntue alto;\n      2. si ninguna de esas posiciones sirve, la mejor palabra del tramo\n         ENTERO, aunque deje el contexto o el complemento en tres palabras;\n      3. si ninguna puntua, cualquier palabra que no sea conector;\n      4. si todas son conectores, la mas larga (mal menor).\n\n    El paso 2 existe porque el limite de posiciones puede dejar UNA sola\n    valida, y si ahi cae un numero o una stopword se destacaba eso. Con\n    \"Hoy vendio 20 cursos y\" la unica posicion permitida es la del \"20\", y\n    se perdia \"vendio\". Tres palabras de contexto se ven bien; un \"20\"\n    gigante en el centro, no.\n\n    `scores` es opcional: una lista paralela a `textos` con un peso\n    semantico de 0 a 1 (lo que devuelve el motor de IA). Cuando viene, se\n    multiplica por el puntaje de siempre en vez de reemplazarlo, asi las\n    reglas duras se mantienen: un conector o una stopword puntuan 0 y\n    siguen sin poder ser principal por mucho que la IA los quiera.\n    """
-    m = len(textos)
-    j_min = max(0, m - 1 - MAX_COMPLEMENTO)
-    j_max = min(MAX_CONTEXTO, m - 1)
-    if j_min > j_max:
-        j_min, j_max = (0, m - 1)
-    rango = range(j_min, j_max + 1)
-    no_conectores = [j for j in rango if not es_conector(textos[j])]
-    def peso(j):
-        base = puntuar_palabra(textos[j], j == 0)
-        if scores is None or j >= len(scores):
-            return base
-        else:
-            return base * (0.4 + 0.6 * max(0.0, min(1.0, scores[j])))
-    con_puntaje = [(peso(j), j) for j in no_conectores]
-    buenos = [(p, j) for p, j in con_puntaje if p > 0]
-    if buenos:
-        return max(buenos)[1]
-    else:
-        fuera = [(peso(j), j) for j in range(m)
-             if not es_conector(textos[j]) and peso(j) > 0]
-        if fuera:
-            return max(fuera)[1]
-        else:
-            if no_conectores:
-                return max(no_conectores, key=lambda j: len(_normalizar(textos[j])))
-            else:
-                return max(rango, key=lambda j: len(_normalizar(textos[j])))
 def segmentar(words, pause_break: float=PAUSA_SILENCIO):
     """Parte las palabras en tramos, uno por bloque de subtitulo.\n\n    Corta donde termina una idea: punto/signo fuerte, pausa larga en el\n    audio, o cuando el tramo ya no entra en un bloque de 3 lineas.\n\n    Devuelve una lista de (desde, hasta) sobre la lista de palabras que se\n    le paso (ya filtrada de vacias). Se uso tanto al armar los bloques\n    automaticos como al sugerir roles con IA, para que ambos partan el\n    guion exactamente igual.\n    """
     n = len(words)

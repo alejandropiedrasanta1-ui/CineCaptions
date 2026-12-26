@@ -34,7 +34,6 @@ PLUS = QPainter.CompositionMode.CompositionMode_Plus
 OVER = QPainter.CompositionMode.CompositionMode_SourceOver
 FASE_COL = {'timeline': '#7DFFB2', 'voz': '#4FD8FF', 'ia': '#B388FF', 'diseno': '#FFC46B', 'sfx': '#FF7BD5', 'resolve': '#8FFFD6'}
 FASES = ('timeline', 'voz', 'ia', 'diseno', 'sfx', 'resolve')
-NOMBRES_PASO = {'timeline': tr('Timeline'), 'voz': tr('Voz'), 'ia': tr('IA'), 'diseno': tr('Diseño'), 'sfx': tr('Sonido'), 'resolve': tr('Resolve')}
 
 
 def _c(hexa, a=255):
@@ -348,7 +347,6 @@ class Estilo:
     """El botón GO es el astrolabio de bronce (`orbe_mecanica.OrbeMecanica`, capas cacheadas que giran); la escena la pone cada estilo."""
     clave = ''
     nombre = ''
-    descr = ''
     tema = 'noche'                       # superficies de la interfaz: noche | negro | grafito
     acento = '#22B573'                   # color de resaltado de toda la interfaz
     aurora = ('#0B8F5B', '#1D6B7A', '#B8742C')       # las 3 luces del fondo de todas las páginas
@@ -488,7 +486,6 @@ class Estilo:
 class Nebulosa(Estilo):
     clave = 'nebulosa'
     nombre = tr('Nebulosa')
-    descr = tr('Una nebulosa de luz gira tras el astrolabio. En GO se vuelve un remolino del color de cada paso.')
     aurora = ('#0B8F5B', '#1D6B7A', '#B8742C')
     _NUBES = None
     _HAZ = None
@@ -730,7 +727,6 @@ PUNTEROS = ((12, 0.78), (58, 0.74), (101, 0.81), (147, 0.76), (196, 0.80), (238,
 class Astrolabio(Estilo):
     clave = 'astrolabio'
     nombre = tr('Astrolabio')
-    descr = tr('Aros de bronce en 3D y constelaciones de oro. En GO cada paso es una estrella y los aros se alinean.')
     aurora = ('#16507A', '#B8862C', '#0B8F5B')
     cometas = False                      # v5.49 pulido: cada paso ya es una estrella de la constelación (el cometa cruzaba el cielo)
 
@@ -1093,63 +1089,55 @@ class Astrolabio(Estilo):
             else:
                 _poner(p, _luz(12, '#9FB6D8', dpr, 'anillo'), q_.x(), q_.y(), 0.55)
                 _poner(p, _luz(5, '#C8D8F0', dpr, 'nucleo'), q_.x(), q_.y(), 0.5)
-        p.setCompositionMode(OVER)
-        f = QFont('Georgia', 13)                                        # v5.49 pulido: más grandes, espaciadas y con sombra (se leen)
-        f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 118)
-        p.setFont(f)
-        for i, est in enumerate(estados):
-            if est not in ('activo', 'cayendo') or st.fin:              # v6.13 («menos texto»): solo el nombre del paso en curso
-                continue
-            caja = QRectF(pos[i].x() - 90, pos[i].y() + 17, 180, 22)
-            texto = NOMBRES_PASO[FASES[i]].upper()
-            p.setPen(_c('#000000', 170))
-            p.drawText(caja.translated(0.8, 1.2), int(Qt.AlignmentFlag.AlignCenter), texto)
-            p.setPen(_c('#FFE6B5' if est in ('activo', 'cayendo') and not st.fin else '#F3D9A6', 240 if (est in ('activo', 'cayendo') or hecho[i]) else 120))
-            p.drawText(caja, int(Qt.AlignmentFlag.AlignCenter), texto)
+        p.setCompositionMode(OVER)                                       # (v6.15: sin el nombre del paso; se ve en la luz y en la animación de abajo)
 
     def onda(self, e, p, onda, W, H):
         self._onda_suave(e, p, onda, '#FFD98A')
 
 
 # =================================================================================================== C · PROCESO
-FRASE = ('Hoy', 'te', 'enseño', 'a', 'poner', 'captions', 'en', 'un', 'clic', 'y', 'listo')
-# v6.10: con tr() (como NOMBRES_PASO): las píldoras que flotan en reposo salían en español en todos los idiomas
-PALABRAS_REPOSO = tuple(tr(p) for p in ('Un clic', 'y listo', 'captions', '✨', 'IA', 'VIRAL', '🔥', '3 líneas', '🎬', 'ritmo'))
-CAPTIONS_DISENO = (('UN CLIC', '#7DFFB2'), ('Y LISTO', '#FFC46B'), ('captions', '#4FD8FF'))
-ICONOS_PASO = {'timeline': 'ph.film-strip', 'voz': 'ph.waveform', 'ia': 'ph.sparkle', 'diseno': 'ph.text-aa', 'sfx': 'ph.speaker-high',
+# v6.15 (el usuario: «que no diga nada en ninguna apariencia, solo los botones deja»): las píldoras que vuelan no llevan palabras sueltas
+# («Un clic», «y listo», «VIRAL»…), llevan el dibujo de lo que son: la voz y el video que entran, la palabra que se oye, el rótulo que sale
+DIBUJOS_REPOSO = (('voz', 0), ('voz', 1), ('video', 0), ('voz', 2), ('voz', 3), ('video', 0), ('voz', 4))
+LETRAS = (3, 2, 6, 1, 5, 8, 2, 2, 4, 1, 5)        # lo largo que es cada palabra de una frase cualquiera: el ritmo de alguien hablando
+COLORES_DISENO = ('#7DFFB2', '#FFC46B', '#4FD8FF')
+ICONOS_PASO = {'timeline': 'ph.film-strip', 'voz': 'ph.microphone', 'ia': 'ph.sparkle', 'diseno': 'ph.text-aa', 'sfx': 'ph.speaker-high',
                'resolve': 'ph.monitor-play'}
 
 
 class Proceso(Estilo):
     clave = 'proceso'
     nombre = tr('Proceso')
-    descr = tr('Anillo de voz y palabras de cristal. En GO seis tarjetas enseñan cada paso y el timeline se llena.')
     aurora = ('#0B8F5B', '#1D7FA0', '#6B3FB8')
     pasos_lista = False
     cometas = False
     penumbra_go = 0.55                   # (su fondo ya es oscuro; solo el título y «detectado» sobre el charco de luz)
+    TARJETA = (92.0, 68.0)               # cada paso de GO: su dibujo y, si es el que va, una barra que corre
 
     def __init__(self):
         super().__init__()
         self._chips = {}
         self._iconos = {}
-        self._palabras = []                 # (t0, texto, ángulo, fase)
+        self._palabras = []                 # (t0, letras, ángulo, fase)
         self._t_pal = -9.0
         self._bloques = []                  # (t0, i): los captions que bajan al timeline
         self._t_blo = -9.0
         self._t_hecho = None
         self._rnd = random.Random(4)
 
-    def _chip(self, texto, dpr, tam=19, color='#7DFFB2'):
-        """Una palabra en una píldora de cristal (con su borde de color y su reflejo), pintada una vez."""
-        clave = (texto, round(dpr, 2), tam, color)
+    def _chip(self, que, dpr, tam=19, color='#7DFFB2'):
+        """Una píldora de cristal (con su borde de color y su reflejo) con un dibujo dentro, pintada una vez. `que` = (dibujo, n): 'voz' (barras
+        de sonido), 'video' (el ▶ y su raya), 'palabra' (un trazo de n letras), 'palabra_ia' (con su destello) o 'rotulo' (tres trazos, el
+        del medio en su color)."""
+        clave = (que, round(dpr, 2), tam, color)
         pm = self._chips.get(clave)
         if pm is not None:
             return pm
-        f = fuente(tam, peso='extra')
-        fm = QFontMetricsF(f)
-        w = fm.horizontalAdvance(texto) + tam * 1.8
-        h = fm.height() + tam * 0.85
+        dib, n = que
+        largo = {'voz': tam * (2.5 + 0.5 * (n % 3)), 'video': tam * 2.5, 'palabra': tam * (0.7 + 0.42 * n), 'palabra_ia': tam * (1.75 + 0.42 * n),
+                 'rotulo': tam * 4.4}[dib]
+        w = largo + tam * 1.8
+        h = tam * 2.05
         img = QImage(int((w + 12) * dpr), int((h + 12) * dpr), QImage.Format.Format_ARGB32_Premultiplied)
         img.fill(Qt.GlobalColor.transparent)
         img.setDevicePixelRatio(dpr)
@@ -1168,9 +1156,7 @@ class Proceso(Estilo):
         q.drawRoundedRect(caja, h / 2, h / 2)
         q.setPen(QPen(_c('#FFFFFF', 45), 1.0))
         q.drawLine(QPointF(caja.left() + h / 2, caja.top() + 2.5), QPointF(caja.right() - h / 2, caja.top() + 2.5))
-        q.setFont(f)
-        q.setPen(QColor('#FFFFFF'))
-        q.drawText(caja, int(Qt.AlignmentFlag.AlignCenter), texto)
+        self._dibujar_en_chip(q, dib, n, QRectF(caja.left() + tam * 0.9, caja.top(), largo, h), tam, color)
         q.end()
         pm = self._chips[clave] = QPixmap.fromImage(img)
         if len(self._chips) > 120:
@@ -1178,12 +1164,48 @@ class Proceso(Estilo):
             self._chips[clave] = pm
         return pm
 
+    @staticmethod
+    def _dibujar_en_chip(q, dib, n, r, tam, color):
+        """Lo que va dentro de la píldora, en trazos redondos (ni una letra)."""
+        cy, x = r.center().y(), r.left()
+        q.setPen(Qt.PenStyle.NoPen)
+        blanco = QColor(255, 255, 255, 240)
+
+        def trazo(x0, largo, tinta, alto=0.4):
+            q.setBrush(tinta)
+            q.drawRoundedRect(QRectF(x0, cy - tam * alto / 2, largo, tam * alto), tam * alto / 2, tam * alto / 2)
+        if dib == 'voz':
+            paso = tam * 0.34
+            cuantas = max(5, int(r.width() / paso))
+            x += (r.width() - (cuantas - 1) * paso - tam * 0.16) / 2
+            for i in range(cuantas):
+                a = 0.24 + 0.76 * abs(math.sin(i * 1.9 + n * 2.3) * math.cos(i * 0.7 + n))
+                a *= math.sin(math.pi * (i + 0.8) / (cuantas + 0.6)) ** 0.5
+                q.setBrush(_c(color) if i % 3 == n % 3 else blanco)
+                q.drawRoundedRect(QRectF(x + i * paso, cy - tam * 0.62 * a, tam * 0.16, tam * 1.24 * a), tam * 0.08, tam * 0.08)
+        elif dib == 'video':
+            q.setBrush(_c(color))
+            q.drawPolygon(QPolygonF([QPointF(x, cy - tam * 0.5), QPointF(x + tam * 0.86, cy), QPointF(x, cy + tam * 0.5)]))
+            trazo(x + tam * 1.2, r.right() - x - tam * 1.2, QColor(255, 255, 255, 70), 0.22)
+            trazo(x + tam * 1.2, (r.right() - x - tam * 1.2) * 0.45, blanco, 0.22)
+        elif dib == 'rotulo':
+            trazo(x, tam * 0.95, blanco)
+            trazo(x + tam * 1.2, tam * 2.0, _c(color), 0.72)
+            trazo(x + tam * 3.45, tam * 0.95, blanco)
+        else:
+            trazo(x, tam * (0.7 + 0.42 * n), blanco)
+            if dib == 'palabra_ia':                                       # el destello: cuatro puntas, en su color
+                cx, a, b = r.right() - tam * 0.42, tam * 0.5, tam * 0.13
+                q.setBrush(_c(color))
+                q.drawPolygon(QPolygonF([QPointF(cx + (a if k % 2 == 0 else b) * math.sin(k * math.pi / 4),
+                                                 cy - (a if k % 2 == 0 else b) * math.cos(k * math.pi / 4)) for k in range(8)]))
+
     def _icono(self, clave, hexa, dpr):
         pm = self._iconos.get((clave, hexa))
         if pm is None:
             import qt_kit
             ic = qt_kit.icono_linea(ICONOS_PASO[clave], hexa)
-            pm = ic.pixmap(QSize(26, 26), dpr) if ic is not None else QPixmap()
+            pm = ic.pixmap(QSize(30, 30), dpr) if ic is not None else QPixmap()
             self._iconos[(clave, hexa)] = pm
         return pm
 
@@ -1241,11 +1263,11 @@ class Proceso(Estilo):
         p.drawEllipse(c, R0 - 5, R0 - 5)
 
     def _tarjetas(self, p, W, c, Rs, dpr, st):
-        """Los seis pasos de GO en tarjetas de cristal (tres a cada lado); la activa, con su haz de energía al orbe. v5.49 pulido: más
-        grandes y con letra que se lee, unidas por un riel que se enciende de verde paso a paso (y baja una luz al paso que empieza)."""
+        """Los seis pasos de GO en tarjetas de cristal (tres a cada lado), cada una con su dibujo y sin letras (v6.15); la activa, con su haz de
+        energía al orbe; la hecha, con su ✓. Las une un riel que se enciende de verde paso a paso (y baja una luz al paso que empieza)."""
         t = st.t
         pasos = {s['clave']: s for s in st.pasos}
-        tw, th_ = 258.0, 68.0
+        tw, th_ = self.TARJETA
         cajas = []
         for lado, claves in ((-1, FASES[:3]), (1, FASES[3:])):
             for j, k in enumerate(claves):
@@ -1260,7 +1282,7 @@ class Proceso(Estilo):
         for (l1, k1, c1, _a1, h1), (l2, k2, c2, a2, _h2) in zip(cajas, cajas[1:]):
             if l1 != l2:
                 continue
-            p0, p1 = QPointF(c1.left() + 32, c1.bottom()), QPointF(c2.left() + 32, c2.top())
+            p0, p1 = QPointF(c1.center().x(), c1.bottom()), QPointF(c2.center().x(), c2.top())
             p.setPen(QPen(_c('#24D18F', 200), 2.0) if h1 else QPen(_c('#5E7A86', 100), 1.6, Qt.PenStyle.DashLine))
             p.drawLine(p0, p1)
             if a2:
@@ -1300,32 +1322,24 @@ class Proceso(Estilo):
                     q_ = borde.pointAtPercent((f - i * 0.012) % 1.0)
                     _poner(p, _luz(7 - i * 0.6, '#FFFFFF', dpr, 'nucleo'), q_.x(), q_.y(), 1 - i / 8)
                 p.setCompositionMode(OVER)
-                barra = QRectF(caja.left() + 64, caja.bottom() - 13, caja.width() - 82, 3)      # «trabajando»: una barra que corre
+                barra = QRectF(caja.left() + 18, caja.bottom() - 11, caja.width() - 36, 3)      # «trabajando»: una barra que corre
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(_c('#FFFFFF', 30))
                 p.drawRoundedRect(barra, 1.5, 1.5)
                 u = (t * 0.8) % 1.0
                 p.setBrush(_c(hexa, 220))
                 p.drawRoundedRect(QRectF(barra.left() + barra.width() * max(0.0, u - 0.3), barra.top(), barra.width() * min(0.3, u, 1.3 - u), 3), 1.5, 1.5)
-            circ = QPointF(caja.left() + 32, caja.center().y())
+            circ = QPointF(caja.center().x(), caja.center().y() - (4 if activo else 0))
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(_c('#24D18F', 230) if hecho else _c(hexa, 60))
-            p.drawEllipse(circ, 19, 19)
+            p.drawEllipse(circ, 21, 21)
             if hecho:
                 p.setPen(QPen(QColor('#04140C'), 2.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
                 p.drawPolyline([circ + QPointF(-6, 0.5), circ + QPointF(-1.5, 5), circ + QPointF(6.5, -4.5)])
             else:
                 ic = self._icono(k, hexa if activo else '#9FB3C8', dpr)
                 if not ic.isNull():
-                    p.drawPixmap(QPointF(circ.x() - 13, circ.y() - 13), ic)
-            p.setFont(fuente(17, peso='extra' if activo else 'medio'))
-            p.setPen(QColor('#FFFFFF') if (activo or hecho) else QColor('#8FA3B8'))
-            p.drawText(QRectF(caja.left() + 64, caja.top() + 9, caja.width() - 72, 28), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter), NOMBRES_PASO[k])
-            if not activo:
-                p.setFont(fuente(13))
-                p.setPen(_c('#7F93A8', 210))
-                p.drawText(QRectF(caja.left() + 64, caja.top() + 37, caja.width() - 72, 21), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-                           tr('hecho') if hecho else tr('en espera'))
+                    p.drawPixmap(QPointF(circ.x() - 15, circ.y() - 15), ic)
 
     def escena(self, e, p, W, H, c, Rs, rect):
         self._rs = Rs
@@ -1338,7 +1352,7 @@ class Proceso(Estilo):
         p.setCompositionMode(OVER)
         self._anillo_voz(p, c, Rs * 1.18, t, 1.0 if fase == 'voz' else (0.55 if trab else 0.18), fcol)
         self._sombra(p, c, Rs)
-        # reposo: palabras de cristal que llegan desde los lados y entran en el orbe. v5.49 pulido: en dos corrientes ordenadas (una por
+        # reposo: píldoras de cristal (la voz y el video) que llegan desde los lados y entran en el orbe. v5.49 pulido: en dos corrientes ordenadas (una por
         # lado, alternando, a ritmo fijo) que se curvan hacia el orbe y se encogen al entrar (antes salían sueltas por toda la pantalla)
         if st.estado == 'reposo':
             periodo, vida = 1.25, 7.5
@@ -1356,30 +1370,30 @@ class Proceso(Estilo):
                 x = x0 + (c.x() - x0) * f
                 y = y0 + (c.y() - y0) * f - math.sin(f * math.pi) * 46 * (1 if carril < 0.5 else -1)
                 al = min(1.0, u * 7) * (1.0 - _suave((u - 0.8) / 0.2)) * reap
-                _poner(p, self._chip(PALABRAS_REPOSO[idx % len(PALABRAS_REPOSO)], dpr, 22), x, y, al, 1.15 - 0.7 * f)
-        # Voz: las palabras salen del orbe al transcribirse; IA: se vuelven píldoras con ✨; Diseño: captions con su estilo
+                _poner(p, self._chip(DIBUJOS_REPOSO[idx % len(DIBUJOS_REPOSO)], dpr, 22), x, y, al, 1.15 - 0.7 * f)
+        # Voz: las palabras (un trazo por palabra) salen del orbe al oírse; IA: con su destello; Diseño: el rótulo ya con su color
         if trab and fase in ('voz', 'ia') and t - self._t_pal > (0.22 if fase == 'voz' else 0.35):
             self._t_pal = t
-            self._palabras.append((t, FRASE[len(self._palabras) % len(FRASE)], self._rnd.uniform(-0.9, 0.9) + (math.pi if self._rnd.random() < 0.5 else 0), fase))
+            self._palabras.append((t, LETRAS[len(self._palabras) % len(LETRAS)], self._rnd.uniform(-0.9, 0.9) + (math.pi if self._rnd.random() < 0.5 else 0), fase))
         self._palabras = [w_ for w_ in self._palabras if t - w_[0] < 2.2]
         # v5.99: a lo ancho, hasta el borde de dentro de las tarjetas (menos media palabra); antes llegaban a 3,2 radios y se metían
         # debajo de «Timeline» y «Voz» (las tarjetas empiezan a ~2,05 radios + 150 px, o antes en ventanas estrechas)
-        borde = min(Rs * 2.05 + 120 + 40 * math.cos(math.radians(38)), W / 2 - 258.0 - 24)
+        borde = min(Rs * 2.05 + 120 + 40 * math.cos(math.radians(38)), W / 2 - self.TARJETA[0] - 24)
         k_ancho = max(0.55, min(1.0, (borde - 95) / (Rs * 2.55 * 1.25)))
-        for (t0, txt, ang, f_) in self._palabras:
+        for (t0, letras, ang, f_) in self._palabras:
             u = (t - t0) / 2.2
             r = Rs * (1.25 + 1.3 * _suave(u))                            # (v5.49 pulido: no llegan a las tarjetas)
             x, y = c.x() + math.cos(ang) * r * 1.25 * k_ancho, c.y() + math.sin(ang) * r * 0.6
             al = min(1.0, u * 6) * (1 - u) ** 0.7
-            if f_ == 'ia':                                               # (v5.49 pulido: más grandes, se leen)
-                _poner(p, self._chip(txt + (' ✨' if len(txt) > 4 else ''), dpr, 20, '#B388FF'), x, y, al, 0.95 + 0.2 * _suave(u))
+            if f_ == 'ia':
+                _poner(p, self._chip(('palabra_ia' if letras > 4 else 'palabra', letras), dpr, 20, '#B388FF'), x, y, al, 0.95 + 0.2 * _suave(u))
             else:
-                _poner(p, self._chip(txt, dpr, 19, '#4FD8FF'), x, y, al, 0.92 + 0.15 * _suave(u))
+                _poner(p, self._chip(('palabra', letras), dpr, 19, '#4FD8FF'), x, y, al, 0.92 + 0.15 * _suave(u))
         if trab and fase == 'diseno':
-            for i, (txt, col) in enumerate(CAPTIONS_DISENO):
+            for i, col in enumerate(COLORES_DISENO):
                 u = ((t * 0.5) + i / 3) % 1.0
                 ang = math.radians(-150 + i * 60 + 20 * math.sin(t * 0.7 + i))
-                _poner(p, self._chip(txt, dpr, 24 if i < 2 else 18, col), c.x() + math.cos(ang) * Rs * 2.0, c.y() + math.sin(ang) * Rs * 1.15,
+                _poner(p, self._chip(('rotulo', 0), dpr, 24 if i < 2 else 18, col), c.x() + math.cos(ang) * Rs * 2.0, c.y() + math.sin(ang) * Rs * 1.15,
                        min(1.0, u * 5) * (1 - u) ** 0.5, 0.8 + 0.3 * _suave(u))
         if trab and fase == 'sfx':                                      # Sonido: ondas nítidas que salen del orbe (v5.49 pulido: antes manchas)
             p.setCompositionMode(PLUS)

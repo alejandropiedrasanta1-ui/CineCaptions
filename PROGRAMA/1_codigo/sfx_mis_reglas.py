@@ -21,8 +21,8 @@ from i18n import tr
 
 ARCHIVO = Path.home() / 'DaVinciSubtitles' / 'sfx_mis_reglas.json'
 # lo que puede sonar: los tipos de sonido de sonido_skill.POOLS que valen para una palabra, con su nombre
-SONIDOS = (('pop', 'Pop'), ('acento', 'Acento'), ('impacto', 'Golpe'), ('whoosh', 'Whoosh'), ('swoosh', 'Swoosh corto'), ('dinero', 'Dinero'), ('positivo', 'Acierto'),
-           ('error', 'Error'), ('ding', 'Ding'), ('notif', 'Notificación'), ('shine', 'Brillo'), ('burbuja', 'Burbuja'), ('mouse', 'Clic'), ('flash', 'Flash de cámara'),
+SONIDOS = (('pop', 'Pop'), ('acento', 'Acento'), ('impacto', 'Golpe'), ('whoosh', 'Whoosh'), ('swoosh', 'Swoosh'), ('dinero', 'Dinero'), ('positivo', 'Acierto'),
+           ('error', 'Error'), ('ding', 'Ding'), ('notif', 'Notificación'), ('shine', 'Brillo'), ('burbuja', 'Burbuja'), ('mouse', 'Clic'), ('flash', 'Flash'),
            ('glitch', 'Glitch'), ('pagina', 'Papel'))
 PESO = {'alta': 40, 'normal': 14, 'baja': -5}             # frente a los de sonido_skill (2-10, y los captions +10)
 

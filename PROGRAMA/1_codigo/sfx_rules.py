@@ -93,8 +93,6 @@ def _escribir_lista(archivo, lista):
     return _guardar_json(archivo, list(lista))
 def cargar_favoritos():
     return set(_leer_lista(ARCHIVO_FAVORITOS))
-def guardar_favoritos(favoritos):
-    _escribir_lista(ARCHIVO_FAVORITOS, sorted(favoritos))
 def cargar_carpetas_usuario():
     return _leer_lista(ARCHIVO_CARPETAS)
 def guardar_carpetas_usuario(carpetas):
@@ -309,14 +307,6 @@ def _clave_ruta(ruta):
 def volumen_de(ruta):
     """El volumen guardado para un sonido (1.0 = como viene)."""
     return cargar_volumenes().get(_clave_ruta(ruta), 1.0)
-def guardar_volumen(ruta, factor):
-    datos = cargar_volumenes()
-    factor = max(0.0, min(2.0, float(factor)))
-    if abs(factor - 1.0) < 0.005:
-        datos.pop(_clave_ruta(ruta), None)
-    else:
-        datos[_clave_ruta(ruta)] = round(factor, 3)
-    _escribir_dic(ARCHIVO_VOLUMENES, datos)
 ARCHIVO_RECORTES = CARPETA_USUARIO / 'sfx_recortes.json'
 PREFIJO_REGLA = 'Regla · '
 def cargar_recortes():
@@ -345,16 +335,6 @@ def recorte_de(ruta):
     if propio:
         return propio
     return RECORTES_DE_FABRICA.get(_de_fabrica(ruta) or '')
-def guardar_recorte(ruta, inicio, fin, duracion=None):
-    """Guarda la parte del sonido que se usa. Si cubre todo el archivo se borra el recorte."""
-    datos = {k: list(v) for k, v in cargar_recortes().items()}
-    inicio, fin = max(0.0, float(inicio)), float(fin)
-    entero = inicio <= 0.005 and (duracion is not None and fin >= float(duracion) - 0.005)
-    if entero or fin <= inicio:
-        datos.pop(_clave_ruta(ruta), None)
-    else:
-        datos[_clave_ruta(ruta)] = [round(inicio, 3), round(fin, 3)]
-    _escribir_dic(ARCHIVO_RECORTES, datos)
 def cargar_avanzado():
     datos = _leer_dic(ARCHIVO_AVANZADO)
     ajustes = dict(AJUSTES_AVANZADO_BASE)
@@ -364,10 +344,6 @@ def cargar_avanzado():
     if not isinstance(ajustes['reglas'], dict):
         ajustes['reglas'] = {}
     return ajustes
-def guardar_avanzado(**cambios):
-    datos = cargar_avanzado()
-    datos.update(cambios)
-    _escribir_dic(ARCHIVO_AVANZADO, datos)
 def reglas_activas():
     """[{categoria, cuando, descripcion}] de las reglas predefinidas encendidas, con la categoría que eligió el usuario."""
     guardado = cargar_avanzado()['reglas']

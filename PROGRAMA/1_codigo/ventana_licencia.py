@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QDialog, QFrame, Q
                                QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget)
 
 import licencia
+import motions_opciones
 import prueba_gratis
 import qt_kit as ui
 import vestido
@@ -512,11 +513,9 @@ class VentanaLicencia(QDialog):
         v.addSpacing(6)
         v.addWidget(self.lbl_sub)
         v.addSpacing(22)
-        self.lbl_clave = etiqueta(tr('CLAVE DE LICENCIA'), 11, C['tenue'], 'negrita', 1.8)
-        v.addWidget(self.lbl_clave)
-        v.addSpacing(8)
         self.txt = QLineEdit()
         self.txt.setObjectName('campoClave')
+        self.txt.setAccessibleName(tr('CLAVE DE LICENCIA'))      # v6.15 (menos texto): el rótulo sobraba: «CC-XXXX…» ya lo dice
         self.txt.setPlaceholderText('CC-XXXX-XXXX-XXXX-XXXX')
         mono = QFont('Consolas' if __import__('sys').platform == 'win32' else 'Menlo')   # Mac no tiene Consolas
         mono.setStyleHint(QFont.StyleHint.Monospace)
@@ -565,8 +564,6 @@ class VentanaLicencia(QDialog):
         fila = QHBoxLayout(self.fila_compra)
         fila.setContentsMargins(0, 0, 0, 0)
         fila.setSpacing(8)
-        fila.addWidget(etiqueta(tr('¿Aún no tienes licencia?'), 13, C['texto'], 'medio'))
-        fila.addStretch(1)
         for nombre, url in tiendas:
             texto = tr('Comprar en {tienda}', tienda=nombre) if len(tiendas) > 1 else tr('Comprar licencia')
             b = QPushButton('  ' + texto)
@@ -577,7 +574,7 @@ class VentanaLicencia(QDialog):
                 b.setIconSize(QSize(16, 16))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setToolTip(url)
-            fila.addWidget(b)
+            fila.addWidget(b, 1)
             self.botones_tienda.append((b, url))
         self.fila_compra.setVisible(bool(tiendas))
         # v6.13 (pedido: «da 3 días de prueba y luego pídeles la licencia o que lo compren»): solo si esta computadora no la ha usado
@@ -590,10 +587,7 @@ class VentanaLicencia(QDialog):
         v.addWidget(self.b_prueba)
         v.addSpacing(10)
         v.addWidget(self.fila_compra)
-        v.addSpacing(6)
-        self.nota_compra = etiqueta(tr('Al pagar en cinecaptions.shop te llega por correo.'), 12, C['tenue'], envolver=True)
-        v.addWidget(self.nota_compra)
-        v.addSpacing(12)
+        v.addSpacing(16)
         pie = QHBoxLayout()
         pie.setSpacing(8)
         self.lbl_id = QLabel(tr('ID del equipo') + '  ·  ' + licencia.id_equipo())
@@ -783,27 +777,21 @@ class VentanaLicencia(QDialog):
         p.setPen(tinta(C['cian'], 0.85))
         p.setFont(fuente(11, 'negrita', 3.0))
         p.drawText(QRectF(hr.left(), ey + 126.0, hr.width(), 20.0), centro, tr('LICENCIA') + '  ·  v%s' % self.version)
-        y = hr.bottom() - 40.0 - 34.0 * (len(self.beneficios) - 1)
-        for texto in self.beneficios:
+        y = hr.bottom() - 44.0 - 44.0 * (len(self.beneficios) - 1)
+        for dibujo, texto in zip(('usar', 'asistencia', 'puente'), self.beneficios):
             x = hr.left() + (38.0 if hr.width() >= 300 else 24.0)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(col(C['cian'], 0.18) if vestido.AP is None else vestido.col(vestido.AP.sobre_fondo, 44))
-            p.drawEllipse(QPointF(x + 10.0, y), 10.0, 10.0)
-            pen = QPen(tinta(C['cian']), 2.0)
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-            p.setPen(pen)
-            p.drawPolyline(QPolygonF([QPointF(x + 5.5, y + 0.5), QPointF(x + 9.0, y + 4.0), QPointF(x + 15.0, y - 3.5)]))
+            motions_opciones.dibujar(p, dibujo, QRectF(x - 7.0, y - 17.0, 34.0, 34.0), mov + y * 0.013 if self.animado else None,
+                                     motions_opciones.segun_tinta(tinta(C['texto'])))        # v6.15: cada ventaja, su dibujo (antes, tres palomitas iguales)
             p.setPen(tinta(C['texto'], 0.86))
-            ancho = hr.right() - (x + 30.0) - 14.0
-            for px in (13, 12, 11):                     # textos largos (alemán...): un poco más chica antes de cortar
+            ancho = hr.right() - (x + 38.0) - 14.0
+            for px in (15, 14, 13, 12, 11):                     # textos largos (alemán...): un poco más chica antes de cortar
                 fb = fuente(px, 'medio')
                 if QFontMetricsF(fb).horizontalAdvance(texto) <= ancho:
                     break
             p.setFont(fb)
-            p.drawText(QRectF(x + 30.0, y - 12.0, ancho, 24.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            p.drawText(QRectF(x + 38.0, y - 12.0, ancho, 24.0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                        QFontMetricsF(fb).elidedText(texto, Qt.TextElideMode.ElideRight, ancho))
-            y += 34.0
+            y += 44.0
 
     def _color_estado(self):
         if self.estado == 'ok':
@@ -980,9 +968,8 @@ class VentanaLicencia(QDialog):
         self.boton.poner_modo('ok', tr('¡Listo! A crear subtítulos'))
         nombre = (str((datos or {}).get('cliente') or '').strip().split() or [''])[0]
         self._titulo(tr('¡Licencia activada!'))
-        self.lbl_sub.setText((tr('¡Bienvenido(a), {nombre}!', nombre=nombre) + ' ' if nombre else '')
-                             + tr('Ya puedes crear tus subtítulos.'))
-        self.mensaje('✓  ' + tr('CineCaptions quedó activado en esta computadora.'), 'ok')
+        self.lbl_sub.setText(tr('¡Bienvenido(a), {nombre}!', nombre=nombre) if nombre else '')      # (lo demás ya lo dicen el título y el botón)
+        self.mensaje('', 'ok')
         self._chip('', C['suave'])
         if confeti and self.animado:
             self._explosion()
@@ -1042,7 +1029,6 @@ class VentanaLicencia(QDialog):
         self._chip('', C['suave'])
         self.mensaje(texto, tipo)
         self.fila_compra.setVisible(bool(self.botones_tienda))
-        self.nota_compra.show()
         self.b_desactivar.hide()
         self.b_prueba.setVisible(prueba_gratis.disponible())
         self.b_salir.setText(tr('Salir'))
@@ -1052,13 +1038,13 @@ class VentanaLicencia(QDialog):
         """v6.13: la cara de la ventana según la prueba de 3 días: por ofrecer, en marcha o terminada."""
         if prueba_gratis.disponible():
             self._titulo(tr('Prueba CineCaptions gratis'))
-            self.lbl_sub.setText(tr('Úsalo completo durante {n} días, sin pagar nada. ¿Ya lo compraste? Pega aquí tu clave.', n=prueba_gratis.DIAS))
+            self.lbl_sub.setText(tr('¿Ya la tienes? Pega tu clave.'))
         elif prueba_gratis.vigente():
             self.mensaje(prueba_gratis.texto_quedan(), 'info')
             self.b_salir.setText(tr('Cerrar'))
         elif prueba_gratis.estado()['usada'] and not prueba_gratis.estado()['reloj']:
             self._titulo(tr('Tu prueba terminó'))
-            self.lbl_sub.setText(tr('Compra tu licencia para seguir usando CineCaptions. Si ya la tienes, pega aquí tu clave.'))
+            self.lbl_sub.setText(tr('¿Ya la tienes? Pega tu clave.'))
             for b, _url in self.botones_tienda:                      # comprar, bien a la vista
                 b.setObjectName('btnPrueba')
                 b.style().unpolish(b)

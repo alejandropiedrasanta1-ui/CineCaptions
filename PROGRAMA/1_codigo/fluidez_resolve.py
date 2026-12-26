@@ -43,7 +43,6 @@ timeline tras otro), no el equipo ni el disco. La espera en un hilo ya no se cor
 """
 import math
 import os
-import re
 import time
 from pathlib import Path
 
@@ -60,7 +59,6 @@ QUIETO_S = 8.0                                     # sin cuadros nuevos en ese t
 ARRANQUE_EXTRA_S = 12.0                            # margen sobre perfAutoRenderCacheAfterTime para el primer cuadro
 SALIDA_CLIPS, COMPUESTO = 'SourceOne', 'Sequence'  # carpeta que CONTIENE los .dvcc: la salida de un clip (CacheClip/<uid>/<timeline>/<clip>/<…>/
                                                    # SourceOne) o el compuesto (CacheClip/<uid>/<timeline>/Sequence), medido en 21.1.2
-_PROYECTO_GO = re.compile(r'^CineCaptions( \d+)?$|^CineCaptions_nuevo')
 
 # Se ejecuta DENTRO de Resolve (Studio, MCP run_script_unsafe). Todo dentro de una función: con exec y locales aparte, las funciones de nivel
 # superior no se verían entre sí. Gemelo: CineCaptions_Vista.lua (fluidez).
@@ -246,10 +244,6 @@ def _fluidez(resolve, project, go, valores, despues):
 def codigo_studio(go=None):
     """El código que corre dentro de Resolve (Studio) para una pasada. `go`: None = lo decide el nombre del proyecto; True/False lo fuerza (arnés)."""
     return _PASADA + '\nresult = _fluidez(resolve, project, %r, %r, %r)\n' % (go, VALORES_ON, DESPUES_S_GO)
-
-
-def es_proyecto_go(nombre):
-    return bool(_PROYECTO_GO.match(str(nombre or '')))
 
 
 def preparar(go=None, timeout=50):

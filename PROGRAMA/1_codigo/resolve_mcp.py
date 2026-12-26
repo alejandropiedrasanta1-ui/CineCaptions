@@ -30,6 +30,7 @@ Puente, a mano).
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -340,6 +341,7 @@ def cliente(arrancar=True):
             return None
         _ESTADO['cliente'] = c
         _ESTADO['motivo'] = ''
+        _ESTADO['mudo'] = False
         _ESTADO['fallos_arranque'] = 0
         return c
 
@@ -503,6 +505,47 @@ result = info
 '''
 
 
+_SALUDO = re.compile(r'DaVinci Resolve( Studio)?\s+(\d+(?:\.\d+)+)')
+
+
+def del_saludo():
+    """{'producto', 'version'} que ResolveMCP dice al conectarse («DaVinci Resolve Studio 21.2.2 is not running…»), también con Resolve cerrado; {} si
+    todavía no saludó. No espera a nadie."""
+    c = _ESTADO['cliente']
+    m = _SALUDO.search(c.instrucciones or '') if c is not None else None
+    return {'producto': 'DaVinci Resolve' + (m.group(1) or ''), 'version': m.group(2)} if m else {}
+
+
+def saludar():
+    """v6.15 «Comprobar conexión»: ¿contesta ResolveMCP AHORA? True | False | None (este Resolve no lo trae: es anterior a la 21.1). No abre Resolve ni ejecuta
+    nada dentro. Si el que había no contesta, se arranca otro una vez. Solo desde un hilo: arrancarlo tarda ~4 s (MEDIDO) y como mucho 20 por intento."""
+    if ruta_exe() is None:
+        return None
+    for _vez in range(2):
+        _ESTADO['ultimo_fallo'] = 0.0               # (lo pide el usuario: sin esperar a que pase el castigo del último fallo)
+        c = cliente(arrancar=True)
+        if c is None:
+            continue
+        try:
+            c.pedir('ping', timeout=10)
+        except RuntimeError:                       # (contestó, aunque sea que no conoce la orden)
+            pass
+        except Exception:
+            cerrar(c)
+            continue
+        _ESTADO['mudo'] = False
+        return True
+    _ESTADO['mudo'] = True
+    return False
+
+
+def _cerrado(version=None):
+    """El estado con Resolve cerrado. `mudo`: «Comprobar conexión» preguntó y ResolveMCP no contestó ni arrancando otro (saludar)."""
+    antes, sabe = _ESTADO['cache'] or {}, del_saludo()
+    return {'conectado': False, 'mcp': True, 'motivo': 'Resolve está cerrado', 'version': version or antes.get('version') or sabe.get('version'),
+            'producto': antes.get('producto') or sabe.get('producto'), 'mudo': bool(_ESTADO.get('mudo'))}
+
+
 _REFRESCO = {'hilo': None}
 
 
@@ -537,7 +580,7 @@ def estado(pasivo=False, refrescar=False):
     try:                                         # v5.47: sin Resolve.exe, ResolveMCP tardaba 8,5 s en decir «cerrado» (medido): se contesta al momento
         import resolve_bridge
         if ruta_exe() is not None and _resolve_cerrado(resolve_bridge):
-            d = {'conectado': False, 'mcp': True, 'motivo': 'Resolve está cerrado', 'version': (_ESTADO['cache'] or {}).get('version')}
+            d = _cerrado()
             _ESTADO['cache'] = d
             _ESTADO['cache_t'] = time.time()
             return dict(d)
@@ -553,7 +596,7 @@ def estado(pasivo=False, refrescar=False):
             return dict(_ESTADO['cache'], ocupado=True)
         return {'conectado': False, 'mcp': True, 'motivo': str(e)}
     if not st.get('running'):
-        d = {'conectado': False, 'mcp': True, 'motivo': 'Resolve está cerrado', 'version': st.get('version')}
+        d = _cerrado(st.get('version'))
     else:
         ok, info, err = script(_INFO, timeout=10)
         if not ok and _ocupado(err) and _sigue_ocupado():
@@ -1667,29 +1710,6 @@ def exportar_fotograma(destino):
     return destino if ok and r and destino.exists() else None
 
 
-_SELECCION = r'''
-tl = project.GetCurrentTimeline() if project else None
-items = []
-if tl:
-    try:
-        for it in (tl.GetSelectedClips() or []):
-            items.append({'nombre': it.GetName(), 'inicio': it.GetStart(), 'fin': it.GetEnd()})
-    except Exception as e:
-        items = [{'error': repr(e)}]
-result = items
-'''
-
-
-def seleccion_timeline():
-    """Los clips seleccionados en el timeline (API de Resolve 21.0.4+)."""
-    ok, r, _ = script(_SELECCION, timeout=10)
-    return r if ok and isinstance(r, list) else []
-
-
-def ir_a_timecode(tc):
-    ok, r, _ = script('tl = project.GetCurrentTimeline()\nresult = bool(tl and tl.SetCurrentTimecode(%r))' % str(tc),
-                      timeout=10)
-    return bool(ok and r)
 
 
 def diagnostico():

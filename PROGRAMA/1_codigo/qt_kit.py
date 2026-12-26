@@ -40,13 +40,13 @@ import movimiento as mov
 from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPointF, QRect, QRectF,
                             QSize, QSizeF, Qt, QThread, QTimer, QVariantAnimation, Signal, Slot)
 from PySide6.QtGui import (QBrush, QFont, QFontDatabase, QFontMetricsF,
-                           QCursor, QGuiApplication, QIcon, QImage, QLinearGradient, QPainter,
+                           QGuiApplication, QIcon, QImage, QLinearGradient, QPainter,
                            QPainterPath, QPalette, QPen, QPixmap, QRadialGradient, QRegion,
                            QStandardItem, QStandardItemModel)
 from PySide6.QtGui import QColor as QColorReal
-from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QApplication, QCheckBox, QColorDialog,
+from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QAbstractSlider, QAbstractSpinBox, QApplication, QCheckBox, QColorDialog,
                                QComboBox, QCompleter, QDialog, QFileDialog, QFrame,
-                               QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLayout,
+                               QHBoxLayout, QLabel, QLayout,
                                QLineEdit, QMenu, QPlainTextEdit, QPushButton, QRadioButton,
                                QScrollArea, QSizePolicy, QSlider, QStyle, QStyledItemDelegate, QTextEdit, QVBoxLayout, QWidget)
 import shiboken6
@@ -881,10 +881,6 @@ def copiar_al_portapapeles(texto):
         vida_ui.aviso(QApplication.activeWindow(), 'copiado')
 
 
-def ventana_activa():
-    return QApplication.activeWindow()
-
-
 # ---------------------------------------------------------------------------
 # Cajas de layout
 def caja_h(padre=None, espacio=6, margenes=(0, 0, 0, 0)):
@@ -1254,12 +1250,6 @@ class _MotorResortes:
 motor_resortes = _MotorResortes()
 
 
-def _mezcla_rgba(color, alfa):
-    c = QColor(color)
-    c.setAlpha(max(0, min(255, int(alfa))))
-    return c
-
-
 class Tarjeta(QFrame):
     """Una tarjeta del panel: vidrio líquido (translúcido, deja ver la aurora del fondo), borde de 1 px, radio 18."""
     clic = Signal()
@@ -1291,12 +1281,6 @@ class Tarjeta(QFrame):
         if titulo:
             self.titulo = Etiqueta(titulo, 16, peso='medio', color='#FFFFFF')
             self.capa.addWidget(self.titulo)
-
-    def poner_neon(self, valor):
-        """El brillo de reposo del borde de abajo (0..1): las tarjetas principales de cada pagina lo llevan mas alto."""
-        self._neon_base = max(0.0, min(1.0, float(valor)))
-        self._neon.objetivo = self._neon_base + (0.40 if self._encima else 0.0)
-        motor_resortes.pedir(self)
 
     def paso_resorte(self, dt):
         sigue = self._neon.paso(dt)
@@ -1408,14 +1392,6 @@ class Tarjeta(QFrame):
             self._foco.objetivo = 0.0
             motor_resortes.pedir(self)
         super().leaveEvent(e)
-
-    def poner_habilitada(self, si):
-        self.habilitada = bool(si)
-        self.setProperty('clicable', bool(self._clicable and si))
-        self.setProperty('apagada', not si)
-        self.setCursor(Qt.CursorShape.PointingHandCursor if (self._clicable and si)
-                       else Qt.CursorShape.ArrowCursor)
-        repulir(self)
 
     def poner_elegida(self, si):
         if self.property('elegida') != bool(si):
@@ -2570,13 +2546,9 @@ class Menu(QMenu):
         a.triggered.connect(lambda _=False, f=fn: f())
         return a
 
-    def add_command(self, label='', command=None):
-        return self.agregar(label, command or (lambda: None))
-
     def separador(self):
         self.addSeparator()
 
-    add_separator = separador
 
     def vacio(self):
         return not self.actions()
@@ -2728,7 +2700,7 @@ class Punto(QWidget):
         self.setFixedSize(lado + 2, lado + 2)
 
     def poner(self, color):
-        self._color = QColor(_color(color))
+        self._color = color if isinstance(color, QColorReal) else QColor(_color(color))          # (un QColorReal ya viene elegido: no pasa por la apariencia)
         self.update()
 
     def paintEvent(self, _e):
@@ -2812,9 +2784,6 @@ class Onda(QWidget):
         self._picos = [max(0.0, min(1.0, float(v))) for v in (picos or [])]
         self.update()
 
-    def tiene_picos(self):
-        return bool(self._picos)
-
     def reproducir(self, segundos):
         """El cabezal va de 0 a 1 en 'segundos' y se apaga solo."""
         try:
@@ -2865,21 +2834,6 @@ class Onda(QWidget):
                 p.setBrush(c)
             p.drawRoundedRect(QRectF(x, (h - alto) / 2, self._barra, alto), self._barra / 2, self._barra / 2)
         p.end()
-
-
-def icono_onda(lado=64, color=ACCENT_CLARO):
-    """El dibujo de la zona para soltar: una onda simetrica de barras."""
-    def dibujar(p, s):
-        c = QColor(color)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(c)
-        n = 27
-        paso = s / n
-        for i in range(n):
-            v = 0.18 + 0.82 * abs(math.sin(i * 0.55) * math.cos(i * 0.21))
-            alto = max(s * 0.08, v * s * 0.9)
-            p.drawRoundedRect(QRectF(i * paso, (s - alto) / 2, paso * 0.62, alto), paso * 0.3, paso * 0.3)
-    return icono_dibujado(dibujar, lado)
 
 
 class Pasos(QWidget):
@@ -3037,30 +2991,6 @@ class MarcoVista(QWidget):
         self._t_anim = t
         self._salida = float(salida or 0.0)
         self.update()
-
-    def animar_bucle(self, si, periodo=2.6):
-        """v5.5: la vista previa se anima EN BUCLE (entrada de cada linea, quieta, salida) mientras 'si'; al soltar vuelve a la vista fija.
-        Un solo temporizador de 33 ms, que solo existe mientras se ve la animacion."""
-        if not si:
-            t = getattr(self, '_reloj_bucle', None)
-            if t is not None:
-                t.stop()
-            self.animar(None)
-            return
-        if getattr(self, '_reloj_bucle', None) is None:
-            self._reloj_bucle = QTimer(self)
-            self._reloj_bucle.timeout.connect(self._tic_bucle)
-        self._periodo_bucle = float(periodo)
-        self._t0_bucle = time.perf_counter()
-        self._reloj_bucle.start(33)
-
-    def _tic_bucle(self):
-        if not self.isVisible():
-            self._reloj_bucle.stop()
-            return
-        t = (time.perf_counter() - self._t0_bucle) % self._periodo_bucle
-        salida = max(0.0, min(1.0, (t - (self._periodo_bucle - 0.35)) / 0.3))
-        self.animar(t, salida=salida)
 
     @staticmethod
     def _rebote(x):
@@ -4327,12 +4257,6 @@ class _MessageBox:
         return bool(mostrar_mensaje('pregunta', title, message, parent,
                                     [(tr('Sí'), True, 'primario'), (tr('No'), False, 'neutro')]))
 
-    @staticmethod
-    def askokcancel(title='', message='', parent=None, **_):
-        return bool(mostrar_mensaje('pregunta', title, message, parent,
-                                    [(tr('Aceptar'), True, 'primario'), (tr('Cancelar'), False, 'neutro')]))
-
-
 messagebox = _MessageBox()
 
 
@@ -4370,12 +4294,6 @@ class _FileDialog:
         ruta, _f = QFileDialog.getOpenFileName(_padre(parent), str(title), str(initialdir or ''),
                                                _filtro_qt(filetypes))
         return ruta or ''
-
-    @staticmethod
-    def askopenfilenames(parent=None, title='', filetypes=None, initialdir=None, **_):
-        rutas, _f = QFileDialog.getOpenFileNames(_padre(parent), str(title), str(initialdir or ''),
-                                                 _filtro_qt(filetypes))
-        return tuple(rutas or ())
 
     @staticmethod
     def askdirectory(parent=None, title='', initialdir=None, mustexist=True, **_):

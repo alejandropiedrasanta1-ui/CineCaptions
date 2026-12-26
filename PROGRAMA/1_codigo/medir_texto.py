@@ -46,28 +46,3 @@ def medidor(font, style, tamano_rel, tracking=1.0, extras=()):
                     anchos.append(ancho_px / TAMANO_REFERENCIA_PX * tam)
                 return anchos
             return medir
-def anchos_relativos(textos, font, style, tamano_rel, tracking=1.0, extras=()):
-    """Atajo de una sola llamada, para cuando no hace falta medir en bucle."""
-    medir = medidor(font, style, tamano_rel, tracking, extras)
-    if medir is None:
-        return
-    else:
-        return medir(textos)
-def fuente_disponible(font, style='Regular', extras=()):
-    """Si hay o no un .ttf/.otf instalado para esa familia+estilo."""
-    return fs.ruta_de_fuente(font, style, extras=extras) is not None
-CAJA_EM_POR_DEFECTO = 1.2
-def caja_em(font, style='Regular', extras=()):
-    """Cuanto ocupa de alto una linea, en multiplos del tamaño nominal.\n\n    Es (ascendente + descendente) / tamaño_pedido leido del propio archivo de\n    la fuente. NO es 1.0: casi todas las tipografias dibujan por encima y por\n    debajo de su tamaño nominal. Montserrat da 1.219 y Georgia 1.137 — un\n    7,2% de diferencia que basta para que dos lineas que no se tocaban pasen\n    a solaparse.\n\n    Hace falta para separar bien las tres lineas del diseño de respaldo. Ese\n    calculo usaba un factor fijo (0.47) afinado a ojo para una fuente que ya\n    no se usa, y estaba POR DEBAJO del 0.5 que hace falta para que dos cajas\n    apiladas no se pisen: venia con solape de fabrica, y al cambiar de\n    tipografia se hizo visible.\n\n    Devuelve CAJA_EM_POR_DEFECTO si no se puede medir: sin fuente no se\n    adivina, pero tampoco se deja al llamante sin numero.\n    """
-    ruta = fs.ruta_de_fuente(font, style, extras=extras)
-    if ruta is None:
-        return CAJA_EM_POR_DEFECTO
-    fuente_ttf = _fuente_pillow(ruta, TAMANO_REFERENCIA_PX)
-    if fuente_ttf is None:
-        return CAJA_EM_POR_DEFECTO
-    try:
-        ascendente, descendente = fuente_ttf.getmetrics()
-    except Exception:
-        return CAJA_EM_POR_DEFECTO
-    alto = (abs(ascendente) + abs(descendente)) / float(TAMANO_REFERENCIA_PX)
-    return alto if 0.5 <= alto <= 3.0 else CAJA_EM_POR_DEFECTO

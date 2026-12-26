@@ -131,6 +131,7 @@ export class Motor {
   r: THREE.WebGLRenderer; cam = new THREE.PerspectiveCamera(28, VW / VH, 0.02, 60);
   escena: THREE.WebGLRenderTarget; suma: THREE.WebGLRenderTarget; amb: THREE.WebGLRenderTarget; ambBlur: THREE.WebGLRenderTarget; br: THREE.WebGLRenderTarget[] = []; br2: THREE.WebGLRenderTarget[] = [];
   copia: Pase; baja: Pase; sube: Pase; fin: Pase;
+  destino: THREE.WebGLRenderTarget | null = null;      // dónde queda el cuadro acabado: el lienzo de la página o, al grabar seguido, una textura (entrega.ts)
   constructor(public lienzo: HTMLCanvasElement, public ancho: number, public alto: number) {
     this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     this.r.setPixelRatio(1); this.r.setSize(ancho, alto, false); this.r.autoClear = false; this.r.toneMapping = THREE.NoToneMapping;
@@ -197,7 +198,7 @@ export class Motor {
     const f = this.fin.mat.uniforms; f.tx.value = this.suma.texture; f.br.value = ac; f.semilla.value = semilla;
     for (const k of ['destello', 'brillo', 'vineta', 'grano', 'croma', 'sat', 'contraste', 'fuga', 'fugaPos', 'negro'] as const) f[k].value = po[k];
     f.resplandor.value = po.resplandor * 0.3; f.fugaA.value.set(po.fugaCol[0]); f.fugaB.value.set(po.fugaCol[1]); f.tinte.value.set(po.tinte);
-    this.fin.a(r, null);
+    this.fin.a(r, this.destino);
     return suma;
   }
 }

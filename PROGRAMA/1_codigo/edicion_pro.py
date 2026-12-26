@@ -71,8 +71,6 @@ OPCIONES_POR_DEFECTO = {'pro_genero': 'auto', 'pro_densidad': 'media', 'pro_masc
                         'pro_motions_tema': False}     # v6.14: «Motions del tema» (motions_tema.py): el objeto que actúa lo que se dice; «Todo por ti» lo enciende
 NIVEL_SONIDOS_DB = {'suave': -5.0, 'normal': 0.0, 'fuerte': 3.0}
 FAMILIA_DE_PISTA = {'PRO-WHOOSH': 'whoosh', 'PRO-TEXTURA': 'textura', 'PRO-RISER': 'riser', 'PRO-HIT': 'riser'}
-NOMBRES_GENERO = {'auto': 'Automático', 'general': 'General', 'inmobiliaria': 'Inmobiliaria / venta de casas', 'boda': 'Bodas', 'xv': 'XV años',
-                  'restaurante': 'Restaurantes', 'bts': 'Detrás de cámara'}
 MANIFIESTO = Path.home() / 'DaVinciSubtitles' / 'subtitles_manifest.json'
 AUDIOS = ('.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.aif', '.aiff')   # (lo que GO transcribe sin imagen: el audio del timeline)
 DETRAS_CAPTIONS = {'sobria': 0.35, 'media': 0.55, 'espectaculo': 0.8}       # de los bloques de captions donde se puede, cuántos van DETRÁS de la persona
@@ -97,7 +95,6 @@ NIVELES_DETRAS = ('suave', 'media', 'fuerte')
 TRAMO_DETRAS_MAX_S = 12.0                                                    # un recorte de la persona no pasa de esto (el rastreo del Magic Mask va por tramos)
 PUNCH_IN = 1.08                                                              # el «punch-in» que alterna en cada salto de V1 (pausas quitadas), como en la skill
 MARGEN_RECORTE_S = 0.8
-ICONO3D_CADA = {'sobria': 6.0, 'media': 3.5, 'espectaculo': 2.4}            # segundos mínimos entre dos iconos 3D junto a los captions
 # v5.25 «Emojis animados»: por intensidad, cada cuánto como mínimo (s), su tamaño (fracción del lado corto del cuadro) y la energía del movimiento
 INTENSIDAD_EMOJI = {'suave': {'cada': 7.0, 'tam': 0.13, 'energia': 0.7},
                     'media': {'cada': 4.0, 'tam': 0.16, 'energia': 1.0},
@@ -126,6 +123,11 @@ def _con_pro(p):
     if lista is None:
         return {_estilo_go(p)} if p.get('go_edicion_pro') else set()
     return {str(x) for x in lista}
+
+
+def estilos_con_pro():
+    """v6.15: los estilos que tienen la PRO encendida (el carrusel de Estilos enseña de cada uno el ejemplo de lo que hará GO con él)."""
+    return _con_pro(_prefs())
 
 
 def asegurar_lista():
@@ -163,7 +165,7 @@ def encendidas(op=None, neon=None):
     op = opciones_guardadas() if op is None else op
     try:
         import pro_lateral_ui as LAT
-        return [o['clave'] for o in LAT.opciones_visibles() if o['clave'] != 'gancho' and LAT.estado(o['clave'], op, neon=neon)]
+        return [o['clave'] for o in LAT.opciones_de_go() if o['clave'] != 'gancho' and LAT.estado(o['clave'], op, neon=neon)]
     except Exception:
         return []
 
@@ -174,7 +176,7 @@ def activa_en_go():
     ¿hace algo la PRO en ESTE GO? Solo si hay algo encendido en su menú (`encendidas`): sin nada, GO es exactamente el de solo captions (antes,
     con el Tema 1, ponía siempre los motions del kit y la placa: de 4 a 13 min).
     v5.57 (el usuario: «esa misma lógica para los 6 temas»): igual en los Temas 1 a 6 (los 5 y 6 ya no van con la PRO completa por sí solos).
-    `activado()` sigue siendo el interruptor que se ve en Inicio y en Proyecto; las decisiones de GO usan esta."""
+    `activado()` sigue siendo el interruptor que se ve («Modo PRO», en Estilos); las decisiones de GO usan esta."""
     return activado() and (bool(encendidas()) or opciones_guardadas().get('pro_motions_tema') is True)
 
 
@@ -200,7 +202,6 @@ def emojis_permitidos(pack=None, op=None):
         return False
 
 
-emojis_del_tema = emojis_permitidos       # (el nombre de la v5.54; en el código ya nadie lo usa: queda por arneses o herramientas de fuera)
 
 
 def emojis_del_plan(plan, op=None, pack=None):
@@ -359,7 +360,7 @@ def poner_detras(si, modo=None):
 def opciones_neon(op):
     """Las opciones de la PRO del Tema 1: las del usuario, con lo del menú lateral sacado de SUS interruptores ('_neon_extras')."""
     import pro_lateral_ui as LAT
-    ex = set(neon_extras(op)) - {'detras'} - set(LAT.QUITADAS)        # (v5.78: lo quitado del menú no va aunque siga guardado)
+    ex = set(neon_extras(op)) - {'detras'} - set(LAT.fuera_de_go())   # (v5.78: lo quitado del menú no va aunque siga guardado)
     if detras_encendido(op):                                          # v5.61: el de los 6 temas
         ex.add('detras')
     op = dict(op)
@@ -2332,49 +2333,8 @@ def _lado_coherente(filas, hueco_s=1.2, lim=(0.04, 0.96)):
     return ys
 
 
-def _iconos3d_captions(info, ocupado, subidas, caras_de, W, H, densidad):
-    """Iconos 3D (3dicons) que FLOTAN arriba a un lado de la pila de captions cuando se nombra algo que tiene uno («precio» → dinero,
-    «viral» → fuego…), en vez del emoji plano de ese bloque. Nunca encima de una cara (prueba el otro lado; si no, no va).
-    Devuelve [{'ini', 'fin' (s), 'valores'}] y las ventanas donde se apaga el emoji del tema."""
-    import edicion_pro_planificador as PL
-    disp = OG.iconos3d()
-    vertical = H > W
-    cada = ICONO3D_CADA.get(densidad, 3.5)
-    out, ultimo = [], -99.0
-    for b in _bloques_captions():
-        a, z = b['ini'], b['fin']
-        if a - ultimo < cada or z - a < 0.8 or any(a < o1 and o0 < z for o0, o1 in ocupado):
-            continue
-        nombre, t_pal = None, a
-        for texto, t in b.get('palabras') or []:
-            w = PL.plegar(texto)
-            n = PL.CONCEPTOS3D.get(w) or PL.ICONO_A_3D.get(PL.CONCEPTOS.get(w, ''))
-            if n and n in disp:
-                nombre, t_pal = n, max(a, t)
-                break
-        if not nombre or z - t_pal < 0.6:
-            continue
-        sube = subidas.get(round(a, 2), 0.0)
-        tam = 0.085 if vertical else 0.13
-        y = max(tam / 2 + 0.035, b['arriba'] - sube - tam * 0.25)
-        ancho = tam * H / W
-        caras = caras_de.get(round(a, 2), [])
-        x = None
-        for cx in (min(0.92 - ancho / 2, max(b['xs']) + 0.12), max(0.08 + ancho / 2, min(b['xs']) - 0.12)):
-            if not any(k[0] < cx + ancho / 2 and cx - ancho / 2 < k[2] and k[1] < y + tam / 2 and y - tam / 2 < k[3] for k in caras):
-                x = cx
-                break
-        if x is None:
-            continue
-        ultimo = a
-        out.append({'ini': max(a, t_pal - 0.05), 'fin': z + 0.15, 'valores': {'imagen': nombre, 'tamano': round(tam * 100, 1), 'brillo': 0.75,
-                    'flotar': 1.0, 'giro': 8, 'x': round(x * 100, 1), 'y': round(y * 100, 1), 'tiempos': '0'}})
-    return out
-
-
 # ----------------------------------------------------------------------------------------------------------------------- emojis animados (v5.25)
 EMOJI_2D = ('animado', 'rebote', 'brillo', 'burbuja', 'sticker')                 # Lottie de Google (o, si ese emoji no tiene, el 3D con ese movimiento)
-EMOJI_3D = ('3d_salto', '3d_flota', '3d_giro', '3d_gelatina', '3d_estallido')     # el 3D de Microsoft, siempre en movimiento
 
 
 def _png_emoji(eid):

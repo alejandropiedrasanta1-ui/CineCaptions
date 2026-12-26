@@ -929,9 +929,6 @@ def scripting_desactivado(pasivo=False):
     """True si Resolve contesto, pero con un objeto sin metodos.\n\n    Es un caso distinto de \"no hay conexion\": Resolve ESTA ahi. Lo que falta\n    es el permiso de scripting externo. Se pregunta despues de conectar()\n    para elegir que mensaje mostrar.\n    """
     conectar(pasivo=pasivo)
     return bool(_CACHE.get('hueco'))
-def ya_se_intento():
-    """Si algun intento de conexion (activo) ya corrio en este proceso:\n    el arranque espera al hilo que lo hace antes de decir el modo."""
-    return bool(_CACHE.get('intentado')) or _CACHE.get('resolve') is not None
 def ejecutar_script(ruta_script, resolve=None):
     """Corre el script como si estuviera adentro de Resolve."""
     ruta = Path(ruta_script)
@@ -976,7 +973,7 @@ JOB_PENDIENTE = CARPETA_TRABAJOS / 'pendiente.json'
 JOB_TOMADO = CARPETA_TRABAJOS / 'pendiente.tomado'
 LATIDO_MAXIMO_S = 12
 SIN_LATIDO_MAXIMO = 3
-SCRIPTS = {'detectar': 'CineCaptions - Detectar Video.py', 'subtitulos': 'CineCaptions.py', 'sfx': 'CineCaptions - Insertar SFX.py', 'sfx_marcadores': 'CineCaptions - SFX Marcadores.py', 'sfx_reemplazar': 'CineCaptions - SFX Reemplazar.py', 'importar_estilos': 'CineCaptions - Importar Estilos.py', 'efectos': 'CineCaptions - Efectos.py', 'armar_video': 'CineCaptions - Armar Video.py', 'pausas': 'CineCaptions - Pausas.py', 'vista': 'CineCaptions - Vista Pantalla.py', 'edicion_pro': 'CineCaptions - Edicion PRO.py'}      # (efectos: solo por el Puente de Free, que corre CineCaptions_Efectos.lua; en Studio van por el MCP)
+SCRIPTS = {'detectar': 'CineCaptions - Detectar Video.py', 'subtitulos': 'CineCaptions.py', 'importar_estilos': 'CineCaptions - Importar Estilos.py', 'efectos': 'CineCaptions - Efectos.py', 'armar_video': 'CineCaptions - Armar Video.py', 'pausas': 'CineCaptions - Pausas.py', 'vista': 'CineCaptions - Vista Pantalla.py', 'edicion_pro': 'CineCaptions - Edicion PRO.py'}      # (efectos: solo por el Puente de Free, que corre CineCaptions_Efectos.lua; en Studio van por el MCP)
 def carpeta_de_scripts():
     """Donde viven los .py que ejecuta Studio por la API.\n\n    Van DENTRO del programa (BASE_RECURSOS/resolve_scripts), no en la\n    carpeta del menu de Resolve: ahi solo se instalan los .lua, para Free.\n\n    Existe para que nadie tenga que calcularla a mano. El SFX Lab pasaba la\n    carpeta del MENU y armaba la ruta con el nombre .py viejo, asi que en\n    Studio fallaba siempre con \'No encuentro el script\'.\n    """
     import instalador_scripts
@@ -1203,7 +1200,7 @@ def limpiar_resultado_viejo():
 VERSION_PUENTE_ESPERADA = '1.0.43'
 VERSION_PUENTE_MINIMA = '1.0.21'
 # Desde que version del Puente existe cada accion: un residente mas viejo (el que quedo corriendo en Resolve tras actualizar el programa) responde «Accion desconocida».
-VERSION_DE_ACCION = {'importar_estilos': (1, 0, 25), 'sfx_marcadores': (1, 0, 31), 'sfx_reemplazar': (1, 0, 32), 'efectos': (1, 0, 38), 'armar_video': (1, 0, 38), 'pausas': (1, 0, 38), 'vista': (1, 0, 39), 'edicion_pro': (1, 0, 40)}
+VERSION_DE_ACCION = {'importar_estilos': (1, 0, 25), 'efectos': (1, 0, 38), 'armar_video': (1, 0, 38), 'pausas': (1, 0, 38), 'vista': (1, 0, 39), 'edicion_pro': (1, 0, 40)}
 def _tupla_version(texto):
     """\"1.0.21\" -> (1, 0, 21). Lo raro cuenta como version 0 (muy vieja)."""
     try:
@@ -1267,7 +1264,6 @@ def _cuanto_hace(seg):
 DESENLACES_PUENTE = {'arrancando': 'SE QUEDO A MEDIAS (murio nada mas lanzarlo)', 'ok': 'arranco bien', 'sin_resolve': 'MURIO: Resolve no le respondio (hay que relanzarlo)', 'relevo_fallido': 'MURIO: otro Puente no solto el turno', 'sin_latido': 'ARRANCO PERO NO PUEDE ESCRIBIR SU LATIDO', 'sin_canal': 'MURIO: este Resolve no le deja escribir ni señales (usa CineCaptions_DetectarVideo y CineCaptions_Subtitulos a mano)', 'relevado': 'se retiro: otro Puente mas nuevo tomo el relevo', 'cerrado': 'se cerro bien', 'murio': 'MURIO a mitad del arranque (el error esta en «Que respondio Resolve»)', 'sin_lectura': 'ARRANCO, PERO ESTE RESOLVE NO LE DEJA LEER LOS TRABAJOS (ni loadfile, ni dofile, ni bmd.readfile, ni RunScript, ni la consola)', 'sin_cargador': 'MURIO: este Resolve no le deja leer ni ejecutar scripts (sin loadfile, dofile, bmd.readfile, RunScript ni consola)'}
 # v5.55 (Puente 1.0.42): lo que el Puente dice cuando este Resolve no le deja leer o ejecutar NADA (un Free sin loadfile ni dofile en el que
 # tampoco funcionan bmd.readfile, RunScript ni la consola). Antes eso acababa en «El puente no respondió en 240 s» sin ninguna pista.
-DESENLACES_SIN_LECTURA = ('sin_lectura', 'sin_cargador')
 SENAL_ILEGIBLE = 'pendiente.ilegible'          # en jobs/: hay trabajo y ningun camino lo leyo
 SENAL_SIN_CARGADOR = 'puente.sin_cargador'     # en la carpeta compartida: el Puente se cerro al arrancar (ni leer ni ejecutar)
 MENSAJE_PUENTE_SIN_LECTURA = tr('Este DaVinci Resolve no deja al Puente leer ni ejecutar los trabajos de CineCaptions: a sus scripts les faltan loadfile y dofile, y bmd.readfile, RunScript y la consola tampoco respondieron. Actualiza DaVinci Resolve a su última versión y vuelve a lanzar CineCaptions_Puente; si sigue igual, manda el informe a soporte (Ajustes › Registro).')
@@ -1735,7 +1731,7 @@ def _con_motivo_real(ok, mensaje, empezo):
     else:
         return (ok, mensaje)
 def ejecutar(accion, carpeta_scripts=None, datos=None, timeout=90, on_progreso=None):
-    """Ejecuta una accion en Resolve por el mejor camino disponible.\n\n    accion: \'detectar\' | \'subtitulos\' | \'sfx\'\n    carpeta_scripts: opcional. Si no se pasa se usa la carpeta de adentro\n        del programa, que es la correcta. Antes era obligatoria y cada\n        llamador tenia que acertarla por su cuenta: el SFX Lab pasaba la\n        del menu de Resolve y en Studio fallaba siempre.\n\n    Devuelve (ok, mensaje). Nunca lanza consolas ni automatiza menus.\n    """
+    """Ejecuta una accion en Resolve por el mejor camino disponible.\n\n    accion: una clave de SCRIPTS (\'detectar\', \'subtitulos\'...)\n    carpeta_scripts: opcional. Si no se pasa se usa la carpeta de adentro\n        del programa, que es la correcta. Antes era obligatoria y cada\n        llamador tenia que acertarla por su cuenta: el SFX Lab pasaba la\n        del menu de Resolve y en Studio fallaba siempre.\n\n    Devuelve (ok, mensaje). Nunca lanza consolas ni automatiza menus.\n    """
     ruta = script_de(accion, carpeta_scripts)
     if ruta is None:
         return (False, tr('Acción desconocida: {accion}', accion=accion))
@@ -1798,18 +1794,6 @@ def ejecutar(accion, carpeta_scripts=None, datos=None, timeout=90, on_progreso=N
                         return (False, _err_de_estado(est_y))
                     traer_resolve_al_frente()
                     return (False, mensaje_para_el_usuario())
-def ejecutar_script_o_menu(ruta_script, datos=None, timeout=90):
-    """Obsoleta. Usa ejecutar(accion, carpeta_scripts) en su lugar."""
-    ruta = Path(ruta_script)
-    accion = None
-    for clave, nombre in SCRIPTS.items():
-        if ruta.name == nombre:
-            accion = clave
-            break
-    if accion is None:
-        return ejecutar_script(str(ruta))
-    else:
-        return ejecutar(accion, ruta.parent, datos=datos, timeout=timeout)
 def _puente_perdido(mensaje):
     """True si el Puente contesto que perdio su conexion con Resolve (la caduca sola en la version gratuita) o que dejo de responder."""
     t = str(mensaje or '').lower()
@@ -2087,7 +2071,13 @@ def _reconectar_mcp(espera_s=45.0):
     return False
 
 
-_AUTO = {'pids': frozenset(), 'ultimo': None, 'intentos': 0, 't': 0.0}
+_AUTO = {'pids': frozenset(), 'ultimo': None, 'intentos': 0, 't': 0.0, 'sin_contestar': 0.0}
+ESPERA_AL_ABRIR_S = 90.0
+
+
+def tarda_en_contestar():
+    """v6.15: ¿Resolve lleva abierto más de 90 s sin conectarse (lo apunta la vigilancia de 15 s)? Recién abierto, cargando, no es un problema: el punto sigue en verde."""
+    return bool(_AUTO['sin_contestar']) and time.time() - _AUTO['sin_contestar'] > ESPERA_AL_ABRIR_S
 
 
 def asegurar_conexion(go_corriendo=False):
@@ -2144,7 +2134,11 @@ def asegurar_conexion(go_corriendo=False):
             _AUTO['pids'] = frozenset()
     except Exception:
         pass
-    clave = (out['proceso'], out['conectado'], out['modo'])
+    if not out['proceso'] or out['conectado']:
+        _AUTO['sin_contestar'] = 0.0
+    elif not _AUTO['sin_contestar']:
+        _AUTO['sin_contestar'] = time.time()
+    clave = (out['proceso'], out['conectado'], out['modo'], tarda_en_contestar())
     out['cambio'] = clave != _AUTO['ultimo']
     _AUTO['ultimo'] = clave
     return out

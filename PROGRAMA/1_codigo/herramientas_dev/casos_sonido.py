@@ -69,7 +69,7 @@ def _go_de_sonido():
                      (SK, 'poner_pref', lambda **k: None), (SK, 'EN_CURSO', {}), (SK, 'densidad_creadores', lambda ruta=None: {})):
             def go(pack, plan_pro=None):
                 ctx = DS.contexto(str(video), palabras, pack, bloques=bloques, plan_pro=plan_pro, cortes=[], idioma='es')
-                res = SK.preparar(ctx, {}, prefs={})
+                go.res = res = SK.preparar(ctx, {}, prefs={})
                 esperar(res.get('sfx'), f'{pack}: el sonido no se diseñó')
                 return ctx, res['sfx']['eventos'], E.cargar(str(video))['sonido_skill']['filas'], SK.leer_audio(video)
             yield go
@@ -349,3 +349,132 @@ def los_motions_con_piel_suenan_con_sus_tiempos_nuevos():
     esperar(SM.gestos_de(pildora, True)[0][1] == 'rebote_fino' and SM.gestos_de(pildora, False)[0][1] == 'rebote', 'en los estilos elegantes, el rebote de vidrio')
     with parches((ME, 'gestos', lambda p: 1 / 0)):
         esperar(SM.gestos_de(caja(pielE={'id': 'x'})) == sin, 'si eso falla, los tiempos de antes')
+
+
+@contextlib.contextmanager
+def _decide(pack, **cambios):
+    """«Todo por ti» en marcha con ese estilo (sin IA y sin mirar el video), sin leer ni escribir las preferencias del usuario."""
+    import ajustes_ui
+    import todo_por_ti as TT
+    with parches((ajustes_ui, 'leer_prefs', lambda: {}), (ajustes_ui, 'guardar_prefs', lambda c: None)):
+        d = {**TT.decidir('', [], None, 'es', con_ia=False, mirada={}), 'estilo': pack, 'sonido': 'normal', 'mirada': {}, **cambios}
+        with TT.aplicada(d):
+            yield d
+
+
+@caso('Sonido')
+def la_musica_se_compone_para_el_video_y_solo_cuando_toca():
+    """v6.15: «Todo por ti» pone música hecha con código, a la medida del video: bajo la voz, con final de verdad y los sonidos afinados a ella. Sin él, si el video ya
+    trae la suya, si la decisión es callar o si es muy corto, ninguna."""
+    import director_sonido_estado as E
+    import director_sonido_voz as V
+    import musica_propia as MP
+    import numpy as np
+    import sonido_oido as O
+    import sonido_skill as SK
+    with _go_de_sonido() as go:
+        def suena(pack='Tema5'):
+            go(pack)
+            return ((go.res.get('capas') or {}).get('musica') or {}).get('plan') or []
+        esperar(not suena(), 'sin «Todo por ti» nadie la pidió')
+        for pack in ('Kinetic', 'Tema6'):
+            with _decide(pack):
+                ctx, _e, _f, voz = go(pack)
+                plan = go.res['capas']['musica']['plan']
+                m = E.cargar(ctx['video'])['sonido_musica']
+                x = SK.leer_audio(plan[0]['archivo'])
+                esperar(len(plan) == 1 and plan[0]['ini'] == 0 and abs(x.shape[1] - voz.shape[1]) <= 48, f'{pack}: no dura lo que el video: {plan} {x.shape} {voz.shape}')
+                esperar(m['propia'] and tuple(E.cargar(ctx['video'])['sonido_skill']['tono']) == tuple(m['tono']), f"{pack}: los sonidos no van en su tono: {m.get('tono')}")
+                b, cama = O.lufs_bloques(x), O.Cama(O.lufs_bloques(voz), ctx['palabras'])
+                debajo = cama.voz - float(np.percentile(b[np.isfinite(b)], 50))
+                esperar(9 < debajo < 24 and abs(x[:, -1]).max() == 0 and abs(x[:, -480:]).max() < 0.01, f'{pack}: {debajo:.1f} dB bajo la voz; acaba en {abs(x[:, -480:]).max():.3f}')
+                antes = pathlib.Path(plan[0]['archivo']).stat().st_mtime_ns
+                esperar(suena(pack)[0]['archivo'] == plan[0]['archivo'] and pathlib.Path(plan[0]['archivo']).stat().st_mtime_ns == antes, f'{pack}: el mismo video se compone dos veces')
+        with _decide('Tema5', mirada={'oido': {'musica': True}}):
+            esperar(not suena(), 'el oído de la IA ya oyó música')
+        with _decide('Tema5'), parches((SK, '_prefs', lambda: {'sonido_musica': False})):
+            esperar(MP.direccion(dict(ctx, _direccion={'estilo': 'Tema5'}), {'sonido_musica': False}) is None, 'apagada a mano')
+        d = {'estilo': 'Tema5', 'sonido': 'normal', 'energia': 0.6, 'seriedad': 0.3}
+        esperar(MP.direccion(dict(ctx, _direccion=dict(d, callado=True)), {}) is None, 'la decisión fue callar')
+        esperar(MP.direccion(dict(ctx, _direccion=d, plan_efectos={'eventos': [{'tipo': 'musica', 'archivo': 'x.wav'}]}), {}) is None, 'GO ya puso música')
+        esperar(MP.direccion(dict(ctx, _direccion=d), {}) is not None and not MP.trae_musica(dict(ctx, _direccion=d), d, True), 'la voz sola no es música')
+        casa = pathlib.Path(ctx['video']).parent                      # el mismo video con música debajo: se reconoce y no se le pone otra
+        n = min(x.shape[1], voz.shape[1])
+        SK._escribir_wav(casa / 'con_musica.wav', np.clip(voz[:, :n] + x[:, :n], -1, 1).astype(np.float32))
+        esperar(MP.trae_musica(dict(ctx, video=str(casa / 'con_musica.wav')), d, True), 'no reconoce la música que ya trae')
+        with parches((V, 'analizar', lambda *a, **k: ()[0])):
+            esperar(not MP.trae_musica(ctx, d, True), 'un video sin pista de sonido')
+        corto = dict(ctx, _direccion=d, palabras=[p for p in ctx['palabras'] if p['end'] < 5], recorte={'segmentos': [[0.0, 5.0]], 'duracion': 5.0})
+        with parches((__import__('sonido_musica'), 'duracion', lambda *a: 5.0)):
+            esperar(MP.preparar(corto, [], None, casa / 'm', {}) == (None, None), 'en 5 segundos no da tiempo a nada')
+
+
+@caso('Sonido')
+def la_musica_no_lleva_ni_una_nota_falsa_en_los_nueve_estilos():
+    """v6.15: lo que se oiría desafinado: una nota a un semitono de otra que suena a la vez y que no es de su acorde. Y la palabra del gancho, siempre en el primer tiempo."""
+    import musica_partituras as P
+    import musica_propia as MP
+    una = {'bajo', 'contrabajo', 'punteo', 'fieltro', 'cuerda', 'arpa', 'lamina', 'celesta', 'pizzicato'}
+    varias, largas = {'colchon', 'cuerdas', 'laton', 'arcos_cortos'}, {'colchon', 'cuerdas', 'laton', 'fondo', 'solo', 'arcos_cortos'}
+
+    def alturas(que):
+        quien, a, k = que[0], que[1], dict(que[2])
+        if quien in una:
+            return [a[0]], a[1] if len(a) > 1 and isinstance(a[1], (int, float)) else k.get('d', 1.0)
+        if quien in varias:
+            return list(a[0]), a[1] if len(a) > 1 else k.get('d', 1)
+        if quien in ('solo', 'fondo'):
+            return list(a[0]) if isinstance(a[0], (tuple, list)) else [a[0]], a[2] if quien == 'solo' else a[1]
+        return [], 0
+    palabras, t = [], 0.4
+    while t < 60:
+        palabras.append((t, t + 0.3))
+        t += 1.5 if len(palabras) % 9 == 0 else 0.4
+    for n, E in P.ESTILOS.items():
+        for dur, clave in ((7.3, 1.9), (24.0, 4.37), (61.0, None)):
+            z = MP.componer(n, dur, clave, [w for w in palabras if w[1] < dur], [(5.1, 1), (9.3, 1)], (), 4, f'caso{n}')
+            esperar(z.notas and all(t < z.tf + 0.05 or t < dur for t, *_ in z.notas), f'Estilo {n}: notas después del final')
+            if z.clave:
+                esperar(abs((clave - z.t0) / z.L - round((clave - z.t0) / z.L)) < 1e-6, f'Estilo {n}: la palabra del gancho no cae en el primer tiempo')
+
+            def acorde(t):
+                i = max(0, min(len(z.compases) - 1, int((t - z.t0) / z.L + 1e-6)))
+                _t, _v, letra, fr = z.compases[i]
+                i = -1 if t >= z.tf - 1e-6 else i                     # (al llegar el acorde final se corta todo lo que sonaba)
+                c = E['fin'] if i < 0 else E['dom'] if i == len(z.compases) - 1 else E[letra][fr]
+                return {(m + z.tr) % 12 for m in (c[0], *c[1])}, i
+            notas = sorted((t, t + min(d, 9 if que[0] in largas else 1.2), round(m)) for t, g, _f, _p, que in z.notas if g != 'eco' for ms, d in [alturas(que)] for m in ms)
+            malas = []
+            for i, a in enumerate(notas):
+                for b in notas[i + 1:]:
+                    if b[0] >= a[1]:
+                        break
+                    if abs(a[2] - b[2]) in (1, 13) and min(a[1], b[1]) - b[0] > 0.15:
+                        (suyo, k), (_s, j) = acorde(b[0] + 0.02), acorde(a[0] + 0.02)
+                        if k == j and not (a[2] % 12 in suyo and b[2] % 12 in suyo):
+                            malas.append((round(b[0], 2), a[2], b[2]))
+            esperar(not malas, f'Estilo {n}, {dur} s: {malas[:4]}')
+
+
+@caso('Sonido')
+def la_musica_viaja_sola_en_su_pista():
+    """v6.15: en el MP4 va mezclada; en el proyecto para retocar, sola en la A4 (se apaga con un clic). Y los sonidos de la biblioteca van EN LUGAR de los del estilo, no encima."""
+    import render_sin_resolve as RSR
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_pista_'))
+    try:
+        for n in ('suyo', 'bib', 'mus'):
+            (casa / f'{n}.wav').write_bytes(b'x')
+        suyo, bib, mus = (str(casa / f'{n}.wav') for n in ('suyo', 'bib', 'mus'))
+        cues = [{'start': 0, 'end': 1, 'sfx_eventos': [{'t': 0.2, 'sfx_archivo': suyo}]}, {'start': 1, 'end': 2}]
+        sfx, capa = {'eventos': [{'archivo': bib, 'ini': 0.3}]}, {'musica': {'plan': [{'archivo': mus, 'ini': 0.0}]}}
+        van = lambda c: sorted((e['t'], pathlib.Path(e['sfx_archivo']).stem) for x in c for e in x.get('sfx_eventos') or [])
+        esperar(RSR.con_sonido(cues, {}) is cues and RSR.con_sonido(cues, None) is cues, 'sin diseño, los cues tal cual')
+        esperar(van(RSR.con_sonido(cues, {'sfx': sfx})) == [(0.3, 'bib')], 'los del estilo y los de la biblioteca, a la vez')
+        esperar(van(RSR.con_sonido(cues, {'capas': capa})) == [(0.0, 'mus'), (0.2, 'suyo')], 'solo con música, los sonidos del estilo se quedan')
+        todo = RSR.con_sonido(cues, {'sfx': sfx, 'capas': capa})
+        esperar(van(todo) == [(0.0, 'mus'), (0.3, 'bib')] and RSR.musica_de(todo) == [(0.0, mus)] and not RSR.musica_de(cues), f'{van(todo)}')
+        esperar(cues[0]['sfx_eventos'] == [{'t': 0.2, 'sfx_archivo': suyo}], 'cambió los cues del usuario')
+        perdido = {'musica': {'plan': [{'archivo': str(casa / 'no_existe.wav'), 'ini': 0.0}]}}
+        esperar(RSR.con_sonido(cues, {'capas': perdido}) is cues, 'un archivo que ya no está')
+    finally:
+        shutil.rmtree(casa, ignore_errors=True)

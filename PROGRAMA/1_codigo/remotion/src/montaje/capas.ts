@@ -55,7 +55,7 @@ export class MotorCapas {
   }
   mascara(p: Plano, mk: number) { this.m.cam.layers.mask = mk; p.escena.traverse(o => { const c = o as unknown as { isReflector?: boolean; getReflectionCamera?: (x: THREE.Camera) => THREE.Camera }; if (c.isReflector && c.getReflectionCamera) c.getReflectionCamera(this.m.cam).layers.mask = mk; }); }
   cortar(z: number | null, delante = false) { if (z === null) { this.m.r.clippingPlanes = []; return; } this.corta.normal.set(0, 0, delante ? 1 : -1); this.corta.constant = delante ? -z : z; this.m.r.clippingPlanes = [this.corta]; }
-  pintar(t: number, fps: number, planos: { plano: Plano; peso: number }[], tomas: number, semilla: number, lienzos: CanvasRenderingContext2D[]) {
+  pintar(t: number, fps: number, planos: { plano: Plano; peso: number }[], tomas: number, semilla: number, lienzos: CanvasRenderingContext2D[], da?: (rt: THREE.WebGLRenderTarget, columna: number) => void) {
     const m = this.m, r = m.r, n = tomas, K = this.suma.length, [oT, oL, oC, oB, oK, oP] = PHI.map(g => orden(n, g)), total = planos.reduce((a, x) => a + x.peso, 0), iMot = this.lista.indexOf('motions');
     for (const { plano } of planos) plano.cuadro?.(t);
     { const p = planos[planos.length - 1].plano; G.toma.value.set(0, 0); G.t.value = t; for (const x of planos) { x.plano.act?.(t); this.repartir(x.plano); } p.act?.(t); p.luces?.toma(0, 0, n); m.poner(p.cam(t));
@@ -85,7 +85,7 @@ export class MotorCapas {
     for (let i = 0; i <= K; i++) this.acabar(this.suma[Math.min(i, K - 1)].texture, i < K ? { ...po, ...LIMPIO } : { ...po, grano: 0 }, semilla, this.vis[i]);
     this.lista.forEach((c, j) => {
       const s = this.solo.u, i = c === 'acabado' ? K : j; s.base.value = i === 0 ? 1 : 0; s.antes.value = i ? this.vis[i - 1].texture : null; s.luego.value = this.vis[i].texture; s.conTapa.value = i > 0 && i < K ? 1 : 0; s.tapa.value = i > 0 && i < K ? this.tapa[i].texture : null;
-      this.solo.a(r, this.sal); r.readRenderTargetPixels(this.sal, 0, 0, m.ancho, m.alto, this.buf); lienzos[j].putImageData(new ImageData(new Uint8ClampedArray(this.buf), m.ancho, m.alto), 0, 0); });
+      this.solo.a(r, this.sal); if (da) { da(this.sal, j); return; } r.readRenderTargetPixels(this.sal, 0, 0, m.ancho, m.alto, this.buf); lienzos[j].putImageData(new ImageData(new Uint8ClampedArray(this.buf), m.ancho, m.alto), 0, 0); });
     m.cam.layers.mask = TODO;
   }
   // resplandor y color del motor, sobre un acumulado cualquiera

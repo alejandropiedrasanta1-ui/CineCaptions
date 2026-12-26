@@ -50,7 +50,6 @@ MOODS = {  # carpeta → palabras que la piden (iguales a la skill)
     '18_SYNTHWAVE_RETRO': ('retro', 'neón', 'neon', 'noche', 'auto', 'tecnolog', 'gamer'),
 }
 DE_CREADORES = ('15_LOFI_CHILL', '13_REGGAE_CHILL', '07_CORPORATIVA_POP', '10_ELECTRONICA_HOUSE')   # lo que más usan (70 videos)
-NOMBRE_CARPETA = {k: k.split('_', 1)[1].replace('_', ' ').capitalize() for k in MOODS}
 MARCAS_POOL = ('whoosh', 'swoosh', 'impacto', 'riser', 'glitch', 'flash')   # golpes que un editor pega al beat
 
 
@@ -162,6 +161,10 @@ def duracion(ctx, filas=()):
         import av
         with av.open(str(ctx.get('video'))) as c:
             d = float(c.duration or 0) / 1e6
+            v = c.streams.video[0] if c.streams.video else None
+            imagen = float(v.duration * v.time_base) if v is not None and v.duration and v.time_base else 0.0
+        if max(1.0, d - 1.0) < imagen < d:                          # v6.15: hasta donde llega la IMAGEN (el sonido del móvil suele pasarla): más larga, dejaría cuadros negros al final
+            d = imagen
         if d > 1:
             return round(d, 3)
     except Exception:

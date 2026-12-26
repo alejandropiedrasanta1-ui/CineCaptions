@@ -144,7 +144,7 @@ class Escena(QWidget):
         alto = d * 0.98
         v.vista_bloque.setGeometry(round(cx - alto * 0.32), round(self._ped.center().y() - alto * 0.545), round(alto * 0.64), round(alto))
         y_t = self._ped.bottom() - px * 0.62
-        self.titulo.setGeometry(round(cx - col / 2 - 6), round(y_t - px * 0.45), round(col + 12), round(px * 1.9))
+        self.titulo.setGeometry(round(cx - col / 2 - 6), round(y_t - px * 0.65), round(col + 12), round(px * 2.3))     # (con aire: la cola de una «р» y su sombra)
         self.titulo.poner(round(px))
         self.titulo.raise_()
         if retoca:

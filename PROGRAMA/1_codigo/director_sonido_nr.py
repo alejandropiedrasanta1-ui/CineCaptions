@@ -113,7 +113,3 @@ class ReductorEspectral:
         self.entrada = np.concatenate((self.entrada, np.zeros((self.c, N + H))), axis=1)
         y = self._marcos(final=True)
         return self._entregar(y, final=True)
-
-    def reduccion_aplicada_db(self):
-        """Lo que bajó de media (dB, solo informativo)."""
-        return round(float(-20 * np.log10(max(1e-6, np.mean(self.reduccion_media)))), 2) if self.reduccion_media else 0.0

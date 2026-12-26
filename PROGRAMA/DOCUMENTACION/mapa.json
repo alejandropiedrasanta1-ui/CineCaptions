@@ -7,7 +7,7 @@
   "creativo": "Editor Creativo (palabras, Asistencia, Generar)",
   "estilos": "Estilos y packs (.drb/.drt, Luxe, Crea tu estilo)",
   "bloques": "Bloques de subtítulos (cerebro, estilo por bloque, pausas)",
-  "sonido": "Sonido y emojis (SFX Lab, reglas, emojis)",
+  "sonido": "Sonido y emojis (qué suena y cuándo, emojis)",
   "guion": "Estilo «guion» (pack Referencia, palabra a palabra)",
   "kinetic": "Estilo «Kinetic» (títulos de gancho: héroe, cintas, anillos)",
   "viral": "Estilo «VIRAL» (pila fina + negrita cursiva y los efectos shatter, select, drag)",
@@ -41,10 +41,8 @@
    "archivos": [
     "efectos_pagina.py",
     "efectos_pro_ui.py",
-    "efectos_extra_ui.py",
     "vistas_slider.py",
-    "estilos_slider.py",
-    "sonido_skill_ui.py"
+    "estilos_slider.py"
    ],
    "simbolos": [
     "adelantar_pesos",
@@ -63,15 +61,13 @@
     "_MODULOS_POR_PARTES",
     "_asegurar_efectos",
     "_asegurar_estilos",
-    "_asegurar_sfx",
-    "_ajustar_linea",
     "armar_paso",
     "_asegurar_tira",
     "_precalentar_imagenes",
     "precargar",
     "imagen_de"
    ],
-   "resumen": "SubtitleApp (script principal): _build_ui, _nueva_pagina, ir_a · v5.83: Efectos, Estilo y Sonido se arman por partes en Inicio (_armar_por_partes; primer clic ~3-20 ms) y sus imágenes se decodifican en hilos (vistas_slider.precargar); misma imagen comprobada armándolas de las dos maneras; la mezcla de Sonido sigue al alto de su recuadro (PaginaSonido.eventFilter) · v5.84: cada trozo justo tras un cuadro de la escena de Inicio (_TrasPintar): Inicio igual que sin armar nada"
+   "resumen": "SubtitleApp (script principal): _build_ui, _nueva_pagina, ir_a · v5.83: Efectos y Estilo se arman por partes en Inicio (_armar_por_partes; primer clic ~3-20 ms) y sus imágenes se decodifican en hilos (vistas_slider.precargar); misma imagen comprobada armándolas de las dos maneras · v5.84: cada trozo justo tras un cuadro de la escena de Inicio (_TrasPintar): Inicio igual que sin armar nada"
   },
   {
    "id": "editor-palabras",
@@ -138,7 +134,6 @@
     "_asegurar_estilos",
     "_recargar",
     "_carta_pack",
-    "_carta_simple",
     "_pintar_info",
     "_pagina_estilos",
     "BotonLuz",
@@ -197,7 +192,6 @@
    "simbolos": [
     "CarruselPacks",
     "Carta",
-    "HeroCrear",
     "fotos",
     "_pintar_cuerpo",
     "_pixmap_estatico",
@@ -208,14 +202,12 @@
     "_gestionar_video",
     "nombre_visible",
     "es_de_fabrica",
-    "poner_vista_pro",
-    "_dibujar_pildora",
     "_dibujar_seleccion",
     "_dibujar_motas",
     "ruta_video_captions",
     "setText"
    ],
-   "resumen": "estilos_slider.py (CarruselPacks, Carta, HeroCrear) + fondos_estilos/*.jpg; lo arma PlantillasWindow._recargar. v5.4.5: los packs de fábrica «Shine» reproducen un video real de Resolve (vistas_slider.py, 2_recursos/vistas_slider/, hacer_vista_slider.py) y no se pueden quitar"
+   "resumen": "estilos_slider.py (CarruselPacks, Carta) + fondos_estilos/*.jpg; lo arma PlantillasWindow._recargar. v5.4.5: los packs de fábrica «Shine» reproducen un video real de Resolve (vistas_slider.py, 2_recursos/vistas_slider/, hacer_vista_slider.py) y no se pueden quitar"
   },
   {
    "id": "go-inicio",
@@ -239,7 +231,6 @@
     "escena_go.py",
     "mograf_ui.py",
     "menu_estilo_ui.py",
-    "menu_pro_ui.py",
     "motions_inicio.py",
     "resultado_ui.py"
    ],
@@ -249,10 +240,7 @@
     "LineaGo",
     "PanelEstilo",
     "_menu_estilo_go",
-    "PanelPro",
-    "_menu_pro_go",
     "_politica",
-    "_precalentar_ondas_sfx",
     "_calma",
     "_preparar_cuadro",
     "_dibujar_cuadro",
@@ -260,7 +248,7 @@
     "_leer_prefs_escena",
     "_pintar_recientes"
    ],
-   "resumen": "un_clic_ui (panel/botón), escena_go (3D), mograf_ui (HUD)"
+   "resumen": "un_clic_ui (panel/botón), escena_go (3D), mograf_ui (HUD) · v6.15: Inicio sin chips de «Edición PRO» ni «Motions completo», y el punto de Resolve en verde si está instalado"
   },
   {
    "id": "fondo-animado",
@@ -331,7 +319,10 @@
     "arana",
     "disco"
    ],
-   "archivos": ["1_codigo/go_ligero.py", "1_codigo/go_vivo_proceso.py", "1_codigo/go_vivo_ui.py", 
+   "archivos": [
+    "1_codigo/go_ligero.py",
+    "1_codigo/go_vivo_proceso.py",
+    "1_codigo/go_vivo_ui.py",
     "estilos_inicio.py",
     "escena_go.py"
    ],
@@ -555,7 +546,7 @@
   {
    "id": "sfx-lab",
    "grupo": "sonido",
-   "tema": "Sonido / SFX Lab",
+   "tema": "Qué suena y cuándo: reglas de sonido (la página Sonido ya no existe)",
    "claves": [
     "sonido",
     "sfx",
@@ -566,18 +557,11 @@
     "buscar archivo"
    ],
    "archivos": [
-    "sfx_studio.py",
     "sfx_rules.py",
-    "sfx_editor.py",
-    "sfx_audio.py",
-    "emojis_sfx_ui.py"
+    "sfx_audio.py"
    ],
-   "simbolos": [
-    "_DialogoBiblioteca",
-    "abrir_biblioteca",
-    "_buscar_sonido"
-   ],
-   "resumen": "sfx_studio, sfx_rules, sfx_editor, sfx_audio; biblioteca de sonidos en popup («Buscar archivo…», _DialogoBiblioteca)"
+   "simbolos": [],
+   "resumen": "sfx_rules, sfx_audio, sonido_skill; las pantallas (sfx_studio, sfx_editor, emojis_sfx_ui, director_sonido_ui, sonido_skill_ui) se borraron en la 6.15; «Mis palabras» se abre desde Ajustes"
   },
   {
    "id": "packs-drt",
@@ -836,7 +820,6 @@
     "VERDES_UI",
     "texto_acento",
     "_elegir_fondo",
-    "_elegir_estilo",
     "_cielo_negro",
     "VentanaAjustes",
     "_ir_a_pestana",
@@ -886,6 +869,7 @@
     "fisica"
    ],
    "archivos": [
+    "apariencia_ui.py",
     "apariencias.py",
     "vestido.py",
     "fondos_apariencia.py",
@@ -908,8 +892,6 @@
     "vestir",
     "en_fondo",
     "tinta_fondo",
-    "pintar_boton",
-    "pintar_tarjeta",
     "FondoApariencia",
     "Pieza",
     "Motivo",
@@ -946,7 +928,10 @@
    "archivos": [
     "motions_opciones.py",
     "carteles.py",
-    "borde_suave.py", "motions_mas.py", "camino_ui.py", "opciones_ui.py",
+    "borde_suave.py",
+    "motions_mas.py",
+    "camino_ui.py",
+    "opciones_ui.py",
     "motion_ui.py"
    ],
    "simbolos": [
@@ -966,6 +951,45 @@
     "pintar_nav"
    ],
    "resumen": "motions_opciones.py, carteles.py, opciones_ui.py · v6.14: 103 dibujos animados, uno por opción (filas, botones, menús, isla), y los grandes de tarjetas y pantallas vacías; un solo reloj, uno a la vez, quietos en reposo"
+  },
+  {
+   "id": "titulos-vivos",
+   "grupo": "ui",
+   "tema": "Títulos que entran letra a letra, la palabra gigante y las ventanas con dibujos en vez de texto",
+   "claves": [
+    "titulo",
+    "titulos",
+    "vivo",
+    "letra a letra",
+    "palabra gigante",
+    "novedades",
+    "notas de version",
+    "fichas",
+    "mis palabras",
+    "idiomas de traduccion",
+    "celebracion",
+    "logrado",
+    "sin traducir"
+   ],
+   "archivos": [
+    "titulo_vivo.py",
+    "palabra_viva.py",
+    "carteles_guia.py",
+    "motions_sonidos.py",
+    "fichas_ui.py",
+    "notas_ui.py",
+    "idiomas_ui.py"
+   ],
+   "simbolos": [
+    "TituloVivo",
+    "Letras",
+    "vivir",
+    "decir",
+    "Fichas",
+    "FilaNota",
+    "TarjetasIdioma"
+   ],
+   "resumen": "titulo_vivo.vivir(etiqueta), palabra_viva.decir(ventana, texto), momentos.logrado · v6.15: títulos con la letra de la apariencia, Novedades, Idiomas, Mis palabras y la guía con dibujos en vez de texto"
   },
   {
    "id": "escenario",
@@ -1011,7 +1035,14 @@
     "pro_musica_video",
     "pro_color_persona",
     "citar",
-    "credito"
+    "credito",
+    "botones quitados",
+    "kit",
+    "sonido",
+    "nombre de la carta",
+    "nombres cortados",
+    "vigilante de apariencias",
+    "contraste"
    ],
    "archivos": [
     "escena_lienzo.py",
@@ -1021,11 +1052,9 @@
     "corrector_escena.py",
     "ajustes_escena.py",
     "pieles/base.py",
-    "sonido_caracter_ui.py",
     "propuestas_ui.py",
     "propuestas_motion.py",
-    "pieles/clasica.py",
-    "mejoras_ui.py"
+    "pieles/clasica.py"
    ],
    "simbolos": [
     "Escena",
@@ -1058,17 +1087,24 @@
     "sale",
     "hornear",
     "crear_carrusel",
-    "SelectorCaracter",
     "PantallaPropuestas",
     "EscenaPropuestas",
     "PiezaPropuesta",
     "montaje",
     "preguntar",
     "PielClasica",
-    "Selector",
     "mirar",
     "Cuatro",
-    "PiezaCita"
+    "PiezaCita",
+    "SIN_BOTON",
+    "soltar_sin_boton",
+    "AIRE_NOMBRE",
+    "en_su_hueco",
+    "segun_tinta",
+    "lamina_de_titulo",
+    "TITULO_BAJA",
+    "cara_de",
+    "Mirada"
    ],
    "resumen": "escena_lienzo (un solo widget con piezas que vuelan; botones invisibles para Tab y lector) + escenario_ui.Escenario (composición C y piezas sueltas) + efectos_escena.PaginaEscena y estilos_escena.EscenarioEstilos; solo con piel: las clásicas siguen con PaginaEfectos y CarruselPacks"
   },
@@ -1109,7 +1145,7 @@
   {
    "id": "ducking-energia",
    "grupo": "sonido",
-   "tema": "Estilo desde imagen, ducking y curva de energía",
+   "tema": "Ducking y curva de energía",
    "claves": [
     "imagen",
     "estilo",
@@ -1119,12 +1155,11 @@
     "curva"
    ],
    "archivos": [
-    "estilo_desde_imagen.py",
     "ducking.py",
     "energia.py"
    ],
    "simbolos": [],
-   "resumen": "estilo_desde_imagen, ducking, energia"
+   "resumen": "ducking, energia (el estilo desde una imagen se quitó en la 6.15)"
   },
   {
    "id": "sonido-palabra",
@@ -1255,18 +1290,16 @@
    ],
    "archivos": [
     "emojis_sfx.py",
-    "generar_sfx_emoji.py",
-    "emojis_sfx_ui.py"
+    "generar_sfx_emoji.py"
    ],
    "simbolos": [
     "familia_de",
     "sonido_de",
     "asignar",
     "agregar_eventos",
-    "reales",
-    "PanelEmojis"
+    "reales"
    ],
-   "resumen": "emojis_sfx (familia_de, sonido_de, agregar_eventos); emojis_sfx_ui.PanelEmojis"
+   "resumen": "emojis_sfx (familia_de, sonido_de, agregar_eventos); pref sfx_emoji_sonidos (su pantalla se borró en la 6.15)"
   },
   {
    "id": "crea-tu-estilo",
@@ -1883,7 +1916,7 @@
   {
    "id": "editar-quitar-pack",
    "grupo": "estilos",
-   "tema": "Botones ✎ editar en Resolve y 🗑 quitar pack",
+   "tema": "Botón 🗑 quitar pack (el ✎ «editar en Resolve» se quitó)",
    "claves": [
     "editar",
     "quitar",
@@ -1892,16 +1925,13 @@
     "boton",
     "resolve"
    ],
-   "archivos": [
-    "edicion_pack.py",
-    "2_recursos/guia_estilo/editar_pack.py"
-   ],
+   "archivos": [],
    "simbolos": [
     "PlantillasWindow",
     "_acciones_de",
     "_quitar_pack"
    ],
-   "resumen": "edicion_pack.py, PlantillasWindow._acciones_de/_editar_en_resolve/_quitar_pack"
+   "resumen": "PlantillasWindow._acciones_de/_quitar_pack; edicion_pack.py y editar_pack.py se borraron en la 6.15"
   },
   {
    "id": "luxe-packs",
@@ -2291,7 +2321,6 @@
     "crear_timeline_con_video",
     "_plantilla_un_clic",
     "_menu_estilo_go",
-    "_dibujo_guion",
     "_pasar_video_a_la_abierta",
     "_ruta_relevo",
     "_mirar_relevo",
@@ -2580,7 +2609,7 @@
   {
    "id": "recorrido",
    "grupo": "ui",
-   "tema": "La guía con video y Ajustes › Tutoriales (v5.76; voz y «paso a paso» en la v5.82; en inglés en la v5.83)",
+   "tema": "La guía y Ajustes › Tutoriales (v5.76; voz y «paso a paso» en la v5.82; en inglés en la v5.83; grabados otra vez en la v6.15)",
    "claves": [
     "recorrido",
     "tour",
@@ -2601,7 +2630,9 @@
     "higgsfield",
     "altavoz",
     "ingles",
-    "idioma"
+    "idioma",
+    "grabar tutoriales",
+    "pistas"
    ],
    "archivos": [
     "recorrido_ui.py",
@@ -2610,7 +2641,8 @@
     "ajustes_ui.py",
     "herramientas_dev/hacer_videos_tutorial.py",
     "herramientas_dev/voz_tutoriales.py",
-    "plantillas.py"
+    "plantillas.py",
+    "carteles_guia.py"
    ],
    "simbolos": [
     "Paso",
@@ -2641,9 +2673,12 @@
     "GRUPOS",
     "carpeta_de",
     "ANIMO_EN",
-    "nombre_para_ui"
+    "nombre_para_ui",
+    "frases_de_pistas",
+    "_Arrastrado",
+    "cargar_voz"
    ],
-   "resumen": "guía C1 (tira con video bajo la zona, 7 páginas) una vez por versión nueva; Ajustes › Tutoriales B2 (video grande + lista de 12 en dos grupos); videos grabados con la interfaz real sin pantalla; subtítulos A pintados por el reproductor (subtitulos.json, traducidos); v5.82: locución de ElevenLabs (conector de Higgsfield, voz Andre, enérgica; voz_tutoriales.py --motor archivos) en voz/es/<id>.m4a, sincronizada (g.decir) y con altavoz; v5.83: con la interfaz en inglés, su propia grabación en tutoriales/en/ (interfaz y voz en inglés; carpeta_de, grabador --idioma-ui en)"
+   "resumen": "guía C1 (tira con una escena de carteles_guia.py, 6 páginas) una vez por versión nueva; Ajustes › Tutoriales B2 (video grande + lista de 11 en dos grupos); videos grabados con la interfaz real sin pantalla; subtítulos A pintados por el reproductor (subtitulos.json, traducidos); v5.82: locución de ElevenLabs (conector de Higgsfield, voz Andre, enérgica; voz_tutoriales.py --motor archivos) en voz/es/<id>.m4a, sincronizada (g.decir) y con altavoz; v5.83: con la interfaz en inglés, su propia grabación en tutoriales/en/ (interfaz y voz en inglés; carpeta_de, grabador --idioma-ui en); v6.15: los once grabados otra vez con la interfaz «Escenario»; la voz sale de los videos hechos (--motor pistas), sin servicios de pago"
   },
   {
    "id": "fluidez-resolve",
@@ -2883,12 +2918,23 @@
     "actions",
     "solodescargar",
     "espejo",
-    "privado"
+    "privado",
+    "dock",
+    "segundo icono",
+    "icono repetido",
+    "dos iconos"
    ],
    "archivos": [
-    "Actualizar_Mac.ps1"
+    "Actualizar_Mac.ps1",
+    "1_codigo/actualizar_fondo.py",
+    "1_codigo/instalar_mac.py",
+    "7_mac/instalador/instalar.sh",
+    "herramientas_dev/simular_equipos.py"
    ],
-   "simbolos": [],
+   "simbolos": [
+    "_cambiar_por_dentro",
+    "dock_al_dia"
+   ],
    "resumen": "Tras CUALQUIER mejora: Actualizar_Mac.ps1 (sube a GitHub, compila arm64+Intel, baja los .dmg a INSTALADORES/Mac; ~15 min, en segundo plano)"
   },
   {
@@ -3033,7 +3079,6 @@
    ],
    "archivos": [
     "archivos_seguros.py",
-    "copias.py",
     "ubicacion.py"
    ],
    "simbolos": [
@@ -3813,8 +3858,6 @@
     "_go_cancelado",
     "_ofrecer_reanudar_go",
     "_marcar_go_en_curso",
-    "_texto_chip_idioma",
-    "_cambiar_idioma_go",
     "poner_pausa",
     "cancelado",
     "avisar",
@@ -4178,7 +4221,6 @@
    ],
    "archivos": [
     "efectos_extra.py",
-    "efectos_extra_ui.py",
     "vista_previa_fx.py",
     "efectos_pagina.py",
     "efectos_visuales.py",
@@ -4196,12 +4238,9 @@
     "secuencia_outro",
     "zonas_a_evitar",
     "detectar_cara",
-    "renderizar",
-    "SeccionExtras",
-    "DialogoPropio",
-    "DialogoPegatinas"
+    "renderizar"
    ],
-   "resumen": "efectos_extra genera clips (Pillow + PyAV) en pistas FX; efectos_extra_ui = sección plegada «Más efectos»; vista_previa_fx = mp4 de 3 s con todo lo encendido"
+   "resumen": "efectos_extra genera clips (Pillow + PyAV) en pistas FX; sus ventanas (efectos_extra_ui) se borraron en la 6.15: valen las preferencias guardadas"
   },
   {
    "id": "quitar-pausas",
@@ -4283,8 +4322,7 @@
     "ducking.py",
     "sentimiento.py",
     "sfx_rules.py",
-    "emojis_sfx.py",
-    "efectos_extra_ui.py"
+    "emojis_sfx.py"
    ],
    "simbolos": [
     "preparar",
@@ -4695,19 +4733,13 @@
     "CineCaptions_DetectarVideo.lua",
     "CineCaptions_Efectos.lua",
     "CineCaptions_ImportarEstilos.lua",
-    "CineCaptions_InsertarSFX.lua",
     "CineCaptions_Pausas.lua",
-    "CineCaptions_SfxMarcadores.lua",
-    "CineCaptions_SfxReemplazar.lua",
     "CineCaptions_Vista.lua",
     "CineCaptions_Exportar_PackDRB.lua",
     "CineCaptions_Prueba_MediaPool.lua",
     "CineCaptions - Detectar Video.py",
     "CineCaptions - Importar Estilos.py",
-    "CineCaptions - Insertar SFX.py",
-    "CineCaptions - Puente.py",
-    "CineCaptions - SFX Marcadores.py",
-    "CineCaptions - SFX Reemplazar.py"
+    "CineCaptions - Puente.py"
    ],
    "simbolos": [],
    "resumen": "qué hace cada script de 2_recursos/resolve_scripts y quién es el gemelo en Studio"
@@ -4802,7 +4834,6 @@
     "instalar_plantillas",
     "_planificar_pro",
     "_colocar_pro",
-    "_menu_pro_go",
     "_boton_pro",
     "_captions_detras",
     "_bloques_captions",
@@ -4820,7 +4851,6 @@
     "_fuera_de_la_cara",
     "_captions_sin_cara",
     "_emojis_sin_cara",
-    "_iconos3d_captions",
     "_apagar_emojis",
     "_gris",
     "iconos3d",
@@ -4932,7 +4962,6 @@
    ],
    "simbolos": [
     "ROJO",
-    "perfil_de",
     "comp_rojo",
     "_elementos_rojo",
     "construir_tema7",
@@ -5231,7 +5260,14 @@
     "huerfano",
     "resolvepython",
     "cerrar",
-    "asistente"
+    "asistente",
+    "punto",
+    "punto verde",
+    "verde",
+    "ambar",
+    "rojo",
+    "instalado",
+    "color del punto"
    ],
    "archivos": [
     "resolve_bridge.py",
@@ -5258,7 +5294,14 @@
     "_titulo_de_resolve",
     "FirmarArchivos",
     "relanzar_puente_tras_detener",
-    "_puente_en_pausa"
+    "_puente_en_pausa",
+    "punto_de_conexion",
+    "esta_instalado",
+    "tarda_en_contestar",
+    "ESPERA_AL_ABRIR_S",
+    "saludar",
+    "del_saludo",
+    "color_de_estado"
    ],
    "resumen": "cada 15 s asegurar_conexion; en Studio nunca el Puente; detener la reproducción antes de GO; persona por IA local"
   },
@@ -5280,21 +5323,16 @@
     "tiras"
    ],
    "archivos": [
-    "motions_ui.py",
     "motions_catalogo.py",
     "efectos_pagina.py",
     "herramientas_dev/hacer_previas_motions.py",
     "edicion_pro.py",
-    "efectos_extra_ui.py",
-    "sfx_studio.py",
     "catalogo_ia.py",
     "edicion_pro_tiras.py",
     "remotion/src/Tira.tsx",
     "remotion/src/Hueco.tsx"
    ],
    "simbolos": [
-    "SeccionMotions",
-    "CarruselMotions",
     "catalogo",
     "permitido",
     "filtrar",
@@ -5302,10 +5340,9 @@
     "modo",
     "_aplicar_pro",
     "en_juego",
-    "TEMAS_PRO",
-    "refrescar_si_cambio"
+    "TEMAS_PRO"
    ],
-   "resumen": "pro_motions_modo/pro_motions; filtro en la IA, las reglas y el plan; clásicos plegados con la PRO"
+   "resumen": "pro_motions_modo/pro_motions; filtro en la IA, las reglas y el plan; clásicos plegados con la PRO · su tarjeta (motions_ui) se quitó en la v5.21 y su código en la 6.15"
   },
   {
    "id": "pro-lateral",
@@ -5331,14 +5368,17 @@
     "solo captions",
     "nada encendido",
     "6 temas",
-    "activa en go"
+    "activa en go",
+    "kit",
+    "kit de motions",
+    "solo ia",
+    "modo pro"
    ],
    "archivos": [
     "pro_lateral_ui.py",
     "herramientas_dev/hacer_ejemplos_pro.py",
     "motions_catalogo.py",
     "edicion_pro.py",
-    "motions_ui.py",
     "herramientas_dev/probar_pro_lateral.py"
    ],
    "simbolos": [
@@ -5349,16 +5389,18 @@
     "ids_de",
     "estado",
     "poner",
-    "_cambio_lateral_pro",
     "opciones_visibles",
     "poner_intensidad",
     "NIVELES",
     "_pintar_niveles",
     "encendidas",
     "activa_en_go",
-    "opciones_menu"
+    "opciones_menu",
+    "SOLO_IA",
+    "fuera_de_go",
+    "opciones_de_go"
    ],
-   "resumen": "mismas prefs que Efectos (pro_motions*, pro_internet, pro_mascara, pro_motions_completo); v5.57: la PRO solo hace lo encendido aquí en los 6 temas (nada = solo captions; de fábrica, nada); clips en edicion_pro/ejemplos_pro"
+   "resumen": "mismas prefs que Efectos (pro_motions*, pro_internet, pro_mascara, pro_motions_completo); v5.57: la PRO solo hace lo encendido aquí en los 6 temas (nada = solo captions; de fábrica, nada); clips en edicion_pro/ejemplos_pro · v6.15: sin la tecla «Kit» (SOLO_IA): el kit de motions lo usa solo «Todo por ti»"
   },
   {
    "id": "estilos-pro",
@@ -5475,7 +5517,7 @@
   {
    "id": "sonido-pro",
    "grupo": "sonido",
-   "tema": "Sonido › Edición PRO: encendido, volumen y familias de sus sonidos",
+   "tema": "Edición PRO: volumen y familias de sus sonidos (preferencias, ya sin pantalla)",
    "claves": [
     "sonido",
     "pro",
@@ -5487,13 +5529,10 @@
     "familias"
    ],
    "archivos": [
-    "sfx_studio.py",
     "edicion_pro.py",
     "edicion_pro_sonido.py"
    ],
    "simbolos": [
-    "_pintar_reglas_pro",
-    "_oir_ejemplo_pro",
     "NIVEL_SONIDOS_DB",
     "FAMILIA_DE_PISTA"
    ],
@@ -5641,8 +5680,6 @@
     "_renderizar",
     "_motions",
     "poner_motions",
-    "_go_motions_completo",
-    "_alternar_motions_completo_go",
     "opciones_proceso",
     "_variar",
     "_fotogramas",
@@ -5657,7 +5694,7 @@
     "_con_lo_que_se_dice",
     "sonidos_unisono"
    ],
-   "resumen": "estilo reel (réplica 3:03–3:22): titular palabra a palabra + una tarjeta por tramo elegida por lo que se dice; sin muñecos ni fotos"
+   "resumen": "estilo reel (réplica 3:03–3:22): titular palabra a palabra + una tarjeta por tramo elegida por lo que se dice; sin muñecos ni fotos · v6.15: se enciende en Efectos y solo cuenta con la PRO de ese estilo (o con «Todo por ti»)"
   },
   {
    "id": "vigilante-pro",
@@ -5705,8 +5742,7 @@
    "archivos": [
     "recorte_sam.py",
     "2_recursos/motor_qwen/motor_recorte.py",
-    "edicion_pro_persona.py",
-    "menu_pro_ui.py"
+    "edicion_pro_persona.py"
    ],
    "simbolos": [
     "disponible",
@@ -5780,7 +5816,10 @@
     "elegir propuesta",
     "otras tres"
    ],
-   "archivos": ["1_codigo/ordenar_entrega.py", "1_codigo/paquete_editable.py", "1_codigo/paquete_resolve.py", 
+   "archivos": [
+    "1_codigo/ordenar_entrega.py",
+    "1_codigo/paquete_editable.py",
+    "1_codigo/paquete_resolve.py",
     "todo_por_ti.py",
     "propuestas_obra.py",
     "propuestas.py",
@@ -5847,7 +5886,8 @@
     "guardar_obra",
     "de_go",
     "_con_juntas",
-    "letreros"
+    "letreros",
+    "manda"
    ],
    "resumen": "decide después de transcribir con palabras + IA de texto + mirada (Gemma ve y oye; sin ella, YuNet/NanoDet/colores); capa sobre las preferencias solo para ese GO (la quita _fin_tarea); op['_mirada'] y op['_direccion']; repaso de los fotogramas editados antes de entregar"
   },
@@ -6306,13 +6346,11 @@
     "intensidad_emoji",
     "donde_emoji",
     "EMOJI_2D",
-    "EMOJI_3D",
     "lottie_de",
     "EmojiPro",
     "_cambio_ajuste",
     "_pref_niveles",
     "poner_intensidad",
-    "emojis_del_tema",
     "_emojis_permitidos",
     "emojis_permitidos",
     "emojis_del_plan",
@@ -6427,8 +6465,6 @@
     "herramientas_dev/hacer_videos_tutorial.py"
    ],
    "simbolos": [
-    "PestanaSeccion",
-    "BarraPestanas",
     "TarjetaVertical",
     "RejillaOpciones",
     "TarjetaUsara",
@@ -6455,8 +6491,8 @@
   {
    "id": "sonido-biblioteca",
    "grupo": "sonido",
-   "tema": "Sonido con la biblioteca del autor (v5.43): reemplaza el diseño de SFX del AI Sound Director y su página; reglas de MAPA_SFX.md, eventos de la metadata real de GO, misma colocación en Resolve",
-   "resumen": "sonido_skill: preparar, disenar, etiquetas_de_go, hornear; página timeline sonido_skill_ui.PaginaSonido",
+   "tema": "Sonido con la biblioteca del autor (v5.43): reemplaza el diseño de SFX del AI Sound Director; reglas de MAPA_SFX.md, eventos de la metadata real de GO, misma colocación en Resolve",
+   "resumen": "sonido_skill: preparar, disenar, etiquetas_de_go, hornear; su página (sonido_skill_ui) se borró en la 6.15",
    "claves": [
     "sonido",
     "biblioteca",
@@ -6493,11 +6529,9 @@
    "archivos": [
     "sonido_skill.py",
     "3_compilar/empaquetar_sonidos.py",
-    "sonido_skill_ui.py",
     "sonido_musica.py",
     "director_sonido.py",
     "director_sonido_eventos.py",
-    "director_sonido_sesion.py",
     "director_sonido_estado.py"
    ],
    "simbolos": [
@@ -6512,9 +6546,7 @@
     "catalogo",
     "resumen",
     "revisar",
-    "PaginaSonido",
     "_director_sonido_arrancar",
-    "_asegurar_sfx",
     "Elector",
     "curado",
     "densidad_creadores",
@@ -6525,9 +6557,6 @@
     "carpetas_para",
     "puntuar",
     "credito",
-    "_pintar_musica",
-    "_musica_linea",
-    "TarjetaMomento",
     "LineaTiempo",
     "lib_incluida",
     "disponible",
@@ -6575,7 +6604,6 @@
     "sonido_oido.py",
     "sonido_skill.py",
     "sonido_musica.py",
-    "sonido_skill_ui.py",
     "director_sonido_mezcla.py",
     "director_sonido_medir.py"
    ],
@@ -6594,14 +6622,7 @@
     "arreglar",
     "fps_de",
     "rehornear",
-    "rehacer_caidas",
-    "CuadroACuadro",
-    "SelloOido",
-    "ChipAccion",
-    "texto_accion",
-    "_escuchar",
-    "_pintar_oido",
-    "_arreglar_accion"
+    "rehacer_caidas"
    ]
   },
   {
@@ -6758,9 +6779,73 @@
    "resumen": "sonido_frases (papel de cada caption), sonido_fino (variación, tono, bandas de la voz, techo), sonido_motions (la PRO y Motions completo); juegos horneados con 4_diseno/sonidos_estilos/construir.py"
   },
   {
+   "id": "musica-propia",
+   "grupo": "sonido",
+   "tema": "La música de «Todo por ti» (v6.15): compuesta y tocada con código para cada video, en el carácter de su estilo, en su propia pista y debajo de la voz",
+   "claves": [
+    "musica",
+    "música automática",
+    "musica propia",
+    "componer",
+    "partitura",
+    "instrumentos",
+    "pulso",
+    "bpm",
+    "compás",
+    "acordes",
+    "tono",
+    "gancho",
+    "todo por ti",
+    "sin derechos",
+    "sin ia",
+    "ai music",
+    "A4",
+    "Musica.wav",
+    "debajo de la voz",
+    "ya trae música",
+    "YA_SUENA",
+    "sonido_musica",
+    "cuadros negros al final",
+    "duracion",
+    "NOTA_MUSICA",
+    "mp4 del estilo 1"
+   ],
+   "archivos": [
+    "musica_propia.py",
+    "musica_partituras.py",
+    "musica_instrumentos.py",
+    "sonido_skill.py",
+    "sonido_musica.py",
+    "director_sonido.py",
+    "render_sin_resolve.py",
+    "propuestas_obra.py",
+    "kit_neon_mp4.py",
+    "herramientas_dev/casos_sonido.py",
+    "montaje_obra.py"
+   ],
+   "simbolos": [
+    "preparar",
+    "direccion",
+    "trae_musica",
+    "componer",
+    "tocar",
+    "forma",
+    "pulso",
+    "ganancia",
+    "equilibrio",
+    "ESTILOS",
+    "con_sonido",
+    "musica_de",
+    "duracion",
+    "NOTA_MUSICA",
+    "del_montaje"
+   ],
+   "resumen": "musica_propia (cuándo, notas, nivel y archivo), musica_partituras (lo que toca cada estilo), musica_instrumentos (cada nota, con numpy); entra por sonido_skill.preparar cuando no hay biblioteca de música"
+  },
+  {
    "id": "ai-sound-director",
    "grupo": "sonido",
-   "tema": "AI Sound Director: el sound designer de GO y la página SONIDO (análisis, voz, AI SFX, música/ambiente, mezcla/QC/Sound Score; edición local, Aplicar explícito al destino validado, línea e inspector juntos; menú y estética global intactos)",
+   "tema": "AI Sound Director: el sound designer de GO (análisis, voz, AI SFX, música/ambiente, mezcla/QC/Sound Score)",
    "claves": [
     "ai sound director",
     "director",
@@ -6816,13 +6901,9 @@
    ],
    "archivos": [
     "director_sonido.py",
-    "director_sonido_ui.py",
-    "director_sonido_sesion.py",
     "director_sonido_capas.py",
     "director_sonido_mezcla.py",
     "director_sonido_biblioteca.py",
-    "herramientas_dev/probar_pagina_director.py",
-    "herramientas_dev/probar_sesion_sonido_segura.py",
     "herramientas_dev/probar_destino_sonido.py",
     "herramientas_dev/probar_ciclo_sonido.py",
     "director_sonido_diseno.py",
@@ -6849,8 +6930,7 @@
     "director_sonido_sintesis.py",
     "director_sonido_fuentes.py",
     "herramientas_dev/demo_director_sonido.py",
-    "director_sonido_recursos_libres.py",
-    "director_sonido_vista.py"
+    "director_sonido_recursos_libres.py"
    ],
    "simbolos": [
     "activo",
@@ -6911,12 +6991,10 @@
     "apagar_sfx",
     "guardar_cache",
     "PaginaDirector",
-    "LineaSonido",
     "resumen",
     "retocar",
     "redisenar",
     "previa",
-    "interpretar",
     "preparar_capas",
     "mezclar",
     "puntuar",
@@ -7067,7 +7145,11 @@
     "placa",
     "fondo limpio",
     "fondo sin la persona",
-    "profundidad del fondo"
+    "profundidad del fondo",
+    "grabar seguido",
+    "lentitud",
+    "letra times",
+    "yuv"
    ],
    "archivos": [
     "montaje_pro.py",
@@ -7078,6 +7160,8 @@
     "remotion/src/Root.tsx",
     "remotion/src/montaje/MontajePro.tsx",
     "remotion/src/montaje/Montaje.tsx",
+    "remotion/src/montaje/ayudantes.ts",
+    "remotion/src/montaje/entrega.ts",
     "remotion/src/montaje/motor.ts",
     "remotion/src/montaje/capas.ts",
     "remotion/src/montaje/recorte_gpu.ts",
@@ -7087,6 +7171,7 @@
     "remotion/src/montaje/estilos.ts",
     "remotion/src/montaje/transiciones.ts",
     "sonido_planos.py",
+    "musica_propia.py",
     "herramientas_dev/casos_montaje.py",
     "herramientas_dev/montaje_seco.mjs",
     "montaje_placa.py",

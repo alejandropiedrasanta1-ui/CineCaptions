@@ -48,7 +48,6 @@ mientras la tarea corre: no hay consola (el .exe es de ventana).
 """
 import os
 import sys
-import threading
 import time
 import traceback
 from pathlib import Path
@@ -57,7 +56,6 @@ TAREAS = ('verificar', 'scripts', 'quitar_scripts', 'fuentes', 'modelo', 'motor_
           'equipo', 'equipo_admin', 'actualizar_fondo', 'aviso_mac', 'instalar_dmg', 'pasos_mac', 'motor_fondo', 'probar_ia')
 # v5.1: Whisper queda de respaldo (el motor principal es Qwen3-ASR, motor_ia)
 MODELO_WHISPER = 'large-v3-turbo'
-MODELO_BYTES_APROX = 1_620_000_000
 
 
 class _Estado:
@@ -606,17 +604,6 @@ def _tarea_fuentes(estado):
 # transcripcion (sin esto, la primera vez la barra se queda quieta varios
 # minutos mientras baja ~1,5 GB)
 # ---------------------------------------------------------------------------
-def _tamano_carpeta(carpeta):
-    total = 0
-    for raiz, _, archivos in os.walk(carpeta):
-        for a in archivos:
-            try:
-                total += os.path.getsize(os.path.join(raiz, a))
-            except OSError:
-                pass
-    return total
-
-
 def _tarea_modelo(estado, nivel='', *_resto):
     """Descarga Whisper en el motor auxiliar, mostrando avance al instalador. v6.14: apunta el nivel de IA elegido (modelos_ia) y baja también E5 (135 MB)."""
     import modelos_ia

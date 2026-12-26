@@ -11,7 +11,7 @@ Todo son funciones de dibujo: sin estado ni temporizadores. Los colores, los de 
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QFontMetricsF, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
 import motions_opciones as mo
 import movimiento as mov

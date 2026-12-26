@@ -66,7 +66,7 @@ if type(ENTREGA_PUENTE) ~= "table" then ENTREGA_PUENTE = nil end
 -- el arranque se avisa con SetData("CineCaptions_inicio") y el final con SetData("CineCaptions_fin") (lo que se devuelva se pierde).
 -- Los sidecars se leen con CC_FREE.leer: loadfile -> dofile -> bmd.readfile(<x>.free.lua) -> RunScript(<x>.free.lua) -> consola
 -- (ver FREE en CineCaptions_Puente.lua y sidecar_lua.py). Todo cuelga de UNA tabla: hay scripts al limite de 200 locales.
--- Copia identica en los 11 scripts de accion: si cambias una, cambialas todas.
+-- Copia identica en los 8 scripts de accion: si cambias una, cambialas todas.
 local CC_FREE = { por_datos = false, K_SIDECAR = "CineCaptions_sidecar" }
 function CC_FREE.dato(k)
     local ok, v = pcall(function() return fusion:GetData(k) end)
@@ -7613,7 +7613,7 @@ end
 local ORDEN_VALE_S = 600
 
 local function tc_a_frames(tc, fps)
-    -- Copia de CineCaptions_InsertarSFX (v1.0.62: el ';' del drop-frame).
+    -- v1.0.62: el ';' del drop-frame.
     local h, m, s, f = tostring(tc):match("(%d+)[:;](%d+)[:;](%d+)[:;](%d+)")
     if not h then return 0 end
     return math.floor(((h * 3600 + m * 60 + s) * fps) + f + 0.5)

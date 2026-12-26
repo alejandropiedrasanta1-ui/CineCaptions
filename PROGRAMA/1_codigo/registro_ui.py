@@ -9,18 +9,16 @@ registro_ui.py
   * BotonRegistro   — el botón junto al «?»: un contador (rojo = errores, ámbar = avisos) que da un saltito al llegar uno nuevo.
   * DialogoRegistro — el historial completo: filtros, copiar el informe y enviarlo por WhatsApp a soporte (v5.69).
 """
-import html
 import math
 import re
 
 from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QFontMetricsF, QLinearGradient, QPainter, QPen
-from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QPlainTextEdit, QScrollArea, QSizePolicy, QTextEdit,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QAbstractButton, QFrame, QPlainTextEdit, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
 import movimiento as mov
 import qt_kit as ui
-from qt_kit import Boton, Dialogo, Etiqueta, QColor, Segmentado, StringVar, Tooltip, caja_h, caja_v
+from qt_kit import Boton, Dialogo, Etiqueta, QColor, Segmentado, StringVar, caja_h, caja_v
 import registro
 from i18n import tr
 
@@ -66,6 +64,7 @@ class SubtituloVivo(QWidget):
     """La línea de apoyo de la barra de título, que además avisa. Compatible con la etiqueta que reemplaza
     (configure(text=...), setText, text)."""
     clic = Signal()
+    solo_errores = False                    # v6.15: la de Inicio, en todas las apariencias: solo lo que de verdad paró algo
 
     def __init__(self, texto='', tam=13, color='#8D9BB5', padre=None):
         super().__init__(padre)
@@ -91,6 +90,9 @@ class SubtituloVivo(QWidget):
         self._t_fin = QTimer(self)
         self._t_fin.setSingleShot(True)
         self._t_fin.timeout.connect(self._ocultar)
+        self._t_dicho = QTimer(self)
+        self._t_dicho.setSingleShot(True)
+        self._t_dicho.timeout.connect(lambda: self.setText(''))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         registro.registro().nueva.connect(self._nuevo)
 
@@ -106,6 +108,11 @@ class SubtituloVivo(QWidget):
         self._texto = str(texto)
         self.update()
 
+    def decir(self, texto, ms=8000):
+        """Un texto que se lee un momento y se va solo."""
+        self.setText(texto)
+        self._t_dicho.start(ms)
+
     def text(self):
         return self._texto
 
@@ -120,8 +127,8 @@ class SubtituloVivo(QWidget):
     def _nuevo(self, e):
         if e.nivel == 'aviso':                    # v5.5.7 (pedido del usuario): los avisos no se enseñan; solo información y errores
             return
-        if ui._vest.PIEL is not None and (e.nivel != 'error' or e.origen == 'excepción sin atrapar'):      # v6.15: con apariencia, aquí solo lo que de verdad paró algo;
-            return                                # lo técnico (que aparecía y se iba encima de Inicio) queda en el Registro
+        if (self.solo_errores or ui._vest.PIEL is not None) and (e.nivel != 'error' or e.origen == 'excepción sin atrapar'):      # v6.15: con apariencia (y siempre en
+            return                                # Inicio), aquí solo lo que de verdad paró algo; lo técnico (que aparecía y se iba encima) queda en el Registro
         if e.nivel == 'info' and e.origen in _SOLO_REGISTRO:   # v5.99: las tareas internas de fondo, solo en el Registro (la línea de
             return                                # «Emojis animados: 601 listos de 1390…» tapaba Inicio al abrir)
         self._entrada = e
@@ -373,6 +380,14 @@ def dibujo_de(e):
     return next((d for d, busca in _DIBUJOS if re.search(busca, t)), 'averia')
 
 
+def _titulo_de(ayuda, dibujo):
+    """v6.15: «Algo no salió como se esperaba» no decía nada: si no se reconoce el fallo, al menos de qué va (lo que ya cuenta su dibujo)."""
+    if ayuda.titulo != tr('Algo no salió como se esperaba'):
+        return ayuda.titulo
+    return {'conexion': 'DaVinci Resolve', 'disco_lleno': tr('Falta espacio en el disco'), 'licencia': tr('Licencia'), 'sin_red': tr('Sin internet'),
+            'descargar': tr('Descarga'), 'sonando': tr('Sonido'), 'archivo_mal': tr('Archivo')}.get(dibujo, ayuda.titulo)
+
+
 class _Redondo(Boton):
     """Un botón que es solo su dibujo."""
 
@@ -407,7 +422,7 @@ class TarjetaEntrada(QFrame):
         else:
             hc.addSpacing(26)
         textos, ct = caja_v(espacio=3)
-        ct.addWidget(Etiqueta(a.titulo + (f'  ×{entrada.veces}' if entrada.veces > 1 else ''), 17 if dibujo else 14, peso='negrita', color='#FFFFFF', envolver=True))
+        ct.addWidget(Etiqueta(_titulo_de(a, dibujo) + (f'  ×{entrada.veces}' if entrada.veces > 1 else ''), 17 if dibujo else 14, peso='negrita', color='#FFFFFF', envolver=True))
         linea = (a.pasos[0] if a.pasos else a.que) if dibujo else ''
         if not linea:
             linea = __import__('i18n').tr_libre(entrada.mensaje).replace('\n', ' ')
@@ -590,11 +605,11 @@ class DialogoRegistro(Dialogo):
         if not datos:
             import opciones_ui
             vacio, cv = caja_v(espacio=10)
-            cv.addSpacing(46)
-            cv.addWidget(opciones_ui.MotionOpcion('todo_bien' if self._nivel == 'error' else 'nav_registro', 168, viva=True), 0, Qt.AlignmentFlag.AlignHCenter)
-            cv.addWidget(Etiqueta(tr('Sin errores.') if self._nivel == 'error' else tr('Sin información todavía.'), 17, peso='negrita', color='#C6D2E6',
+            cv.addWidget(opciones_ui.MotionOpcion('todo_bien' if self._nivel == 'error' else 'nav_registro', 330, viva=True), 0, Qt.AlignmentFlag.AlignHCenter)
+            cv.addWidget(Etiqueta(tr('Sin errores.') if self._nivel == 'error' else tr('Sin información todavía.'), 34, peso='extra', color='#C6D2E6',
                                   alineacion=Qt.AlignmentFlag.AlignCenter))
-            self._cl.insertWidget(0, vacio)
+            self._cl.insertStretch(0, 1)                           # v6.15: en el centro de la hoja, grande
+            self._cl.insertWidget(1, vacio)
         extra = ' · ' + tr('mostrando las {n} más recientes', n=self.MAXIMO) if len(datos) > self.MAXIMO else ''
         self._cuenta.setText((tr('1 anotación') if len(datos) == 1 else tr('{n} anotaciones', n=len(datos))) + extra)   # (v5.83: decía «1 anotaciones»)
         registro.registro().marcar_leidas()

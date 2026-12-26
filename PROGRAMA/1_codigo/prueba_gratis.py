@@ -20,7 +20,6 @@ público); la cura de fondo sería que la tienda apuntara el equipo.
 import hashlib
 import hmac
 import json
-import os
 import sys
 import time
 from pathlib import Path

@@ -6,7 +6,6 @@
     animacion_ui(nombre, tam) los cuadros de su animación (`<nombre>_anim.png`, tira con transparencia suave) o []
     icono_tenido(nombre, tam, color)  el icono en un solo color (las secciones apagadas)
     MarcaSeccion / TiraTiempo       v5.99 «Línea de tiempo»: arriba, tu video en fotogramas y el icono de cada efecto donde va (clic = abrirlo)
-    PestanaSeccion / BarraPestanas  las pestañas de antes (v5.93-5.98; ya no se usan en la página)
     TarjetaVertical / RejillaOpciones  una opción (todo póster, con su nombre encima) y la rejilla (5 + 4 si caben)
     TarjetaUsara / LineaDonde       «GO usará …» y «Dónde va en tu video» (desde la v5.99, ocultas: lo dicen el check y la tira)
     PanelVista                      el escenario: el mp4 de la opción en bucle en un móvil, su nombre, «Ver otra vez» y «Usar …»
@@ -17,7 +16,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QFontMetricsF, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 
 import motions_inicio
 import motions_opciones
@@ -29,7 +28,7 @@ if vestido.AP is not None:
     import piel_ui
 PIEL = vestido.PIEL                                    # v6.14: quien dibuja las piezas de la apariencia (None con las tres de siempre)
 from i18n import tr
-from qt_kit import Boton, Etiqueta, Interruptor, QColor, QColorReal
+from qt_kit import Boton, Etiqueta, QColor, QColorReal
 
 VERDE = ui.VERDE
 MUT = ui.TEXT_MUTED
@@ -137,30 +136,27 @@ def _suave(t):
     return 1 - (1 - t) ** 3
 
 
-# ====================================================================================== las pestañas de arriba
-class PestanaSeccion(QWidget):
-    """Una sección en las pestañas de arriba (propuesta A «Escenario», elegida por el usuario): su icono, su nombre y un punto verde si GO la
-    pone. La abierta: fondo verde y su icono animado (la tira de Higgsfield: se mueve 1,2 s y descansa); las apagadas, el icono en gris; al
-    pasar por encima, en color y su animación una vez. Los cuadros los avanza el reloj de la página (tic): ningún temporizador por pestaña."""
+# ====================================================================================== la marca de cada sección
+class MarcaSeccion(QWidget):
+    """Una sección en la tira de tu video (propuesta A «Línea de tiempo», elegida por el usuario): solo su icono en una cajita, en el
+    punto del video donde va. La abierta: verde, más grande y animada (la tira de Higgsfield: se mueve 1,2 s y descansa); las que GO no pone, tenues;
+    al pasar por encima, en color y su animación una vez. Los cuadros los avanza el reloj de la página (tic): ningún temporizador por marca."""
     clic = Signal(str)
+    encima_de = Signal(str, bool)                      # (clave, dentro): la tira dice su nombre a la izquierda mientras el ratón está encima
+    LADO = 50
     LADO_ICONO = 24
     PAUSA_MS = 1600
     APAGADO = '#A6B4C9'
+    _CAJA = QRectF(8, 8, 28, 28)
 
     def __init__(self, clave, titulo, icono, icono_qt=None, padre=None):
         super().__init__(padre)
         self.clave, self.titulo, self._icono, self._icono_qt = clave, titulo, icono, icono_qt
         self.activa, self._hover, self.on, self.estado = False, False, False, ''
         self._t0, self._k = 0.0, -1
-        self.setFixedHeight(46)
+        self.fijo = False                              # True: va en un segundo marcado (o el gancho, en el primero)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._ajustar()
-
-    _CAJA = QRectF(10, 7, 32, 32)
-
-    def _ajustar(self):
-        fm = QFontMetricsF(ui.fuente(14, peso='negrita'))
-        self.setFixedWidth(int(48 + fm.horizontalAdvance(self.titulo) + 12 + 7 + 16))
+        self.setFixedSize(self.LADO, self.LADO)
 
     def _cuadros(self):
         return animacion_ui(self._icono, self.LADO_ICONO) if self._icono else []
@@ -177,12 +173,17 @@ class PestanaSeccion(QWidget):
         return min(n - 1, int(t // ANIM_MS)) if 0 <= t < dur else 0
 
     def tic(self):
+        if self.clave in motions_opciones.SECCION:
+            return
         k = self._cuadro()
         if k != self._k:
             self._k = k
-            self.update(self._CAJA.toAlignedRect().adjusted(-2, -2, 2, 2))
+            self.update()
 
     def poner(self, activa=None, estado=None, on=None):
+        dibujo = motions_opciones.SECCION.get(self.clave)
+        if activa and not self.activa and dibujo and self.isVisible():
+            opciones_ui.latido_de(self, dibujo).vuelta()                    # (al abrirla, una vuelta entera)
         if activa is not None and bool(activa) != self.activa:
             self.activa = bool(activa)
             self._t0 = _reloj_ms()
@@ -197,155 +198,16 @@ class PestanaSeccion(QWidget):
         if not self.activa:
             self._t0 = _reloj_ms()                     # una vuelta de su animación
         self.update()
+        self.encima_de.emit(self.clave, True)
 
     def leaveEvent(self, e):
         self._hover = False
         self.update()
+        self.encima_de.emit(self.clave, False)
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
             self.clic.emit(self.clave)
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
-        if PIEL is not None:
-            if self.activa or self._hover:
-                piel_ui.superficie(p, self.rect(), self, encima=self._hover, elegido=self.activa, pieza='opcion')
-        elif self.activa:
-            p.setBrush(QColor(46, 211, 155, 26))
-            p.setPen(QPen(QColor(46, 211, 155, 105), 1))
-            p.drawRoundedRect(r, 13, 13)
-        elif self._hover:
-            p.setBrush(QColor(255, 255, 255, 12))
-            p.setPen(Qt.PenStyle.NoPen)
-            p.drawRoundedRect(r, 13, 13)
-        lado = self.LADO_ICONO
-        caja = self._CAJA
-        x0, y0 = int(caja.center().x() - lado / 2), int(caja.center().y() - lado / 2)
-        color = self.activa or self._hover or self.on
-        cuadros = self._cuadros() if (self.activa or self._hover) else []
-        if cuadros:
-            k = self._cuadro()
-            self._k = k
-            p.drawPixmap(x0, y0, cuadros[k])
-        else:
-            pm = None
-            if self._icono:
-                pm = icono_ui(self._icono, lado) if color else icono_tenido(self._icono, lado, self.APAGADO)
-            if pm is not None and not pm.isNull():
-                p.drawPixmap(x0, y0, pm)
-            elif self._icono_qt is not None:
-                p.drawPixmap(int(caja.center().x() - 10), int(caja.center().y() - 10), self._icono_qt.pixmap(20, 20))
-        p.setFont(ui.fuente(14, peso='negrita'))
-        p.setPen(QColor('#FFFFFF') if (self.activa or self._hover) else QColor('#C4CEDD'))
-        fm = QFontMetricsF(p.font())
-        x = 48
-        ancho_t = fm.horizontalAdvance(self.titulo)
-        p.drawText(QRectF(x, 0, ancho_t + 2, self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), self.titulo)
-        c = QRectF(x + ancho_t + 12, self.height() / 2 - 3.5, 7, 7)   # el punto: verde si GO la pone
-        p.setPen(Qt.PenStyle.NoPen)
-        if self.on:
-            p.setBrush(QColor(46, 211, 155, 70))
-            p.drawEllipse(c.adjusted(-3, -3, 3, 3))
-            p.setBrush(QColor(VERDE))
-        else:
-            p.setBrush(QColor('#3A4762'))
-        p.drawEllipse(c)
-        p.end()
-
-
-class _AreaHorizontal(QScrollArea):
-    """Una fila que se desliza de lado (sin barra) si las pestañas no caben: la rueda la mueve."""
-
-    def wheelEvent(self, e):
-        d = e.angleDelta()
-        paso = d.y() if abs(d.y()) >= abs(d.x()) else d.x()
-        barra = self.horizontalScrollBar()
-        if barra.maximum() > 0:
-            barra.setValue(barra.value() - int(paso / 2))
-            e.accept()
-        else:
-            e.ignore()
-
-
-class BarraPestanas(QWidget):
-    """Las pestañas de arriba: una por sección (+ Ritmo); tocar una la abre. `filas` (como la barra lateral de antes: las herramientas de
-    los tutoriales la buscan así)."""
-    elegida = Signal(str)
-
-    def __init__(self, padre=None):
-        super().__init__(padre)
-        self.filas = {}
-        capa = QHBoxLayout(self)
-        capa.setContentsMargins(0, 0, 0, 0)
-        self._area = _AreaHorizontal(self)
-        self._area.setWidgetResizable(True)
-        self._area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self._area.setFrameShape(QScrollArea.Shape.NoFrame)
-        self._area.setStyleSheet('QScrollArea{background:transparent;border:none}')
-        self._area.viewport().setStyleSheet('background:transparent')
-        dentro = QWidget()
-        dentro.setObjectName('pestanasEf')
-        dentro.setStyleSheet('#pestanasEf{background:transparent}')
-        self._capa = QHBoxLayout(dentro)
-        self._capa.setContentsMargins(0, 0, 0, 0)
-        self._capa.setSpacing(6)
-        self._capa.addStretch(1)
-        self._area.setWidget(dentro)
-        capa.addWidget(self._area)
-        self.setFixedHeight(46)
-
-    def agregar(self, fila):
-        fila.clic.connect(self._tocar)
-        self._capa.insertWidget(self._capa.count() - 1, fila)
-        self.filas[fila.clave] = fila
-        return fila
-
-    def _tocar(self, clave):
-        self.marcar(clave)
-        self.elegida.emit(clave)
-
-    def marcar(self, clave):
-        for k, f in self.filas.items():
-            f.poner(activa=k == clave)
-        f = self.filas.get(clave)
-        if f is not None:
-            self._area.ensureWidgetVisible(f, 40, 0)
-
-    def tic(self):
-        """Avanza las animaciones (la pestaña abierta y la que está bajo el ratón; las demás no repintan)."""
-        for f in self.filas.values():
-            if f.activa or f._hover or f._k > 0:
-                f.tic()
-
-
-# ====================================================================================== v5.99 «Línea de tiempo»: la tira de tu video
-class MarcaSeccion(PestanaSeccion):
-    """Una sección en la tira de tu video (propuesta A «Línea de tiempo», elegida por el usuario): solo su icono en una cajita, en el
-    punto del video donde va. La abierta: verde, más grande y animada; las que GO no pone, tenues. Lo demás, como PestanaSeccion."""
-    LADO = 50
-    encima_de = Signal(str, bool)                      # (clave, dentro): la tira dice su nombre a la izquierda mientras el ratón está encima
-
-    def __init__(self, clave, titulo, icono, icono_qt=None, padre=None):
-        super().__init__(clave, titulo, icono, icono_qt, padre)
-        self.fijo = False                              # True: va en un segundo marcado (o el gancho, en el primero)
-
-    def enterEvent(self, e):
-        super().enterEvent(e)
-        self.encima_de.emit(self.clave, True)
-
-    def leaveEvent(self, e):
-        super().leaveEvent(e)
-        self.encima_de.emit(self.clave, False)
-
-    _CAJA = QRectF(8, 8, 28, 28)
-
-    def _ajustar(self):
-        self.setFixedSize(self.LADO, self.LADO)
 
     def paintEvent(self, _e):
         p = QPainter(self)
@@ -375,7 +237,7 @@ class MarcaSeccion(PestanaSeccion):
         if dibujo:                                     # v6.14: lo que hace ese efecto (motions_opciones), en vez del icono verde
             k = 34.0 if self.activa else 30.0
             opciones_ui.pintar_en(p, self, dibujo, QRectF((self.width() - k) / 2.0, (self.height() - k) / 2.0, k, k),
-                                  motions_opciones.segun_tinta(tinta.color if tinta is not None else None) if PIEL is not None else None,
+                                  motions_opciones.segun_tinta(tinta.color if tinta is not None else None, vestido.cara_de(PIEL, 'cuadro_icono', self.activa, 2), self.activa) if PIEL is not None else None,
                                   1.0 if self.activa or self._hover or self.on else 0.5)
             p.end()
             return
@@ -397,26 +259,12 @@ class MarcaSeccion(PestanaSeccion):
     def _cuadros(self):
         return animacion_ui(self._icono, 28 if self.activa else 24) if self._icono else []
 
-    def poner(self, activa=None, estado=None, on=None):
-        dibujo = motions_opciones.SECCION.get(self.clave)
-        if activa and not self.activa and dibujo and self.isVisible():
-            opciones_ui.latido_de(self, dibujo).vuelta()                    # (al abrirla, una vuelta entera)
-        super().poner(activa, estado, on)
-
-    def tic(self):
-        if self.clave in motions_opciones.SECCION:
-            return
-        k = self._cuadro()
-        if k != self._k:
-            self._k = k
-            self.update()
-
 
 class TiraTiempo(QWidget):
     """Arriba de la página Efectos (v5.99, propuesta A «Línea de tiempo»; antes, pestañas): tu video de Inicio en una tira de fotogramas
     con su regla, y encima el icono de cada efecto en el punto donde va (el gancho, en el primer segundo; los demás, en su primera posición
-    marcada o, sin marcar, repartidos con la raya punteada: GO elige dónde). Clic en un icono = abre esa sección. Lo mismo que BarraPestanas
-    hacia fuera (`elegida`, `agregar`, `filas`, `marcar`, `tic`). Los fotogramas los lee un hilo (posiciones_pro.fotogramas, en caché)."""
+    marcada o, sin marcar, repartidos con la raya punteada: GO elige dónde). Clic en un icono = abre esa sección. Hacia fuera:
+    `elegida`, `agregar`, `filas`, `marcar`, `tic`. Los fotogramas los lee un hilo (posiciones_pro.fotogramas, en caché)."""
     elegida = Signal(str)
     ALTO = 132
     IZQ = 230                                          # el texto de la izquierda («Tu video», su nombre y la pista)
@@ -433,7 +281,7 @@ class TiraTiempo(QWidget):
         self._encima = None                            # el icono bajo el ratón: su nombre sale a la izquierda (sin globos)
         self.setFixedHeight(self.ALTO)
 
-    # -- lo mismo que BarraPestanas
+    # -- lo que usa la página
     def agregar(self, fila):
         fila.setParent(self)
         fila.clic.connect(self._tocar)

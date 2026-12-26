@@ -15,9 +15,9 @@ import math
 import time
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QCursor, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
+from PySide6.QtGui import QBrush, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QAbstractScrollArea, QAbstractSlider, QAbstractSpinBox, QComboBox,
-                               QFrame, QLabel, QLineEdit, QScrollArea, QStackedWidget, QTextEdit, QApplication, QWidget)
+                               QFrame, QLabel, QLineEdit, QScrollArea, QTextEdit, QApplication, QWidget)
 
 import opciones_ui
 import qt_kit as ui
@@ -39,7 +39,6 @@ ICONOS = {
     'editor': 'ph.text-aa-bold',
     'sfx': 'ph.speaker-high-bold',
     'efectos': 'ph.magic-wand-bold',
-    'estado': 'ph.plugs-connected-bold',
     'ajustes': 'ph.gear-six-bold',
     'pin': 'ph.push-pin-bold',
     'min': 'ph.minus-bold',
@@ -99,7 +98,7 @@ class IslaNav(QWidget):
         self._ocultas = set()
         self._actual = None
         self._pin = False
-        self._color_estado = QColor('#6B7C99')
+        self._estado = None                               # el punto de Resolve: 'ok' | 'aviso' | 'error'; None = aún no se sabe (gris)
         self._pulso = 0.0
         self._pastilla = [Resorte(0.0, 380.0, 36.0), Resorte(40.0, 380.0, 36.0)]       # x y ancho de la pastilla
         self._entrada = Resorte(0.0, 90.0, 13.0)          # la isla baja desde arriba al arrancar
@@ -161,9 +160,17 @@ class IslaNav(QWidget):
         motor_resortes.pedir(self)
         self.update()
 
-    def poner_estado(self, color):
-        self._color_estado = QColor(color) if vestido.AP is None else QColorReal(vestido.AP.bien if vestido.crudo(color).upper() == '#24D18F' else vestido.crudo(color))
+    def poner_estado(self, tono):
+        """'ok' (verde) | 'aviso' (ámbar) | 'error' (rojo): colocacion.punto_de_conexion."""
+        self._estado = tono
         self.update()
+
+    def _color_del_punto(self):
+        """El de su estado, que se vea sobre esta isla: la letra que pide la piel dice si es oscura o clara."""
+        fondo = None
+        if vestido.PIEL is not None and self._tinta is not None:
+            fondo = '#E9E4DA' if vestido.ap.luz(QColorReal(self._tinta.color).name()) < 0.35 else '#1A1D2B'
+        return QColorReal(vestido.color_de_estado(self._estado, fondo))
 
     def rect_de(self, clave):
         """El rectangulo (coordenadas de la ventana) de un boton de la isla."""
@@ -364,11 +371,12 @@ class IslaNav(QWidget):
             if it.clave == 'estado':
                 # el punto de Resolve: un halo que respira + el punto
                 p.setPen(Qt.PenStyle.NoPen)
-                c = QColor(self._color_estado)
+                punto = self._color_del_punto()
+                c = QColorReal(punto)
                 c.setAlpha(int(40 + 50 * self._pulso))
                 p.setBrush(c)
                 p.drawEllipse(QPointF(0, 0), 8 + 3 * self._pulso, 8 + 3 * self._pulso)
-                p.setBrush(QColor(self._color_estado))
+                p.setBrush(punto)
                 p.drawEllipse(QPointF(0, 0), 4.6, 4.6)
             else:
                 if vestido.PIEL is not None and not elegida:
@@ -708,7 +716,6 @@ class BordesVentana(QObject):
 
     # -- mantener pulsado en cualquier zona «vacía» y arrastrar mueve la ventana ---------------------------------------------
     _INTERACTIVOS = (QAbstractButton, QAbstractItemView, QAbstractSlider, QAbstractSpinBox, QComboBox, QLineEdit, QTextEdit)
-    _NEUTROS = (QWidget, QFrame, QLabel, QScrollArea, QStackedWidget)
 
     @classmethod
     def _arrastrable(cls, w):

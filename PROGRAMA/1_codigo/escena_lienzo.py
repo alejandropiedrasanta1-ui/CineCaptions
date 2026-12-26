@@ -16,9 +16,8 @@ todo y girar sin que nada se recoloque. Lo que se pulsa lleva encima un botón i
       PiezaCarta(esc, Ficha, i, pulsar)      una opción flotando: se endereza, crece y se reproduce al señalarla
       Vuelo(esc, de, a, …)              de un sitio a otro, fundiéndose lo que era en lo que va a ser
       PiezaTitulo                       la palabra gigante. .poner(texto): se va la de antes y entra letra a letra
-      PiezaMuelle                       la barra de abajo. .teclas = [PiezaTecla | PiezaTexto…] · .marcar(pieza)
+      PiezaMuelle                       la barra de abajo. .teclas = [PiezaTecla | PiezaInterruptor…] · .marcar(pieza)
       PiezaTecla(esc, dibujo, nombre, pulsar)    redonda, con un dibujo de motions_opciones. .insignia = '3' · .punto = True · .color · .avance
-      PiezaTexto(esc, nombre, pulsar)   «Solo captions» en el muelle: la pastilla se desliza hasta la elegida
       PiezaInterruptor · PiezaChapa     «Modo PRO» con su interruptor (en el muelle) · la palomita de la que está en uso
       PiezaPalanca · PiezaLetrero · PiezaCupula · PiezaTodo      el interruptor, el nombre de la opción en uso, el botón grande y «Todo por ti»
 
@@ -96,6 +95,43 @@ def que_quepa(texto, px, ancho, peso='extra'):
     while f.pixelSize() > 10 and QFontMetricsF(f).horizontalAdvance(texto) > ancho:
         f.setPixelSize(f.pixelSize() - 1)
     return f
+
+
+def _cortes(texto):
+    """Por dónde se puede partir un nombre en dos líneas: los espacios y detrás de un guion; si no los hay, entre dos letras japonesas o chinas (sin dejar una «ー» ni una letra pequeña
+    al empezar la línea)."""
+    trozos = [(texto[:i + (x == '-')], texto[i + 1:]) for i, x in enumerate(texto) if x in ' -' and 0 < i < len(texto) - 1]
+    if trozos or not any('\u3040' <= x <= '\u9fff' for x in texto):
+        return trozos
+    return [(texto[:i], texto[i:]) for i in range(2, len(texto) - 1)
+            if texto[i] not in 'ーァィゥェォャュョッぁぃぅぇぉゃゅょっ・、。' and not (texto[i - 1].isascii() and texto[i].isascii())]
+
+
+@lru_cache(maxsize=512)
+def en_su_hueco(texto, px, ancho, alto):
+    """(letra, líneas) de un nombre: en una línea si cabe casi a su tamaño; si no, en dos, que se leen mejor que una de 10 px o cortada con «…»."""
+    fm = QFontMetricsF(letra(px))                          # (a su tamaño: desde 24 px la letra es otra)
+    una = min(float(px), px * ancho / max(1.0, fm.horizontalAdvance(texto)))
+    lineas = (texto,)
+    if una < 0.86 * px:
+        mejor = min(((max(fm.horizontalAdvance(a), fm.horizontalAdvance(b)), (a, b)) for a, b in _cortes(texto)), default=None)
+        dos = min(px, alto / 2.12, px * ancho / max(1.0, mejor[0])) if mejor else 0.0
+        if int(dos) > int(una):
+            una, lineas = dos, mejor[1]
+    f = letra(px if una >= px else max(10, int(una)))
+    while f.pixelSize() > 10 and max(QFontMetricsF(f).horizontalAdvance(x) for x in lineas) > ancho:          # (a tamaño pequeño los avances se redondean)
+        f = letra(f.pixelSize() - 1)
+    return f, lineas
+
+
+def escribir_nombre(p, r, f, lineas):
+    """Las líneas de `en_su_hueco`, centradas en `r`."""
+    p.setFont(f)
+    fm = QFontMetricsF(f)
+    paso = f.pixelSize() * 1.07
+    for i, x in enumerate(lineas):
+        q = QRectF(r).translated(0, (i - (len(lineas) - 1) / 2) * paso)
+        p.drawText(q, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextDontClip, fm.elidedText(x, Qt.TextElideMode.ElideRight, r.width() + 1))
 
 
 def que_llene(texto, ancho, alto):
@@ -999,9 +1035,8 @@ class PiezaCarta(Pieza):
         self.flota = 1.3 * i + 0.4
 
     def hueco(self, r):
-        h = PIEL.hueco_carta(r)
-        if self.ALTO_NOMBRE:
-            h.setBottom(min(h.bottom(), r.bottom() - self.ALTO_NOMBRE * self.escena.k))
+        h, (arriba, _lados, abajo) = PIEL.hueco_carta(r), PIEL.AIRE_NOMBRE
+        h.setBottom(min(h.bottom(), r.bottom() - max(self.ALTO_NOMBRE * self.escena.k, 29.0 + arriba + abajo)))          # (dos líneas de 13 px siempre caben)
         return h
 
     def senalar(self, si):
@@ -1063,17 +1098,18 @@ class PiezaCarta(Pieza):
             l.setClipPath(PIEL.recorte_video(h))
             pintar_opcion(l, h, self.op)
             l.restore()
-            pie = QRectF(z.x() + 5, h.bottom(), z.width() - 10, z.bottom() + t.dy - h.bottom())
-            f = self._letra(pie)
-            l.setFont(f)
+            pie = self.pie(z).translated(0, t.dy)
             l.setPen(QColor(t.color))
-            l.drawText(pie, Qt.AlignmentFlag.AlignCenter, QFontMetricsF(f).elidedText(self.op.nombre, Qt.TextElideMode.ElideRight, pie.width() + 1))
+            escribir_nombre(l, pie, *self._nombre(pie))
         return self.guardada((self.op.id, enc, pul, ele), r, pinta, sobre=CRECE)
 
-    def _letra(self, pie):
-        px = min(pie.height() * 0.66, 17.5 * max(0.84, self.escena.k))
-        an = QFontMetricsF(letra(px)).horizontalAdvance(self.op.nombre)
-        return letra(px if an <= pie.width() else max(10.0, float(int(px * pie.width() / an))))
+    def pie(self, z):
+        """Dónde va su nombre: entre la foto y el canto de abajo."""
+        h, (arriba, lados, abajo) = self.hueco(z), PIEL.AIRE_NOMBRE
+        return QRectF(z.x() + lados, h.bottom() + arriba, z.width() - 2 * lados, z.bottom() - abajo - arriba - h.bottom())
+
+    def _nombre(self, pie):
+        return en_su_hueco(self.op.nombre, round(min(pie.height() * 0.66, 17.5 * max(0.84, self.escena.k)), 1), round(pie.width(), 1), round(pie.height(), 1))
 
 
 class Vuelo(Pieza):
@@ -1214,7 +1250,7 @@ class PiezaTitulo(Pieza):
         self._antes, self._t0 = None, -9.0
 
     def aire(self):
-        return (estrecha() - 1.0) * self.r.height() + self.r.height() * (1.7 if self.escena.t < self._t0 + self.dura() + 0.05 or self._antes is not None else 0.42) + 10
+        return (estrecha() - 1.0) * self.r.height() + self.r.height() * (1.7 if self.escena.t < self._t0 + self.dura() + 0.05 or self._antes is not None else PIEL.TITULO_BAJA) + 10
 
     def calentar(self, texto):
         w, h = self.r.width(), self.r.height()
@@ -1226,7 +1262,7 @@ class PiezaTitulo(Pieza):
         r = r.translated(0, -r.height() * (estrecha() - 1.0) / 2.0)      # (el pie, en el mismo sitio)
         x0 = r.center().x() - fm.horizontalAdvance(texto) / 2
         cortes = [x0 + fm.horizontalAdvance(texto[:i]) for i in range(len(texto) + 1)]
-        return self.guardada(texto, r, lambda l, z: PIEL.titulo(l, z, texto, f, Estado(t=0.7)), aire=r.height() * 0.42 + 10), cortes
+        return self.guardada(texto, r, lambda l, z: PIEL.titulo(l, z, texto, f, Estado(t=0.7)), aire=r.height() * PIEL.TITULO_BAJA + 10), cortes
 
     def dibuja(self, p, r, q):
         t = self.escena.t
@@ -1325,7 +1361,8 @@ class PiezaTecla(Pieza):
         if self.latido is None:
             self.garabato(p, z, t)
         else:
-            pal = mo.segun_tinta(t.color)
+            puesta = self.v['elegido'].x > 0.5
+            pal = mo.segun_tinta(t.color, vestido.cara_de(PIEL, 'tecla', puesta), puesta)
             if self.color:
                 pal = mo.de_ese_color(pal, self.color[:7])
             viva = self.activo and not self.apagada or self.v['elegido'].x > 0.5 or self.v['encima'].x > 0.5
@@ -1392,68 +1429,19 @@ class PiezaFlecha(PiezaTecla):
         p.drawPolyline([c + QPointF(-s * k * 0.55, -k), c + QPointF(s * k * 0.55, 0), c + QPointF(-s * k * 0.55, k)])
 
 
-class PiezaTexto(Pieza):
-    CAPA = 52
-    MARCABLE = True
-
-    def __init__(self, escena, nombre, pulsar, tam=18.0):
-        super().__init__(escena, nombre, pulsar)
-        self.tam, self.muelle = tam, None
-
-    def fuente(self, k):
-        return letra(max(13.0, self.tam * k))
-
-    def ancho(self, k):
-        return QFontMetricsF(self.fuente(k)).horizontalAdvance(self.nombre) + 52 * k
-
-    def dibuja(self, p, r, q):
-        v, enc, m = lim(self.v['elegido'].x), lim(self.v['encima'].x), self.muelle
-        t = (m.tinta_pastilla if v > 0.5 else m.tinta) if m is not None else Tinta(PIEL.texto)
-        if v < 0.5 and enc > 0.01:
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(color(t.color, 0.12 * enc))
-            p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
-        p.setFont(self.fuente(self.escena.k_muelle))
-        p.setPen(QColor(t.color))
-        p.drawText(r.translated(t.dx, (t.dy if v > 0.5 else 0.0) + 1.5 * lim(self.v['pulsado'].x)), Qt.AlignmentFlag.AlignCenter, self.nombre)
-
-
 class PiezaMuelle(Pieza):
-    """La barra de abajo. La pastilla de la opción elegida se desliza y se estira hasta la nueva."""
+    """La barra de abajo, detrás de sus teclas."""
     CAPA = 50
     PIEZA = 'muelle'
 
     def __init__(self, escena):
         super().__init__(escena)
-        self.teclas, self.tinta, self.tinta_pastilla, self.elegida = [], Tinta('#FFFFFF'), Tinta('#FFFFFF'), None
-        self._x, self._w, self._pos = ui.Resorte(0.0, 300.0, 25.0), ui.Resorte(0.0, 420.0, 34.0), False
+        self.teclas, self.tinta = [], Tinta('#FFFFFF')
 
     def marcar(self, pieza):
-        self.elegida = pieza
         for z in self.teclas:
             if z.MARCABLE:
                 z.meta('elegido', 1.0 if z is pieza else 0.0)
-        self._pastilla()
-
-    def _pastilla(self, ya=False):
-        z = self.elegida
-        if isinstance(z, PiezaTexto) and not z.r.isEmpty():
-            self._x.objetivo, self._w.objetivo = z.r.center().x() - self.r.center().x(), z.r.width()
-            if ya or not self._pos or mov.quieto() or not self.escena.isVisible():
-                self._x.poner(self._x.objetivo)
-                self._w.poner(self._w.objetivo)
-                self._pos = True
-            else:
-                self.escena.mover(self)
-            self.ensucia()
-
-    def colocada(self):
-        super().colocada()
-        self._pastilla(True)
-
-    def paso(self, dt):
-        a, b = self._x.paso(dt), self._w.paso(dt)
-        return super().paso(dt) or a or b
 
     def dibuja(self, p, r, q):
         def pinta(l, z):
@@ -1464,12 +1452,6 @@ class PiezaMuelle(Pieza):
                 k, x = self.escena.k_muelle, z.r.left() - 17 * self.escena.k_muelle - self.r.center().x()
                 p.setPen(QPen(color(self.tinta.color, 0.28), max(1.4, 2.4 * k), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
                 p.drawLine(QPointF(x, -18 * k), QPointF(x, 16 * k))
-        z = self.elegida
-        if isinstance(z, PiezaTexto) and self._pos and z.visible:
-            est = min(0.35, abs(self._x.v) / 2600.0)
-            w, h = self._w.x * (1 + est), z.r.height() * (1 - 0.35 * est)
-            y = z.r.center().y() - self.r.center().y()
-            self.tinta_pastilla = PIEL.isla_activa(p, QRectF(self._x.x - w / 2, y - h / 2, w, h), Estado(elegido=1.0, t=0.7)) or Tinta(PIEL.texto)
 
 
 class PiezaPalanca(Pieza):

@@ -14,7 +14,7 @@ NO es el render de Resolve (sin animaciones, brillos de Luxe ni sombras de Fusio
 import random
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 import guion_captions as G
 import kinetic_captions as KC

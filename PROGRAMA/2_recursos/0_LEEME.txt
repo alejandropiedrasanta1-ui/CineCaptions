@@ -24,7 +24,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         movil.json
         movil_fondo.jpg
         movil_marco.png
-    edicion_pro\   (4816 archivos)
+    edicion_pro\   (4817 archivos)
     efectos\   (189 archivos)
     emojis\   (552 archivos)  — emojis Fluent 3D de Microsoft (MIT) en PNG + LICENCIAS.txt
     fondos_estilos\   (31 archivos)
@@ -88,7 +88,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         letras3d.npz
         metal_letras.png
         poppins-semibold.ttf
-    guia_estilo\   (438 archivos)
+    guia_estilo\   (437 archivos)
     iconos_programas\   (2 archivos)
         premiere.png
         resolve.png
@@ -160,20 +160,14 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
     premiere\   (6 archivos)
         com.cinecaptions.premiere\   (5 archivos)
         proyecto_vacio.xml
-    resolve_scripts\   (25 archivos)  — los scripts que se instalan en DaVinci Resolve (Lua = Free, Python = Studio) y sfx_rules.json
+    resolve_scripts\   (19 archivos)  — los scripts que se instalan en DaVinci Resolve (Lua = Free, Python = Studio) y sfx_rules.json
         .cf\   (1 archivos)
         CineCaptions - Detectar Video.py
             renderiza el audio del timeline activo para transcribirlo (Studio).
         CineCaptions - Importar Estilos.py
             saca un pack de estilos de un timeline con Text+ (Studio).
-        CineCaptions - Insertar SFX.py
-            importa un sonido y lo coloca en el cabezal (Studio).
         CineCaptions - Puente.py
             el Puente en Python: vigila ~/DaVinciSubtitles/jobs y ejecuta las órdenes.
-        CineCaptions - SFX Marcadores.py
-            efectos de sonido en los marcadores, por color (Studio).
-        CineCaptions - SFX Reemplazar.py
-            reemplaza el efecto de sonido bajo el cabezal (Studio).
         CineCaptions - Vista Real.py
             renderiza las vistas previas reales en un timeline temporal (lo lanza el MCP).
         CineCaptions.py
@@ -190,18 +184,12 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
             herramienta de desarrollo: exporta un pack como .drb.
         CineCaptions_ImportarEstilos.lua
             saca un pack de estilos de un timeline (Resolve Free).
-        CineCaptions_InsertarSFX.lua
-            importa un sonido y lo coloca en el cabezal (Resolve Free).
         CineCaptions_Pausas.lua
             «Quitar pausas» (jump cuts en los silencios) en Resolve Free.
         CineCaptions_Prueba_MediaPool.lua
             herramienta de prueba: comprueba si se puede meter un Text+ al Media Pool.
         CineCaptions_Puente.lua
             el Puente para Resolve Free: vigila la cola de trabajos y ejecuta los scripts.
-        CineCaptions_SfxMarcadores.lua
-            efectos de sonido en los marcadores por color (Resolve Free).
-        CineCaptions_SfxReemplazar.lua
-            reemplaza el efecto bajo el cabezal (Resolve Free).
         CineCaptions_Subtitulos.lua
             coloca los subtítulos en el timeline (núcleo en Lua para Resolve Free).
         CineCaptions_Vista.lua
@@ -211,7 +199,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
             cuándo suena cada efecto de sonido (editable sin tocar código)
     sfx_emoji\   (103 archivos)
     sfx_library\   (861 archivos)  — los efectos de sonido, una carpeta por categoría
-    tutoriales\   (76 archivos)
+    tutoriales\   (70 archivos)
     vistas_slider\   (38 archivos)
     desktop.ini
     fondo_esfera.jpg

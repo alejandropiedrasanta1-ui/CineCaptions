@@ -36,7 +36,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 import guion_captions as GC
 import tema4_planificador as T
-from archivos_seguros import MARGEN_TEMPORAL, TOPE_RUTA_WIN, carpeta_de_respaldo, carpeta_videos, nombre_que_cabe, poner_aunque_este_abierto, rutas_largas_permitidas   # v5.88: rutas de más de 260 en Windows
+from archivos_seguros import MARGEN_TEMPORAL, TOPE_RUTA_WIN, carpeta_de_respaldo, nombre_que_cabe, poner_aunque_este_abierto, rutas_largas_permitidas   # v5.88: rutas de más de 260 en Windows
 
 ENTRADA_S = 0.09            # fundido de cada palabra (≈3 fotogramas a 30 fps), medido en TEMA 4.mp4
 SALIDA_S = 0.05             # el bloque se va casi de golpe (la frase siguiente lo reemplaza)
@@ -399,6 +399,26 @@ def eventos_sfx(cues):
     """[(t, ruta)] de los sonidos de cada palabra (`sfx_eventos[].sfx_archivo`): los que se mezclan en el MP4 y los que GO pone en Premiere."""
     return [(float(ev.get('t') or 0.0), ev.get('sfx_archivo') or ev.get('sfx_original'))
             for cue in cues or [] for ev in (cue.get('sfx_eventos') or []) if ev.get('sfx_archivo') or ev.get('sfx_original')]
+
+
+def con_sonido(cues, res):
+    """v6.15: los cues con los sonidos que diseñó la biblioteca en lugar de los suyos y con la música del video, marcada ('musica'). `res`: lo que devuelve
+    sonido_skill.preparar. Sin diseño, los cues tal cual."""
+    def vale(e):
+        return e.get('archivo') and e.get('ini') is not None and Path(e['archivo']).is_file()
+    res = res or {}
+    eventos = [{'t': float(e['ini']), 'sfx_archivo': e['archivo']} for e in (res.get('sfx') or {}).get('eventos') or [] if vale(e)]
+    musica = [{'t': float(e['ini']), 'sfx_archivo': e['archivo'], 'musica': True} for e in ((res.get('capas') or {}).get('musica') or {}).get('plan') or [] if vale(e)]
+    if not cues or not (eventos or musica):
+        return cues
+    nuevos = [dict(c, sfx_eventos=[] if eventos else list(c.get('sfx_eventos') or [])) for c in cues]
+    nuevos[0]['sfx_eventos'] += eventos + musica               # (eventos_sfx los junta todos: el bloque no importa)
+    return nuevos
+
+
+def musica_de(cues):
+    """[(t, ruta)] de la música que viaja en los cues (la de «Todo por ti»): en el proyecto editable va sola en su pista."""
+    return [(float(ev.get('t') or 0.0), ev['sfx_archivo']) for cue in cues or [] for ev in (cue.get('sfx_eventos') or []) if ev.get('musica') and ev.get('sfx_archivo')]
 
 
 def _leer_audio(ruta):

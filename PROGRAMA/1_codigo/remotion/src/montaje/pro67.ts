@@ -54,3 +54,17 @@ export const aFondo = (p: Plano): Plano => deUna(p, 'fondo');
 export const aMotions = (p: Plano): Plano => deUna(p, 'motions');
 /** La luz que pide la vista del plan («noche», «dia», «cerca» o nada). */
 export const vista = () => VISTA.luz;
+
+// ——— el dibujo animado de lo que se nombra (una carpeta de cuadros con alfa)
+const VD = 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+type Tex = { value: THREE.Texture | null };
+/** Un plano de 1 × 1 que pinta algo a partir del dibujo; `k` es cuánto se ve. */
+export const capaDibujo = (map: Tex, orden: number, fs: string, otros: Record<string, THREE.IUniform> = {}) => { const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { map, k: { value: 1 }, ...otros }, vertexShader: VD, fragmentShader: `varying vec2 u; uniform sampler2D map; uniform float k; ${fs}` }), malla = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); malla.renderOrder = orden; malla.frustumCulled = false; return { malla, k: mat.uniforms.k }; };
+export const SOMBRA_BLANDA = 'void main(){ float a=0.; for(int i=0;i<12;i++){ float g=float(i)*2.399963, r=sqrt((float(i)+.5)/12.)*.05; a+=texture2D(map,u+vec2(cos(g),sin(g))*r).a; } a*=.34*k/12.; if(a<.003) discard; gl_FragColor=vec4(.07,.09,.07,a); }';
+/** El filo de un recorte: la silueta engordada `g` (en partes de su ancho) de un color liso. */
+export const FILO = 'uniform vec3 col; uniform float g; void main(){ float a=0.; for(int i=0;i<16;i++){ float q=float(i)*.392699; a=max(a,texture2D(map,u+vec2(cos(q),sin(q))*g).a); a=max(a,texture2D(map,u+vec2(cos(q),sin(q))*g*.5).a); } a*=k; if(a<.004) discard; gl_FragColor=vec4(col,a); }';
+/** El dibujo: su textura, su malla y quien carga el cuadro de `t`. `adelanta`: s de su animación que ya han pasado al empezar (los primeros están casi vacíos). */
+export const dibujo67 = (c: Contexto, o: { carpeta: string; total: number; fps: number; desde: number; prop?: number }, orden: number, adelanta = 0) => { const map: Tex = { value: null }, pinta = capaDibujo(map, orden, 'void main(){ vec4 c=texture2D(map,u); if(c.a*k<.004) discard; gl_FragColor=vec4(mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(.04045,c.rgb)),c.a*k); }'); let puesto = -1;
+  return { map, malla: pinta.malla, k: pinta.k, pr: o.prop || 1, previo: async (t: number) => { const n = Math.max(0, Math.min(o.total - 1, Math.round((t - o.desde + adelanta) * o.fps))); if (n !== puesto) { const v = await c.textura(`${o.carpeta}/${String(n).padStart(4, '0')}.webp`); map.value?.dispose(); map.value = v; puesto = n; } } }; };
+/** ¿Trae dibujo? (el cierre puede venir sin él) */
+export const conDibujo = (d: D) => !!d.objeto?.carpeta && d.objeto.total > 0;

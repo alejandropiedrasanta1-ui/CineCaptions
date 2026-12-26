@@ -9,7 +9,7 @@ del menú lateral de Proyecto (pro_lateral_ui.estado / poner): encender aquí lo
 
 Sin cuadros ni globos (pedido del usuario): los colores se eligen en una tira que se abre debajo de la sección, no en un diálogo.
 """
-from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
@@ -231,12 +231,7 @@ class ChipColor(QWidget):
         r = QRectF(0.5, 0.5, self.width() - 1, self.height() - 1)
         p.setBrush(QColor(255, 255, 255, 14 if (self.activo or self._hover) else 8))
         p.setPen(QPen(QColor(ui.tc(VERDE)) if self.activo else QColor(255, 255, 255, 18), 1.4 if self.activo else 1.0))
-        if vestido.PIEL is not None:                     # (v6.14: la fila la dibuja la piel de la apariencia)
-            import piel_ui
-            e = piel_ui.estado(self, encima=self._hover, elegido=self.activo)
-            piel_ui.superficie(p, self.rect(), self, encima=e.encima, elegido=e.elegido)
-        else:
-            p.drawRoundedRect(r, 12, 12)
+        p.drawRoundedRect(r, 12, 12)
         cy = self.height() / 2
         dibujo = getattr(self, 'dibujo', None)
         if dibujo:                                       # v6.14: lo que cambia en el video, y ya en el color elegido
@@ -324,11 +319,7 @@ class ChipColor(QWidget):
         # (v5.63: el fondo y el borde del chip con el traductor del tema, ui.tc: neutros en Negro profundo; el color elegido, tal cual)
         p.setBrush(QColor(ui.tc('#16233D' if (self.activo or self._hover) else '#101A2E')))
         p.setPen(QPen(QColor(ui.tc(VERDE) if self.activo else ui.tc('#2A3A5C')), 1.6 if self.activo else 1.0))
-        if vestido.PIEL is not None:
-            import piel_ui
-            piel_ui.superficie(p, self.rect(), self, encima=self._hover, elegido=self.activo, pieza='chip')
-        else:
-            p.drawRoundedRect(r, 17, 17)
+        p.drawRoundedRect(r, 17, 17)
         c = QRectF(9, 8, 18, 18)
         if self.color:
             p.setBrush(ui.QColorReal(self.color[:7]))
@@ -402,11 +393,7 @@ class ChipOpcion(ChipColor):
         # (v5.63: el fondo y el borde del chip con el traductor del tema, ui.tc: neutros en Negro profundo; el color elegido, tal cual)
         p.setBrush(QColor(ui.tc('#16233D' if (self.activo or self._hover) else '#101A2E')))
         p.setPen(QPen(QColor(ui.tc(VERDE) if self.activo else ui.tc('#2A3A5C')), 1.6 if self.activo else 1.0))
-        if vestido.PIEL is not None:
-            import piel_ui
-            piel_ui.superficie(p, self.rect(), self, encima=self._hover, elegido=self.activo, pieza='chip')
-        else:
-            p.drawRoundedRect(r, 17, 17)
+        p.drawRoundedRect(r, 17, 17)
         if self._icono is not None and not self._icono.isNull():
             p.drawPixmap(10, (self.height() - 16) // 2, self._icono)
         else:

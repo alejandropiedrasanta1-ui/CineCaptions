@@ -217,13 +217,13 @@ def para_plan(ruta, recorte=None):
         return {}
     try:
         import pro_lateral_ui as LAT
-        encendida = LAT.estado
+        encendida, sin_boton = LAT.estado, LAT.QUITADAS + LAT.SOLO_IA
     except Exception:
-        encendida = None
+        encendida, sin_boton = None, ()
     segs = (recorte or {}).get('segmentos') if recorte else None
     out = {}
     for sec, m in datos.items():
-        if not m['ts']:
+        if not m['ts'] or sec in sin_boton:                       # (v6.15: las marcas de una sección que ya no está no se pueden quitar: no cuentan)
             continue
         try:
             if encendida is not None and not encendida(sec):

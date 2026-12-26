@@ -56,10 +56,6 @@ def _num(v, d=0.0):
         return d
 
 
-def _comas(v):
-    return [_num(x, None) for x in str(v or '').split(',') if _num(x, None) is not None]
-
-
 def _pro_emoji(v, a, b, fino):
     var = str(v.get('variante') or 'rebote')
     if var in ('3d_estallido', 'brillo'):

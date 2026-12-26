@@ -14,7 +14,6 @@ mide cada una con su tipografía real (Pillow), las apila centradas en un ancla 
     {'language': 'es', 'cues': [{'start', 'end', 'runs': [{'k', 'texto', 't', 'fin', 'x', 'y', 'size', 'rot', 'zx', 'zy'}]}]}
     x, y = centro del elemento (fracción del cuadro; y desde ARRIBA) · size = «Size» del Text+ · zx/zy = zoom de los trazos (anillo, subrayado).
 """
-import json
 import math
 import threading
 from pathlib import Path

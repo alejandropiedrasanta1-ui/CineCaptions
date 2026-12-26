@@ -1,366 +1,309 @@
 {
  "ajustes": [
   [
-   0.46,
-   3.06,
+   0.41,
+   2.99,
    "El engranaje abre los ajustes rápidos"
   ],
   [
-   3.06,
-   5.55,
+   2.99,
+   6.03,
    "«Expandir ajustes» los abre todos"
   ],
   [
-   5.55,
-   11.62,
+   6.03,
+   13.81,
    "En General eliges con qué trabaja GO: Resolve, Premiere o solo el video"
   ],
   [
-   11.62,
-   16.29,
-   "En Interfaz, el idioma, el fondo y la escena de Inicio"
+   13.81,
+   19.85,
+   "En los ajustes, el idioma, el fondo y la escena de Inicio"
   ],
   [
-   16.29,
-   20.98,
+   19.85,
+   23.54,
    "En Tutoriales están todos estos videos"
   ],
   [
-   20.98,
-   25.35,
+   23.54,
+   27.32,
    "Y aquí apagas o enciendes esta guía"
   ]
  ],
  "ayuda": [
   [
-   0.34,
-   6.78,
+   0.4,
+   7.47,
    "¿Algo no funciona? Abre Ayuda en los ajustes"
   ],
   [
-   6.78,
-   11.2,
+   7.47,
+   11.87,
    "Escríbenos por WhatsApp: el informe de tu equipo va listo para enviar"
   ],
   [
-   11.2,
-   17.19,
-   "«Ejecutar diagnóstico» revisa Resolve, el motor de voz y tu licencia"
-  ],
-  [
-   17.19,
-   21.65,
+   11.87,
+   17.35,
    "Y abajo ves tu versión y tu licencia"
   ]
  ],
  "corrector": [
   [
-   0.6,
-   4.11,
+   0.61,
+   3.56,
    "Después de GO, tus palabras aparecen aquí"
   ],
   [
-   4.11,
-   7.12,
+   3.56,
+   6.71,
    "Elige un pincel: Principal es la palabra grande"
   ],
   [
-   7.12,
-   9.24,
+   6.71,
+   9.03,
    "Toca una palabra para marcarla"
   ],
   [
-   9.24,
-   15.22,
+   9.03,
+   12.47,
    "Arriba es el texto pequeño de encima"
   ],
   [
-   15.22,
-   19.87,
+   12.47,
+   16.91,
    "Con doble clic corriges lo que se oyó mal"
   ],
   [
-   19.87,
-   23.65,
+   16.91,
+   20.68,
    "Y listo: palabra corregida"
   ]
  ],
  "crea": [
   [
-   0.53,
-   6.74,
+   0.31,
+   5.74,
    "La última tarjeta de Estilo es «Crea tu estilo»"
   ],
   [
-   6.74,
-   10.15,
+   5.74,
+   9.08,
    "Elige un texto base: las palabras normales"
   ],
   [
-   10.15,
-   15.23,
+   9.08,
+   14.07,
    "Y los textos principales que quieras: se turnan frase a frase"
   ],
   [
-   15.23,
-   18.77,
+   14.07,
+   17.6,
    "La previa te enseña cómo queda"
   ],
   [
-   18.77,
-   22.82,
+   17.6,
+   21.48,
    "Ponle un nombre y créalo"
   ]
  ],
  "efectos": [
   [
-   1.37,
-   4.6,
+   0.97,
+   4.2,
    "Aquí eliges los efectos que GO pone solo"
   ],
   [
-   4.6,
-   8.23,
+   4.2,
+   7.81,
    "El gancho del inicio es el primer segundo de tu video"
   ],
   [
-   8.23,
-   13.36,
+   7.81,
+   11.06,
    "Toca una tarjeta para elegirla"
   ],
   [
-   13.36,
-   17.75,
+   11.06,
+   14.02,
    "Apágalo o enciéndelo con su interruptor"
   ],
   [
-   17.75,
-   22.26,
+   14.02,
+   18.75,
    "Más abajo: captions detrás de ti, emojis y más"
   ],
   [
-   22.26,
-   26.82,
+   18.75,
+   22.22,
    "GO aplica solo lo que elijas"
   ]
  ],
  "estilo": [
   [
-   0.59,
-   3.94,
+   0.4,
+   3.78,
    "Cada tarjeta es un estilo, con subtítulos de verdad"
   ],
   [
-   3.94,
-   8.69,
+   3.78,
+   7.24,
    "Toca una tarjeta de los lados para pasarlas"
   ],
   [
-   8.69,
-   10.83,
+   7.24,
+   9.63,
    "Haz clic en la del centro para usarla"
   ],
   [
-   10.83,
-   13.8,
+   9.63,
+   12.63,
    "La que usas dice «En uso»"
   ],
   [
-   13.8,
-   18.75,
+   12.63,
+   17.75,
    "Puedes cambiarlo cuando quieras"
   ]
  ],
  "inicio": [
   [
-   0.53,
-   3.76,
+   0.41,
+   3.63,
    "Arrastra tu video a la ventana de CineCaptions"
   ],
   [
-   3.76,
-   8.13,
+   3.63,
+   7.98,
    "Al soltarlo, crea su proyecto en Resolve y empieza solo"
   ],
   [
-   8.13,
-   11.28,
+   7.98,
+   11.13,
    "¿Ya tienes tu timeline abierto en DaVinci Resolve?"
   ],
   [
-   11.28,
-   13.03,
+   11.13,
+   13.01,
    "Solo pulsa GO"
   ],
   [
-   13.03,
-   17.55,
+   13.01,
+   17.53,
    "Transcribe tu voz, diseña los subtítulos y los coloca"
   ],
   [
-   17.55,
-   21.88,
+   17.53,
+   22.98,
    "¡Listo! Todo queda en tu timeline"
   ]
  ],
  "interfaz": [
   [
-   0.34,
-   6.72,
-   "En los ajustes, Interfaz cambia cómo se ve CineCaptions"
+   0.4,
+   2.98,
+   "El engranaje abre los ajustes rápidos"
   ],
   [
-   6.72,
-   11.71,
+   2.98,
+   7.84,
+   "«Expandir ajustes» los abre todos"
+  ],
+  [
+   7.84,
+   11.17,
    "Pasa el ratón por una escena para verla en movimiento"
   ],
   [
-   11.71,
-   15.02,
+   11.17,
+   14.93,
    "Haz clic en la que más te guste"
   ],
   [
-   15.02,
-   19.12,
-   "Elige el fondo: azul o negro"
-  ],
-  [
-   19.12,
-   21.76,
-   "Y el color de resaltado que más te guste"
-  ],
-  [
-   21.76,
-   28.52,
-   "Pulsa «Aplicar»: el fondo, el color, el idioma y el tamaño se ven al reiniciar"
+   14.93,
+   19.78,
+   "Pulsa «Aplicar»: el idioma y el tamaño se ven al reiniciar"
   ]
  ],
  "premiere": [
   [
-   0.44,
-   4.81,
+   0.41,
+   5.59,
    "¿Editas en Premiere Pro? Abre los ajustes"
   ],
   [
-   4.81,
-   8.75,
-   "En General, enciende «Usar con Premiere Pro»"
+   5.59,
+   11.64,
+   "En General eliges con qué trabaja GO: Resolve, Premiere o solo el video"
   ],
   [
-   8.75,
-   13.18,
+   11.64,
+   16.07,
    "Solo uno va encendido: el de DaVinci Resolve se apaga solo"
   ],
   [
-   13.18,
-   19.11,
+   16.07,
+   23.38,
    "Para volver, enciende otra vez el de DaVinci Resolve"
   ],
   [
-   19.11,
-   22.26,
-   "Inicio ya dice que trabajas con Premiere Pro"
-  ],
-  [
-   22.26,
-   28.11,
+   23.38,
+   29.67,
    "Suelta tu video y GO arma la secuencia: video, subtítulos y sonidos"
   ],
   [
-   28.11,
-   32.62,
+   29.67,
+   34.78,
    "Si Premiere está cerrado, CineCaptions lo abre solo"
   ]
  ],
  "probar": [
   [
-   0.43,
-   4.21,
+   0.44,
+   4.57,
    "Pasa los estilos arrastrando las tarjetas"
   ],
   [
-   4.21,
+   4.57,
    6.23,
    "O con la rueda del ratón"
   ],
   [
    6.23,
-   9.79,
-   "«Solo captions» enseña solo los subtítulos"
+   10.67,
+   "GO también edita tu video: zooms, efectos y más"
   ],
   [
-   9.79,
-   15.75,
-   "La opción «Con PRO» suma la edición de video: zooms, efectos y más"
-  ],
-  [
-   15.75,
-   19.85,
-   "Y con «Activar edición PRO», GO también edita tu video"
-  ],
-  [
-   19.85,
-   23.52,
+   10.67,
+   14.58,
    "Cuando te guste uno, haz clic en el del centro para usarlo"
   ]
  ],
  "sin_editores": [
   [
-   0.43,
-   4.77,
+   0.4,
+   5.55,
    "¿No usas editor de video? Abre los ajustes"
   ],
   [
-   4.77,
-   7.7,
+   5.55,
+   8.5,
    "Enciende «Video sin editores»"
   ],
   [
-   7.7,
-   14.79,
+   8.5,
+   15.91,
    "GO graba los subtítulos y los sonidos en una copia MP4 de tu video"
   ],
   [
-   14.79,
-   20.56,
+   15.91,
+   22.12,
    "Suelta tu video y pulsa GO: no hace falta DaVinci ni Premiere"
   ],
   [
-   20.56,
-   25.08,
+   22.12,
+   27.32,
    "Tu video con subtítulos queda junto al original"
-  ]
- ],
- "sonido": [
-  [
-   1.08,
-   3.45,
-   "Elige cómo suena tu video"
-  ],
-  [
-   3.45,
-   6.6,
-   "Dinámico pone un efecto en cada palabra clave"
-  ],
-  [
-   6.6,
-   9.77,
-   "Elegante usa pocos efectos, y suaves"
-  ],
-  [
-   9.77,
-   13.06,
-   "Enciende o apaga cada opción con su interruptor"
-  ],
-  [
-   13.06,
-   16.64,
-   "«Aplicar a Resolve» pone los cambios en tu timeline"
-  ],
-  [
-   16.64,
-   20.38,
-   "Automático elige según tu estilo"
   ]
  ]
 }

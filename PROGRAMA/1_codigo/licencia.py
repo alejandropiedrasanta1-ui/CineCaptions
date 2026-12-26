@@ -277,11 +277,6 @@ def _datos(r):
             'expira_ts': None, 'limite': lic.get('limite') or LIC_MAX_EQUIPOS, 'usados': lic.get('usados')}
 
 
-def url_compra():
-    """El enlace de «Comprar licencia» (la sección de precio de la web)."""
-    return LIC_URL_COMPRA
-
-
 def tiendas():
     """[(nombre, url)] de los botones de compra de la ventana."""
     return [(LIC_TIENDA, LIC_URL_COMPRA)]

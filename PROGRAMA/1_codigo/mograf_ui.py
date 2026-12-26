@@ -23,9 +23,9 @@ import math
 import random
 import time
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation
 from PySide6.QtGui import QFont, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
-from PySide6.QtWidgets import QFrame, QGraphicsEffect, QWidget
+from PySide6.QtWidgets import QGraphicsEffect, QWidget
 
 import movimiento as mov
 import qt_kit as ui
@@ -117,25 +117,6 @@ class _EfectoEntrada(QGraphicsEffect):
         painter.drawPixmap(QPointF(0.0, self._dy), pix)
         # v5.5: sin las marcas de esquina (era ruido visual: la entrada es solo subir y aparecer con un resorte)
         painter.restore()
-
-    def _dibujar_marcas(self, p):
-        k = self._k
-        if k <= 0.02 or k >= 0.995:
-            return
-        largo = 24.0 * _salida(k / 0.55)
-        alfa = 235.0 * (1.0 - _clamp((k - 0.50) / 0.50))
-        if alfa <= 2:
-            return
-        r = self.sourceBoundingRect(Qt.CoordinateSystem.LogicalCoordinates)
-        x0, y0 = r.left(), r.top() + self._dy
-        W, H = r.width(), r.height()
-        m = 5.0
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(QPen(_rgba(ui.ACCENT_CLARO, alfa), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        for x, y, sx, sy in ((m, m, 1, 1), (W - m, m, -1, 1), (m, H - m, 1, -1), (W - m, H - m, -1, -1)):
-            p.drawLine(QPointF(x0 + x, y0 + y), QPointF(x0 + x + sx * largo, y0 + y))
-            p.drawLine(QPointF(x0 + x, y0 + y), QPointF(x0 + x, y0 + y + sy * largo))
-
 
 def entrada_escalonada(widgets, retardo=mov.ESCALON, duracion=mov.ENTRA, subida=16):
     """Las tarjetas suben y aparecen una tras otra; en cada una se dibujan sus marcas de esquina."""

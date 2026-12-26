@@ -34,7 +34,7 @@ import movimiento as mov
 import qt_kit as ui
 import opciones_ui
 from qt_kit import (BooleanVar, Boton, Combo, Desplazable, Segmentado, Enlace, Etiqueta, Interruptor, Punto,
-                    Separador, StringVar, Tooltip, caja_h, caja_v, correr_en_hilo, ejecutar_en_ui,
+                    Separador, StringVar, caja_h, caja_v, correr_en_hilo, ejecutar_en_ui,
                     fuente, messagebox)
 from qt_kit import QColor, QColorReal
 from i18n import tr
@@ -83,6 +83,22 @@ def guardar_prefs(cambios):
     return ok
 
 
+# v6.15: el usuario fue quitando botones («elimina eso», «quítalo de todas las apariencias»): el panel «Edición PRO» de Inicio y, de Efectos, «Mejoras» y el carácter del
+# sonido. Lo que se hubiera guardado con ellos seguiría mandando sin poder apagarlo: al arrancar vuelve a lo de fábrica
+SIN_BOTON = ('pro_genero', 'pro_densidad', 'pro_variacion', 'pro_voz_limpia', 'pro_musica_video', 'pro_camara_lenta', 'pro_color_persona', 'sonido_caracter')
+
+
+def soltar_sin_boton():
+    try:
+        p = leer_prefs()
+        cambios = {k: None for k in SIN_BOTON if p.get(k) is not None}
+        if str(p.get('pro_mascara') or 'no') not in ('no', 'auto'):          # (con qué se recorta a la persona: lo decide el programa; «detrás de ti» sigue como estaba)
+            cambios['pro_mascara'] = 'auto'
+        return bool(cambios) and guardar_prefs(cambios)
+    except Exception:
+        return False
+
+
 def _version():
     try:
         from version import APP_VERSION
@@ -94,20 +110,6 @@ def _version():
 def texto_canal(beta=None):
     """Siempre «Canal estable»: el canal beta se retiró (v5.3.7)."""
     return tr('Canal estable')
-
-
-def hace_cuanto(dt):
-    if dt is None:
-        return ''
-    seg = max(0, time.time() - dt.timestamp())
-    if seg < 60:
-        return tr('hace un momento')
-    if seg < 3600:
-        return tr('hace {n} min', n=int(seg // 60))
-    if seg < 86400:
-        return tr('hace {n} h', n=int(seg // 3600))
-    dias = int(seg // 86400)
-    return tr('hace 1 día') if dias == 1 else tr('hace {n} días', n=dias)
 
 
 # ---------------------------------------------------------------------------
@@ -234,60 +236,6 @@ class BotonIcono(QAbstractButton):
             p.drawRoundedRect(r, self._radio, self._radio)
         caja = QRectF(r.center().x() - lado / 2, r.center().y() - lado / 2, lado, lado)
         dibujar_icono(p, self._clave, caja, vestido.ya(tinta.color) if tinta else ui.ACCENT_CLARO if activo else ('#FFFFFF' if self._hover else '#B4C0D6'))
-        p.end()
-
-
-class BotonDosLineas(QAbstractButton):
-    """El boton grande de la esquina («Crear copia de seguridad»): icono a la
-    izquierda y el texto en hasta dos lineas, centrado (como la referencia)."""
-
-    def __init__(self, texto, clave_icono, comando=None, alto=60, padre=None):
-        super().__init__(padre)
-        self.setText(str(texto))
-        self._clave = clave_icono
-        self._hover = False
-        self.setFixedHeight(alto)
-        self.setFont(fuente(14, peso='negrita'))
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        if comando:
-            # clicked manda «checked»: una lambda con argumentos por defecto lo
-            # recibiria en su primer parametro
-            self.clicked.connect(lambda _=False: comando())
-
-    def sizeHint(self):
-        return QSize(180, self.height())
-
-    def enterEvent(self, e):
-        self._hover = True
-        self.update()
-        super().enterEvent(e)
-
-    def leaveEvent(self, e):
-        self._hover = False
-        self.update()
-        super().leaveEvent(e)
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        activo = self.isEnabled()
-        p.setBrush(QColor('#14223C' if self._hover and activo else '#111D33'))
-        p.setPen(QPen(QColor('#34507F' if self._hover and activo else '#1E2A42'), 1))
-        p.drawRoundedRect(r, 10, 10)
-        lado = 22
-        texto_r = QRectF(r.left() + 16 + lado + 8, r.top() + 4, r.width() - lado - 40, r.height() - 8)
-        p.setFont(self.font())
-        fm = QFontMetricsF(self.font())
-        caja = fm.boundingRect(texto_r, int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap), self.text())
-        bloque = lado + 8 + caja.width()
-        x0 = r.center().x() - bloque / 2
-        dibujar_icono(p, self._clave, QRectF(x0, r.center().y() - lado / 2, lado, lado),
-                      '#C9D6EC' if activo else '#5A6B87')
-        p.setPen(QColor('#FFFFFF' if activo else '#5A6B87'))
-        p.drawText(QRectF(x0 + lado + 8, r.top(), caja.width() + 2, r.height()),
-                   int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignHCenter | Qt.TextFlag.TextWordWrap), self.text())
         p.end()
 
 
@@ -618,11 +566,16 @@ def desactivar_licencia(app, al_terminar=None):
 
 NOTAS_VERSION = [
     ('6.15', [
-        'Las animaciones grandes de «Metal líquido» y «Enjambre» ya funcionan siempre, y ninguna se apaga por un tropiezo de la tarjeta gráfica.',
-        'Menos texto y más dibujos animados: el Registro, la conexión con DaVinci Resolve y Ayuda se entienden de un vistazo.',
-        'Animaciones más limpias en las diez apariencias: nada se corta en los bordes y todos los textos se leen.',
+        'Titulares vivos: el nombre de cada ventana entra letra a letra, y al elegir un estilo su palabra cruza la pantalla.',
+        'Menos texto y más dibujos animados: la guía, la licencia, los idiomas, el Registro, Ayuda y la conexión con DaVinci Resolve se entienden de un vistazo.',
+        'Mis palabras: escribe la palabra, toca un sonido y óyelo al momento.',
+        'Animaciones que no se apagan: las de «Metal líquido» y «Enjambre» funcionan siempre, nada se corta en los bordes y todos los textos se leen.',
         '«Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.',
-        'Las tres propuestas se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.',
+        'Música para cada video: «Todo por ti» compone una con el carácter de tu estilo, por debajo de tu voz y en su propia pista.',
+        'Propuestas más distintas: se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.',
+        'Menos botones en Inicio, Estilo y Efectos: queda solo lo que usas y el programa decide el resto.',
+        'Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.',
+        'El punto de DaVinci Resolve se queda en verde aunque lo tengas cerrado: si está instalado, GO lo abre solo.',
         'Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.',
     ]),
     ('6.14', [
@@ -1593,10 +1546,9 @@ class _CabeceraVersion(QWidget):
             p.setFont(fa)
             p.drawText(QRectF(x, 16, wa, 22), int(Qt.AlignmentFlag.AlignCenter), t)
             x += wa + 12
-        p.setPen(QColor('#7F8DA8'))
-        p.setFont(fuente(13))
-        p.drawText(QRectF(x, 0, 260, self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
-                   tr('{n} novedades', n=self._n) if self._n != 1 else tr('1 novedad'))
+        p.setPen(QColor('#7F8DA8'))                          # v6.15: cuántas hay, el número solo («novedades» 150 veces sobraba)
+        p.setFont(fuente(14, peso='medio'))
+        p.drawText(QRectF(x, 0, 60, self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), str(self._n))
         # chevron
         cx, cy = self.width() - 26.0, self.height() / 2.0
         p.setPen(QPen(QColor('#9FB0CC'), 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
@@ -1607,50 +1559,18 @@ class _CabeceraVersion(QWidget):
         p.end()
 
 
-def _item_nota(texto):
-    """Una novedad: viñeta del acento y el texto con su primera idea (hasta los dos puntos) en negrita."""
-    import html
-    fila = QWidget()
-    h = QHBoxLayout(fila)
-    h.setContentsMargins(20, 0, 18, 0)
-    h.setSpacing(12)
-    punto = QLabel()
-    punto.setFixedSize(8, 8)
-    ac = QColor(ui.ACCENT)
-    punto.setStyleSheet(f'background: rgb({ac.red()}, {ac.green()}, {ac.blue()}); border-radius: 4px;')
-    h.addWidget(punto, 0, Qt.AlignmentFlag.AlignTop)
-    h.itemAt(0).widget().setContentsMargins(0, 0, 0, 0)
-    corte = texto.find(':')
-    if 0 < corte <= 56:
-        cuerpo = f'<b style="color:#FFFFFF">{html.escape(texto[:corte])}</b><span style="color:#B7C4DB">{html.escape(texto[corte:])}</span>'
-    else:
-        cuerpo = f'<span style="color:#C9D6EC">{html.escape(texto)}</span>'
-    t = QLabel()
-    t.setText(cuerpo)
-    t.setTextFormat(Qt.TextFormat.RichText)
-    t.setWordWrap(True)
-    t.setFont(fuente(13))
-    t.setStyleSheet('background: transparent;')
-    h.addWidget(t, 1)
-    # la viñeta baja un poco para alinearse con la primera línea
-    punto.setContentsMargins(0, 0, 0, 0)
-    fila.layout().setAlignment(punto, Qt.AlignmentFlag.AlignTop)
-    punto.setFixedSize(8, 8)
-    h.setContentsMargins(20, 0, 18, 0)
-    return fila
-
-
 class DialogoNotas(ui.Dialogo):
-    """Las notas de la versión: una sección por versión (la actual abierta, las demás plegadas), novedades con viñeta y su idea en
-    negrita. Sustituye al cuadro de texto plano."""
+    """Todas las novedades. v6.15 (el usuario: «menos texto y más motions»): arriba la caja que se abre con el número de la instalada; cada novedad, su
+    dibujo y un titular (notas_ui). Las versiones de antes, plegadas; sus novedades no se montan hasta abrirlas (son más de 600)."""
 
     def __init__(self, padre=None):
-        super().__init__(padre, tr('Notas de la versión'), 780, 660, redimensionable=True, minimo=(560, 420))
+        super().__init__(padre, tr('Novedades'), 780, 660, redimensionable=True, minimo=(560, 420))
+        import notas_ui
         from PySide6.QtWidgets import QScrollArea
         capa = QVBoxLayout(self)
         capa.setContentsMargins(28, 24, 28, 20)
         capa.setSpacing(14)
-        capa.addWidget(Etiqueta(tr('Notas de la versión'), 26, peso='extra', color='#FFFFFF'))
+        capa.addWidget(Etiqueta(tr('Novedades'), 26, peso='extra', color='#FFFFFF'))
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -1660,32 +1580,32 @@ class DialogoNotas(ui.Dialogo):
         v.setContentsMargins(0, 4, 8, 4)
         v.setSpacing(12)
         self._secciones = []
-        for i, (version, lineas) in enumerate(NOTAS_VERSION):
+        v.addWidget(notas_ui.portada(NOTAS_VERSION[0][0]))
+        v.addWidget(notas_ui.filas(NOTAS_VERSION[0][1], tr))
+        v.addSpacing(6)
+        for version, lineas in NOTAS_VERSION[1:]:
             caja = QFrame()
             caja.setObjectName('notaVersion')
             caja.setStyleSheet(ui.traducir_hoja('QFrame#notaVersion { background: #0E1628; border: 1px solid #1E2A42; border-radius: 14px; }'))
             cv = QVBoxLayout(caja)
             cv.setContentsMargins(0, 0, 0, 0)
             cv.setSpacing(0)
-            cab = _CabeceraVersion(version, len(lineas), i == 0)
+            cab = _CabeceraVersion(version, len(lineas), False)
             cv.addWidget(cab)
-            cuerpo = QWidget()
-            cb = QVBoxLayout(cuerpo)
-            cb.setContentsMargins(0, 0, 0, 16)
-            cb.setSpacing(12)
-            for linea in lineas:
-                cb.addWidget(_item_nota(tr(linea)))
-            cv.addWidget(cuerpo)
-            abierta = i == 0
-            cuerpo.setVisible(abierta)
-            cab.poner_abierta(abierta)
 
-            def alternar(c=cuerpo, h=cab):
+            def alternar(h=cab, capa_v=cv, ls=lineas):
+                c = getattr(h, 'cuerpo', None)
+                if c is None:
+                    h.cuerpo = c = notas_ui.filas(ls, tr)
+                    c.layout().setContentsMargins(12, 0, 12, 12)
+                    capa_v.addWidget(c)
+                    h.poner_abierta(True)
+                    return
                 c.setVisible(not c.isVisible())
                 h.poner_abierta(c.isVisible())
             cab.clic.connect(alternar)
             v.addWidget(caja)
-            self._secciones.append((cab, cuerpo))
+            self._secciones.append(cab)
         v.addStretch(1)
         scroll.setWidget(cont)
         capa.addWidget(scroll, 1)
@@ -1703,7 +1623,7 @@ def lineas_de_notas(texto):
     """Las notas que publica el manifiesto (un texto con una mejora por línea, con o sin viñeta) -> lista de líneas."""
     salida = []
     for l in str(texto or '').replace('\r', '').split('\n'):
-        l = l.strip().lstrip('•-–·* ').strip()
+        l = l.replace('**', '').strip().lstrip('•-–·* ').strip()
         if l:
             salida.append(l)
     return salida
@@ -1745,24 +1665,15 @@ class DialogoNotasVersion(ui.Dialogo):
         try:                                                  # v5.4.8: lo nuevo se VE: clips cortos en bucle de las versiones que se muestran
             import novedades_visuales
             tira = novedades_visuales.tira(novedades_visuales.clips_de([s[0] for s in secciones if s[0]]))
-            if tira is not None:
-                v.addWidget(tira)
         except Exception:
-            pass
+            tira = None
+        import notas_ui
+        una = len(secciones) == 1
+        v.addWidget(tira if tira is not None else notas_ui.portada(secciones[0][0] if secciones else ''))      # v6.15: sin clips, la caja que se abre
         for version, lineas in secciones:
-            caja = QFrame()
-            caja.setObjectName('notaVersion')
-            caja.setStyleSheet(ui.traducir_hoja('QFrame#notaVersion { background: #0E1628; border: 1px solid #1E2A42; border-radius: 14px; }'))
-            cv = QVBoxLayout(caja)
-            cv.setContentsMargins(0, 14, 0, 14)
-            cv.setSpacing(12)
-            if version:
-                cab = Etiqueta(f'v{version}', 15, peso='extra', color=ui.ACCENT_CLARO)
-                cab.setContentsMargins(20, 0, 20, 0)
-                cv.addWidget(cab)
-            for linea in lineas:
-                cv.addWidget(_item_nota(tr(linea)))
-            v.addWidget(caja)
+            if version and not una:
+                v.addWidget(Etiqueta(str(version), 20, peso='extra', color='#FFFFFF'))
+            v.addWidget(notas_ui.filas(lineas, tr))
         v.addStretch(1)
         scroll.setWidget(cont)
         capa.addWidget(scroll, 1)
@@ -2039,11 +1950,12 @@ class PanelRapido(_Panel):
         self.lic_actualizar.setVisible(d['configurada'])
 
     def _resolve_sin_conectar(self):
-        """GO va a Resolve (ni Premiere ni «sin editores») y lo último que se supo es que no está conectado."""
+        """GO va a Resolve (ni Premiere ni «sin editores») y su punto no está en verde: falta algo (v6.15: cerrado no es faltar algo, GO lo abre solo)."""
         try:
+            import colocacion
             p = leer_prefs()
             d = getattr(self.app, '_estado_sistema', None) or {}
-            return not p.get('go_premiere') and not p.get('go_salida_mp4') and d.get('modo') not in ('mcp', 'studio', 'puente')
+            return bool(d) and not p.get('go_premiere') and not p.get('go_salida_mp4') and colocacion.punto_de_conexion(d)[0] != 'ok'
         except Exception:
             return False
 
@@ -2239,28 +2151,6 @@ def _logo_programa(archivo, lado=44):
     return lbl
 
 
-def _pastilla(icono, texto, color=None):
-    """v5.70: una pastilla de estado (ícono + texto) con un tinte suave del color (de fábrica, el verde de «todo bien»)."""
-    base = QColorReal(color or ui.VERDE)
-    r, g, b = base.red(), base.green(), base.blue()
-    f = QFrame()
-    f.setObjectName('pastillaAjuste')
-    f.setFixedHeight(32)                                  # (Qt no redondea si el radio pasa de la mitad del alto)
-    f.setStyleSheet(f'QFrame#pastillaAjuste {{ background-color: rgba({r},{g},{b},26); border: 1px solid rgba({r},{g},{b},72); '
-                    f'border-radius: 15px; }}')
-    c = QHBoxLayout(f)
-    c.setContentsMargins(12, 0, 15, 0)
-    c.setSpacing(7)
-    ic = QLabel()
-    ic.setStyleSheet('background: transparent; border: none;')
-    pm = _pixmap_icono(icono, base.name(), 15)
-    if pm is not None:
-        ic.setPixmap(pm)
-    c.addWidget(ic, 0, Qt.AlignmentFlag.AlignVCenter)
-    c.addWidget(Etiqueta(texto, 13, peso='medio', color=base.name()), 0, Qt.AlignmentFlag.AlignVCenter)
-    return f
-
-
 class _Fila(QFrame):
     """Una fila de ajuste: titulo y explicacion a la izquierda, control a la derecha. v5.70: con `icono` (Phosphor) lleva su cuadrito delante."""
 
@@ -2315,65 +2205,6 @@ def _grupo(*filas):
     for f in filas:
         c.addWidget(f)
     return g
-
-
-class _TarjetaTema(QAbstractButton):
-    """Un perfil de tema con su miniatura (lateral + panel) y su texto."""
-
-    def __init__(self, clave, nombre, desc, fondo, lateral, tarjeta, acento):
-        super().__init__()
-        self.clave = clave
-        self._nombre, self._desc = nombre, desc
-        self._cols = (fondo, lateral, tarjeta, acento)
-        self._hover = False
-        self.setCheckable(True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMinimumHeight(110)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-
-    def enterEvent(self, e):
-        self._hover = True
-        self.update()
-
-    def leaveEvent(self, e):
-        self._hover = False
-        self.update()
-
-    def sizeHint(self):
-        return QSize(340, 110)
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        fondo, lateral, tarjeta, acento = (QColorReal(c) for c in self._cols)
-        elegido = self.isChecked()
-        p.setBrush(QColor('#0F1A2E' if elegido else ('#0F1828' if self._hover else '#0B1220')))
-        p.setPen(QPen(QColor(ui.ACCENT) if elegido else QColor('#34507F' if self._hover else '#1E2A42'), 1.6 if elegido else 1))
-        p.drawRoundedRect(r, 14, 14)
-        mini = QRectF(r.left() + 16, r.top() + 16, 110, r.height() - 32)
-        p.setPen(QPen(QColorReal('#2A3A58'), 1))
-        p.setBrush(fondo)
-        p.drawRoundedRect(mini, 8, 8)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(lateral)
-        p.drawRoundedRect(QRectF(mini.left() + 1, mini.top() + 1, 28, mini.height() - 2), 7, 7)
-        p.setBrush(acento)
-        p.drawRoundedRect(QRectF(mini.left() + 10, mini.top() + 12, 8, 18), 3, 3)
-        p.setBrush(QColorReal(acento.red(), acento.green(), acento.blue(), 120))
-        p.drawRoundedRect(QRectF(mini.left() + 10, mini.top() + 38, 8, 18), 3, 3)
-        p.setBrush(tarjeta)
-        p.drawRoundedRect(QRectF(mini.left() + 36, mini.top() + 12, mini.width() - 46, 16), 4, 4)
-        p.drawRoundedRect(QRectF(mini.left() + 36, mini.top() + 34, mini.width() - 46, mini.height() - 46), 5, 5)
-        x = mini.right() + 18
-        p.setPen(QColor('#FFFFFF'))
-        p.setFont(fuente(15, peso='negrita'))
-        p.drawText(QRectF(x, r.top() + 22, r.right() - x - 12, 22), int(Qt.AlignmentFlag.AlignLeft), self._nombre)
-        p.setPen(QColor('#8D9BB5'))
-        p.setFont(fuente(12))
-        p.drawText(QRectF(x, r.top() + 48, r.right() - x - 14, r.height() - 56),
-                   int(Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap), self._desc)
-        p.end()
 
 
 class _MuestrasAcento(QWidget):
@@ -2579,8 +2410,11 @@ class VentanaAjustes(_Panel):
             self.pestanas.elegir(self._inicial_k, animar=False)
 
     def _ir_a_pestana(self, k):
-        self._armar_en_hueco(k)
-        self.pila.setCurrentIndex(k)
+        def poner():
+            self._armar_en_hueco(k)
+            self.pila.setCurrentIndex(k)
+        if getattr(self, '_pagina', None) is None or not self._pagina.relevar(k, poner):      # (v6.15: la hoja sale lanzada y llega la nueva)
+            poner()
 
     def _armar_en_hueco(self, k):
         """v5.82: la primera vez, la página se arma FUERA de la pila, recibe su tamaño ya con todo dentro y ocupa el sitio de su hueco, como
@@ -2679,26 +2513,7 @@ class VentanaAjustes(_Panel):
         # (vigilancia.preparar_gpu_voz)
         # v5.82 (el usuario: «elimina esto»): sin la tarjeta «Espacio de las cachés» (v5.4.8). Las cachés siguen con su tope y se recortan solas
         # (lo menos usado primero), como antes; solo se quita la tarjeta y su botón «Limpiar ahora».
-        # conexion con Resolve
-        caja_con, cc = caja_v(espacio=10)
-        fila_con, cfc = caja_h(espacio=10)
-        self.con_punto = Punto(ui.TEXT_MUTED, 10)
-        cfc.addWidget(self.con_punto, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.con_texto = ui.Elidida(tr('Comprobando…'), 15, peso='negrita', color='#FFFFFF')
-        cfc.addWidget(self.con_texto, 1)
-        cc.addWidget(fila_con)
-        self.con_detalle = ui.Elidida('', 13, color=ui.TEXT_MUTED)
-        cc.addWidget(self.con_detalle)
-        botones, cb = caja_h(espacio=10)
-        cb.addWidget(Boton(tr('Comprobar conexión'), self._comprobar_conexion, tipo='neutro', alto=42, tam=14))
-        cb.addWidget(Boton(tr('Abrir Resolve'), self._abrir_resolve, tipo='neutro', alto=42, tam=14))
-        cc.addWidget(botones)
-        f_con = _Fila(tr('Conexión con DaVinci Resolve'),
-                      tr('Con Resolve 21.1 o más nuevo CineCaptions usa su servidor MCP oficial: no hace falta '
-                         'lanzar el Puente y cada orden tarda milésimas. Con versiones anteriores se usa la API '
-                         'de Studio o el Puente, como siempre.'), caja_con, 340)
-        f_con.setParent(self)                            # v5.21: «Conexión con DaVinci Resolve» quitada de Ajustes (el usuario lo pidió); GO se conecta solo
-        f_con.hide()
+        # v5.21: «Conexión con DaVinci Resolve» quitada de Ajustes (el usuario lo pidió): GO se conecta solo. Se comprueba desde el punto de la isla
         # v5.22: «Mantener CineCaptions encima» quitada de Ajustes (el usuario lo pidió); sigue el alfiler del menú lateral
         # v5.69: quitados «Avisarme al terminar» y «Reparar Resolve solo si se traba» (el usuario lo pidió): van SIEMPRE encendidos
         # (avisos_sistema.activado y salud_resolve.reparar_permitido ya no leen 'avisos_sistema' / 'reparar_resolve_auto')
@@ -2803,52 +2618,6 @@ class VentanaAjustes(_Panel):
                 except Exception:
                     pass
         correr_en_hilo(self.app, lambda: motor_voz.instalar(progreso=progreso), fin)
-
-    def _comprobar_conexion(self):
-        self.con_punto.poner(ui.TEXT_MUTED)
-        self.con_texto.configure(text=tr('Comprobando…'))
-
-        def trabajo():
-            import resolve_bridge
-            import resolve_mcp
-            d = resolve_mcp.estado(refrescar=True)
-            d['modo'] = resolve_bridge.modo_actual()
-            return d
-
-        def fin(d, error):
-            if not ui.vivo(self.con_texto):
-                return
-            d = d or {}
-            if error is None and d.get('conectado'):
-                self.con_punto.poner(ui.VERDE)
-                self.con_texto.configure(text=tr('Resolve conectado'))
-                detalle = f"{d.get('producto', 'DaVinci Resolve')} {d.get('version', '')} · MCP"
-                if d.get('proyecto'):
-                    detalle += ' · ' + tr('proyecto «{p}»', p=d['proyecto'])
-                self.con_detalle.configure(text=detalle)
-            elif d.get('modo') in ('studio', 'puente'):
-                self.con_punto.poner(ui.VERDE)
-                self.con_texto.configure(text=tr('Resolve conectado'))
-                self.con_detalle.configure(text=tr('Por la API de Studio') if d['modo'] == 'studio' else tr('Por el Puente'))
-            else:
-                self.con_punto.poner(ui.AMBAR)
-                self.con_texto.configure(text=tr('Resolve sin conectar'))
-                self.con_detalle.configure(text=str(d.get('motivo') or error or tr('Abre DaVinci Resolve con tu proyecto.')))
-            try:
-                self.app._refrescar_estado()
-            except Exception:
-                pass
-        correr_en_hilo(self.app, trabajo, fin)
-
-    def _abrir_resolve(self):
-        self.con_texto.configure(text=tr('Abriendo Resolve…'))
-
-        def trabajo():
-            import resolve_mcp
-            ok, texto = resolve_mcp.abrir_resolve()
-            if not ok:
-                raise RuntimeError(texto)
-        correr_en_hilo(self.app, trabajo, lambda _r, _e: self._comprobar_conexion())
 
     def _preparar_premiere(self):
         """v5.78: al encender «Adobe Premiere Pro» se instala el panel CineCaptions en Premiere (premiere.preparar, en un hilo: copia
@@ -2977,11 +2746,6 @@ class VentanaAjustes(_Panel):
         if self._borrador.get('acento') == pareja[0]:
             self._elegir_acento(pareja[1])
 
-    def _elegir_tema(self, clave):
-        for t in self._tarjetas_tema:
-            t.setChecked(t.clave == clave)
-        self._cambio('tema', clave)
-
     def _elegir_acento(self, clave):
         self._muestras.poner(clave)
         self._cambio('acento', clave)
@@ -2995,71 +2759,27 @@ class VentanaAjustes(_Panel):
         self._cambio('acento', 'personal')
 
     # -- Atajos ---------------------------------------------------------------
-    def _pag_atajos(self, capa):
-        self._cabeza_pagina(capa, tr('Teclado'), tr('Atajos'),
-                            tr('Los atajos de Corrector funcionan mientras el editor está abierto.'), icono='keyboard')
-        filas = []
-        atajos = [('1', tr('Pincel «Contexto»')), ('2', tr('Pincel «Principal»')), ('3', tr('Pincel «Complemento»')),
-                  ('4  ·  0', tr('Pincel «Base» (quitar el rol)')), ('5', tr('Editar el texto de una palabra')),
-                  ('6', tr('Poner un emoji encima de la palabra')), ('Ctrl + Z', tr('Deshacer')),
-                  ('Ctrl + Y  ·  Ctrl + Shift + Z', tr('Rehacer')), ('Esc', tr('Cerrar el panel o globo abierto'))]
-        for i, (tecla, que) in enumerate(atajos):
-            filas.append(_FilaAtajo(tecla, que, ultima=i == len(atajos) - 1))
-        capa.addWidget(_etiqueta_seccion(tr('Corrector')))
-        capa.addWidget(TextoAjustable(tr('Los atajos de Corrector funcionan mientras el editor está abierto.'), 14))   # (v5.70: era la línea del encabezado)
-        capa.addWidget(_grupo(*filas))
         # v5.70: quitada la sección «Sonido» («Tu atajo … se configura en SFX Lab»): ese atajo global ya no existe en el programa
 
     # -- Acerca de (v5.82: una sección de Ayuda) ---------------------------------
-    def _pag_acerca(self, capa, seccion=False):
-        if seccion:
-            capa.addWidget(_etiqueta_seccion(tr('Acerca de CineCaptions')))
-        else:
-            self._cabeza_pagina(capa, tr('Información'), tr('Acerca de CineCaptions'),
-                                tr('Versión, licencia y créditos.'), icono='info')
-        cab, cc = caja_h(espacio=18, margenes=(30, 26, 30, 26))
+    def _pag_acerca(self, capa):
+        """Debajo del soporte: el programa (versión, créditos, la casa) y la licencia. v6.15: una sola caja; Ayuda se ve entera, sin desplazar."""
+        cab, cc = caja_h(espacio=18, margenes=(24, 14, 30, 14))
         logo = QLabel()
         try:
             import instalador_scripts
-            pm = ui.pixmap_de_archivo(instalador_scripts.BASE_RECURSOS / 'logo_cinecaptions.png', 64)
+            pm = ui.pixmap_de_archivo(instalador_scripts.BASE_RECURSOS / 'logo_cinecaptions.png', 56)
             if pm is not None:
                 logo.setPixmap(ui.pixmap_redondeado(pm, 14))
         except Exception:
             pass
         cc.addWidget(logo)
-        col, ccol = caja_v(espacio=4)
+        col, ccol = caja_v(espacio=2)
         ccol.addWidget(Etiqueta('CineCaptions', 26, peso='extra', color='#FFFFFF'))
-        self.acerca_version = Etiqueta(f'v{_version()}' + (' · ' + texto_canal(True) if self._borrador['canal_beta'] else ''), 15, color=ui.TEXT_MUTED)
+        self.acerca_version = Etiqueta(f'v{_version()}' + (' · ' + texto_canal(True) if self._borrador['canal_beta'] else '') + ' · © 2026', 14, color=ui.TEXT_MUTED)
         ccol.addWidget(self.acerca_version)
+        ccol.addWidget(Etiqueta('Qwen3-ASR · Whisper · Argos · Qt', 12, color=ui.TEXT_MUTED))      # (créditos)
         cc.addWidget(col, 1)
-        cc.addWidget(_pastilla('arrows-clockwise', tr('Se actualiza sola')), 0, Qt.AlignmentFlag.AlignVCenter)   # v5.70: el aviso va siempre
-        g_cab = _grupo(cab)
-        # licencia
-        caja_lic, cl = caja_v(espacio=8)
-        fl, cfl = caja_h(espacio=10)
-        self.lic_punto = Punto(ui.TEXT_MUTED, 10)
-        cfl.addWidget(self.lic_punto, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.lic_estado = Etiqueta('', 16, peso='negrita', color='#FFFFFF')
-        cfl.addWidget(self.lic_estado, 1)
-        cl.addWidget(fl)
-        self.lic_detalle = TextoAjustable('', 13)
-        cl.addWidget(self.lic_detalle)
-        fb, cfb = caja_h(espacio=10)
-        self.lic_btn = opciones_ui.en_boton(Boton(tr('Actualizar licencia'), self._abrir_licencia, tipo='neutro', alto=42, tam=14), 'licencia', 24)
-        cfb.addWidget(self.lic_btn)
-        self.lic_desact = Boton(tr('Desactivar este equipo'), lambda: desactivar_licencia(self.app, self._pintar_licencia),
-                                tipo='peligro', alto=42, tam=14)
-        cfb.addWidget(self.lic_desact)
-        self._lic_fila = cfb
-        cl.addWidget(fb)
-        f_lic = _Fila(tr('Licencia'), '',
-                      caja_lic, 380, icono='key', arriba=True)   # (v5.99: arriba, frente a los datos; centrada dejaba un hueco)
-        self._pintar_licencia()
-        # v5.69: quitadas «Notas de la versión» y «Actualizaciones» (el usuario lo pidió): las novedades salen solas tras actualizar, la versión
-        # nueva se vigila sola (cada 10 s) y el panel rápido de Ajustes conserva «Leer notas de la versión» y el botón de actualizar
-        # v5.69: quitada también «Avisarme de las actualizaciones»: el aviso de una versión nueva va SIEMPRE ('actualizaciones_auto' ya no se lee)
-        # creditos
-        cred, ccr = caja_v(espacio=6)
         # v5.3.5: el logo «CINEMA PRODUCTIONS» en vez del texto (si el archivo faltara, vuelve el texto)
         try:
             import instalador_scripts
@@ -3081,14 +2801,31 @@ class VentanaAjustes(_Panel):
             marca.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             marca.setStyleSheet('background: transparent;')
             marca.setAccessibleName('By Cinema Productions')
-            ccr.addWidget(marca)
+            cc.addWidget(marca, 0, Qt.AlignmentFlag.AlignVCenter)
         except Exception:
-            ccr.addWidget(Etiqueta('By Cinema Productions', 15, peso='negrita', color='#FFFFFF'))
-        ccr.addWidget(Etiqueta('© 2026 Cinema Productions', 13, color=ui.TEXT_MUTED))
-        f_cred = _Fila(tr('Créditos'), 'Qwen3-ASR · Whisper · Argos · Qt',
-                       cred, 380, ultima=True, icono='heart')
-        capa.addWidget(g_cab)
-        capa.addWidget(_grupo(f_lic, f_cred))
+            cc.addWidget(Etiqueta('By Cinema Productions', 15, peso='negrita', color='#FFFFFF'))
+        # licencia
+        caja_lic, cl = caja_v(espacio=8)
+        fl, cfl = caja_h(espacio=10)
+        self.lic_punto = Punto(ui.TEXT_MUTED, 10)
+        cfl.addWidget(self.lic_punto, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.lic_estado = Etiqueta('', 16, peso='negrita', color='#FFFFFF')
+        cfl.addWidget(self.lic_estado, 1)
+        cl.addWidget(fl)
+        self.lic_detalle = TextoAjustable('', 13)
+        cl.addWidget(self.lic_detalle)
+        fb, cfb = caja_h(espacio=10)
+        self.lic_btn = opciones_ui.en_boton(Boton(tr('Actualizar licencia'), self._abrir_licencia, tipo='neutro', alto=42, tam=14), 'licencia', 24)
+        cfb.addWidget(self.lic_btn)
+        self.lic_desact = Boton(tr('Desactivar este equipo'), lambda: desactivar_licencia(self.app, self._pintar_licencia),
+                                tipo='peligro', alto=42, tam=14)
+        cfb.addWidget(self.lic_desact)
+        self._lic_fila = cfb
+        cl.addWidget(fb)
+        f_lic = _Fila(tr('Licencia'), '',
+                      caja_lic, 380, icono='key', ultima=True)
+        self._pintar_licencia()
+        capa.addWidget(_grupo(cab, f_lic))
 
     def _pintar_licencia(self):
         if not ui.vivo(getattr(self, 'lic_estado', None)):
@@ -3097,10 +2834,10 @@ class VentanaAjustes(_Panel):
         self.lic_punto.poner(d['color'])
         self.lic_estado.configure(text=d['estado'])
         detalle = d['detalle']
-        if d.get('hay_clave'):
+        if d.get('hay_clave') and not d['activa']:                # (v6.15: activa, con una línea basta; lo demás está en «Ver mi licencia»)
             try:
                 import licencia
-                detalle = licencia.texto() if d['activa'] else detalle + '\n' + licencia.texto()
+                detalle += '\n' + licencia.texto()
             except Exception:
                 pass
         self.lic_detalle.setText(detalle)
@@ -3160,7 +2897,7 @@ class VentanaAjustes(_Panel):
         capa.addWidget(self._tarjeta_soporte())
         # v5.97 (el usuario: «elimina esto»): sin la sección «Herramientas» (Diagnóstico y Reinstalar scripts). El informe de soporte sigue
         # en la tarjeta de arriba (WhatsApp) y en «Copiar informe» del Registro; los scripts de Resolve se ponen solos (instalador y GO).
-        self._pag_acerca(capa, seccion=True)                 # v5.82: «Acerca de CineCaptions» va aquí, debajo del soporte
+        self._pag_acerca(capa)                               # v5.82: «Acerca de CineCaptions» va aquí, debajo del soporte
 
     def _tarjeta_soporte(self):
         """v5.70 (pedido del usuario): arriba de Ayuda, WhatsApp de soporte (copia el informe y abre el chat con el resumen ya escrito, lo
@@ -3169,8 +2906,8 @@ class VentanaAjustes(_Panel):
         import registro_ui
         from camino_ui import Puerta
         t, c = caja_h(espacio=18)                                # v6.15 («menos texto y más motions»): dos puertas; el informe se copia solo al entrar en WhatsApp
-        c.addWidget(Puerta('chat', 'WhatsApp', lambda: registro_ui.enviar_informe(self)), 1)
-        c.addWidget(Puerta('web', 'cinecaptions.shop', lambda: registro_ui.abrir_web(registro.WEB_SOPORTE, self)), 1)
+        c.addWidget(Puerta('chat', 'WhatsApp', lambda: registro_ui.enviar_informe(self), alto=180, lado=108), 1)
+        c.addWidget(Puerta('web', 'cinecaptions.shop', lambda: registro_ui.abrir_web(registro.WEB_SOPORTE, self), alto=180, lado=108), 1)
         return t
 
     # -- aplicar / cerrar -----------------------------------------------------
@@ -3327,23 +3064,6 @@ def tomar_preparada(app, pestana='general'):
             pass
     v.completar()
     return v
-
-
-class _FilaAtajo(QFrame):
-    def __init__(self, tecla, que, ultima=False):
-        super().__init__()
-        self.setObjectName('filaAjuste')
-        if not ultima:
-            self.setStyleSheet(ui.traducir_hoja('QFrame#filaAjuste { border: none; border-bottom: 1px solid #1A2438; }'))
-        c = QHBoxLayout(self)
-        c.setContentsMargins(30, 18, 30, 18)
-        c.setSpacing(24)
-        t = TextoAjustable(que, 15, color='#E0EBFB')
-        c.addWidget(t, 1)
-        tecla_lbl = Etiqueta(tecla, 14, peso='negrita', color='#FFFFFF')
-        tecla_lbl.setStyleSheet(ui.traducir_hoja('QLabel { background-color: #111D33; border: 1px solid #2A3D5D; '
-                                                 'border-radius: 8px; padding: 6px 12px; }'))
-        c.addWidget(tecla_lbl, 0, Qt.AlignmentFlag.AlignVCenter)
 
 
 # ---------------------------------------------------------------------------

@@ -180,6 +180,18 @@ def crudo(c):
     return ORIGINAL.get(str(c).upper(), str(c))
 
 
+ESTADO = {'ok': '#24D18F', 'aviso': '#F5B84B', 'error': '#FF6B6B'}
+
+
+@lru_cache(maxsize=None)
+def color_de_estado(tono, fondo=None):
+    """v6.15: el punto de la conexión es verde, ámbar o rojo en las 13 apariencias (el usuario: «debe de estar en verde»). AP.bien, el color de «en uso» y «hecho», va con
+    la paleta y en siete es turquesa, durazno o ámbar: ahí «conectado» parecía un aviso. Con `fondo`, aclarado u oscurecido lo justo para verse encima. Se pide por su
+    tono y no por su color: ui.VERDE ya viene traducido y `crudo` no sabe volver atrás cuando el verde y el acento acaban en el mismo."""
+    c = ESTADO.get(tono, '#6B7C99')
+    return ap.legible(c, [fondo], 3.0) if fondo else c
+
+
 @lru_cache(maxsize=None)
 def tinta_fondo(c):
     """`c` (la letra pensada para un panel oscuro), en un color que se lee directamente sobre el fondo de la página."""
@@ -194,7 +206,6 @@ def tinta_fondo(c):
     return ap.legible(c, fondos, 5.0)
 
 
-_ACENTO_PERDIDO = AP is not None and min(ap.contraste(AP.acento, c) for c in list(AP.fondo) + [x for _p, cs in AP.paginas for x in cs]) < 1.5
 
 
 def modo_letra(w):
@@ -372,13 +383,30 @@ def pinta_de(tipo, fuera=False):
 _pinta_de = pinta_de                    # (con este nombre la usa opciones_ui)
 
 
+@lru_cache(maxsize=None)
+def cara_de(piel, pieza, elegido=False, nivel=1):
+    """De qué color es por dentro una pieza de `piel` (None = transparente): se dibuja una vez en pequeño y se mira su centro. La tinta no basta para saber si se verá
+    un dibujo en el acento: la tecla elegida de Autopista es magenta, como su acento, y la letra blanca se lee igual en ella que en el panel."""
+    from PySide6.QtCore import QRectF, Qt
+    from PySide6.QtGui import QImage, QPainter
+    from pieles.base import Estado
+    w, h = (78, 78) if pieza in ('tecla', 'cuadro_icono') else (160, 48)
+    im = QImage(w + 32, h + 32, QImage.Format.Format_ARGB32)
+    im.fill(Qt.GlobalColor.transparent)
+    p = QPainter(im)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    getattr(piel, pieza)(p, QRectF(16, 16, w, h), Estado(elegido=1.0 if elegido else 0.0, nivel=nivel, t=0.7))
+    p.end()
+    puntos = [im.pixelColor(x, y) for x in range(16 + w // 3, 16 + w * 2 // 3, 3) for y in range(16 + h // 3, 16 + h * 2 // 3, 3)]
+    vistos = [c for c in puntos if c.alpha() > 200]
+    if len(vistos) * 2 < len(puntos):
+        return None
+    return '#%02X%02X%02X' % tuple(sorted(f(c) for c in vistos)[len(vistos) // 2] for f in (QColor.red, QColor.green, QColor.blue))
+
+
 def fondo_ventana():
     """El tono liso de una ventana secundaria (y de su barra de título): el del fondo de la página, que asoma alrededor de la pieza `dialogo`."""
     return str(AP.fondo[-1])
-
-
-def capa_seccion():
-    return str(PIEL.panel2)
 
 
 # -- los dibujos animados pequeños (go_motions, motions_inicio) ------------------------------------------------------------------------------

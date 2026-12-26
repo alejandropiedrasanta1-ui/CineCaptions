@@ -180,7 +180,7 @@ def _audios(eventos, estilo, fps, cama, dire):
             x = FI.repetir(x, float(e['dur']))
         else:
             n = x.shape[1]
-            x, _db = FI.variar(x, info, semilla)
+            x, _db = FI.variar(x, info, semilla, FI.semitonos(info.get('raiz'), (dire or {}).get('tono')))
             sync *= x.shape[1] / max(1, n)
             x = FI.cruzar(x, sync, e.get('hacia'))
         ini = e['t'] - sync

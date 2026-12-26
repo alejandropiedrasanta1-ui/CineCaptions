@@ -2,7 +2,7 @@
 # 1_codigo/menu_estilo_ui.py — el panel del chip «Estilo» de Inicio: los estilos en una tira de pósters.
 """
 El usuario («mejora esto, dame más propuestas» → eligió la C): en vez de la lista de píldoras «Estilo 1 … Estilo 6», una tira con el póster real
-de cada estilo (2_recursos/vistas_slider/<pack>_captions.jpg, el de «Solo captions» del slider), su número arriba a la izquierda y el elegido con
+de cada estilo (2_recursos/vistas_slider/<pack>_captions.jpg, sin la edición), su número arriba a la izquierda y el elegido con
 anillo y ✓. Debajo, el nombre, la frase corta y qué hace (plantillas.TEMAS_INFO) del póster que se señala (o del elegido) y «Ver los estilos».
 
     abrir(padre, packs, actual, elegir, ver_estilos, ancla=None)  -> PanelEstilo (ya visible)
@@ -14,7 +14,7 @@ Teclado: ← → para señalar, Intro para elegir, Esc para cerrar. Sin tooltips
 """
 import re
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QTimer, QVariantAnimation
 from PySide6.QtGui import QColor, QCursor, QFontMetricsF, QGuiApplication, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
@@ -64,7 +64,7 @@ def _pix(ruta, w, h, dpr):
 
 
 def pintar_fondo(p, r):
-    """La sombra (capas cada vez más grandes y más tenues) y el panel redondeado de `r` (también lo usa menu_pro_ui)."""
+    """La sombra (capas cada vez más grandes y más tenues) y el panel redondeado de `r`."""
     p.setPen(Qt.PenStyle.NoPen)
     if vestido.PIEL is not None:                       # (v6.14: una tarjeta de la piel de la apariencia)
         import piel_ui

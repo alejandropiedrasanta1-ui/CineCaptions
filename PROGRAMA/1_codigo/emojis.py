@@ -33,7 +33,6 @@ parte inferior, a elección».
   - Al manifiesto va la copia PERSISTENTE del PNG (la leccion de los SFX de
     esta misma version: una ruta de dentro del programa muere al cerrarlo).
 """
-import json
 import os
 import re
 import shutil

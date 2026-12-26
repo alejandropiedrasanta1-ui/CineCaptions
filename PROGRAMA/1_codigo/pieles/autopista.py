@@ -12,7 +12,7 @@ import math
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainterPath, QPen
 
-from pieles.base import MARGEN, Piel, Tinta, color, mezcla
+from pieles.base import MARGEN, Piel, Tinta, color, lamina_de_titulo, mezcla
 from pieles.autopista_dibujo import (ASFALTO, ASFALTO2, CORAL, CREMA, FILO, GRIS, INCLINA, MAGENTA, NOCHE, ORO, PLANA, ROSA, SIN, TINTA, VIVA, _ocaso, _p_carta,
                                      _p_colinas, _p_cupula, _p_halo, _p_isla, _p_losa, _p_marco, _p_ocaso, _p_palabra, _p_raya, _p_reflejo, _p_sol, _p_tecla, ancha, aro, corta,
                                      grad, halo, letrero, linea, losa, poli, poner, rebote, sale, sol, tramo, trazo, tubo)
@@ -22,6 +22,7 @@ from pieles.autopista_momentos import Momentos
 class PielAutopista(Momentos, Piel):
     PANEL, PANEL2, TEXTO, TEXTO2 = ASFALTO, ASFALTO2, '#FFF0E2', '#DBC0D1'
     RADIO, RADIO_BOTON = 5.0, 2.5
+    TITULO_BAJA = 0.62                                     # (el reflejo en el asfalto)
     DUR_TRANSICION, DUR_GOLPE, DUR_LOGRADO = 0.80, 0.55, 1.9
 
     # ---- superficies
@@ -295,6 +296,8 @@ class PielAutopista(Momentos, Piel):
         poner(p, r, _p_carta, 0, True, a=max(el, 0.65 * e.encima))
         return Tinta(CREMA)
 
+    AIRE_NOMBRE = (0, 5, 7)                                            # (el tubo encendido, debajo)
+
     def hueco_carta(self, r):
         m = max(7.0, r.width() * 0.055)
         return QRectF(r.x() + m, r.y() + m, r.width() - 2 * m, r.height() - 2 * m - max(32.0, r.height() * 0.17))
@@ -352,4 +355,4 @@ class PielAutopista(Momentos, Piel):
 
     def titulo(self, p, r, texto, fuente, e):
         """Las letras del GO, con un bloque de noche detrás para que se lean sobre cualquier video y su reflejo debajo."""
-        poner(p, ancha(r), _p_palabra, texto, fuente.toString(), round(fuente.pixelSize() / 200, 3))
+        poner(p, lamina_de_titulo(r, self.TITULO_BAJA), _p_palabra, texto, fuente.toString(), round(fuente.pixelSize() / 200, 3), round(r.width()))

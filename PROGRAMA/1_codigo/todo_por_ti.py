@@ -17,7 +17,8 @@ captions; que escoja». El botón y su escena están en todo_ui.py; aquí se dec
 QUIÉN DECIDE: tres opiniones y unas cuentas. (1) las palabras (listas en español, inglés y portugués); (2) la IA de texto (motor_texto, modo 'director', la que
 haya); (3) lo que se ve y se oye (mirada.py). Con eso sale un PERFIL —género, tono, intención, seriedad 0–1 y energía 0–1— y cada uno de los nueve estilos se
 puntúa contra él (ESTILOS). La IA vota, no manda: una respuesta rara mueve la aguja, no rompe la edición. Lo que el usuario marcó a mano en ese video
-(Efectos › «Posición») se enciende siempre, y lo que él mandó quitar del menú (pro_lateral_ui.QUITADAS) no vuelve.
+(Efectos › «Posición») se enciende siempre, y lo que él mandó quitar del menú (pro_lateral_ui.QUITADAS) no vuelve. El kit de
+motions tampoco tiene ya botón, pero sus piezas las elige la IA: solo salen por aquí (pro_lateral_ui.SOLO_IA, `manda`).
 
 LA DECISIÓN: {'v', 'video', 'firma', 'cuando', 'estilo' (el pack), 'numero' ('1'…'9'), 'genero', 'tono', 'intencion', 'seriedad', 'energia', 'densidad'
 (sobria | media | espectaculo), 'max_motions', 'motions' (ids de motions_catalogo), 'kit', 'pildora', 'detras', 'emojis' ('' | suave | media | fuerte),
@@ -366,7 +367,7 @@ def marcado_a_mano(video):
     try:
         import posiciones_pro
         import pro_lateral_ui as LAT
-        return sorted(s for s, m in posiciones_pro.leer(str(video)).items() if m.get('ts') and s not in LAT.QUITADAS)
+        return sorted(s for s, m in posiciones_pro.leer(str(video)).items() if m.get('ts') and s not in LAT.QUITADAS + LAT.SOLO_IA)
     except Exception:
         return []
 
@@ -749,6 +750,11 @@ def _la_ve():
     """La capa la ven los hilos de GO, no la interfaz: con el panel de Proyecto abierto, los interruptores del usuario siguen siendo los suyos. En el Corrector de
     un video de la IA (`retomar`), la ve también la ventana: enseña lo que se va a regenerar."""
     return _CAPA['ventana'] or getattr(_VER, 'si', False) or threading.current_thread() is not threading.main_thread()
+
+
+def manda():
+    """¿Las opciones que lee este hilo son las de la IA?"""
+    return _CAPA['cambios'] is not None and _la_ve()
 
 
 def _leer_con_capa():

@@ -251,10 +251,6 @@ class Pack:
             return (int(res[0]), int(res[1]))
         else:
             return (1080, 1920) if formato == 'v' else (1920, 1080)
-    def ruta_setting(self, n, rol, formato):
-        """El .setting de ese rol, o None si el pack no lo trae."""
-        p = self.carpeta / formato / nombre_setting(n, rol)
-        return p if p.is_file() else None
     def ruta_miniatura(self, n):
         p = self.carpeta / 'miniaturas' / nombre_miniatura(n)
         return p if p.is_file() else None
@@ -282,19 +278,6 @@ class Pack:
         import letra_al_video                                      # v6.14: y los pesos que se ponen al colocar (el clip del pack trae otro)
         vistas.update(letra_al_video.PESOS.get(getattr(self, 'base', None) or self.nombre, ()))
         return sorted((v for v in vistas if v[0]))
-    def formato_para(self, ancho, alto):
-        """Que variante usar en un timeline de ese tamano.\n\n        Devuelve (formato, aviso). El aviso NO es opcional: si el pack solo\n        trae horizontal y el video es vertical, el resultado se va a ver mal y\n        el usuario tiene que enterarse antes, no al mirar el render.\n        """
-        traidos = self.formatos
-        if not traidos:
-            return (None, f'El pack \'{self.nombre}\' no tiene ningun formato guardado. Vuelve a importarlo.')
-        else:
-            quiere = formato_de(ancho, alto)
-            if quiere in traidos:
-                return (quiere, None)
-            else:
-                orden = {'c': ('v', 'h'), 'v': ('c', 'h'), 'h': ('c', 'v')}[quiere]
-                otro = next((f for f in orden if f in traidos), traidos[0])
-                return (otro, f'El pack \'{self.nombre}\' no trae version {ETIQUETA_FORMATO[quiere].lower()}: uso la {ETIQUETA_FORMATO[otro].lower()}. Los tamanos de letra no se traducen entre formatos, asi que revisa como queda. Para arreglarlo, añade tambien el timeline {ETIQUETA_FORMATO[quiere].lower()} del pack.')
     def revisar(self):
         """Rellena self.problemas y self.notas. Se llama al cargar.\n\n        \'problemas\' es lo que IMPIDE usar el pack (no tiene formatos, no se\n        puede leer el .drt). \'notas\' es informacion de diagnostico: sets a\n        los que les falta un rol, nombres repetidos. Los dos estan separados\n        desde la v1.0.29 a peticion del usuario -\"si en la plantilla no esta\n        completo x grupo no digas falta esto, simplemente trabaja con los que\n        haya y omites el incompleto\"-.\n\n        Y es lo que hace el generador de todos modos: numeros_de_set()\n        devuelve solo los sets COMPLETOS, asi que un set al que le falta un\n        rol nunca se usa. Avisarlo en naranja era un reproche por algo que ya\n        estaba resuelto solo. Las notas no se tiran: van al tooltip y al\n        registro, para poder diagnosticar cuando haga falta.\n        """
         self.problemas = []
@@ -741,70 +724,6 @@ def buscar_pack(nombre):
                 if incorporado.nombre == nombre:
                     return incorporado
             return
-def guardar_drt(nombre, formato, ruta_drt):
-    """Añade (o reemplaza) el timeline de un formato de un pack.\n\n    Devuelve (pack, avisos). No borra lo que ya hubiera de los otros\n    formatos ni el estilos.json del modelo viejo: los dos conviven.\n    """
-    if formato not in FORMATOS:
-        raise ValueError(f'formato desconocido: {formato!r}')
-    else:
-        origen = Path(ruta_drt)
-        info = packs_drt.leer(origen)
-        if not info.get('ok'):
-            return (None, [info.get('error') or tr('No pude leer ese .drt.')])
-        else:
-            carpeta = carpeta_de_packs() / nombre_seguro(nombre)
-            (carpeta / formato).mkdir(parents=True, exist_ok=True)
-            destino = carpeta / formato / 'pack.drt'
-            try:
-                shutil.copyfile(origen, destino)
-            except OSError as exc:
-                return (None, [tr('No pude guardar el pack en {destino}: {exc}', destino=destino, exc=exc)])
-            datos = _leer_json(carpeta / 'pack.json') or {}
-            datos['version'] = 2
-            datos['nombre'] = nombre
-            datos.setdefault('formatos', {})
-            datos['formatos'].setdefault(formato, {})
-            datos['formatos'][formato].update({'drt': f'{formato}/pack.drt', 'origen': origen.name})
-            try:
-                archivos_seguros.escribir_json(carpeta / 'pack.json', datos, indent=2)
-            except OSError as exc:
-                return (None, [tr('No pude escribir pack.json: {exc}', exc=exc)])
-            pack = cargar(carpeta)
-            if pack is None:
-                return (None, [tr('Guardé el pack pero no puedo volver a leerlo.')])
-            else:
-                return (pack, packs_drt.detalle(info))
-def guardar_drb(nombre, formato, ruta_drb):
-    """Añade (o reemplaza) el bin exportado de un formato de un pack.\n\n    Gemela de guardar_drt para el flujo de la v1.0.57: el usuario exporta\n    su bin (clic derecho → Exportar bandeja…), lo importa aqui y el\n    peldaño drb lo mete DIRECTO al Media Pool en cada corrida — posicion y\n    animacion exactas, el flujo que el usuario valido 10/10. Convive con un\n    .drt del mismo formato si lo hay (el prep prueba el drb primero).\n    """
-    if formato not in FORMATOS:
-        raise ValueError(f'formato desconocido: {formato!r}')
-    else:
-        origen = Path(ruta_drb)
-        info = packs_drt.leer_drb(origen)
-        if not info.get('ok'):
-            return (None, [info.get('error') or tr('No pude leer ese .drb.')])
-        else:
-            carpeta = carpeta_de_packs() / nombre_seguro(nombre)
-            (carpeta / formato).mkdir(parents=True, exist_ok=True)
-            destino = carpeta / formato / 'pack.drb'
-            try:
-                shutil.copyfile(origen, destino)
-            except OSError as exc:
-                return (None, [tr('No pude guardar el pack en {destino}: {exc}', destino=destino, exc=exc)])
-            datos = _leer_json(carpeta / 'pack.json') or {}
-            datos['version'] = 2
-            datos['nombre'] = nombre
-            datos.setdefault('formatos', {})
-            datos['formatos'].setdefault(formato, {})
-            datos['formatos'][formato].update({'drb': f'{formato}/pack.drb', 'origen': origen.name})
-            try:
-                archivos_seguros.escribir_json(carpeta / 'pack.json', datos, indent=2)
-            except OSError as exc:
-                return (None, [tr('No pude escribir pack.json: {exc}', exc=exc)])
-            pack = cargar(carpeta)
-            if pack is None:
-                return (None, [tr('Guardé el pack pero no puedo volver a leerlo.')])
-            else:
-                return (pack, packs_drt.detalle(info))
 CARPETA_CACHE_SETTINGS = Path.home() / 'DaVinciSubtitles' / 'plantillas_cache'
 def materializar_incorporado(pack):
     """Escribe los .setting del pack incorporado en su cache. Idempotente.\n\n    Devuelve la carpeta base de la cache, o None si no se pudo escribir —\n    y en ese caso quien llama sigue sin cache (el modo valores de siempre),\n    nunca aborta. Es la \'opcion B\': el pack instalado en el equipo, para\n    que armar los subtitulos no dependa de pasar clips al Media Pool.\n    """

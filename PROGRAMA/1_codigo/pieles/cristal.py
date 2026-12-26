@@ -220,6 +220,8 @@ class PielCristal(Momentos, Piel):
             q = (e.t * .16 + i * .27 + .12) % 1.0
             _estrella(p, QPointF(c.x() + x * r.width(), c.y() + y * r.width()), R * (.35 + .65 * math.sin(math.pi * q) ** 2), 1.0, -12 + 16 * q)
 
+    AIRE_NOMBRE = (0, 5, 6)                                            # (el bisel, debajo)
+
     def hueco_carta(self, r):
         m = max(6.0, min(10.0, r.width() * .066))
         return QRectF(r.x() + m, r.y() + m, r.width() - 2 * m, r.height() - 2 * m - max(24.0, r.height() * .14))
