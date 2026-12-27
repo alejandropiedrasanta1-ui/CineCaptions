@@ -1,29 +1,29 @@
 {
   "estable": {
-    "version": "6.14.0",
-    "notas": "• Interfaz nueva: el estilo «Plano» viene de fábrica y hay diez apariencias, cada una con su propio escenario, su fondo vivo y sus animaciones. Las clásicas siguen en Ajustes.\r\n• «Todo por ti» prepara tres propuestas distintas de tu video. Las ves con sonido, eliges una y las otras dos quedan guardadas por si cambias de idea.\r\n• Las propuestas se guardan ordenadas en tu carpeta de Videos: video final, capas, sonidos y un proyecto para retocar en Premiere o DaVinci Resolve.\r\n• Motions según lo que se dice: 182 objetos en 23 temas (casa, comida, negocios, salud, viajes, mascotas y más), con el material de cada estilo.\r\n• Los gráficos de la Edición PRO se han rehecho: títulos, listas, rutas, conceptos y datos.\r\n• Sonidos nuevos: cada objeto hace su ruido, con transiciones propias de cada estilo y sin tapar tu voz.\r\n• En Efectos, la tecla «Mejoras»: quita el ruido de la voz, baja o quita la canción del video y añade cámara lenta.\r\n• La IA trabaja más rápido: revisar el video y elegir los motions tarda mucho menos, con las mismas respuestas.\r\n• Ve mejor los cambios de plano: los fundidos y los pasos a negro ya no se le escapan.\r\n• «Recorte fino» (opcional, con tarjeta gráfica): separa mejor a la persona del fondo, también las manos y el pelo.\r\n• Si tu video ya trae subtítulos, los captions se colocan donde no los tapan, y «Todo por ti» te avisa.\r\n• Los captions se leen mejor sobre cualquier fondo, y se han corregido fallos de color, de tiempos y de sonidos repetidos.\r\n• Instalador nuevo en Windows y Mac: eliges Ligero, Recomendado o Todo según tu equipo, y las descargas esperan y siguen solas.",
-    "fecha": "2026-12-25",
+    "version": "6.15.0",
+    "notas": "• Titulares vivos: el nombre de cada ventana entra letra a letra, y al elegir un estilo su palabra cruza la pantalla.\r\n• Menos texto y más dibujos animados: la guía, la licencia, los idiomas, el Registro, Ayuda y la conexión con DaVinci Resolve se entienden de un vistazo.\r\n• Mis palabras: escribe la palabra, toca un sonido y óyelo al momento.\r\n• Animaciones que no se apagan: las de «Metal líquido» y «Enjambre» funcionan siempre, nada se corta en los bordes y todos los textos se leen.\r\n• «Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.\r\n• Música para cada video: «Todo por ti» compone una con el carácter de tu estilo, por debajo de tu voz y en su propia pista.\r\n• Propuestas más distintas: se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.\r\n• Menos botones en Inicio, Estilo y Efectos: queda solo lo que usas y el programa decide el resto.\r\n• Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.\r\n• El punto de DaVinci Resolve se queda en verde aunque lo tengas cerrado: si está instalado, GO lo abre solo.\r\n• Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.",
+    "fecha": "2026-12-26",
     "archivos": {
       "windows": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.14/Instalar_CineCaptions_6.14.exe",
-        "sha256": "4dde0bbd82b8b065497cf97ea03e8cc32bd68fcef8c7155c9b2294ed8075abd7",
-        "tam": 928908452
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.15/Instalar_CineCaptions_6.15.exe",
+        "sha256": "76124a9a28b30f80c9de83c3a22537a6f625bec075f9145b39b48bb85bb76500",
+        "tam": 922648235
       },
       "mac_arm64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.14/CineCaptions_Mac_AppleSilicon_6.14.dmg",
-        "sha256": "b56719750b0758a5cdf9010cf3ef780b70ccdd9b7d9eac13177b7c7b36e4d14c",
-        "tam": 912173251
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.15/CineCaptions_Mac_AppleSilicon_6.15.dmg",
+        "sha256": "dfe5a6f6636af38b8119da9e7e3e988e9b34fdd65c63f4fbaddb829a70491252",
+        "tam": 905697304
       },
       "mac_x86_64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.14/CineCaptions_Mac_Intel_6.14.dmg",
-        "sha256": "d628df70fb0d083489844023d3c3adf85c63891a15c2597e6aee429f9aed4fab",
-        "tam": 935304232
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.15/CineCaptions_Mac_Intel_6.15.dmg",
+        "sha256": "47694f7c0f407f07eb1d464f8bf4bbbe44d129d180d9fea238ab449a91a020c3",
+        "tam": 928973544
       }
     }
   },
   "firma": {
     "alg": "ed25519",
     "clave": "984324e2",
-    "valor": "mzDu+zCBmZ22FOEh9bHrdnptMwMoX/ttHO0la00uuQtm4/OY4VfXFL6hieBb2rrBK/CfROig4FMQkIxm64asAg=="
+    "valor": "sPyQ9Dd/26qTgOq8KSynBSEal6c99KOYTocgdeVmEZtbtD/PxFYovi1Iih9tbnHgxw5/7TKu8I7YA2G13THxDQ=="
   }
 }
