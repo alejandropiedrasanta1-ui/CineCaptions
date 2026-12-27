@@ -12,6 +12,9 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-26 23:36  ·  v6.15  ·  cambio explicado
+    Descargas en un solo sitio: el README y la release de CineCaptions enlazan a CineCaptions-releases, el mismo sitio de las actualizaciones; ya no se suben dos veces los instaladores.
+
 2026-12-26 22:23  ·  v6.15  ·  cambio explicado
     Compilar Windows: una versión que aún no se publicó se vuelve a compilar con su mismo número (la 6.15 salió como 6.16 por un arreglo de última hora) y el Node de las animaciones ya no baja de versión al compilar.
     modificados (1):
