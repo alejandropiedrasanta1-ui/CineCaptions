@@ -1344,6 +1344,16 @@ def _fuentes():
 
 
 @caso('Código')
+def nada_se_quedo_sin_dueno():
+    """v6.15: al quitar un botón o un texto no queda nadie usándolo («Tu licencia» daba error al abrirse), ni nombres sin definir, ni llamadas cuyos
+    argumentos ya no encajan. Lee el código, no lo ejecuta."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import revisar_nombres
+    salen = revisar_nombres.Programa().revisar()
+    esperar(not salen, f'{len(salen)}: ' + ' · '.join(salen[:6]))
+
+
+@caso('Código')
 def codigo_sin_threadpool_lazy():
     malas = [os.path.basename(f) for f in _fuentes()
              if re.search(r'^\s*from concurrent\.futures import .*ThreadPoolExecutor', open(f, encoding='utf-8', errors='replace').read(), re.M)]
@@ -1488,6 +1498,20 @@ def _cierre_anterior(estado, volcado):
     finally:
         __import__('shutil').rmtree(carpeta, ignore_errors=True)
     return anotado
+
+
+@caso('Informes de clientes')
+def apagar_con_la_ventana_de_la_licencia_no_es_un_fallo():
+    """v6.15 (visto en los Macs de prueba): quien lo abría por primera vez, dejaba la ventana de la licencia y apagaba el equipo (o se actualizaba),
+    encontraba al volver «La sesión anterior NO llegó a terminar de abrir» en rojo. Una caída de verdad ahí se sigue diciendo."""
+    casos = [('abriendo · ventana de licencia', CABECERAS, set()), ('abriendo · ventana de licencia', CABECERAS + CAIDA, {'error'}),
+             ('abriendo · creando la ventana', CABECERAS, {'error'}), ('listo', CABECERAS, {'aviso'})]
+    malas = []
+    for estado, volcado, espero in casos:
+        da = {n for n, _m in _cierre_anterior(estado, volcado)} & {'error', 'aviso'}
+        if da != espero:
+            malas.append(f'{estado!r}: {da} en vez de {espero}')
+    esperar(not malas, ' · '.join(malas))
 
 
 @caso('Informes de clientes')
@@ -3554,6 +3578,48 @@ def tarjeta_de_la_mac_se_ve_responde_y_se_cierra_sola():
 
 
 @caso('Actualizaciones con el programa cerrado')
+def el_motor_de_las_animaciones_no_deja_otro_icono_en_el_mac():
+    """v6.15 (MEDIDO en un Mac de GitHub contando los iconos del Dock): el proceso de las animaciones ES CineCaptions; al presentarse al sistema
+    como programa normal, macOS lo contaba como otra CineCaptions y dejaba su icono en «recientes» para siempre. Antes de presentarse pone en su
+    ficha EN MEMORIA que no lleva icono; una ficha que no se deja escribir no se toca (tumbaría el proceso); fuera de la Mac no hace nada."""
+    import ctypes
+
+    import aviso_mac as AV
+    import go_vivo_proceso as P
+    pasos = []
+
+    class Funcion:
+        def __init__(self, nombre, devuelve=None):
+            self.nombre, self.devuelve = nombre, devuelve
+
+        def __call__(self, *a):
+            pasos.append((self.nombre,) + a)
+            return self.devuelve(*a) if callable(self.devuelve) else self.devuelve
+
+    def biblioteca(clase):
+        cf = types.SimpleNamespace(CFBundleGetMainBundle=Funcion('paquete', 11), CFBundleGetInfoDictionary=Funcion('ficha', 22),
+                                   CFStringCreateWithCString=Funcion('texto', lambda a, t, c: t), CFDictionarySetValue=Funcion('poner'))
+        objc = types.SimpleNamespace(object_getClassName=Funcion('clase', clase), objc_getClass=Funcion('NSApplication', 0), sel_registerName=Funcion('sel', 0))
+        return lambda ruta: cf if 'CoreFoundation' in ruta else objc if 'libobjc' in ruta else types.SimpleNamespace()
+    with parches((sys, 'platform', 'darwin'), (ctypes.cdll, 'LoadLibrary', biblioteca(b'__NSDictionaryM'))):
+        esperar(AV._ficha_sin_icono() is True and [x for x in pasos if x[0] == 'poner'] == [('poner', 22, b'LSUIElement', b'1')], f'la ficha: {pasos}')
+        pasos.clear()
+        AV._sin_icono_en_el_dock()
+        orden = [x[0] for x in pasos]
+        esperar('poner' in orden and 'NSApplication' not in orden[:orden.index('poner')], f'se presenta antes de quitarse el icono: {orden}')
+    pasos.clear()
+    with parches((sys, 'platform', 'darwin'), (ctypes.cdll, 'LoadLibrary', biblioteca(b'__NSDictionaryI'))):
+        esperar(AV._ficha_sin_icono() is False and not [x for x in pasos if x[0] == 'poner'], 'escribe en una ficha que no se deja')
+    pasos.clear()
+    with parches((sys, 'platform', 'win32')):
+        esperar(AV._ficha_sin_icono() is False and AV._sin_icono_en_el_dock() is None and not pasos, 'toca algo fuera de la Mac')
+    fuente = open(P.__file__, encoding='utf-8').read()
+    fuente = fuente[fuente.index("avisar(a='hola'"):]
+    esperar(-1 < fuente.find('aviso_mac._sin_icono_en_el_dock()') < fuente.find('import QGuiApplication') < fuente.find('QGuiApplication(_letras'),
+            'el motor abre Qt antes de quitarse el icono')
+
+
+@caso('Actualizaciones con el programa cerrado')
 def programa_abierto_descarga_sola_e_instala_al_cerrar():
     """Con el programa abierto, la versión nueva se descarga sola y se instala SIN ventanas al cerrarlo (Windows: /silencioso /noabrir
     /sinmodelo; Mac: el servicio, sin contraseña). Sin descarga terminada, cerrar no instala nada."""
@@ -5021,6 +5087,15 @@ def video_sin_sonido_lo_dice_y_componer_es_exacto():
                 o.mux(p)
         esperar(ST.sin_audio(ruta) is True, 'no ve que el video es mudo')
         esperar(ST.sin_audio(ruta.with_name('no_existe.mp4')) is False, 'ante la duda no debe decir que es mudo')
+        import motor_voz                                                          # v6.15: ni prueba los motores ni descarga otro modelo
+        tocado = []
+        with parches((motor_voz, 'motor_para', lambda *a, **k: tocado.append('motor') or 'qwen3'), (motor_voz, 'transcribir', lambda *a, **k: tocado.append('voz') or [])):
+            try:
+                ST.transcribe(str(ruta), 'es', 'large-v3-turbo')
+                dicho = ''
+            except ValueError as e:
+                dicho = str(e)
+        esperar('no tiene sonido' in dicho and not tocado, f'transcribir un video mudo: {dicho!r} {tocado}')
     finally:
         shutil.rmtree(ruta.parent, ignore_errors=True)
     rng = np.random.default_rng(3)
@@ -5447,6 +5522,27 @@ def motions_completo_no_inventa_datos_ni_ensena_articulos():
         if (si and si not in e) or (no and no in e):
             malos.append(f'{dicho}: {e[:150]}')
     esperar(not malos, ' · '.join(malos))
+
+
+@caso('Datos del usuario')
+def la_ventana_de_tu_licencia_se_abre_activa_y_vuelve_a_activar():
+    """v6.15 (visto en la revisión): al quitarle un texto a la ventana, con la licencia ACTIVA daba error al abrirla y se quedaba sin «Desactivar este
+    equipo». La clave es inventada y no se toca ni la tienda ni la licencia guardada."""
+    _qapp()
+    import licencia
+    import ventana_licencia as VL
+    datos = {'cliente': 'Persona de prueba', 'correo': 'nadie@ejemplo.invalid', 'clave': 'AAAA-BBBB-CCCC-DDDD', 'usados': 1, 'limite': 2, 'ultima_ok': 1700000000}
+    with parches((licencia, 'local', lambda: dict(datos)), (licencia, '_vigente', lambda *a, **k: True)):
+        d = VL.DialogoLicencia(None)
+    v = d.v
+    try:
+        esperar(d.ok and v.modo_activa and not v.b_desactivar.isHidden(), 'con la licencia activa falta «Desactivar este equipo»')
+        esperar(v.fila_compra.isHidden() and v.b_prueba.isHidden(), 'con la licencia activa no se ofrece comprar ni probar')
+        d._fin_refrescar(types.SimpleNamespace(ok=False, codigo=sorted(licencia.CODIGOS_DEFINITIVOS)[0], mensaje='Ya no vale', datos={}))
+        esperar(not d.ok and not v.modo_activa and v.b_desactivar.isHidden() and v.txt.isEnabled(), 'si la tienda la retira, vuelve a pedir la clave')
+    finally:
+        v.close()
+        v.deleteLater()
 
 
 @caso('Datos del usuario')

@@ -401,7 +401,9 @@ def _revisar_cierre_anterior():
             corte = vigilancia.tarea_cortada_anterior()
         except Exception:
             pass
-        if estado.startswith('abriendo'):
+        if 'ventana de licencia' in estado and not extra:         # v6.15: apagar el equipo o actualizar con esa ventana abierta no es un fallo (salía en rojo a quien
+            info('La sesión anterior se cerró con la ventana de la licencia abierta.', 'sesión')                      # lo abría por primera vez)
+        elif estado.startswith('abriendo'):
             fase = estado.partition('·')[2].strip()          # v5.82: «antes de la ventana» / «creando la ventana»
             error('La sesión anterior NO llegó a terminar de abrir: el programa se quedó atascado (o se cerró) durante el arranque'
                   + (f' ({fase})' if fase else '') + '.' + extra, 'sesión',

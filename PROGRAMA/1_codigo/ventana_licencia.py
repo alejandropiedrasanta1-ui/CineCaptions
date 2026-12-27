@@ -993,7 +993,6 @@ class VentanaLicencia(QDialog):
         self._pintar_datos(datos)
         self.fila_compra.hide()
         self.b_prueba.hide()
-        self.nota_compra.hide()
         self.b_desactivar.show()
         self.b_salir.setText(tr('Cerrar'))
 

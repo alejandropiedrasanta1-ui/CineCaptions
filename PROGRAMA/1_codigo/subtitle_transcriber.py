@@ -258,6 +258,9 @@ def transcribe(media_path: str, source_lang: str, model_size: str, progress_call
     medir este idioma; si no esta o falla, Whisper como siempre.
     """
     olvidar_idioma()                       # v6.10: el de un video anterior no vale para este
+    if sin_audio(media_path):              # v6.15: sin pista de sonido no hay nada que probar (los tres motores caían en «tuple index out of range»
+        # y al final se descargaba un cuarto modelo de 460 MB). GO ya lo mira antes; esto cubre a quien llame directamente
+        raise ValueError(tr('Este video no tiene sonido: no hay voz que transcribir. Usa uno con audio o suelta también sus subtítulos (.srt o .vtt).'))
     try:                                   # v6.14: la IA que al instalar quedó para después empieza a bajarse ahora que se usa (en segundo plano)
         import modelos_ia
         modelos_ia.al_usar()

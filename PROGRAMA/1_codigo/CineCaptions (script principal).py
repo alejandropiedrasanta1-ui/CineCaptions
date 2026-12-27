@@ -7397,11 +7397,6 @@ class SubtitleApp(QWidget):
         cambio = self._pagina_actual != clave
         self._pagina_actual = clave
         self._marcar_nav('nuevo' if clave == 'estilos' else clave)
-        for c, var in getattr(self, '_conmutadores', {}).items():
-            try:
-                var.set(tr('Estilos y composición') if clave == 'estilos' else tr('Proyecto'))
-            except Exception:
-                pass
         self.pila.mostrar(pagina, animar=animar)
         # v5.2: Inicio con todo el espectaculo; el resto, el mismo fondo tenue
         # y las tarjetas entrando una tras otra

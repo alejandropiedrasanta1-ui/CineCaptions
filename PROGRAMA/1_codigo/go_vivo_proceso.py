@@ -680,7 +680,7 @@ def main(argv=None):
     if sys.platform == 'darwin':
         os.environ['QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM'] = '1'
         import aviso_mac
-        aviso_mac._sin_icono_en_el_dock()                   # (v6.15: antes que Qt; si no, asomaba un segundo CineCaptions en el Dock mientras Qt arrancaba)
+        aviso_mac._sin_icono_en_el_dock()                   # (v6.15: antes que Qt; si no, macOS lo contaba como OTRA CineCaptions y dejaba un segundo icono en el Dock)
     from PySide6.QtGui import QGuiApplication
     app = QGuiApplication(_letras_rapidas(argv[:1]))
     if sys.platform == 'darwin':

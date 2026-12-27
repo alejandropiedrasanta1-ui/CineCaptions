@@ -94,11 +94,39 @@ def resultado(estado, version, desde):
     return None
 
 
+def _ficha_sin_icono():
+    """v6.15 (MEDIDO en un Mac de GitHub contando los iconos del Dock): quitarle el icono a un proceso que YA se presentó al sistema llega
+    tarde: macOS lo apuntó como OTRA CineCaptions y su icono se queda en «recientes», aunque el proceso termine. Hay que decirlo ANTES: en la
+    ficha (Info.plist) que este proceso tiene en memoria, «LSUIElement» = no soy un programa con icono. En el disco no cambia nada y las
+    ventanas y OpenGL van igual. True si quedó puesta."""
+    if sys.platform != 'darwin':
+        return False
+    try:
+        import ctypes
+        cf = ctypes.cdll.LoadLibrary('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation')
+        objc = ctypes.cdll.LoadLibrary('/usr/lib/libobjc.A.dylib')
+        cf.CFBundleGetMainBundle.restype = cf.CFBundleGetInfoDictionary.restype = cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+        cf.CFBundleGetInfoDictionary.argtypes = [ctypes.c_void_p]
+        cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+        cf.CFDictionarySetValue.restype, cf.CFDictionarySetValue.argtypes = None, [ctypes.c_void_p] * 3
+        objc.object_getClassName.restype, objc.object_getClassName.argtypes = ctypes.c_char_p, [ctypes.c_void_p]
+        ficha = cf.CFBundleGetInfoDictionary(cf.CFBundleGetMainBundle() or None)
+        if not ficha or objc.object_getClassName(ficha) not in (b'__NSDictionaryM', b'__NSCFDictionary'):
+            return False                                            # (una que no se deja escribir tumbaría el proceso)
+        cf.CFDictionarySetValue(ficha, cf.CFStringCreateWithCString(None, b'LSUIElement', 0x08000100),
+                                cf.CFStringCreateWithCString(None, b'1', 0x08000100))
+        return True
+    except Exception:
+        return False
+
+
 def _sin_icono_en_el_dock():
     """v5.92 (MEDIDO en Macs de GitHub: cada tarjeta ponía otro icono de CineCaptions en el Dock): la tarjeta es un aviso, no el programa
-    abierto: NSApplicationActivationPolicyAccessory (sin icono en el Dock ni barra de menús; la ventana se ve igual). Por ctypes: sin PyObjC."""
+    abierto: NSApplicationActivationPolicyAccessory (sin icono en el Dock ni barra de menús; la ventana se ve igual). Por ctypes: sin PyObjC.
+    v6.15: llamada antes que Qt, primero la ficha en memoria (_ficha_sin_icono): así el sistema nunca lo cuenta como otra CineCaptions."""
     if sys.platform != 'darwin':
         return
+    _ficha_sin_icono()
     try:
         import ctypes
         try:                                                        # (v6.15: llamada antes que Qt, AppKit aún no está y «NSApplication» no existía)

@@ -39,7 +39,7 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
             v6.14: dibuja las animaciones grandes del GO (Ajustes › Apariencia) con la tarjeta gráfica, fuera de la ventana.
         plano.py
             v6.14: «Plano». El botón rojo se vuelve una máquina con ojos que se come el vídeo y lo devuelve subtitulado.
-    herramientas_dev\   (72 archivos)
+    herramientas_dev\   (73 archivos)
     pieles\   (51 archivos)
     remotion\   (17488 archivos)
     actualizaciones.py
