@@ -4,11 +4,11 @@
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/⬇_Descargar-22c55e?style=for-the-badge)](../../releases/latest)
+[![Descargar](https://img.shields.io/badge/⬇_Descargar-22c55e?style=for-the-badge)](https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/latest)
 &nbsp;
 [![Comprar licencia](https://img.shields.io/badge/🛒_Comprar_licencia-facc15?style=for-the-badge)](https://cinecaptions.shop/#precio)
 
-[![Versión](https://img.shields.io/github/v/release/alejandropiedrasanta1-ui/CineCaptions?style=flat-square&label=versi%C3%B3n&color=22c55e)](../../releases/latest)
+[![Versión](https://img.shields.io/github/v/release/alejandropiedrasanta1-ui/CineCaptions-releases?style=flat-square&label=versi%C3%B3n&color=22c55e)](https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/latest)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-111?style=flat-square&logo=apple&logoColor=white)
 ![DaVinci Resolve](https://img.shields.io/badge/DaVinci%20Resolve-Free%20%7C%20Studio-233A51?style=flat-square&logo=davinciresolve&logoColor=white)
@@ -164,7 +164,7 @@ Las versiones nuevas llegan firmadas y se instalan con un clic.
 | 🍎 Mac con chip Apple (M1, M2, M3, M4) | `CineCaptions_Mac_AppleSilicon_<versión>.dmg` |
 | 🍎 Mac con Intel | `CineCaptions_Mac_Intel_<versión>.dmg` |
 
-1. **Descarga** el instalador de tu sistema desde [Releases](../../releases/latest).
+1. **Descarga** el instalador de tu sistema desde [Releases](https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/latest).
 2. **Instala:** en Windows, doble clic al `.exe` (sin permisos de administrador), elige la carpeta o el disco donde irá todo y pulsa INSTALAR. En Mac, abre el `.dmg` y sigue sus dos pasos.
 3. **Pruébalo gratis 3 días**, con el programa completo, ¡y pulsa GO!
 4. **Compra tu licencia** en [cinecaptions.shop](https://cinecaptions.shop/#precio) cuando quieras seguir: la clave llega a tu correo y la pegas al abrir CineCaptions.
