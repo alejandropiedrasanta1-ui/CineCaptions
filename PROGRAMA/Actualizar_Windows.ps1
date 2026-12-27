@@ -106,7 +106,12 @@ if ($alDia -and -not $Forzar -and -not $Limpio) {
 
 # 2) la version sube sola cuando el codigo cambio sobre una version que ya se compilo (si la subiste tu a mano, se respeta)
 if (-not (Test-Path $vpy)) { Write-Host '    (no hay entorno de compilacion todavia: Construir_Instalador.ps1 lo prepara)' }
-$subir = (-not $SinSubir) -and $cambio -and $estado -and ($estado.version -eq $version) -and (Test-Path $vpy)
+# v6.15: una version que AUN NO SE PUBLICO no se sube: se vuelve a compilar con su mismo numero (el 2026-12-26 la 6.15 salio como 6.16 por un arreglo de ultima hora)
+$publicada = $null
+try { $publicada = [version](((Get-Content -LiteralPath (Join-Path $INST 'version.json') -Raw -Encoding UTF8 | ConvertFrom-Json).estable.version) -replace '^(\d+\.\d+)\.0$', '$1') } catch { }
+$sinPublicar = ($null -ne $publicada) -and ([version]$version -gt $publicada)
+if ($cambio -and $sinPublicar -and -not $SinSubir) { Write-Host "    La $version aun no esta publicada (la ultima es la $publicada): se compila con el mismo numero." }
+$subir = (-not $SinSubir) -and (-not $sinPublicar) -and $cambio -and $estado -and ($estado.version -eq $version) -and (Test-Path $vpy)
 if ($subir) {
     Paso "El codigo cambio desde la version ${version}: subo la version"
     & $vpy (Join-Path $raiz '3_compilar\sincronizar_version.py') --subir

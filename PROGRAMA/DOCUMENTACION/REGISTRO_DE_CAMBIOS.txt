@@ -12,6 +12,11 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-26 22:23  ·  v6.15  ·  cambio explicado
+    Compilar Windows: una versión que aún no se publicó se vuelve a compilar con su mismo número (la 6.15 salió como 6.16 por un arreglo de última hora) y el Node de las animaciones ya no baja de versión al compilar.
+    modificados (1):
+      ~ 3_compilar/preparar_remotion.py
+
 2026-12-26 22:16  ·  v6.15  ·  cambio explicado
     6.15, últimos arreglos antes de publicar. Mac: el segundo icono del Dock era el proceso de las animaciones, que se presentaba como otra aplicación; ahora se presenta sin icono desde el principio (medido en macOS 15.8.3 y 26.7.3: 0 iconos de más). «Tu licencia» daba error al abrirse con la licencia activa y se quedaba sin «Desactivar este equipo» (quedó un resto de un texto quitado): arreglado, y revisar_nombres.py busca restos así en todo el programa, dentro de las pruebas. Un video sin sonido se dice al momento también fuera de GO (empezaba a bajar otro modelo). Cerrar el equipo con la ventana de la licencia abierta ya no sale como fallo al volver.
     nuevos (1):

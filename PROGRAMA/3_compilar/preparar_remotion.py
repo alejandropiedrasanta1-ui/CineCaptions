@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,11 @@ def _node():
     if propio.is_file():
         return str(propio)
     return shutil.which('node') or 'node'
+
+
+def _numeros(version):
+    """«v26.15.1» -> (26, 15, 1), para comparar."""
+    return tuple(int(x) for x in re.findall(r'\d+', version or ''))
 
 
 def _entorno():
@@ -181,6 +187,10 @@ def main(forzar=False):
         shutil.rmtree(RT / 'node_modules' / '.bin', ignore_errors=True)       # enlaces simbólicos que no hacen falta (y estorban al empaquetar)
         print('  dependencias del renderizador instaladas')
     destino_node = RT / ('node.exe' if WIN else 'node')
+    # v6.15: compilar nunca baja el que ya viaja (6_compilacion/node26 se queda atrás y la 26.15.1 volvía a ser la 26.13.0). CINECAPTIONS_NODE manda
+    if not forzar and not os.environ.get('CINECAPTIONS_NODE') and destino_node.exists() and _numeros(tengo.get('node')) > _numeros(quiero['node']):
+        print('  node', tengo['node'], '(se queda: el de compilar es', quiero['node'] + ')')
+        quiero['node'] = tengo['node']
     if Path(nodo).is_file() and (forzar or tengo.get('node') != quiero['node'] or not destino_node.exists()):
         shutil.copy2(nodo, destino_node)
         print('  node', quiero['node'], 'de', nodo)
