@@ -566,6 +566,7 @@ def desactivar_licencia(app, al_terminar=None):
 
 NOTAS_VERSION = [
     ('6.16', [
+        'La voz de respaldo (Whisper) ya no se corta mientras se descarga, y si se interrumpe sigue donde se quedó.',
         'La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.',
         'Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.',
         'Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.',

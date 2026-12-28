@@ -73,15 +73,17 @@ def _duracion(ruta):
         return 0.0
 
 
-def _tamano_modelo(nombre):
-    try:
-        from faster_whisper.utils import _MODELS
-        repo = _MODELS.get(nombre, nombre)
-        import huggingface_hub
-        carpeta = Path(huggingface_hub.constants.HF_HUB_CACHE) / ('models--' + repo.replace('/', '--'))
-        return carpeta, repo
-    except Exception:
-        return Path.home() / '.cache' / 'huggingface' / 'hub', nombre
+SIN_AVANCE_S = 420        # sin crecer ni un byte. descargas_ia ya reintenta y se rinde antes, con el motivo de verdad: esto es solo por si se queda colgada
+
+
+def _carpeta_modelo(nombre):
+    """(la carpeta del modelo en la caché, su repositorio). v6.16: `from huggingface_hub import constants`, NO `huggingface_hub.constants`: desde la 2.x el
+    paquete no la enseña hasta que alguien la importa. Fallaba en silencio, se medía otra carpeta y a los 120 s cortaba una descarga que iba bien (visto
+    el 2026-12-28: 912 MB bajados y «no avanza»)."""
+    from faster_whisper.utils import _MODELS
+    from huggingface_hub import constants
+    repo = _MODELS.get(nombre, nombre)
+    return Path(constants.HF_HUB_CACHE) / ('models--' + repo.replace('/', '--')), repo
 
 
 def _tamano_carpeta(carpeta):
@@ -107,9 +109,20 @@ def _certificados_de_windows():
         pass
 
 
+def _descargas_ia():
+    m = _MATE.get('descargas_ia')
+    if m is None:                                        # (por ruta, como _ia_extra: es el descargador del motor de voz principal, que retoma lo que ya hay)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('cinecaptions_descargas_ia', str(Path(__file__).resolve().parent.parent / 'motor_qwen' / 'descargas_ia.py'))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        _MATE['descargas_ia'] = m
+    return m
+
+
 def _descargar_modelo(nombre):
     from faster_whisper.utils import download_model
-    carpeta, _ = _tamano_modelo(nombre)
+    carpeta, repo = _carpeta_modelo(nombre)
     try:
         download_model(nombre, local_files_only=True)
         progreso(1, 'Modelo ya descargado')
@@ -123,7 +136,8 @@ def _descargar_modelo(nombre):
 
     def descargar():
         try:
-            salida['ruta'] = download_model(nombre)
+            _descargas_ia().descargar_repo(repo, lambda texto: emitir('ESTADO', texto))       # v6.16: sigue donde se quedó; antes, cada intento desde cero
+            salida['ruta'] = download_model(nombre, local_files_only=True)
         except Exception as exc:
             salida['error'] = exc
 
@@ -136,9 +150,8 @@ def _descargar_modelo(nombre):
         actual = _tamano_carpeta(carpeta)
         if actual > ultimo:
             ultimo, sin_cambio = actual, time.monotonic()
-        progreso(min(.99, max(0, actual - inicio) / esperado),
-                 f'{max(0, actual - inicio) / 1e6:.0f} MB')
-        if time.monotonic() - sin_cambio > 120:
+        progreso(min(.99, actual / esperado), f'{actual / 1e6:.0f} MB')
+        if time.monotonic() - sin_cambio > SIN_AVANCE_S:
             raise RuntimeError('La descarga del modelo Whisper no avanza; revisa la conexión y vuelve a intentarlo.')
     if 'error' in salida:
         raise salida['error']

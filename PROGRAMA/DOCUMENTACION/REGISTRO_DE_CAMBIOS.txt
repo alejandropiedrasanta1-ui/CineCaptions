@@ -12,6 +12,27 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-28 15:57  ·  v6.16  ·  cambio explicado
+    6.16: la voz de respaldo (Whisper) ya no se corta a mitad de la descarga («no avanza» con 912 MB bajados: el motor medía otra carpeta desde huggingface_hub 2.8.0) y sigue donde se quedó, con el mismo descargador que la voz principal
+    modificados (17):
+      ~ 1_codigo/ajustes_ui.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/motor_voz.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      ~ 2_recursos/locales/ko.json
+      ~ 2_recursos/locales/nl.json
+      ~ 2_recursos/locales/pl.json
+      ~ 2_recursos/locales/pt.json
+      … y 5 más
+
+2026-12-28 14:26  ·  v6.16  ·  (automático)
+    modificados (1):
+      ~ 3_compilar/traducciones_extra.json
+
 2026-12-28 14:22  ·  v6.16  ·  cambio explicado
     6.16: el instalador de Windows como el de Tráiler automático (uno a la vez, no corta un GO en marcha, rechaza FAT32, OneDrive, enlaces y rutas largas) y notas de la versión en los 12 idiomas
     modificados (31):

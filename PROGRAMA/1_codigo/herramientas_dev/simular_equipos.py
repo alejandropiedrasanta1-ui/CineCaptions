@@ -4507,6 +4507,71 @@ def la_ia_de_texto_adelanta_los_pesos_solo_si_caben():
 
 
 @caso('IA de texto')
+def la_voz_de_respaldo_no_se_corta_mientras_baja():
+    """v6.16 (el usuario, al instalar: «La descarga del modelo Whisper no avanza», con 912 MB ya bajados): huggingface_hub 2.x no enseña `constants` como
+    atributo hasta que alguien lo importa; el motor medía otra carpeta y cortaba. Aquí, un huggingface_hub igual de perezoso."""
+    casa = pathlib.Path(tempfile.mkdtemp(prefix='cc_whisper_'))
+    hub, repo = casa / 'hub', 'mobiuslabsgmbh/faster-whisper-large-v3-turbo'
+    for ruta, texto in (('huggingface_hub/__init__.py', "def __getattr__(n):\n    raise AttributeError(f'No huggingface_hub attribute {n}')\n"),
+                        ('huggingface_hub/constants.py', f'HF_HUB_CACHE = {str(hub)!r}\n'), ('faster_whisper/__init__.py', ''),
+                        ('faster_whisper/utils.py', f"_MODELS = {{'t': {repo!r}}}\nlisto = []\ndef download_model(n, local_files_only=False):\n"
+                                                    "    if not local_files_only: raise AssertionError('baja sin retomar')\n    if not listo: raise OSError('no está')\n    return n\n")):
+        (casa / ruta).parent.mkdir(exist_ok=True)
+        (casa / ruta).write_text(texto, encoding='utf-8')
+    propios = lambda n: n.split('.')[0] in ('huggingface_hub', 'faster_whisper')
+    viejos = {n: sys.modules.pop(n) for n in list(sys.modules) if propios(n)}
+    sys.path.insert(0, str(casa))
+    W = _cargar_archivo('worker_descarga', '2_recursos', 'motor_compat', 'worker.py')
+    vistos, soltar = [], threading.Event()
+    blobs = hub / ('models--' + repo.replace('/', '--')) / 'blobs'
+    try:
+        listo = vars(importlib.import_module('faster_whisper.utils'))['listo']
+        esperar(hasattr(W._descargas_ia(), 'descargar_repo'), 'no encuentra el descargador que retoma')
+        W.emitir = lambda tipo, valor='': vistos.append((tipo, valor))
+        W._certificados_de_windows = lambda: None
+        W.SIN_AVANCE_S = 2
+
+        def baja(que, avisar):
+            esperar(que == repo, que)
+            blobs.mkdir(parents=True, exist_ok=True)
+            for i in range(6):                                              # 3,6 s creciendo: más que SIN_AVANCE_S
+                with open(blobs / 'x.incomplete', 'ab') as f:
+                    f.write(b'x' * 2_000_000)
+                time.sleep(.6)
+            listo.append(1)
+        W._MATE['descargas_ia'] = types.SimpleNamespace(descargar_repo=baja)
+        W._descargar_modelo('t')
+        mb = [int(v.split('|')[1].split()[0]) for t, v in vistos if t == 'PROGRESO' and v.endswith('MB')]
+        esperar(mb == sorted(mb) and mb[-1] >= 10, f'no ve crecer la descarga: {mb}')
+        listo.clear()
+        W._MATE['descargas_ia'] = types.SimpleNamespace(descargar_repo=lambda que, avisar: soltar.wait(20))
+        try:
+            W._descargar_modelo('t')
+            esperar(False, 'una descarga colgada no se corta')
+        except RuntimeError as e:
+            esperar('no avanza' in str(e), str(e))
+        # sus trozos huérfanos: fuera cuando el modelo ya está entero
+        os.utime(blobs / 'x.incomplete', (time.time() - 200000,) * 2)
+        with parches((motor_voz, '_cache_hf', lambda: hub), (motor_voz, '_whisper_entero', lambda m: False)):
+            esperar(motor_voz.limpiar_trozos() == [] and (blobs / 'x.incomplete').exists(), 'borra el trozo de un modelo a medias')
+        with parches((motor_voz, '_cache_hf', lambda: hub)):
+            esperar(not motor_voz._whisper_entero(5), 'da por entero un Whisper sin pesos')
+            (blobs.parent / 'snapshots' / 'v').mkdir(parents=True)
+            (blobs.parent / 'snapshots' / 'v' / 'model.bin').write_bytes(b'x' * 10)
+            esperar(motor_voz._whisper_entero(5) and not motor_voz._whisper_entero(50), 'no reconoce el Whisper entero')
+        with parches((motor_voz, '_cache_hf', lambda: hub), (motor_voz, '_whisper_entero', lambda m: True)):
+            motor_voz.limpiar_trozos()
+            esperar(not (blobs / 'x.incomplete').exists(), 'el trozo huérfano se queda')
+    finally:
+        soltar.set()
+        sys.path.remove(str(casa))
+        for n in [n for n in sys.modules if propios(n)]:
+            del sys.modules[n]
+        sys.modules.update(viejos)
+        shutil.rmtree(casa, ignore_errors=True)
+
+
+@caso('IA de texto')
 def la_descarga_de_una_ia_sigue_donde_se_corto():
     """v6.13: huggingface_hub 2.x no retoma (cada intento, otro nombre): Gemma 4 se quedó con 15,2 de 16 GB y habría empezado de cero."""
     import hashlib

@@ -24860,6 +24860,20 @@
   "tr": "İndirmeyi bir şey engellerse Günlük, bunun ne olduğunu ve nasıl çözüleceğini söyler.",
   "pl": "Jeśli coś blokuje pobieranie, Dziennik podaje, co to jest i jak to rozwiązać."
  },
+ "La voz de respaldo (Whisper) ya no se corta mientras se descarga, y si se interrumpe sigue donde se quedó.": {
+  "en": "The backup voice (Whisper) no longer stops while downloading, and if it is interrupted it picks up where it left off.",
+  "pt": "A voz de reserva (Whisper) não para mais durante o download e, se for interrompida, continua de onde parou.",
+  "fr": "La voix de secours (Whisper) ne s'arrête plus pendant le téléchargement et, en cas d'interruption, reprend là où elle en était.",
+  "de": "Die Ersatzstimme (Whisper) bricht beim Herunterladen nicht mehr ab und macht nach einer Unterbrechung dort weiter, wo sie aufgehört hat.",
+  "it": "La voce di riserva (Whisper) non si ferma più durante il download e, se viene interrotta, riprende da dove era rimasta.",
+  "ja": "予備の音声認識（Whisper）のダウンロードが途中で止まらなくなり、中断しても続きから再開します。",
+  "ko": "예비 음성 인식(Whisper)이 다운로드 중에 더 이상 멈추지 않으며, 중단되더라도 멈춘 곳부터 이어집니다.",
+  "zh": "备用语音识别（Whisper）下载时不再中断；如果被打断，会从停下的地方继续。",
+  "ru": "Загрузка резервного распознавания речи (Whisper) больше не обрывается, а после прерывания продолжается с того же места.",
+  "nl": "De reservestem (Whisper) stopt niet meer tijdens het downloaden en gaat na een onderbreking verder waar hij gebleven was.",
+  "tr": "Yedek ses (Whisper) indirilirken artık kesilmiyor; yarıda kalırsa kaldığı yerden devam ediyor.",
+  "pl": "Zapasowe rozpoznawanie mowy (Whisper) nie przerywa już pobierania, a po przerwaniu wznawia je od miejsca, w którym stanęło."
+ },
  "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": {
   "en": "A more careful Windows installer: it doesn't cut off a video in progress, doesn't open twice and tells you if the chosen folder won't work.",
   "pt": "Instalador do Windows mais cuidadoso: não interrompe um vídeo pela metade, não abre duas vezes e avisa se a pasta escolhida não serve.",

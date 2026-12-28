@@ -5219,6 +5219,7 @@
     "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Sonra CineCaptions'ı açın: indirmeyi en geç ertesi gün kendiliğinden yeniden dener.",
     "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "Antivirüsünüz veya şirket ağınız bağlantıları denetlese bile yapay zekâ indirilir: artık Windows sertifikaları da geçerli.",
     "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "İndirmeyi bir şey engellerse Günlük, bunun ne olduğunu ve nasıl çözüleceğini söyler.",
-    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Daha dikkatli Windows yükleyicisi: yarım kalan bir videoyu kesmez, iki kez açılmaz ve seçilen klasör uygun değilse uyarır."
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Daha dikkatli Windows yükleyicisi: yarım kalan bir videoyu kesmez, iki kez açılmaz ve seçilen klasör uygun değilse uyarır.",
+    "La voz de respaldo (Whisper) ya no se corta mientras se descarga, y si se interrumpe sigue donde se quedó.": "Yedek ses (Whisper) indirilirken artık kesilmiyor; yarıda kalırsa kaldığı yerden devam ediyor."
   }
 }

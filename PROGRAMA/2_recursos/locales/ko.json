@@ -5114,6 +5114,7 @@
     "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "그런 다음 CineCaptions를 여세요. 늦어도 다음 날까지 자동으로 다운로드를 다시 시도합니다.",
     "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "백신이나 회사 네트워크가 연결을 검사해도 AI가 다운로드됩니다. 이제 Windows 인증서도 인정합니다.",
     "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "무언가가 다운로드를 막으면 무엇인지, 어떻게 해결하는지 로그에 표시됩니다.",
-    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "더 신중해진 Windows 설치 프로그램: 작업 중인 영상을 끊지 않고, 두 번 열리지 않으며, 선택한 폴더를 쓸 수 없으면 알려 줍니다."
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "더 신중해진 Windows 설치 프로그램: 작업 중인 영상을 끊지 않고, 두 번 열리지 않으며, 선택한 폴더를 쓸 수 없으면 알려 줍니다.",
+    "La voz de respaldo (Whisper) ya no se corta mientras se descarga, y si se interrumpe sigue donde se quedó.": "예비 음성 인식(Whisper)이 다운로드 중에 더 이상 멈추지 않으며, 중단되더라도 멈춘 곳부터 이어집니다."
   }
 }

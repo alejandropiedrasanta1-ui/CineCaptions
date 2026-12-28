@@ -525,15 +525,23 @@ def limpiar_ia_viejas(aviso=None):
     return hechas
 
 
+REPO_WHISPER = 'mobiuslabsgmbh/faster-whisper-large-v3-turbo'
+
+
+def _whisper_entero(minimo):
+    """(sus pesos son un model.bin, no .safetensors)"""
+    return any(a.stat().st_size >= minimo for a in (_cache_hf() / ('models--' + REPO_WHISPER.replace('/', '--')) / 'snapshots').glob('*/model.bin'))
+
+
 def limpiar_trozos():
     """v6.13: los trozos de descargas cortadas («*.incomplete», hasta 15 GB cada uno) de los modelos que YA están enteros: huggingface_hub 2.x da un
     nombre distinto a cada intento y nadie los borraba. Los de un modelo a medias se dejan: descargas_ia sigue desde ahí. → [(repo, GB)]."""
     hechas = []
-    repos = [(r, m) for _c, r, m, _g, _u in MODELOS_TEXTO] + list(REPOS_ASR.values()) + [REPO_ALINEADOR]
+    repos = [(r, m) for _c, r, m, _g, _u in MODELOS_TEXTO] + list(REPOS_ASR.values()) + [REPO_ALINEADOR, (REPO_WHISPER, 1_500_000_000)]
     for repo, minimo in repos:
         try:
             trozos = list((_cache_hf() / ('models--' + repo.replace('/', '--')) / 'blobs').glob('*.incomplete'))
-            if not trozos or not modelo_descargado(repo, minimo):
+            if not trozos or not (_whisper_entero(minimo) if repo == REPO_WHISPER else modelo_descargado(repo, minimo)):
                 continue
             gb = 0.0
             for a in trozos:

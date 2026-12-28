@@ -5114,6 +5114,7 @@
     "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "然后打开 CineCaptions：它会自动重试下载，最迟在第二天。",
     "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "即使杀毒软件或公司网络会检查连接，AI 也能下载：现在也认可 Windows 的证书。",
     "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "如果有什么阻止了下载，日志会说明原因和解决方法。",
-    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Windows 安装程序更谨慎：不会中断进行中的视频，不会重复打开，所选文件夹不可用时会提示。"
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Windows 安装程序更谨慎：不会中断进行中的视频，不会重复打开，所选文件夹不可用时会提示。",
+    "La voz de respaldo (Whisper) ya no se corta mientras se descarga, y si se interrumpe sigue donde se quedó.": "备用语音识别（Whisper）下载时不再中断；如果被打断，会从停下的地方继续。"
   }
 }

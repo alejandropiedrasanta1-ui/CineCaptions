@@ -5131,6 +5131,7 @@
     "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Poi apri CineCaptions: riprova il download da solo, al più tardi il giorno dopo.",
     "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "L'IA si scarica anche se l'antivirus o la rete aziendale controlla le connessioni: ora valgono anche i certificati di Windows.",
     "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "Se qualcosa blocca il download, il Registro dice che cos'è e come risolverlo.",
-    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Programma di installazione per Windows più attento: non interrompe un video a metà, non si apre due volte e avvisa se la cartella scelta non va bene."
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Programma di installazione per Windows più attento: non interrompe un video a metà, non si apre due volte e avvisa se la cartella scelta non va bene.",
+    "La voz de respaldo (Whisper) ya no se corta mientras se descarga, y si se interrumpe sigue donde se quedó.": "La voce di riserva (Whisper) non si ferma più durante il download e, se viene interrotta, riprende da dove era rimasta."
   }
 }
