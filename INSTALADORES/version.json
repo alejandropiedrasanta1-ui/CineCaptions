@@ -1,29 +1,29 @@
 {
   "estable": {
-    "version": "6.15.0",
-    "notas": "• Titulares vivos: el nombre de cada ventana entra letra a letra, y al elegir un estilo su palabra cruza la pantalla.\r\n• Menos texto y más dibujos animados: la guía, la licencia, los idiomas, el Registro, Ayuda y la conexión con DaVinci Resolve se entienden de un vistazo.\r\n• Mis palabras: escribe la palabra, toca un sonido y óyelo al momento.\r\n• Animaciones que no se apagan: las de «Metal líquido» y «Enjambre» funcionan siempre, nada se corta en los bordes y todos los textos se leen.\r\n• «Todo por ti»: la propuesta que eliges trae también sus capas, sus sonidos y su proyecto para DaVinci Resolve y Premiere.\r\n• Música para cada video: «Todo por ti» compone una con el carácter de tu estilo, por debajo de tu voz y en su propia pista.\r\n• Propuestas más distintas: se parecen menos entre sí, y la letra ya no pasa por detrás de ti cuando hay un cartel en el video.\r\n• Menos botones en Inicio, Estilo y Efectos: queda solo lo que usas y el programa decide el resto.\r\n• Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.\r\n• El punto de DaVinci Resolve se queda en verde aunque lo tengas cerrado: si está instalado, GO lo abre solo.\r\n• Instalador de Windows más resistente: si un programa no se deja cerrar, te dice cuál es y qué hacer.",
-    "fecha": "2026-12-26",
+    "version": "6.16.0",
+    "notas": "• La voz de respaldo (Whisper) ya no se corta mientras se descarga, y si se interrumpe sigue donde se quedó.\r\n• La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.\r\n• Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.\r\n• Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.",
+    "fecha": "2026-12-28",
     "archivos": {
       "windows": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.15/Instalar_CineCaptions_6.15.exe",
-        "sha256": "76124a9a28b30f80c9de83c3a22537a6f625bec075f9145b39b48bb85bb76500",
-        "tam": 922648235
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.16/Instalar_CineCaptions_6.16.exe",
+        "sha256": "68a0d1d7ef11c436278515ce58165da796995bdf27d4148457df76972a627d76",
+        "tam": 922669316
       },
       "mac_arm64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.15/CineCaptions_Mac_AppleSilicon_6.15.dmg",
-        "sha256": "dfe5a6f6636af38b8119da9e7e3e988e9b34fdd65c63f4fbaddb829a70491252",
-        "tam": 905697304
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.16/CineCaptions_Mac_AppleSilicon_6.16.dmg",
+        "sha256": "c2261105d170ae05bf6837b334631ed4510fe6bf8293d6a226551a419655e554",
+        "tam": 905675568
       },
       "mac_x86_64": {
-        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.15/CineCaptions_Mac_Intel_6.15.dmg",
-        "sha256": "47694f7c0f407f07eb1d464f8bf4bbbe44d129d180d9fea238ab449a91a020c3",
-        "tam": 928973544
+        "url": "https://github.com/alejandropiedrasanta1-ui/CineCaptions-releases/releases/download/v6.16/CineCaptions_Mac_Intel_6.16.dmg",
+        "sha256": "c88603528f34191f134fd009e7b2624ba6a9f33607377c0fbb414d1e99194f46",
+        "tam": 929092847
       }
     }
   },
   "firma": {
     "alg": "ed25519",
     "clave": "984324e2",
-    "valor": "sPyQ9Dd/26qTgOq8KSynBSEal6c99KOYTocgdeVmEZtbtD/PxFYovi1Iih9tbnHgxw5/7TKu8I7YA2G13THxDQ=="
+    "valor": "h1zTJ/bk4hbW8pxqWYJ3sASW++Hx2xGl8OHHQuQsDzXpjiQ/oRCK6KsdUYyVB6w0ECcpruac6SECui/yc4N6CA=="
   }
 }
