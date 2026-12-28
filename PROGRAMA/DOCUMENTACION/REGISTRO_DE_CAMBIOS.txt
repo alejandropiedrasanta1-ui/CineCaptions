@@ -12,6 +12,10 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-28 15:59  ·  v6.16  ·  (automático)
+    modificados (1):
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+
 2026-12-28 15:57  ·  v6.16  ·  cambio explicado
     6.16: la voz de respaldo (Whisper) ya no se corta a mitad de la descarga («no avanza» con 912 MB bajados: el motor medía otra carpeta desde huggingface_hub 2.8.0) y sigue donde se quedó, con el mismo descargador que la voz principal
     modificados (17):
