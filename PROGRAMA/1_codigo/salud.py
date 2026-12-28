@@ -83,6 +83,20 @@ def _compatible(v, fijada):
 REPARAR_MOTOR = 'CineCaptions lo repara solo en segundo plano'
 
 
+def _reparar_motor(mv):
+    """v6.16 (informe #217: cada día «falta el modelo… lo repara solo», y nunca podía): si el último intento falló porque algo intercepta la conexión
+    segura, se dice eso (vigilancia._reparar_motor_ia deja el motivo en instalacion_auto.json)."""
+    try:
+        import archivos_seguros
+        import certificados
+        motivo = str((archivos_seguros.leer_json(mv.carpeta() / 'instalacion_auto.json', {}) or {}).get('motivo') or '')
+        if motivo.startswith(certificados.FRASE):
+            return f'no se pudo descargar porque {motivo}'
+    except Exception:
+        pass
+    return REPARAR_MOTOR
+
+
 def _fila_motor_qwen(mv):
     """v5.82 (informe de un cliente con una RTX 4070 Laptop de 8 GB: «Falla al iniciar: Motor de IA (Qwen3) — faltan modelos», con la voz bien):
     lo que le falta DE VERDAD al motor de voz e IA. Antes «faltan modelos» valía para cinco causas distintas (Python viejo, PyTorch, modelo
@@ -106,9 +120,9 @@ def _fila_motor_qwen(mv):
                 'detalle': (f'PyTorch {torch_v} no es el que necesita' if torch_v else 'falta PyTorch') + f': {REPARAR_MOTOR}'}
     voz = next((m for m, (repo, minimo) in mv.REPOS_ASR.items() if mv.modelo_descargado(repo, minimo)), None)
     if voz is None:
-        return {'nombre': nombre, 'ok': False, 'detalle': f'falta el modelo de voz Qwen3-ASR: {REPARAR_MOTOR}'}
+        return {'nombre': nombre, 'ok': False, 'detalle': f'falta el modelo de voz Qwen3-ASR: {_reparar_motor(mv)}'}
     if not mv.modelo_descargado(*mv.REPO_ALINEADOR):
-        return {'nombre': nombre, 'ok': False, 'detalle': f'falta el alineador de palabras (Qwen3-ForcedAligner): {REPARAR_MOTOR}'}
+        return {'nombre': nombre, 'ok': False, 'detalle': f'falta el alineador de palabras (Qwen3-ForcedAligner): {_reparar_motor(mv)}'}
     texto = next((clave for clave, repo, minimo, _gb, _usa in mv.MODELOS_TEXTO if mv.modelo_descargado(repo, minimo)), None)
     if texto is None:
         vram = mv.vram_total_gb() or 0                  # (memorizada: nvidia-smi una vez)

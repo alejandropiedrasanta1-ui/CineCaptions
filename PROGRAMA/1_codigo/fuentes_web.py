@@ -24,7 +24,6 @@ import hashlib
 import io
 import json
 import re
-import ssl
 import time
 import urllib.parse
 import urllib.request
@@ -42,11 +41,8 @@ _RED = {'ok': None, 't': 0.0}
 
 
 def _ssl():
-    try:
-        import certifi
-        return ssl.create_default_context(cafile=certifi.where())
-    except Exception:
-        return None
+    import certificados                    # v6.16: Windows + certifi (un antivirus que analiza el HTTPS solo está en el de Windows)
+    return certificados.contexto()
 
 
 def _json(url, headers=None, timeout=TIMEOUT):

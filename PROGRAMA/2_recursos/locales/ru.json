@@ -5105,6 +5105,12 @@
     "En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. Para volver, elige «DaVinci Resolve».": "В «Настройках › Общие» выберите «Premiere Pro»: GO соберёт новую секвенцию с вашим видео, субтитрами и звуками. Чтобы вернуться, выберите «DaVinci Resolve».",
     "En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 de tu video, junto al original.": "В «Настройках › Общие» выберите «Видео без монтажных программ»: GO впишет субтитры и звуки в MP4-копию вашего видео рядом с оригиналом.",
     "En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una tarjeta para verla en movimiento.": "В «Настройки › Внешний вид» выбираются сцена «Главной», язык и размер. Наведите мышь на карточку, чтобы увидеть её в движении.",
-    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Новые уроки: все видео записаны заново с нынешним интерфейсом."
+    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Новые уроки: все видео записаны заново с нынешним интерфейсом.",
+    "Algo intercepta la conexión segura": "Что-то перехватывает защищённое соединение",
+    "Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.": "Антивирус, VPN или сеть (компании, учебного заведения или интернет-провайдера) вмешивается в загрузку и подменяет сертификат сайта. В целях безопасности CineCaptions ничего так не загружает. Остальное работает: если нет движка ИИ, речь расшифровывает Whisper.",
+    "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Если имя в кавычках — это ваш антивирус, добавьте этот сайт в исключения его проверки HTTPS.",
+    "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Если нет, попробуйте без VPN или через другую сеть (например, мобильный интернет телефона): ваша может блокировать этот сайт.",
+    "Comprueba que la fecha y la hora del equipo sean correctas.": "Проверьте, что дата и время на компьютере верны.",
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Затем откройте CineCaptions: он сам повторит загрузку, самое позднее на следующий день."
   }
 }

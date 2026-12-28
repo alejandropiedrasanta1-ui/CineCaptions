@@ -5105,6 +5105,12 @@
     "En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. Para volver, elige «DaVinci Resolve».": "在设置 › 常规里选择“Premiere Pro”：GO 会用你的视频、字幕和音效建一个新序列。想切回来，就选择“DaVinci Resolve”。",
     "En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 de tu video, junto al original.": "在设置 › 常规里选择“无需剪辑软件的视频”：GO 会把字幕和音效录进视频的 MP4 副本，保存在原视频旁边。",
     "En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una tarjeta para verla en movimiento.": "在设置 › 外观里可以选择主页场景、语言和大小。把鼠标移到卡片上就能看到动画。",
-    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "全新教程：所有视频都用当前界面重新录制。"
+    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "全新教程：所有视频都用当前界面重新录制。",
+    "Algo intercepta la conexión segura": "有程序正在拦截安全连接",
+    "Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.": "杀毒软件、VPN 或网络（公司、学校或网络运营商）介入了下载过程，并替换了网站的证书。为了安全，CineCaptions 不会在这种情况下下载任何内容。其他功能正常：如果缺少 AI 引擎，语音将用 Whisper 转写。",
+    "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "如果引号中的名称是你的杀毒软件，请把该网站加入其 HTTPS 扫描的例外列表。",
+    "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "如果不是，请关闭 VPN 或换一个网络（例如手机流量）再试：你的网络可能屏蔽了该网站。",
+    "Comprueba que la fecha y la hora del equipo sean correctas.": "请检查电脑的日期和时间是否正确。",
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "然后打开 CineCaptions：它会自动重试下载，最迟在第二天。"
   }
 }

@@ -21,6 +21,16 @@ _REGLAS = [
     # v5.5: «el script de Resolve corrió pero NO colocó nada» (colocacion.CAUSAS): GO deja la marca [causa:clave] en el detalle del error
     (r'\[causa:' + clave + r'\]', titulo, que, pasos, 'bloquea') for _p, clave, titulo, que, pasos, _r in __import__('colocacion').CAUSAS
 ] + [
+    # v6.16 (informe #217): un certificado que no vale salía como «Sin conexión a internet», «La transcripción no pudo terminar» o «falta una pieza», según
+    # quién lo contara. La segunda frase es de certificados.por_que_falla
+    (r'CERTIFICATE_VERIFY_FAILED|la conexión segura con \S+ (está|no se pudo)',
+     'Algo intercepta la conexión segura',
+     'Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado '
+     'del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.',
+     ['Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.',
+      'Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.',
+      'Comprueba que la fecha y la hora del equipo sean correctas.',
+      'Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.'], 'parcial'),
     # v6.14: el motor de animaciones (Remotion) y el dibujo de los subtítulos: un tiempo agotado al abrirlo («Timed out…») salía como «Tardó demasiado…
     # si Resolve está ocupado», y una letra sin dibujar, como falta de memoria del modelo de voz. Nada de esto es de Resolve
     (r'clips se hacen de uno en uno',

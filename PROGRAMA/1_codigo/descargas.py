@@ -11,25 +11,19 @@ Una descarga de cientos de MB que se corta a la mitad no debe empezar de cero ni
     sha256_de(ruta)                         el hash de un archivo
     rueda_de_pypi(paquete)                  (url, sha256, nombre, tam) de la rueda de Windows de un paquete de PyPI (para librerías binarias, p. ej. cuBLAS)
 
-Usa certifi si está (los equipos sin los certificados al día fallaban con SSL). Nunca guarda nada fuera de la carpeta de `destino`.
+Los certificados, de certificados.py (Windows + certifi: con antivirus que analizan el HTTPS, certifi solo no basta). Nunca guarda nada fuera de la carpeta de `destino`.
 """
 import hashlib
 import json
-import ssl
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import certificados
+
 AGENTE = 'CineCaptions'
-
-
-def _contexto_ssl():
-    try:
-        import certifi
-        return ssl.create_default_context(cafile=certifi.where())
-    except Exception:
-        return None
 
 
 def sha256_de(ruta, trozo=1 << 20):
@@ -52,7 +46,7 @@ def descargar(url, destino, sha256=None, tam=None, progreso=None, reintentos=4, 
             progreso(1.0)
         return destino
     parcial = destino.with_name(destino.name + '.parcial')
-    contexto = _contexto_ssl()
+    contexto = certificados.contexto()
     ultimo_error = None
     for intento in range(reintentos + 1):
         if cancelar and cancelar():
@@ -91,6 +85,9 @@ def descargar(url, destino, sha256=None, tam=None, progreso=None, reintentos=4, 
                 break
             ultimo_error = e
         except Exception as e:                           # red caída, tiempo agotado…: se reintenta reanudando
+            if certificados.es_de_certificado(e):        # v6.16: eso no se arregla esperando: se dice ya, y quién se pone en medio
+                sitio = urllib.parse.urlsplit(url)
+                raise ConnectionError(f'No se pudo descargar: {certificados.por_que_falla(sitio.hostname, sitio.port or 443) or e}') from e
             ultimo_error = e
         time.sleep(min(16, 2 ** (intento + 1)))
     if ultimo_error is not None:
@@ -109,7 +106,7 @@ def descargar(url, destino, sha256=None, tam=None, progreso=None, reintentos=4, 
 def rueda_de_pypi(paquete, plataforma='win_amd64'):
     """(url, sha256, nombre_archivo, tamaño) de la rueda (.whl) de esa plataforma en la última versión del paquete de PyPI."""
     pedido = urllib.request.Request(f'https://pypi.org/pypi/{paquete}/json', headers={'User-Agent': AGENTE})
-    with urllib.request.urlopen(pedido, timeout=30, context=_contexto_ssl()) as r:
+    with urllib.request.urlopen(pedido, timeout=30, context=certificados.contexto()) as r:
         datos = json.loads(r.read().decode('utf-8'))
     # v6.07 (en el Registro de cada arranque: «nvidia-cublas-cu12: no hay rueda para win_amd64. La voz sigue por la CPU»): la última versión
     # de nvidia-cublas-cu12 (12.9.3.13) ya no publica la de Windows y solo se miraba esa, así que Whisper no tenía GPU en los equipos que no

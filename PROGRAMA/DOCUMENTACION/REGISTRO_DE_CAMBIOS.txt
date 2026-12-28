@@ -12,6 +12,26 @@ Aquí queda constancia de CADA cambio del programa. Lo más nuevo, arriba.
 
 === ENTRADAS (la más nueva arriba) ===
 
+2026-12-28 14:07  ·  v6.15  ·  cambio explicado
+    Informe #217 (cliente, 6.15): Qwen3-ASR no se bajaba nunca con CERTIFICATE_VERIFY_FAILED. El programa y los dos motores solo miraban certifi (en los motores, porque heredan SSL_CERT_FILE y httpx2 deja entonces de usar el almacén de Windows), así que un antivirus o filtro que analiza el HTTPS cortaba la descarga.
+    Ahora en Windows se mira también su almacén (certificados.py; truststore en los motores). La licencia y la telemetría siguen solo con certifi a propósito. Si ni Windows reconoce el certificado, el Registro dice quién lo firma y qué hacer. Caso fijo: antivirus_que_analiza_el_https.
+    nuevos (1):
+      + 1_codigo/certificados.py
+    modificados (22):
+      ~ 1_codigo/actualizaciones.py
+      ~ 1_codigo/descargas.py
+      ~ 1_codigo/fuentes_web.py
+      ~ 1_codigo/herramientas_dev/simular_equipos.py
+      ~ 1_codigo/registro_ayuda.py
+      ~ 1_codigo/salud.py
+      ~ 1_codigo/vigilancia.py
+      ~ 2_recursos/locales/de.json
+      ~ 2_recursos/locales/en.json
+      ~ 2_recursos/locales/fr.json
+      ~ 2_recursos/locales/it.json
+      ~ 2_recursos/locales/ja.json
+      … y 10 más
+
 2026-12-26 23:36  ·  v6.15  ·  cambio explicado
     Descargas en un solo sitio: el README y la release de CineCaptions enlazan a CineCaptions-releases, el mismo sitio de las actualizaciones; ya no se suben dos veces los instaladores.
 

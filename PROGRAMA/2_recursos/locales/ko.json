@@ -5105,6 +5105,12 @@
     "En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. Para volver, elige «DaVinci Resolve».": "설정 › 일반에서 「Premiere Pro」를 고르면 GO가 동영상, 자막, 사운드로 새 시퀀스를 만듭니다. 되돌리려면 「DaVinci Resolve」를 고르세요.",
     "En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 de tu video, junto al original.": "설정 › 일반에서 「편집기 없이 동영상」을 고르면 GO가 자막과 사운드를 동영상의 MP4 사본에 넣어 원본 옆에 저장합니다.",
     "En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una tarjeta para verla en movimiento.": "설정 › 모양에서 홈 장면, 언어, 크기를 고릅니다. 카드 위에 마우스를 올리면 움직이는 모습을 볼 수 있습니다.",
-    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "새 튜토리얼: 모든 영상을 현재 화면으로 다시 녹화했습니다."
+    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "새 튜토리얼: 모든 영상을 현재 화면으로 다시 녹화했습니다.",
+    "Algo intercepta la conexión segura": "무언가가 보안 연결을 가로채고 있습니다",
+    "Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.": "백신, VPN 또는 네트워크(회사, 학교, 인터넷 제공업체)가 다운로드 중간에 끼어들어 사이트의 인증서를 바꿉니다. 안전을 위해 CineCaptions는 이런 상태에서 아무것도 다운로드하지 않습니다. 나머지는 정상 작동합니다. AI 엔진이 없으면 음성은 Whisper로 변환됩니다.",
+    "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "따옴표 안의 이름이 사용 중인 백신이라면 그 사이트를 HTTPS 검사 예외에 추가하세요.",
+    "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "아니라면 VPN 없이 또는 다른 네트워크(예: 휴대폰 데이터)로 시도하세요. 현재 네트워크가 그 사이트를 차단하고 있을 수 있습니다.",
+    "Comprueba que la fecha y la hora del equipo sean correctas.": "컴퓨터의 날짜와 시간이 올바른지 확인하세요.",
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "그런 다음 CineCaptions를 여세요. 늦어도 다음 날까지 자동으로 다운로드를 다시 시도합니다."
   }
 }

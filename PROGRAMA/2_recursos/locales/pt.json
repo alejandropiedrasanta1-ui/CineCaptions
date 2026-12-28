@@ -5122,6 +5122,12 @@
     "En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. Para volver, elige «DaVinci Resolve».": "Em Ajustes › Geral, escolha «Premiere Pro»: o GO monta uma sequência nova com o seu vídeo, as legendas e os sons. Para voltar, escolha «DaVinci Resolve».",
     "En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 de tu video, junto al original.": "Em Ajustes › Geral, escolha «Vídeo sem editores»: o GO grava as legendas e os sons numa cópia MP4 do seu vídeo, junto ao original.",
     "En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una tarjeta para verla en movimiento.": "Em Ajustes › Aparência você escolhe a cena do Início, o idioma e o tamanho. Passe o mouse sobre um cartão para vê-lo em movimento.",
-    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Tutoriais novos: todos os vídeos foram gravados de novo com a interface atual."
+    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Tutoriais novos: todos os vídeos foram gravados de novo com a interface atual.",
+    "Algo intercepta la conexión segura": "Algo intercepta a conexão segura",
+    "Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.": "Um antivírus, uma VPN ou a rede (de uma empresa, de uma escola ou do provedor de internet) se coloca no meio do download e troca o certificado do site. Por segurança, o CineCaptions não baixa nada assim. O resto funciona: se faltar o motor de IA, a voz é transcrita com o Whisper.",
+    "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Se o nome entre aspas for o do seu antivírus, adicione esse site às exceções da análise de HTTPS dele.",
+    "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Se não for, tente sem VPN ou com outra rede (por exemplo, os dados do celular): a sua pode estar bloqueando esse site.",
+    "Comprueba que la fecha y la hora del equipo sean correctas.": "Verifique se a data e a hora do computador estão corretas.",
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Depois abra o CineCaptions: ele tenta o download de novo sozinho, no máximo no dia seguinte."
   }
 }

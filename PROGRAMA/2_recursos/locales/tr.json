@@ -5210,6 +5210,12 @@
     "En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. Para volver, elige «DaVinci Resolve».": "Ayarlar › Genel'de «Premiere Pro» kartını seçin: GO videonuzla, altyazılarla ve seslerle yeni bir sekans kurar. Geri dönmek için «DaVinci Resolve» kartını seçin.",
     "En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 de tu video, junto al original.": "Ayarlar › Genel'de «Editörsüz video» kartını seçin: GO altyazıları ve sesleri videonuzun orijinalinin yanında bir MP4 kopyasına kaydeder.",
     "En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una tarjeta para verla en movimiento.": "Ayarlar › Görünüm'de Ana Sayfa sahnesini, dili ve boyutu seçersiniz. Hareket halinde görmek için fareyi bir kartın üstüne getirin.",
-    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Yeni eğitimler: tüm videolar güncel arayüzle yeniden kaydedildi."
+    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Yeni eğitimler: tüm videolar güncel arayüzle yeniden kaydedildi.",
+    "Algo intercepta la conexión segura": "Bir şey güvenli bağlantının arasına giriyor",
+    "Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.": "Bir antivirüs, VPN veya ağ (şirket, okul ya da internet sağlayıcısı) indirmenin arasına girip sitenin sertifikasını değiştiriyor. Güvenlik için CineCaptions bu durumda hiçbir şey indirmez. Geri kalanı çalışır: yapay zekâ motoru eksikse ses Whisper ile yazıya dökülür.",
+    "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Tırnak içindeki ad antivirüsünüzse, o siteyi HTTPS taramasının istisnalarına ekleyin.",
+    "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Değilse, VPN olmadan veya başka bir ağla (örneğin telefonun mobil verisiyle) deneyin: kullandığınız ağ o siteyi engelliyor olabilir.",
+    "Comprueba que la fecha y la hora del equipo sean correctas.": "Bilgisayarın tarih ve saatinin doğru olduğunu kontrol edin.",
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Sonra CineCaptions'ı açın: indirmeyi en geç ertesi gün kendiliğinden yeniden dener."
   }
 }

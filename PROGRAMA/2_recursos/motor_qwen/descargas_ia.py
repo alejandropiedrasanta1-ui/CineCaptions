@@ -11,6 +11,7 @@ huggingface_hub lo da por bajado. Un corte de red deja el trozo para el siguient
 """
 import hashlib
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -24,6 +25,20 @@ BLOQUE = 1 << 20
 
 class TrozoMalo(Exception):
     """Lo bajado no es el archivo (otra huella u otro tamaño): el trozo ya se borró."""
+
+
+def certificados_de_windows():
+    """v6.16 (informe #217: Qwen3-ASR no se bajaba nunca, «self-signed certificate in certificate chain»): que valide Windows, como el navegador. El
+    programa deja SSL_CERT_FILE apuntando a certifi, y con esa variable httpx2 (huggingface_hub) no mira el almacén de Windows, donde está el
+    certificado de los antivirus que analizan el HTTPS. truststore pregunta a Windows y, si no, a certifi. Es para todo el proceso."""
+    if sys.platform != 'win32':
+        return False
+    try:
+        import truststore
+        truststore.inject_into_ssl()
+        return True
+    except Exception:
+        return False                       # (como antes: solo certifi)
 
 
 def _tamano(ruta):
@@ -70,7 +85,7 @@ def _huella(ruta):
 
 
 def _certificados(url):
-    """Los mismos certificados que usa huggingface_hub (certifi): el Python portátil de la Mac no trae los del sistema."""
+    """certifi (el Python portátil de la Mac no trae los del sistema) y, en Windows, además los suyos: certificados_de_windows()."""
     if not url.startswith('https'):
         return None
     import ssl
@@ -152,6 +167,7 @@ def _grandes(repo):
 def descargar_repo(repo, avisar=lambda texto: None, saltar=()):
     """El repo entero en la caché de Hugging Face. Lanza si no se pudo; lo bajado queda para la próxima. v6.14: `saltar`, patrones de archivos que no
     hacen falta (los mismos pesos en otro formato)."""
+    certificados_de_windows()
     from huggingface_hub import constants, hf_hub_url, snapshot_download
     from huggingface_hub.utils import WeakFileLock, build_hf_headers
     base = os.path.join(constants.HF_HUB_CACHE, 'models--' + repo.replace('/', '--'))

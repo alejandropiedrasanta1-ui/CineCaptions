@@ -5210,6 +5210,12 @@
     "En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. Para volver, elige «DaVinci Resolve».": "Kies in Instellingen › Algemeen “Premiere Pro”: GO bouwt een nieuwe sequence met je video, de ondertitels en de geluiden. Om terug te gaan, kies je “DaVinci Resolve”.",
     "En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 de tu video, junto al original.": "Kies in Instellingen › Algemeen “Video zonder editors”: GO brandt de ondertitels en geluiden in een MP4-kopie van je video, naast het origineel.",
     "En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una tarjeta para verla en movimiento.": "In Instellingen › Uiterlijk kies je de scène van Start, de taal en de grootte. Beweeg de muis over een kaart om hem in beweging te zien.",
-    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Nieuwe tutorials: alle video’s zijn opnieuw opgenomen met de huidige interface."
+    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Nieuwe tutorials: alle video’s zijn opnieuw opgenomen met de huidige interface.",
+    "Algo intercepta la conexión segura": "Iets onderschept de beveiligde verbinding",
+    "Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.": "Een virusscanner, een VPN of het netwerk (van een bedrijf, een school of de internetprovider) komt tussen de download en vervangt het certificaat van de site. Voor de veiligheid downloadt CineCaptions zo niets. De rest werkt: als de AI-engine ontbreekt, wordt de stem met Whisper getranscribeerd.",
+    "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Is de naam tussen aanhalingstekens je virusscanner, voeg die site dan toe aan de uitzonderingen van de HTTPS-controle.",
+    "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Zo niet, probeer het zonder VPN of met een ander netwerk (bijvoorbeeld de mobiele data van je telefoon): het jouwe blokkeert die site misschien.",
+    "Comprueba que la fecha y la hora del equipo sean correctas.": "Controleer of de datum en tijd van de computer kloppen.",
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Open daarna CineCaptions: het probeert de download vanzelf opnieuw, uiterlijk de volgende dag."
   }
 }

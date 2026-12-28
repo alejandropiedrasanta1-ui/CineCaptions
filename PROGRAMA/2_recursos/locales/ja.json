@@ -5105,6 +5105,12 @@
     "En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. Para volver, elige «DaVinci Resolve».": "設定 › 一般で「Premiere Pro」を選ぶと、GO が動画・字幕・効果音入りの新しいシーケンスを作ります。戻すときは「DaVinci Resolve」を選びます。",
     "En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 de tu video, junto al original.": "設定 › 一般で「編集ソフトなしの動画」を選ぶと、GO が字幕と効果音を動画の MP4 コピーに書き込み、元の動画の隣に保存します。",
     "En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una tarjeta para verla en movimiento.": "設定 › 外観で、ホームのシーン、言語、サイズを選べます。カードにマウスを乗せると動きが見られます。",
-    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "新しいチュートリアル：すべての動画を現在の画面で撮り直しました。"
+    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "新しいチュートリアル：すべての動画を現在の画面で撮り直しました。",
+    "Algo intercepta la conexión segura": "安全な接続が途中で傍受されています",
+    "Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.": "ウイルス対策ソフト、VPN、またはネットワーク（会社、学校、プロバイダーなど）がダウンロードの間に入り、サイトの証明書を差し替えています。安全のため、CineCaptions はこの状態では何もダウンロードしません。ほかの機能は使えます。AI エンジンがない場合、音声は Whisper で文字起こしされます。",
+    "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "引用符内の名前がお使いのウイルス対策ソフトなら、そのサイトを HTTPS スキャンの除外に追加してください。",
+    "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "そうでない場合は、VPN を切るか、別のネットワーク（スマートフォンのモバイル通信など）で試してください。今のネットワークがそのサイトをブロックしている可能性があります。",
+    "Comprueba que la fecha y la hora del equipo sean correctas.": "パソコンの日付と時刻が正しいか確認してください。",
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "その後 CineCaptions を開くと、遅くとも翌日までに自動でダウンロードを再試行します。"
   }
 }

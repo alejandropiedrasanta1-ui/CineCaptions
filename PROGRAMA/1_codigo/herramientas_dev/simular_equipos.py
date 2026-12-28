@@ -681,6 +681,13 @@ TARJETAS = [
     ('aviso', 'Resolve', 'Resolve no pudo con un script: ConnectionError: ResolveMCP se cerró', 'enlace con DaVinci Resolve'),
     ('aviso', 'Resolve', 'Resolve no pudo con un script: ResolveMCP se cerró ([Errno 22] Invalid argument)', 'enlace con DaVinci Resolve'),
     ('error', 'descarga', 'No se pudo descargar tras 4 intentos: ConnectionError: la conexión se cortó a los 10 de 20 bytes', 'internet'),
+    # v6.16 (informe #217): los tres avisos del mismo certificado, a la misma tarjeta
+    ('error', 'Parecido entre frases · descargar el modelo', 'ConnectionError: No se pudo descargar tras 5 intentos: <urlopen error [SSL: '
+     'CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain>', 'intercepta la conexión'),
+    ('aviso', 'motor de voz', 'Motor de voz e IA: no quedó reparado (la conexión segura con huggingface.co está interceptada por «X»); lo intento otra vez '
+     'mañana. Mientras, la voz va con Whisper.', 'intercepta la conexión'),
+    ('error', 'arranque', 'Falla al iniciar: Motor de IA (Qwen3) — falta el modelo de voz Qwen3-ASR: no se pudo descargar porque la conexión segura con '
+     'huggingface.co está interceptada por «X»', 'intercepta la conexión'),
     # v6.10: errores que escribe el propio programa y salían como «un problema que no reconoce»
     ('error', 'ajustes', 'No pude guardar tus ajustes: otro programa (como el antivirus o una copia de seguridad) tenía abierto «preferencias.json». '
                          'Lo que ya tenías sigue intacto; vuelve a cambiar el ajuste en un momento.', 'no se guardaron'),
@@ -2021,6 +2028,45 @@ def segundo_clic_en_su_boton_cierra_el_panel():
     finally:
         app.removeEventFilter(espia)
     esperar(not fallos, ' | '.join(fallos))
+
+
+# la raíz de un «antivirus» inventado (solo el certificado, sin su clave), sin los campos que Python 3.13+ exige y Windows no
+_RAIZ_ANTIVIRUS = (
+    'MIIBhzCCAS2gAwIBAgIBATAKBggqhkjOPQQDAjBEMR8wHQYDVQQKDBZBbnRpdmlydXMgZGUgUHJ1ZWJhIFNBMSEwHwYDVQQDDBhBbnRpdmlydXMgZGUgUHJ1ZWJhIFJvb3QwHhcNMjYx'
+    'MjE5MTk1ODQxWhcNMjcwNDA2MTk1ODQxWjBEMR8wHQYDVQQKDBZBbnRpdmlydXMgZGUgUHJ1ZWJhIFNBMSEwHwYDVQQDDBhBbnRpdmlydXMgZGUgUHJ1ZWJhIFJvb3QwWTATBgcqhkjO'
+    'PQIBBggqhkjOPQMBBwNCAARTkQK7BjDCUr8063r8xyS7Cb40pR3PfunB/+oGvEvkZtcbbE/9jnHrFXJH9Gp0dMTDwmPMWcv+zNPaqvcZk+LCoxAwDjAMBgNVHRMEBTADAQH/MAoGCCqG'
+    'SM49BAMCA0gAMEUCIQCHB/VF76FPqQpolr80eydPfLs7L2evNCBerQS5KHT3BAIgcQ6rgSL31CBLsub/jiD/p+/G1PSgWsRLF/yJG3Atkd4=')
+
+
+@caso('Informes de clientes', solo_windows=True)
+def antivirus_que_analiza_el_https():
+    """Informe #217 (6.15): Qwen3-ASR no se bajaba nunca con CERTIFICATE_VERIFY_FAILED, porque solo se miraba certifi y no el almacén de Windows."""
+    import base64
+    import ssl
+    import certificados
+    import licencia
+    der = base64.b64decode(_RAIZ_ANTIVIRUS)
+    real = ssl.enum_certificates
+
+    def confia(contexto):
+        return any('Antivirus de Prueba Root' in str(c['subject']) for c in contexto.get_ca_certs())
+    with parches((ssl, 'enum_certificates', lambda almacen: real(almacen) + ([(der, 'x509_asn', True)] if almacen == 'ROOT' else []))):
+        c = certificados.contexto()
+        esperar(confia(c), 'las descargas no miran el almacén de Windows')
+        esperar(c.verify_mode == ssl.CERT_REQUIRED and c.check_hostname, 'se dejó de comprobar el certificado o el nombre del sitio')
+        esperar(not c.verify_flags & ssl.VERIFY_X509_STRICT, 'el modo estricto rechaza las raíces de muchos antivirus')
+        esperar(not confia(licencia._ssl()), 'la licencia NO debe fiarse del almacén de Windows (se podría contestar en lugar de la tienda)')
+    esperar(certificados._quien_firma(der) == 'Antivirus de Prueba Root', certificados._quien_firma(der))
+    # el motivo del último intento sale en el chequeo de arranque; con otro motivo, el texto de siempre
+    with tempfile.TemporaryDirectory() as tmp:
+        mv = types.SimpleNamespace(carpeta=lambda: pathlib.Path(tmp))
+        esperar(salud._reparar_motor(mv) == salud.REPARAR_MOTOR, 'sin marca')
+        frase = f'{certificados.FRASE} huggingface.co está interceptada por «X»'
+        with parches((certificados, 'por_que_falla', lambda *a: frase)):
+            esperar(vigilancia._motivo_de_red(RuntimeError('ConnectError: Se procesó correctamente una cadena de certificados, pero…')) == frase, 'en español')
+            esperar(vigilancia._motivo_de_red(OSError(28, 'No space left on device')) is None, 'el disco lleno no es de la red')
+        (pathlib.Path(tmp) / 'instalacion_auto.json').write_text(json.dumps({'fallo': 1, 'motivo': frase}), encoding='utf-8')
+        esperar('interceptada por «X»' in salud._reparar_motor(mv), salud._reparar_motor(mv))
 
 
 @caso('Informes de clientes')

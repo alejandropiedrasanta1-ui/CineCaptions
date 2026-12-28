@@ -96,6 +96,17 @@ def _tamano_carpeta(carpeta):
     return total
 
 
+def _certificados_de_windows():
+    """v6.16: antes de bajar algo, que valide Windows (igual que motor_qwen/descargas_ia.py, donde está el porqué)."""
+    if sys.platform != 'win32':            # (en la Mac el worker corre dentro del programa: ahí no se toca su ssl)
+        return
+    try:
+        import truststore
+        truststore.inject_into_ssl()
+    except Exception:
+        pass
+
+
 def _descargar_modelo(nombre):
     from faster_whisper.utils import download_model
     carpeta, _ = _tamano_modelo(nombre)
@@ -106,6 +117,7 @@ def _descargar_modelo(nombre):
     except Exception:
         pass
     emitir('ESTADO', f'Descargando el modelo Whisper {nombre}…')
+    _certificados_de_windows()
     inicio = _tamano_carpeta(carpeta)
     salida = {}
 
@@ -309,6 +321,7 @@ def _instalar_paquete(datos):
     from urllib.request import urlopen
     if any(p.from_code == datos['origen'] and p.to_code == datos['destino'] for p in _argos_instalados()):
         return {'instalado': True}
+    _certificados_de_windows()
     ruta = Path(settings.local_package_index)
     if not ruta.exists():
         emitir('ESTADO', 'Descargando el catálogo de traducciones…')
@@ -807,6 +820,7 @@ def atender(op, datos):
     if op == 'profundidad':                              # v6.14: profundidad_ia.py (a qué distancia está cada cosa)
         return _detector(lambda d: _profundidad_ia().atender(d, types.SimpleNamespace(**globals())), datos)
     if op == 'descargar_modnet':
+        _certificados_de_windows()
         from huggingface_hub import hf_hub_download
         destino = Path(datos['destino'])
         destino.parent.mkdir(parents=True, exist_ok=True)

@@ -18,6 +18,7 @@ Tres piezas, todas en hilos propios (nunca en el de la interfaz) y sin dependenc
 """
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -756,6 +757,18 @@ def _terminar_ia_a_medias(r, espera_s=0.0):
     return None
 
 
+def _motivo_de_red(e):
+    """v6.16 (informe #217): si el motor no se pudo bajar porque algo intercepta la conexión con Hugging Face, la frase que lo dice; si no, None. Se
+    comprueba con una conexión: el texto del error lo escribe Windows en su idioma."""
+    if not re.search(r'Connect|SSL|certific|URLError', f'{type(e).__name__}: {e}', re.I):
+        return None
+    try:
+        import certificados
+        return certificados.por_que_falla('huggingface.co')
+    except Exception:
+        return None
+
+
 def _reparar_motor_ia(motivo, r, espera_s=0.0, sin_espera_dia=False):
     """Repara (motor_voz.instalar: lo mismo que hacía el botón) en ESTE hilo, sin preguntar. Tras un intento fallido no lo repite solo hasta
     pasado un día (motor_qwen/instalacion_auto.json); sin sitio en el disco no empieza. → 'reparado' · 'fallo' · 'espera' · 'disco' ·
@@ -799,11 +812,12 @@ def _reparar_motor_ia(motivo, r, espera_s=0.0, sin_espera_dia=False):
     except Exception as e:
         if motor_voz.instalando():                       # (otra instalación ganó la carrera: no es un fallo)
             return 'instalando'
+        causa = _motivo_de_red(e) or f'{type(e).__name__}: {e}'
         try:
-            archivos_seguros.escribir_json(marca, {'fallo': time.time(), 'motivo': f'{type(e).__name__}: {e}'[:300]})
+            archivos_seguros.escribir_json(marca, {'fallo': time.time(), 'motivo': causa[:300]})      # (salud.py lo cuenta en el chequeo de arranque)
         except Exception:
             pass
-        r.aviso(f'Motor de voz e IA: no quedó reparado ({type(e).__name__}: {e}); lo intento otra vez mañana. Mientras, la voz va con '
+        r.aviso(f'Motor de voz e IA: no quedó reparado ({causa}); lo intento otra vez mañana. Mientras, la voz va con '
                 'Whisper.', 'motor de voz')
         return 'fallo'
     archivos_seguros.escribir_json(marca, {'listo': time.strftime('%Y-%m-%d %H:%M')})

@@ -95,6 +95,8 @@ QUÉ HAY DENTRO (lo escribe 3_compilar/documentar.py; no lo edites a mano)
         v6.15: los carteles de la guía (uno por página) y los de las ventanas que antes se explicaban con frases.
     catalogo_ia.py
         v5.5.2: EL CATÁLOGO ÚNICO de todo lo que la edición puede poner en un video — motion graphics (antiguos y nuevos),
+    certificados.py
+        en qué certificados confían las descargas, y quién se pone en medio cuando uno no vale.
     CineCaptions (script principal).py
         el programa: ventana principal (Inicio/GO, Estilos, Creativo, Efectos), editor de palabras, licencia, generar y colocar en Resolve, main().
     cola_trabajos.py

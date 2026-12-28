@@ -33,7 +33,6 @@ import json
 import os
 import platform
 import re
-import ssl
 import subprocess
 import sys
 import tempfile
@@ -127,11 +126,8 @@ _ROSETTA = {}
 
 
 def _contexto_ssl():
-    try:
-        import certifi
-        return ssl.create_default_context(cafile=certifi.where())
-    except Exception:
-        return None
+    import certificados                    # v6.16: Windows + certifi (un antivirus que analiza el HTTPS solo está en el de Windows)
+    return certificados.contexto()
 
 
 def _abrir(url, version_local, timeout):

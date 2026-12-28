@@ -5210,6 +5210,12 @@
     "En Ajustes › General elige «Premiere Pro»: GO arma una secuencia nueva con tu video, los subtítulos y los sonidos. Para volver, elige «DaVinci Resolve».": "W Ustawienia › Ogólne wybierz „Premiere Pro”: GO buduje nową sekwencję z twoim wideo, napisami i dźwiękami. Aby wrócić, wybierz „DaVinci Resolve”.",
     "En Ajustes › General elige «Video sin editores»: GO graba los subtítulos y los sonidos en una copia MP4 de tu video, junto al original.": "W Ustawienia › Ogólne wybierz „Wideo bez edytorów”: GO nagrywa napisy i dźwięki w kopii MP4 twojego wideo, obok oryginału.",
     "En Ajustes › Apariencia eliges la escena de Inicio, el idioma y el tamaño. Pasa el ratón por una tarjeta para verla en movimiento.": "W Ustawienia › Wygląd wybierasz scenę Startu, język i rozmiar. Najedź myszą na kartę, aby zobaczyć ją w ruchu.",
-    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Nowe samouczki: wszystkie filmy nagrano od nowa z obecnym interfejsem."
+    "Tutoriales nuevos: todos los videos se han vuelto a grabar con la interfaz de ahora.": "Nowe samouczki: wszystkie filmy nagrano od nowa z obecnym interfejsem.",
+    "Algo intercepta la conexión segura": "Coś przechwytuje bezpieczne połączenie",
+    "Un antivirus, una VPN o la red (la de una empresa, una escuela o el proveedor de internet) se pone en medio de la descarga y cambia el certificado del sitio. Por seguridad, CineCaptions no descarga nada así. Lo demás funciona: si falta el motor de IA, la voz se transcribe con Whisper.": "Antywirus, VPN lub sieć (firmy, szkoły albo dostawcy internetu) wchodzi w środek pobierania i podmienia certyfikat strony. Ze względów bezpieczeństwa CineCaptions niczego w ten sposób nie pobiera. Reszta działa: jeśli brakuje silnika AI, głos jest transkrybowany przez Whisper.",
+    "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Jeśli nazwa w cudzysłowie to Twój antywirus, dodaj tę stronę do wyjątków jego skanowania HTTPS.",
+    "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Jeśli nie, spróbuj bez VPN lub w innej sieci (na przykład przez dane komórkowe telefonu): Twoja może blokować tę stronę.",
+    "Comprueba que la fecha y la hora del equipo sean correctas.": "Sprawdź, czy data i godzina komputera są poprawne.",
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Potem otwórz CineCaptions: samo ponowi pobieranie, najpóźniej następnego dnia."
   }
 }
