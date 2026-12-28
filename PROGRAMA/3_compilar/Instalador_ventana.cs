@@ -1473,7 +1473,7 @@ class Ventana : Window
             try
             {
                 if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize < (20L << 30)) continue;       // (una memoria USB, con el +)
-                ds.Add(new Disco { Raiz = d.Name, Nombre = d.VolumeLabel, Libre = d.AvailableFreeSpace, Total = d.TotalSize, No = d.AvailableFreeSpace < (3L << 30) ? "No cabe" : null });
+                ds.Add(new Disco { Raiz = d.Name, Nombre = d.VolumeLabel, Libre = d.AvailableFreeSpace, Total = d.TotalSize, No = Ubicacion.EsFat(d) ? "No sirve" : d.AvailableFreeSpace < (3L << 30) ? "No cabe" : null });
             }
             catch { }
         }

@@ -565,6 +565,11 @@ def desactivar_licencia(app, al_terminar=None):
 
 
 NOTAS_VERSION = [
+    ('6.16', [
+        'La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.',
+        'Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.',
+        'Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.',
+    ]),
     ('6.15', [
         'Titulares vivos: el nombre de cada ventana entra letra a letra, y al elegir un estilo su palabra cruza la pantalla.',
         'Menos texto y más dibujos animados: la guía, la licencia, los idiomas, el Registro, Ayuda y la conexión con DaVinci Resolve se entienden de un vistazo.',

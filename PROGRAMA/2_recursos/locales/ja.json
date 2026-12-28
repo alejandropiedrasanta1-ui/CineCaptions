@@ -5111,6 +5111,9 @@
     "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "引用符内の名前がお使いのウイルス対策ソフトなら、そのサイトを HTTPS スキャンの除外に追加してください。",
     "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "そうでない場合は、VPN を切るか、別のネットワーク（スマートフォンのモバイル通信など）で試してください。今のネットワークがそのサイトをブロックしている可能性があります。",
     "Comprueba que la fecha y la hora del equipo sean correctas.": "パソコンの日付と時刻が正しいか確認してください。",
-    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "その後 CineCaptions を開くと、遅くとも翌日までに自動でダウンロードを再試行します。"
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "その後 CineCaptions を開くと、遅くとも翌日までに自動でダウンロードを再試行します。",
+    "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "ウイルス対策ソフトや会社のネットワークが通信を検査していても、AI をダウンロードできます。Windows の証明書にも対応しました。",
+    "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "ダウンロードが妨げられた場合は、原因と解決方法がログに表示されます。",
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Windows 版インストーラーがより慎重になりました。作業中の動画を中断せず、二重に起動せず、選んだフォルダーが使えない場合は知らせます。"
   }
 }

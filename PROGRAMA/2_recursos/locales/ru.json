@@ -5111,6 +5111,9 @@
     "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Если имя в кавычках — это ваш антивирус, добавьте этот сайт в исключения его проверки HTTPS.",
     "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Если нет, попробуйте без VPN или через другую сеть (например, мобильный интернет телефона): ваша может блокировать этот сайт.",
     "Comprueba que la fecha y la hora del equipo sean correctas.": "Проверьте, что дата и время на компьютере верны.",
-    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Затем откройте CineCaptions: он сам повторит загрузку, самое позднее на следующий день."
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Затем откройте CineCaptions: он сам повторит загрузку, самое позднее на следующий день.",
+    "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "ИИ загружается, даже если антивирус или сеть компании проверяет соединения: теперь принимаются и сертификаты Windows.",
+    "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "Если что-то блокирует загрузку, в журнале указано, что это и как это исправить.",
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Более аккуратный установщик для Windows: не прерывает видео на середине, не открывается дважды и предупреждает, если выбранная папка не подходит."
   }
 }

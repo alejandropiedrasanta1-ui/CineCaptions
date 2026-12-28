@@ -5128,6 +5128,9 @@
     "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Se il nome tra virgolette è quello del tuo antivirus, aggiungi quel sito alle eccezioni della sua analisi HTTPS.",
     "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Altrimenti prova senza VPN o con un'altra rete (per esempio, i dati del cellulare): la tua potrebbe bloccare quel sito.",
     "Comprueba que la fecha y la hora del equipo sean correctas.": "Controlla che la data e l'ora del computer siano corrette.",
-    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Poi apri CineCaptions: riprova il download da solo, al più tardi il giorno dopo."
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Poi apri CineCaptions: riprova il download da solo, al più tardi il giorno dopo.",
+    "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "L'IA si scarica anche se l'antivirus o la rete aziendale controlla le connessioni: ora valgono anche i certificati di Windows.",
+    "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "Se qualcosa blocca il download, il Registro dice che cos'è e come risolverlo.",
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Programma di installazione per Windows più attento: non interrompe un video a metà, non si apre due volte e avvisa se la cartella scelta non va bene."
   }
 }

@@ -5111,6 +5111,9 @@
     "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "如果引号中的名称是你的杀毒软件，请把该网站加入其 HTTPS 扫描的例外列表。",
     "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "如果不是，请关闭 VPN 或换一个网络（例如手机流量）再试：你的网络可能屏蔽了该网站。",
     "Comprueba que la fecha y la hora del equipo sean correctas.": "请检查电脑的日期和时间是否正确。",
-    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "然后打开 CineCaptions：它会自动重试下载，最迟在第二天。"
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "然后打开 CineCaptions：它会自动重试下载，最迟在第二天。",
+    "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "即使杀毒软件或公司网络会检查连接，AI 也能下载：现在也认可 Windows 的证书。",
+    "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "如果有什么阻止了下载，日志会说明原因和解决方法。",
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Windows 安装程序更谨慎：不会中断进行中的视频，不会重复打开，所选文件夹不可用时会提示。"
   }
 }

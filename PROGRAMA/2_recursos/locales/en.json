@@ -5216,6 +5216,9 @@
     "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "If the name in quotes is your antivirus, add that site to the exceptions of its HTTPS scanning.",
     "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "If not, try without a VPN or on another network (for example, your phone's mobile data): yours may be blocking that site.",
     "Comprueba que la fecha y la hora del equipo sean correctas.": "Check that your computer's date and time are correct.",
-    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Then open CineCaptions: it retries the download on its own, by the next day at the latest."
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Then open CineCaptions: it retries the download on its own, by the next day at the latest.",
+    "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "The AI downloads even if your antivirus or company network inspects connections: Windows certificates are now accepted too.",
+    "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "If something blocks the download, the Log tells you what it is and how to fix it.",
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "A more careful Windows installer: it doesn't cut off a video in progress, doesn't open twice and tells you if the chosen folder won't work."
   }
 }

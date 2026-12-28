@@ -95,6 +95,17 @@ static class Programa
                     return 3;
                 }
             }
+            // v6.16 (como el de Tráiler automático): uno a la vez. Dos copias escribirían a la vez en la misma carpeta. Después de reubicar el
+            // desinstalador, que se lanza a sí mismo; Windows lo suelta solo aunque el proceso muera a mitad
+            bool solo;
+            turno = new System.Threading.Mutex(true, @"Local\CineCaptions.Instalador" + (Sitio.EsPrueba ? "." + Sitio.Prueba.GetHashCode() : ""), out solo);
+            string espera = !solo ? "CineCaptions ya se está instalando. Espera a que termine." : op.Silencioso || op.Empezar ? null : VideoEnMarcha(op);
+            if (espera != null)
+            {
+                Registro.Escribir("No empiezo: " + espera);
+                if (!op.Silencioso) MessageBox.Show(espera, Nombre, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return 4;
+            }
             if (op.Silencioso)
             {
                 Instalacion ins = new Instalacion(op, null);
@@ -182,6 +193,28 @@ static class Programa
             return a.StartsWith(c, StringComparison.OrdinalIgnoreCase);
         }
         catch { return false; }
+    }
+
+    static System.Threading.Mutex turno;              // (en un campo: si no, el recolector lo soltaría a mitad)
+
+    // v6.16: instalar o desinstalar con doble clic cierra el programa, y cortaba un GO a medias. go_en_curso.json lo escribe el programa al empezar
+    // y lo borra al terminar; si se quedó de un cierre brusco, el programa no está abierto y no cuenta. Lo que lanza el propio programa (/empezar,
+    // /silencioso) ya lo decide él
+    static string VideoEnMarcha(Opciones op)
+    {
+        try
+        {
+            FileInfo f = new FileInfo(Path.Combine(Sitio.DatosUsuario, "go_en_curso.json"));
+            if (!f.Exists || (DateTime.UtcNow - f.LastWriteTimeUtc).TotalHours > 12) return null;
+            foreach (Process p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExePrograma)))
+            {
+                string ruta = Borrado.RutaDe(p);
+                if (ruta != null && (DentroDe(ruta, op.DirAnterior ?? op.Dir) || DentroDe(ruta, op.Dir)))
+                    return "CineCaptions está haciendo un video. Espera a que termine, o ciérralo.";
+            }
+        }
+        catch { }
+        return null;
     }
 
     // El desinstalador vive DENTRO de la carpeta que va a borrar: se copia a %TEMP% y sigue desde ahi.
@@ -323,6 +356,17 @@ static class Ubicacion
                                                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) })
                 if (!string.IsNullOrEmpty(mala) && (Igual(b, mala) || Programa.DentroDe(b, mala)))
                     return "Esa carpeta es del sistema o de los datos de CineCaptions. Elige otra (por ejemplo " + raiz + "CineCaptions).";
+            if (!File.Exists(Path.Combine(b, Marca)))        // v6.16: donde nunca iría bien. Donde ya está instalado no se mira: actualizar no puede fallar por esto
+            {
+                if (EsFat(d)) return "Ese disco (" + d.DriveFormat + ") no admite archivos de más de 4 GB. Elige otro.";
+                foreach (string v in new string[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" })
+                {
+                    string nube = Environment.GetEnvironmentVariable(v);
+                    if (!string.IsNullOrEmpty(nube) && Programa.DentroDe(b, nube)) return "Esa carpeta se sube a OneDrive. Elige una que no.";
+                }
+                if (EsEnlace(b)) return "Esa carpeta es un enlace o se sube a la nube. Elige otra.";
+                if (b.Length > 90) return "Esa ruta es demasiado larga. Elige una más corta (por ejemplo " + raiz + "CineCaptions).";
+            }
             bool creada = !Directory.Exists(b);
             Directory.CreateDirectory(b);
             string prueba = Path.Combine(b, ".prueba_" + Guid.NewGuid().ToString("N").Substring(0, 6));
@@ -333,6 +377,9 @@ static class Ubicacion
         }
         catch (Exception ex) { return "No puedo escribir en esa carpeta (" + ex.Message.TrimEnd('.') + "). Elige otra."; }
     }
+
+    /// FAT32 (y FAT): los modelos de IA son archivos de más de 4 GB y no caben. exFAT sí vale.
+    public static bool EsFat(DriveInfo d) { try { return d.DriveFormat.StartsWith("FAT", StringComparison.OrdinalIgnoreCase); } catch { return false; } }
 
     static string Norma(string p) { return p.Replace(@"\\?\", "").TrimEnd('\\'); }
     public static bool Igual(string a, string b) { return string.Equals(Norma(a), Norma(b), StringComparison.OrdinalIgnoreCase); }

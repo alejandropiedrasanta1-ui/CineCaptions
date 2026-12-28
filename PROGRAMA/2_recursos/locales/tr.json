@@ -5216,6 +5216,9 @@
     "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Tırnak içindeki ad antivirüsünüzse, o siteyi HTTPS taramasının istisnalarına ekleyin.",
     "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Değilse, VPN olmadan veya başka bir ağla (örneğin telefonun mobil verisiyle) deneyin: kullandığınız ağ o siteyi engelliyor olabilir.",
     "Comprueba que la fecha y la hora del equipo sean correctas.": "Bilgisayarın tarih ve saatinin doğru olduğunu kontrol edin.",
-    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Sonra CineCaptions'ı açın: indirmeyi en geç ertesi gün kendiliğinden yeniden dener."
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Sonra CineCaptions'ı açın: indirmeyi en geç ertesi gün kendiliğinden yeniden dener.",
+    "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "Antivirüsünüz veya şirket ağınız bağlantıları denetlese bile yapay zekâ indirilir: artık Windows sertifikaları da geçerli.",
+    "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "İndirmeyi bir şey engellerse Günlük, bunun ne olduğunu ve nasıl çözüleceğini söyler.",
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Daha dikkatli Windows yükleyicisi: yarım kalan bir videoyu kesmez, iki kez açılmaz ve seçilen klasör uygun değilse uyarır."
   }
 }

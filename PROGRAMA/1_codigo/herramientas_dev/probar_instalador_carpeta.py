@@ -12,7 +12,7 @@ S = pathlib.Path(sys.argv[1]).resolve(); INS = str(S / 'Instalar.exe')
 R = pathlib.Path(sys.argv[2]).resolve(); C1, C2 = S / 'elegida1' , S / 'elegida2'
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 FW = r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
-FALSO = 'using System; using System.IO; using System.Reflection;\n[assembly: AssemblyFileVersion("6.13.0.0")]\nstatic class P { static int Main(string[] a) { for (int i = 0; i + 2 < a.Length + 1; i++) if (a[i] == "--tarea" && a.Length > i + 2) { File.AppendAllText(a[i + 2], "OK|hecho " + a[i + 1] + "\\n"); return 0; } return 0; } }\n'
+FALSO = 'using System; using System.IO; using System.Reflection;\n[assembly: AssemblyFileVersion("6.13.0.0")]\nstatic class P { static int Main(string[] a) { if (Array.IndexOf(a, "--espera") >= 0) { System.Threading.Thread.Sleep(60000); return 0; } for (int i = 0; i + 2 < a.Length + 1; i++) if (a[i] == "--tarea" && a.Length > i + 2) { File.AppendAllText(a[i + 2], "OK|hecho " + a[i + 1] + "\\n"); return 0; } return 0; } }\n'
 
 
 def compila():
@@ -125,5 +125,36 @@ caso('H desinstalar todo'); ok(desinstala('/todo') == 0, 'código'); time.sleep(
 caso('I un motor en uso: no se pierde y se avisa'); nuevo(); clasica(); h = open(MOT / 'motor_qwen/python/python.exe', 'rb'); c = corre(f'/base={C1}'); h.close(); ok(lee(MOT / 'motor_qwen/python/python.exe') == 'PY' and lee(str(MOT / 'motor_qwen/python/Lib/site-packages') + '\\' + 'carpeta_larga_de_verdad\\' * 8 + 'modulo.py') == 'largo', 'motor a medias'); ok(not (C1 / 'Motores/motor_qwen').exists(), 'dejó una copia'); ok(not (L / 'CineCaptions.mudando').exists(), 'dejó lo apartado'); ok(lee(DAT / 'licencia/licencia.dat') == 'LIC', 'datos'); print('   código', c, 'motores enlazados', os.path.isjunction(MOT)); ok(corre(f'/base={C1}') == 0, 'segunda pasada'); dentro(C1); ok(lee(C1 / 'Motores/motor_qwen/python/python.exe') == 'PY', 'motor tras la segunda')
 caso('K se cortó a mitad de la mudanza'); nuevo(); clasica(); os.rename(DAT, str(DAT) + '.mudando'); ok(corre(f'/base={C1}') == 0, 'código'); dentro(C1); ok(lee(C1 / 'Datos/licencia/licencia.dat') == 'LIC', 'datos')
 caso('J disco que no existe'); nuevo(); ok(corre(r'/base=Q:\CineCaptions') == 1, 'no falla'); ok(not fuera() or all('temp' in x or 'instalador' in x for x in fuera()), f'deja cosas {fuera()}')
+# v6.16: lo que el instalador de Tráiler automático ya comprobaba
+def avisos(pid):
+    """El texto de los avisos (MessageBox) abiertos por ese proceso; los cierra."""
+    u, sal = ctypes.WinDLL('user32'), []
+    PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def texto(h):
+        b = ctypes.create_unicode_buffer(600); u.GetWindowTextW(h, b, 600); return b.value
+    def hija(h, _): sal.append(texto(h)); return True
+    def ventana(h, _):
+        q, c = wintypes.DWORD(), ctypes.create_unicode_buffer(40); u.GetWindowThreadProcessId(h, ctypes.byref(q)); u.GetClassNameW(h, c, 40)
+        if q.value == pid and c.value == '#32770': u.EnumChildWindows(h, PROC(hija), 0); u.PostMessageW(h, 0x10, 0, 0)
+        return True
+    u.EnumWindows(PROC(ventana), 0); return ' '.join(sal)
+def lanza(*a, **mas):
+    e = dict(os.environ, CINECAPTIONS_PRUEBA_RAIZ=str(R), **mas); e.pop('HF_HOME', None); e.pop('HF_HUB_CACHE', None); return subprocess.Popen([INS, *a], env=e)
+Q = ('/silencioso', '/noabrir', '/sinmodelo')
+caso('L dos instaladores a la vez: el segundo no toca nada'); nuevo(); dos = [lanza(*Q, f'/base={C1}') for _ in range(2)]; cods = sorted(x.wait(170) for x in dos); ok(cods == [0, 4], f'códigos {cods}'); dentro(C1); ok(corre(f'/base={C1}') == 0, 'después no deja')
+caso('M carpetas que no valen: OneDrive, un enlace, una ruta muy larga'); nuevo(); N1, N2 = R / 'nube', R / 'otra'; N1.mkdir(); N2.mkdir()      # (rutas cortas: el límite son 90 letras)
+ok(lanza(*Q, f'/base={N1 / "Mis cosas"}', OneDrive=str(N1)).wait(170) == 1 and not any(N1.iterdir()), 'OneDrive')
+subprocess.run(['cmd', '/c', 'mklink', '/J', str(N1 / 'enlace'), str(N2)], capture_output=True); ok(corre(f'/base={N1 / "enlace"}') == 1 and not any(N2.iterdir()), 'enlace'); os.rmdir(N1 / 'enlace')
+ok(corre(f'/base={N1 / ("larga" * 20)}') == 1 and not any(N1.iterdir()), 'ruta larga'); ok(corre(f'/base={N1 / "Mis cosas"}') == 0, 'la misma, sin OneDrive, sí vale')
+ok(lanza(*Q, OneDrive=str(N1)).wait(170) == 0, 'lo ya instalado en OneDrive tiene que poder actualizarse'); dentro(N1 / 'Mis cosas')
+caso('N doble clic con un GO en marcha: avisa y no lo corta'); nuevo(); corre(f'/base={C1}'); pon(DAT / 'go_en_curso.json', '{}')
+prog = subprocess.Popen([str(C1 / 'Programa/CineCaptions.exe'), '--espera']); time.sleep(1); v = lanza('/noabrir', '/sinmodelo'); t = ''
+for _ in range(60):
+    t += avisos(v.pid)
+    if v.poll() is not None: break
+    time.sleep(.25)
+ok(v.poll() == 4 and 'haciendo un video' in t, f'{v.poll()} {t!r}'); ok(prog.poll() is None, 'cerró el programa')
+if v.poll() is None: v.kill()
+ok(corre('/dir=' + str(C1 / 'Programa')) == 0 and prog.poll() is not None, 'la actualización que lanza el programa sí sigue')
 nuevo(); limpia(R); print(f'\n{len(fallos)} fallos · {time.time() - T:.0f} s')
 sys.exit(1 if fallos else 0)

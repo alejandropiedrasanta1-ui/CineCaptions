@@ -5128,6 +5128,9 @@
     "Si el nombre entre comillas es el de tu antivirus, añade ese sitio a las excepciones de su análisis de HTTPS.": "Si le nom entre guillemets est celui de votre antivirus, ajoutez ce site aux exceptions de son analyse HTTPS.",
     "Si no, prueba sin VPN o con otra red (por ejemplo, los datos del celular): la tuya puede tener bloqueado ese sitio.": "Sinon, essayez sans VPN ou avec un autre réseau (par exemple, les données mobiles du téléphone) : le vôtre bloque peut-être ce site.",
     "Comprueba que la fecha y la hora del equipo sean correctas.": "Vérifiez que la date et l'heure de l'ordinateur sont correctes.",
-    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Ouvrez ensuite CineCaptions : il relance le téléchargement tout seul, au plus tard le lendemain."
+    "Luego abre CineCaptions: reintenta la descarga solo, como muy tarde al día siguiente.": "Ouvrez ensuite CineCaptions : il relance le téléchargement tout seul, au plus tard le lendemain.",
+    "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": "L'IA se télécharge même si votre antivirus ou le réseau de votre entreprise inspecte les connexions : les certificats de Windows sont désormais acceptés aussi.",
+    "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": "Si quelque chose bloque le téléchargement, le Journal dit ce que c'est et comment le résoudre.",
+    "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": "Un installateur Windows plus prudent : il n'interrompt pas une vidéo en cours, ne s'ouvre pas deux fois et prévient si le dossier choisi ne convient pas."
   }
 }

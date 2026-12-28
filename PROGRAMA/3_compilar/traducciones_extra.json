@@ -24831,5 +24831,47 @@
   "nl": "Open daarna CineCaptions: het probeert de download vanzelf opnieuw, uiterlijk de volgende dag.",
   "tr": "Sonra CineCaptions'ı açın: indirmeyi en geç ertesi gün kendiliğinden yeniden dener.",
   "pl": "Potem otwórz CineCaptions: samo ponowi pobieranie, najpóźniej następnego dnia."
+ },
+ "La IA se descarga aunque tu antivirus o la red de tu empresa revisen las conexiones: ahora valen también los certificados de Windows.": {
+  "en": "The AI downloads even if your antivirus or company network inspects connections: Windows certificates are now accepted too.",
+  "pt": "A IA é baixada mesmo que o antivírus ou a rede da sua empresa inspecione as conexões: agora os certificados do Windows também valem.",
+  "fr": "L'IA se télécharge même si votre antivirus ou le réseau de votre entreprise inspecte les connexions : les certificats de Windows sont désormais acceptés aussi.",
+  "de": "Die KI wird auch dann heruntergeladen, wenn dein Virenschutz oder das Firmennetzwerk die Verbindungen prüft: Jetzt gelten auch die Zertifikate von Windows.",
+  "it": "L'IA si scarica anche se l'antivirus o la rete aziendale controlla le connessioni: ora valgono anche i certificati di Windows.",
+  "ja": "ウイルス対策ソフトや会社のネットワークが通信を検査していても、AI をダウンロードできます。Windows の証明書にも対応しました。",
+  "ko": "백신이나 회사 네트워크가 연결을 검사해도 AI가 다운로드됩니다. 이제 Windows 인증서도 인정합니다.",
+  "zh": "即使杀毒软件或公司网络会检查连接，AI 也能下载：现在也认可 Windows 的证书。",
+  "ru": "ИИ загружается, даже если антивирус или сеть компании проверяет соединения: теперь принимаются и сертификаты Windows.",
+  "nl": "De AI wordt gedownload, ook als je virusscanner of bedrijfsnetwerk verbindingen controleert: de certificaten van Windows gelden nu ook.",
+  "tr": "Antivirüsünüz veya şirket ağınız bağlantıları denetlese bile yapay zekâ indirilir: artık Windows sertifikaları da geçerli.",
+  "pl": "AI pobiera się nawet wtedy, gdy antywirus lub sieć firmowa sprawdza połączenia: teraz akceptowane są też certyfikaty systemu Windows."
+ },
+ "Si algo bloquea la descarga, el Registro dice qué es y cómo resolverlo.": {
+  "en": "If something blocks the download, the Log tells you what it is and how to fix it.",
+  "pt": "Se algo bloquear o download, o Registro diz o que é e como resolver.",
+  "fr": "Si quelque chose bloque le téléchargement, le Journal dit ce que c'est et comment le résoudre.",
+  "de": "Wenn etwas den Download blockiert, sagt das Protokoll, was es ist und wie du es löst.",
+  "it": "Se qualcosa blocca il download, il Registro dice che cos'è e come risolverlo.",
+  "ja": "ダウンロードが妨げられた場合は、原因と解決方法がログに表示されます。",
+  "ko": "무언가가 다운로드를 막으면 무엇인지, 어떻게 해결하는지 로그에 표시됩니다.",
+  "zh": "如果有什么阻止了下载，日志会说明原因和解决方法。",
+  "ru": "Если что-то блокирует загрузку, в журнале указано, что это и как это исправить.",
+  "nl": "Als iets de download blokkeert, staat in het logboek wat het is en hoe je het oplost.",
+  "tr": "İndirmeyi bir şey engellerse Günlük, bunun ne olduğunu ve nasıl çözüleceğini söyler.",
+  "pl": "Jeśli coś blokuje pobieranie, Dziennik podaje, co to jest i jak to rozwiązać."
+ },
+ "Instalador de Windows más cuidadoso: no corta un video a medias, no se abre dos veces y avisa si la carpeta elegida no sirve.": {
+  "en": "A more careful Windows installer: it doesn't cut off a video in progress, doesn't open twice and tells you if the chosen folder won't work.",
+  "pt": "Instalador do Windows mais cuidadoso: não interrompe um vídeo pela metade, não abre duas vezes e avisa se a pasta escolhida não serve.",
+  "fr": "Un installateur Windows plus prudent : il n'interrompt pas une vidéo en cours, ne s'ouvre pas deux fois et prévient si le dossier choisi ne convient pas.",
+  "de": "Vorsichtigeres Windows-Installationsprogramm: Es bricht kein laufendes Video ab, öffnet sich nicht doppelt und meldet, wenn der gewählte Ordner nicht geeignet ist.",
+  "it": "Programma di installazione per Windows più attento: non interrompe un video a metà, non si apre due volte e avvisa se la cartella scelta non va bene.",
+  "ja": "Windows 版インストーラーがより慎重になりました。作業中の動画を中断せず、二重に起動せず、選んだフォルダーが使えない場合は知らせます。",
+  "ko": "더 신중해진 Windows 설치 프로그램: 작업 중인 영상을 끊지 않고, 두 번 열리지 않으며, 선택한 폴더를 쓸 수 없으면 알려 줍니다.",
+  "zh": "Windows 安装程序更谨慎：不会中断进行中的视频，不会重复打开，所选文件夹不可用时会提示。",
+  "ru": "Более аккуратный установщик для Windows: не прерывает видео на середине, не открывается дважды и предупреждает, если выбранная папка не подходит.",
+  "nl": "Zorgvuldiger Windows-installatieprogramma: het breekt geen lopende video af, opent niet twee keer en meldt het als de gekozen map niet geschikt is.",
+  "tr": "Daha dikkatli Windows yükleyicisi: yarım kalan bir videoyu kesmez, iki kez açılmaz ve seçilen klasör uygun değilse uyarır.",
+  "pl": "Ostrożniejszy instalator dla Windows: nie przerywa filmu w trakcie, nie otwiera się dwa razy i ostrzega, gdy wybrany folder się nie nadaje."
  }
 }
